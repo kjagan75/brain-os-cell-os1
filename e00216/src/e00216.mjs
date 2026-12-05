@@ -107,8 +107,7 @@ export function runExperiment(options={}){
   meanCost:mean(costs),totalInformationGain:information.reduce((s,x)=>s+x,0),
   informationGainPerCost:information.reduce((s,x)=>s+x,0)/Math.max(1,cells.reduce((s,x)=>s+x.spent,0)),
   meanInformationGainPerObservation:mean(information),explorationObservations:cells.reduce((s,x)=>s+x.explorationObservations,0),
-  meanRegretPerCell:mean(cells.map(x=>x.regret)),stoppedCells:cells.filter(x=>x.stoppedAt!==null).length,
-  contextResults:[0,1,2].map(ctx=>({context:ctx,meanReward:mean(cells.map(x=>x.rewardByContext?.[ctx]??0)),observations:cells.reduce((s,x)=>s+x.counts[ctx].reduce((a,b)=>a+b,0),0)}))};
+  meanRegretPerCell:mean(cells.map(x=>x.regret)),stoppedCells:cells.filter(x=>x.stoppedAt!==null).length};
 }
 export function runSuite(options={}){
  return ["random","fixed_exploration","uncertainty","information_gain","cost_aware_information_gain"].map(policy=>runExperiment({...options,policy}));
