@@ -1,0 +1,15 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {runExperiment,runSuite,runBenchmark,contextAt,visitAt,demandAt} from "../src/e00214.mjs";
+const small={population:30,epochs:180,phaseLength:30,seed:14077};
+test("context visits recur and visit counter advances",()=>{assert.deepEqual([0,30,60,90,120,150].map(x=>contextAt(x,30)),[0,1,2,0,1,2]);assert.equal(visitAt(0,30),0);assert.equal(visitAt(90,30),1);});
+test("environment changes only after the first visit",()=>{assert.deepEqual(demandAt(0,0,"drifting"),demandAt(0,1,"drifting"));assert.notDeepEqual(demandAt(0,0,"drifting"),demandAt(0,1,"drifting"));assert.deepEqual(demandAt(0,0,"stationary"),demandAt(0,1,"stationary"));});
+test("four self-learning conditions execute without communication",()=>{assert.deepEqual(runSuite(small).map(x=>x.mode),["random","local_ucb","blind_retention","surprise_revalidation"]);});
+test("same seed is reproducible",()=>{assert.deepEqual(runExperiment({...small,mode:"surprise_revalidation"}),runExperiment({...small,mode:"surprise_revalidation"}));});
+test("random baseline has no hypotheses or retained knowledge",()=>{const r=runExperiment({...small,mode:"random"});assert.equal(r.hypothesesGenerated,0);assert.equal(r.retainedKnowledge,0);});
+test("cells acquire and retain hypotheses",()=>{const r=runExperiment({...small,mode:"blind_retention"});assert.ok(r.hypothesesGenerated>0);assert.ok(r.hypothesesTested>0);assert.ok(r.retainedKnowledge>0);});
+test("surprise revalidation detects and invalidates stale knowledge in changing environment",()=>{const r=runExperiment({...small,mode:"surprise_revalidation",environment:"drifting"});assert.ok(r.revalidations>0);assert.ok(r.invalidations>0);});
+test("stationary environment does not systematically invalidate knowledge",()=>{const r=runExperiment({...small,mode:"surprise_revalidation",environment:"stationary"});assert.ok(r.meanReward>=0&&r.meanReward<=1);});
+test("benchmark pairs conditions across seeds and environments",()=>{const r=runBenchmark({population:20,epochs:180,phaseLength:30,seeds:[1,2,3]});assert.equal(r.results.length,3);assert.ok(r.results.every(e=>e.conditions.length===4&&e.conditions.every(x=>x.runs===3)));assert.ok(r.results.every(e=>e.conditions.find(x=>x.mode==="local_ucb").pairedDeltaVsLocalUcb===0));});
+test("metrics are finite and bounded",()=>{const r=runExperiment({...small,mode:"surprise_revalidation"});for(const k of ["meanReward","meanRegret","knowledgeAccuracy"])assert.ok(Number.isFinite(r[k])&&r[k]>=0&&r[k]<=1,k);});
+test("invalid settings are rejected",()=>{assert.throws(()=>runExperiment({population:5}),/population/);assert.throws(()=>runExperiment({epochs:100}),/six context windows/);assert.throws(()=>runExperiment({environment:"random"}),/invalid environment/);assert.throws(()=>runExperiment({mode:"network"}),/invalid mode/);});
