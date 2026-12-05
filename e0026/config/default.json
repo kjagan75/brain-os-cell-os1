@@ -1,0 +1,23 @@
+{
+  "initialPopulation": 80,
+  "maxPopulation": 100,
+  "epochs": 320,
+  "seed": 6026,
+  "neighbours": 3,
+  "failureEpoch": 90,
+  "failureFraction": 0.2,
+  "failureDuration": 12,
+  "joinEpoch": 130,
+  "joinCount": 10,
+  "leaveEpoch": 190,
+  "leaveFraction": 0.1,
+  "reproductionStart": 210,
+  "reproductionEnd": 290,
+  "reproductionProbability": 0.035,
+  "energyBirthThreshold": 0.68,
+  "rewardBirthThreshold": 0.25,
+  "energyBirthCost": 0.25,
+  "learningRate": 0.22,
+  "exploration": 0.025,
+  "observationNoise": 0.02
+}
