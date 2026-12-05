@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 export const ACTIONS = ["compute", "memory", "communication", "coordination", "maintenance"];
 const DEFAULTS = {
-  population: 100, epochs: 300, seed: 20261207, neighbours: 6,
+  population: 100, epochs: 300, seed: 20261207, neighbours: 6, learning: true,
   sensorsPerCell: 2, observationNoise: 0.08, memoryCapacity: 24,
   learningRate: 0.16, temperature: 0.11, exploration: 0.04,
   messageInfluence: 0.10, trustRate: 0.025, energyCost: 0.0025,
@@ -91,6 +91,7 @@ function softmax(values, temperature) {
   return exps.map(v => v / sum);
 }
 function selectAction(cell, context, observation, messages, cfg, random) {
+  if (!cfg.learning) return Math.floor(random() * ACTIONS.length);
   if (random() < cfg.exploration) return Math.floor(random() * ACTIONS.length);
   const values = ACTIONS.map((_, action) =>
     0.58 * localValue(cell, action, observation) +
@@ -156,7 +157,7 @@ export function runExperiment(options = {}) {
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i], action = actions[i], context = inferContext(observations[i]);
       const reward = localReward(cell, action, observations[i]);
-      cell.q[context][action] += cfg.learningRate * (reward - cell.q[context][action]);
+      if (cfg.learning) cell.q[context][action] += cfg.learningRate * (reward - cell.q[context][action]);
       cell.actionCounts[action]++;
       cell.phaseActionCounts[phase][action]++;
       cell.rewardTotal += reward;
@@ -184,7 +185,7 @@ export function runExperiment(options = {}) {
   return {
     experiment: "E002.3", seed: cfg.seed, population: cfg.population, epochs: cfg.epochs,
     genomeCount: new Set(cells.map(c => c.genomeHash)).size, genomeHash,
-    learning: true, communication: cfg.communication, evolution: false,
+    learning: cfg.learning, communication: cfg.communication, evolution: false,
     meanAllocationScore: mean(scores),
     meanAbsoluteDemandError: mean(epochRecords.map(x => x.error)),
     firstWindowScore: mean(scores.slice(0, Math.min(20, scores.length))),
