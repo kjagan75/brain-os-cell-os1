@@ -124,7 +124,7 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>5025+i),...opt
     const recoveries=runs.map(r=>r.recoveryEpochs).filter(x=>x!==null);
     return {topology,runs:runs.length,meanScore:avg("meanScore"),preShockScore:avg("preShockScore"),
       postShockScore:avg("postShockScore"),finalScore:avg("finalScore"),
-      recoveryRate:recoveries.length/runs.length,meanRecoveryEpochs:mean(recoveries),
+      recoveryRate:recoveries.length/runs.length,meanRecoveryEpochs:recoveries.length?mean(recoveries):null,
       meanRoleDiversity:avg("roleDiversity"),meanSpecializationIndex:avg("specializationIndex"),
       meanRoleStability:avg("roleStability"),meanConnectionTrust:avg("meanConnectionTrust")};
   })};
