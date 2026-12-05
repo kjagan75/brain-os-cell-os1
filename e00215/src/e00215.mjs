@@ -64,7 +64,7 @@ function makeKnowledge(cell,ctx,c,visit){
  const stats=cell.stats[ctx],estimate=confidenceFor(stats,c.noise);
  const oracle=Array.from({length:5},(_,a)=>expected(cell,ctx,a,visit,c.environment));
  const best=oracle.indexOf(Math.max(...oracle));
- cell.knowledge[ctx]={...estimate,expected:stats.means[estimate.action],counts:[...stats.counts],createdVisit:visit};
+ cell.knowledge[ctx]={...estimate,expected:stats.means[estimate.action],baselineExpected:expected(cell,ctx,estimate.action,visit,c.environment),counts:[...stats.counts],createdVisit:visit};
  cell.confidenceSamples.push({confidence:estimate.confidence,correct:estimate.action===best?1:0});
 }
 function calibration(samples){
@@ -96,7 +96,7 @@ export function runExperiment(options={}){
    if(mode==="random")action=Math.floor(r()*5);
    else if((mode==="blind_memory"||mode==="selective_revalidation")&&knowledge){action=knowledge.action;cell.reuses++;}
    else action=chooseUcb(cell.stats[ctx],c,r);
-   if(mode==="blind_memory"&&knowledge&&visit>knowledge.createdVisit&&expected(cell,ctx,action,visit,c.environment)<knowledge.expected-.001)cell.staleUses++;
+   if(mode==="blind_memory"&&knowledge&&visit>knowledge.createdVisit&&expected(cell,ctx,action,visit,c.environment)<knowledge.baselineExpected-.05)cell.staleUses++;
    const result=sample(cell,ctx,action,visit,offset,c,noise);
    const oracle=Math.max(...Array.from({length:5},(_,a)=>expected(cell,ctx,a,visit,c.environment)));
    rewards.push(result.target);regrets.push(oracle-result.target);cell.reward+=result.target;cell.regret+=oracle-result.target;
@@ -135,7 +135,7 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>15029+i),envir
     pairedDeltaVsLocalUcb:mean(d),pairedDeltaStdDev:Math.sqrt(variance(d)),detections:avg("detections"),
     falseAlarms:avg("falseAlarms"),contextResets:avg("contextResets"),staleActionUses:avg("staleActionUses"),
     knowledgeReuses:avg("knowledgeReuses"),meanDetectionOffset:avg("meanDetectionOffset"),
-    confidence:avg("calibration.expectedConfidence"),accuracy:avg("calibration.observedAccuracy"),ece:avg("calibration.ece")};
+    confidence:mean(runs.map(x=>x.calibration.expectedConfidence)),accuracy:mean(runs.map(x=>x.calibration.observedAccuracy)),ece:mean(runs.map(x=>x.calibration.ece))};
   })});
  }
  return {experiment:"E002.15 competing hypotheses, confidence calibration and selective revalidation",seeds,results};
