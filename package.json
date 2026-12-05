@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "npm run test:e001 && npm run test:e002 && npm run test:e0022 && npm run test:e0023 && npm run test:e0024 && npm run test:e0025 && npm run test:e0026 && npm run test:e0027 && npm run test:e0028 && npm run test:e0029",
+    "test": "npm run test:e001 && npm run test:e002 && npm run test:e0022 && npm run test:e0023 && npm run test:e0024 && npm run test:e0025 && npm run test:e0026 && npm run test:e0027 && npm run test:e0028 && npm run test:e0029 && npm run test:e00210",
     "test:e001": "npm --prefix e001 test",
     "test:e002": "npm --prefix e002 test",
     "e001": "npm --prefix e001 start",
@@ -27,6 +27,8 @@
     "test:e0028": "npm --prefix e0028 test",
     "e0028": "npm --prefix e0028 start",
     "test:e0029": "npm --prefix e0029 test",
-    "e0029": "npm --prefix e0029 start"
+    "e0029": "npm --prefix e0029 start",
+    "test:e00210": "npm --prefix e00210 test",
+    "e00210": "npm --prefix e00210 start"
   }
 }
