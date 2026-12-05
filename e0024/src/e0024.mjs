@@ -177,7 +177,7 @@ export function runExperiment(options = {}) {
     }
     if (mode === "adaptive") {
       for (let i = 0; i < network.length; i++) {
-        if (!cells[i].active) continue;
+        if (!cells[i].active || observations[i] === null) continue;
         for (const edge of network[i]) {
           const peer = cells[edge.target];
           if (!peer.active) continue;
