@@ -7,7 +7,7 @@
   "exploration": 0.12,
   "noise": 0.025,
   "burstNoise": 0.18,
-  "cusumAllowance": 2.5,
+  "cusumAllowance": 3.5,
   "detectionThreshold": 8,
   "environments": ["stationary", "noisy_stationary", "global_shift", "isolated_context_shift", "transient_noise"]
 }
