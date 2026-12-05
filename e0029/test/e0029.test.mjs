@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runExperiment, runSuite, runBenchmark, demandAt } from "../src/e0029.mjs";
+import { runExperiment, runSuite, runBenchmark, demandAt, isCommitmentValid } from "../src/e0029.mjs";
 
 test("three demand phases are deterministic and distinct", () => {
   assert.equal(demandAt(0)[0], 0.36);
@@ -15,9 +15,12 @@ test("same seed reproduces the same result", () => {
   const o={population:30,epochs:300,phaseLength:100,neighbours:3,seed:99,mode:"confidence"};
   assert.deepEqual(runExperiment(o),runExperiment(o));
 });
-test("confidence protocol expires stale commitments", () => {
-  const r=runExperiment({population:30,epochs:300,phaseLength:100,neighbours:3,commitmentTtl:2,mode:"confidence"});
-  assert.ok(r.expiredCommitments>0);
+test("commitments expire at their declared TTL", () => {
+  const c={action:2,createdAt:10,until:12};
+  assert.equal(isCommitmentValid(c,11,2),true);
+  assert.equal(isCommitmentValid(c,12,2),true);
+  assert.equal(isCommitmentValid(c,13,2),false);
+  assert.equal(isCommitmentValid({action:null,createdAt:10,until:12},11,2),false);
 });
 test("acknowledgements are bounded and only occur in acknowledged protocol", () => {
   const yes=runExperiment({population:30,epochs:300,phaseLength:100,neighbours:3,mode:"confidence"});
