@@ -14,8 +14,8 @@ export function demandAt(epoch, phaseLength = 120) {
 }
 function optionsOf(options) {
   const cfg = { population: 100, epochs: 360, phaseLength: 120, seed: 7027, neighbours: 4, sensorsPerCell: 2,
-    learningRate: 0.18, exploration: 0.025, observationNoise: 0.025, crowdingPenalty: 0.24, roleInertia: 0.12,
-    softmaxTemperature: 2.4, ...options };
+    learningRate: 0.18, exploration: 0.01, observationNoise: 0.025, crowdingPenalty: 0.24, roleInertia: 0.22,
+    softmaxTemperature: 10, ...options };
   if (!Number.isInteger(cfg.population) || cfg.population < 10) throw new Error("population must be an integer >= 10");
   if (!Number.isInteger(cfg.epochs) || cfg.epochs < cfg.phaseLength * 3) throw new Error("epochs must cover at least three demand phases");
   if (!Number.isInteger(cfg.phaseLength) || cfg.phaseLength < 10) throw new Error("phaseLength must be an integer >= 10");
@@ -70,7 +70,7 @@ function runOne(cfg) {
       const utilities = c.estimates.map((estimate, a) => {
         const crowd = niches ? cfg.crowdingPenalty * localCounts[i][a] / (2 * cfg.neighbours) : 0;
         const stick = inertia && c.role === a ? cfg.roleInertia : 0;
-        return Math.max(0.001, estimate + 0.22 * c.q[a] - crowd + stick);
+        return Math.max(0.001, estimate + 0.55 * c.q[a] - crowd + stick);
       });
       let action;
       if (policy() < cfg.exploration) action = Math.floor(policy() * 5);
