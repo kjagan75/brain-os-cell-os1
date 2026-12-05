@@ -1,0 +1,15 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "seed": 5025,
+  "neighbours": 6,
+  "sensorsPerCell": 2,
+  "learningRate": 0.3,
+  "exploration": 0.025,
+  "observationNoise": 0.02,
+  "demandShockEpoch": 160,
+  "removalFraction": 0.25,
+  "recoveryWindow": 20,
+  "recoveryTolerance": 0.05,
+  "probabilityFloor": 0.015
+}
