@@ -1,0 +1,17 @@
+{
+  "population": 100,
+  "epochs": 300,
+  "seed": 20261207,
+  "neighbours": 6,
+  "sensorsPerCell": 2,
+  "observationNoise": 0.08,
+  "memoryCapacity": 24,
+  "learningRate": 0.16,
+  "temperature": 0.11,
+  "exploration": 0.04,
+  "messageInfluence": 0.1,
+  "trustRate": 0.025,
+  "energyCost": 0.0025,
+  "energyRecovery": 0.004,
+  "evolution": false
+}
