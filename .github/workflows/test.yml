@@ -66,6 +66,11 @@ jobs:
       - name: Run E002.12 receiver-validated knowledge transfer 25-seed benchmark
         run: npm --prefix e00212 start
 
+      - name: Test E002.13
+        run: npm --prefix e00213 test
+      - name: Run E002.13 independent knowledge acquisition 25-seed benchmark
+        run: npm --prefix e00213 start
+
       # Keep the E002.3 comparison and older experiments as regression coverage.
       - name: Test E002.3
         run: npm --prefix e0023 test
