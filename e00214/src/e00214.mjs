@@ -79,7 +79,7 @@ export function runExperiment(options={}){
    if(mode==="random")action=Math.floor(r()*5);
    else if(mode==="blind_retention"&&knowledge){action=knowledge.action;cell.reuses++;}
    else if(mode==="surprise_revalidation"&&knowledge){
-    if(cell.surprise[ctx]>=c.surpriseStreak){cell.revalidations++;cell.invalidations++;cell.knowledge[ctx]=null;cell.surprise[ctx]=0;resetContextLearning(cell,ctx);cell.adaptationEpochs.push(windowOffset);action=chooseUcb(cell,ctx,c,r);}
+    if(cell.surprise[ctx]>=c.surpriseStreak){cell.revalidations++;cell.invalidations++;if(c.environment==="stationary")cell.falseAlarms++;cell.knowledge[ctx]=null;cell.surprise[ctx]=0;resetContextLearning(cell,ctx);cell.adaptationEpochs.push(windowOffset);action=chooseUcb(cell,ctx,c,r);}
     else {action=knowledge.action;cell.reuses++;}
    } else if(h){action=h.next===0?h.candidate:h.alternative;h.next=1-h.next;}
    else action=chooseUcb(cell,ctx,c,r);
