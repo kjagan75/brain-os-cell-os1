@@ -16,14 +16,14 @@ export function demandAt(ctx,visit=0,environment="stationary"){
 function validate(o){
  const c={population:100,epochs:360,phaseLength:60,seed:18029,noise:.035,priorStd:.12,environment:"stationary",
   explorationRate:.2,ucbBeta:.10,mcSamples:24,futureHorizon:18,discount:.92,
-  opportunityCostWeight:1,informationCost:.0005,
+  opportunityCostWeight:1,informationCost:.0005,acquisitionRiskWeight:.35,
   environments:["stationary","context_shift","high_noise"],...o};
  if(!Number.isInteger(c.population)||c.population<1)throw Error("population must be a positive integer");
  if(!Number.isInteger(c.epochs)||!Number.isInteger(c.phaseLength)||c.phaseLength<10||c.epochs<c.phaseLength*3)throw Error("epochs must cover three contexts");
  if(!Number.isFinite(c.noise)||c.noise<=0||c.noise>.25||!Number.isFinite(c.priorStd)||c.priorStd<=0)throw Error("invalid noise or prior");
  if(!Number.isFinite(c.explorationRate)||c.explorationRate<0||c.explorationRate>1||!Number.isFinite(c.ucbBeta)||c.ucbBeta<0)throw Error("invalid exploration settings");
  if(!Number.isInteger(c.mcSamples)||c.mcSamples<4||c.mcSamples>128||!Number.isInteger(c.futureHorizon)||c.futureHorizon<1||c.futureHorizon>100)throw Error("invalid acquisition horizon or sample count");
- if(!Number.isFinite(c.discount)||c.discount<=0||c.discount>1||!Number.isFinite(c.opportunityCostWeight)||c.opportunityCostWeight<0||!Number.isFinite(c.informationCost)||c.informationCost<0)throw Error("invalid acquisition cost settings");
+ if(!Number.isFinite(c.discount)||c.discount<=0||c.discount>1||!Number.isFinite(c.opportunityCostWeight)||c.opportunityCostWeight<0||!Number.isFinite(c.informationCost)||c.informationCost<0||!Number.isFinite(c.acquisitionRiskWeight)||c.acquisitionRiskWeight<0||c.acquisitionRiskWeight>2)throw Error("invalid acquisition cost or risk settings");
  if(!["stationary","context_shift","high_noise"].includes(c.environment))throw Error("invalid environment");
  return c;
 }
@@ -44,6 +44,8 @@ function posterior(stats,a,c){
 }
 function bestAction(stats){let best=0;for(let a=1;a<5;a++)if(stats.means[a]>stats.means[best])best=a;return best;}
 function isOptimalAction(action,values){const optimum=Math.max(...values);return values[action]>=optimum-1e-12;}
+function normalCdf(x){const z=Math.abs(x),t=1/(1+.2316419*z),d=.3989422804014327*Math.exp(-z*z/2),p=1-d*t*(.319381530+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return x>=0?p:1-p;}
+function expectedShortfallBelow(threshold,mu,variance){const sd=Math.sqrt(Math.max(variance,1e-15)),z=(threshold-mu)/sd;return (threshold-mu)*normalCdf(z)+sd*.3989422804014327*Math.exp(-z*z/2);}
 function update(stats,a,value){const n=++stats.counts[a];stats.means[a]+=(value-stats.means[a])/n;}
 function acquisitionValue(stats,candidate,c,r,remaining,includeOpportunityCost=true){
  const before=bestAction(stats),bestMean=stats.means[before],p=posterior(stats,candidate,c);
@@ -80,10 +82,17 @@ function choose(stats,policy,c,r,remaining){
   return {action,acquire:action!==bestAction(stats),netValue:0,switchProbability:0};
  }
  const incumbent=bestAction(stats);
- if(policy==="selective_acquisition"||policy==="selective_no_opportunity_cost"){
+ if(policy==="selective_acquisition"||policy==="selective_no_opportunity_cost"||policy==="selective_risk_aware"){
   let candidate=null;
   for(let a=0;a<5;a++)if(a!==incumbent){
-   const value=acquisitionValue(stats,a,c,r,remaining,policy==="selective_acquisition");
+   const value=acquisitionValue(stats,a,c,r,remaining,policy!=="selective_no_opportunity_cost");
+   if(policy==="selective_risk_aware"){
+    const p=posterior(stats,a,c),incumbentMean=stats.means[incumbent];
+    const horizon=Math.min(remaining,c.futureHorizon),annuity=c.discount===1?horizon:(1-Math.pow(c.discount,horizon))/(1-c.discount);
+    value.expectedShortfall=expectedShortfallBelow(incumbentMean,p.mean,p.variance);
+    value.riskPenalty=c.acquisitionRiskWeight*value.expectedShortfall*annuity;
+    value.netValue-=value.riskPenalty;
+   }
    if(!candidate||value.netValue>candidate.value.netValue)candidate={action:a,value};
   }
   if(candidate&&candidate.value.netValue>0)return {action:candidate.action,acquire:true,...candidate.value};
@@ -143,7 +152,7 @@ function runOne(c,policy,seed){
   meanEstimatedNetValue:avg("totalEstimatedNetValue")/Math.max(1,c.epochs),
   totalRegret:cells.reduce((s,x)=>s+x.regret,0)};
 }
-const POLICIES=["random","fixed_exploration","ucb","selective_acquisition","selective_no_opportunity_cost"];
+const POLICIES=["random","fixed_exploration","ucb","selective_acquisition","selective_no_opportunity_cost","selective_risk_aware"];
 export function runExperiment(options={}){
  const c=validate(options),policy=c.policy??"selective_acquisition";
  if(!POLICIES.includes(policy))throw Error("invalid policy");
