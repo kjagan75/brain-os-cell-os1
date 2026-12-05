@@ -1,0 +1,19 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "phaseLength": 120,
+  "seed": 9029,
+  "neighbours": 4,
+  "sensorsPerCell": 2,
+  "learningRate": 0.16,
+  "exploration": 0.025,
+  "observationNoise": 0.02,
+  "deficitRate": 0.12,
+  "deficitWeight": 0.55,
+  "capabilityWeight": 0.1,
+  "commitmentTtl": 4,
+  "confidenceDecay": 0.78,
+  "acknowledgementThreshold": 0.18,
+  "reservationWeight": 0.16,
+  "temperature": 7
+}
