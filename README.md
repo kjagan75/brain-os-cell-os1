@@ -1,6 +1,6 @@
 # BRAIN-OS / CELL-OS
 
-Twelve reproducible Node.js experiments studying adaptive collective behaviour.
+Thirteen reproducible Node.js experiments studying adaptive collective behaviour.
 
 - **E001 — Baseline:** 100 identical agents, no learning or communication.
 - **E002 — Adaptive collective:** initial learning and communication prototype; retained for comparison.
@@ -14,6 +14,7 @@ Twelve reproducible Node.js experiments studying adaptive collective behaviour.
 - **E002.8 — Decentralized capacity negotiation:** cells advertise local capacity and commitments, estimate unmet neighbourhood demand and coordinate without a central allocator.
 - **E002.9 — Confidence-weighted local reservations:** expiring commitments, damped local deficits and neighbour acknowledgements, tested against independent and naive coordination baselines.
 - **E002.10 — Persistence and hysteresis-based coordination:** persistent shortage signals, minimum commitment duration and switching margins, with acknowledgement ablations.
+- **E002.11 — Optional bounded peer influence:** independent local decisions remain primary; neighbour observations can provide a small bounded correction, with confidence and persistence ablations.
 
 These are computational abstractions inspired by biology, not biologically faithful simulations or claims of consciousness. Genetic evolution remains disabled in all experiments.
 
@@ -34,6 +35,7 @@ npm run e0027
 npm run e0028
 npm run e0029
 npm run e00210
+npm run e00211
 ```
 
-E002.3 through E002.10 have independent test suites and 25-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
+E002.3 through E002.11 have independent test suites and 25-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
