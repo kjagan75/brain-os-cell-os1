@@ -22,7 +22,7 @@ function validate(o){
 function makeCells(c,r){return Array.from({length:c.population},(_,id)=>{
  const sensors=shuffle([0,1,2,3,4],r).slice(0,c.sensorsPerCell);
  const capability=Array.from({length:5},(_,a)=>sensors.includes(a)?.75+r()*.25:.35+r()*.25);
- return {id,sensors,capability,estimate:Array(5).fill(.2),q:Array(5).fill(.2),action:Math.floor(r()*5),pending:Array(5).fill(0),counts:Array(5).fill(0),phaseCounts:Array.from({length:3},()=>Array(5).fill(0)),correctionTotal:0,peerUses:0};
+ return {id,sensors,capability,estimate:Array(5).fill(.2),q:Array(5).fill(.2),action:Math.floor(r()*5),pendingSign:Array(5).fill(0),pendingCount:Array(5).fill(0),counts:Array(5).fill(0),phaseCounts:Array.from({length:3},()=>Array(5).fill(0)),correctionTotal:0,peerUses:0};
 });}
 function neighbourIds(i,c){const out=[];for(let d=1;d<=c.neighbours;d++)out.push((i-d+c.population)%c.population,(i+d)%c.population);return out;}
 export function runExperiment(options={}){
@@ -42,7 +42,7 @@ export function runExperiment(options={}){
    const cell=cells[i],u=[];
    for(let a=0;a<5;a++){
     if(sensed[i][a]!==null)cell.estimate[a]=.78*sensed[i][a]+.22*cell.estimate[a];
-    else if(mode!=="independent"&&peers[i][a].n>0)cell.estimate[a]=.92*cell.estimate[a]+.08*peers[i][a].mean;
+    
     const base=cell.estimate[a]+c.capabilityWeight*cell.capability[a]+.12*cell.q[a];
     const p=peers[i][a];let adjustment=0;
     if(network&&sensed[i][a]===null&&p.n>0){
@@ -53,8 +53,10 @@ export function runExperiment(options={}){
       adjustment=clamp(c.peerWeight*confidence*(p.mean-cell.estimate[a])/.15,-c.maxPeerAdjustment,c.maxPeerAdjustment);
       if(mode==="persistent_peer"){
        const sign=p.mean>cell.estimate[a]?1:p.mean<cell.estimate[a]?-1:0;
-       cell.pending[a]=sign===cell.pending[a]?Math.min(c.persistenceRequired,cell.pending[a]+1):sign;
-       if(Math.abs(cell.pending[a])<c.persistenceRequired)adjustment=0;
+       if(sign===0){cell.pendingSign[a]=0;cell.pendingCount[a]=0;}
+       else if(sign===cell.pendingSign[a])cell.pendingCount[a]=Math.min(c.persistenceRequired,cell.pendingCount[a]+1);
+       else{cell.pendingSign[a]=sign;cell.pendingCount[a]=1;}
+       if(cell.pendingCount[a]<c.persistenceRequired)adjustment=0;
       }
      }
     }
