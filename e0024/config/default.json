@@ -5,12 +5,17 @@
   "neighbours": 6,
   "sensorsPerCell": 2,
   "memoryCapacity": 32,
+  "memoryLookback": 8,
   "failureThreshold": 0.08,
   "recoveryEnergy": 0.42,
   "recoveryDelay": 8,
-  "energyCost": 0.012,
-  "energyRecovery": 0.009,
-  "learningRate": 0.18,
-  "exploration": 0.035,
-  "messageInfluence": 0.16
+  "energyCost": 0.004,
+  "energyRecovery": 0.005,
+  "learningRate": 0.28,
+  "exploration": 0.025,
+  "messageInfluence": 1,
+  "observationNoise": 0.025,
+  "demandPersistence": 0.72,
+  "policyExponent": 1.7,
+  "probabilityFloor": 0.015
 }
