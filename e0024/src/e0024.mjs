@@ -69,8 +69,8 @@ function peerEstimates(row, cells, mode) {
 }
 function buildEstimates(cell, ownObservation, peers, mode, cfg) {
   return ACTIONS.map((_, a) => {
-    if (ownObservation[a] !== null) return ownObservation[a];
-    if (mode !== "none" && mode !== "random" && peers[a] !== null) return peers[a];
+    if (ownObservation[a] !== null) return 0.75 * ownObservation[a] + 0.25 * cell.q[a];
+    if (mode !== "none" && mode !== "random" && peers[a] !== null) return 0.7 * peers[a] + 0.3 * cell.q[a];
     const remembered = cell.memory.filter(x => x.action === a).slice(-cfg.memoryLookback);
     return remembered.length ? mean(remembered.map(x => x.demand)) : 1 / ACTIONS.length;
   });
@@ -177,6 +177,7 @@ export function runExperiment(options = {}) {
     }
     if (mode === "adaptive") {
       for (let i = 0; i < network.length; i++) {
+        if (!cells[i].active) continue;
         for (const edge of network[i]) {
           const peer = cells[edge.target];
           if (!peer.active) continue;
