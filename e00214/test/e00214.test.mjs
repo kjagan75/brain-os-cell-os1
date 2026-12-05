@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {runExperiment,runSuite,runBenchmark,contextAt,visitAt,demandAt} from "../src/e00214.mjs";
 const small={population:30,epochs:180,phaseLength:30,seed:14077};
 test("context visits recur and visit counter advances",()=>{assert.deepEqual([0,30,60,90,120,150].map(x=>contextAt(x,30)),[0,1,2,0,1,2]);assert.equal(visitAt(0,30),0);assert.equal(visitAt(90,30),1);});
-test("environment changes only after the first visit",()=>{assert.deepEqual(demandAt(0,0,"drifting"),demandAt(0,1,"drifting"));assert.notDeepEqual(demandAt(0,0,"drifting"),demandAt(0,1,"drifting"));assert.deepEqual(demandAt(0,0,"stationary"),demandAt(0,1,"stationary"));});
+test("environment changes only after the first visit",()=>{assert.notDeepEqual(demandAt(0,0,"drifting"),demandAt(0,1,"drifting"));assert.deepEqual(demandAt(0,0,"stationary"),demandAt(0,1,"stationary"));});
 test("four self-learning conditions execute without communication",()=>{assert.deepEqual(runSuite(small).map(x=>x.mode),["random","local_ucb","blind_retention","surprise_revalidation"]);});
 test("same seed is reproducible",()=>{assert.deepEqual(runExperiment({...small,mode:"surprise_revalidation"}),runExperiment({...small,mode:"surprise_revalidation"}));});
 test("random baseline has no hypotheses or retained knowledge",()=>{const r=runExperiment({...small,mode:"random"});assert.equal(r.hypothesesGenerated,0);assert.equal(r.retainedKnowledge,0);});
