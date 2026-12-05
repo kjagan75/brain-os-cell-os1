@@ -1,0 +1,16 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "phaseLength": 60,
+  "seed": 16029,
+  "noise": 0.035,
+  "priorStd": 0.12,
+  "explorationRate": 0.2,
+  "informationWeight": 0.08,
+  "energyBudget": 360,
+  "environments": [
+    "stationary",
+    "context_shift",
+    "high_noise"
+  ]
+}
