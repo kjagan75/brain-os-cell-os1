@@ -94,7 +94,7 @@ export function runExperiment(options={}) {
     for(const c of active){
       const own=observations.get(c.id),peers=peerEstimates.get(c.id);
       for(let a=0;a<5;a++){
-        if(own[a]!==null)c.estimates[a]=0.72*own[a]+0.28*c.estimates[a];
+        if(own[a]!==null)c.estimates[a]=cfg.learningRate*own[a]+(1-cfg.learningRate)*c.estimates[a];
         else if(peers[a]!==null)c.estimates[a]=0.62*peers[a]+0.38*c.estimates[a];
       }
       let action;
@@ -116,7 +116,7 @@ export function runExperiment(options={}) {
     for(const c of active){
       const reward=rewards.get(c.id);
       c.rewardAverage=0.92*c.rewardAverage+0.08*reward;
-      c.energy=clamp(c.energy+0.012+reward*0.012-0.018,0,1);
+      c.energy=clamp(c.energy+0.014+reward*0.012-0.018,0,1);
       c.age++;
     }
     // Reproduction is triggered by each cell's own energy and reward history.
@@ -134,7 +134,7 @@ export function runExperiment(options={}) {
     if(epoch===cfg.failureEpoch-1)preFailureScore=mean(scores.slice(Math.max(0,scores.length-20)));
     if(epoch===cfg.failureEpoch+cfg.failureDuration-1)postFailureScore=mean(scores.slice(-cfg.failureDuration));
     populationHistory.push(cells.filter(c=>c.alive).length);
-    activeHistory.push(active.length/cfg.maxPopulation);
+    activeHistory.push(living.length?active.length/living.length:0);
     birthHistory.push(eventCounts.births);
   }
   const living=cells.filter(c=>c.alive),active=living.filter(c=>c.active);
