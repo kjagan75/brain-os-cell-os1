@@ -9,7 +9,7 @@
   "observationNoise": 0.02,
   "demandShockEpoch": 160,
   "removalFraction": 0.25,
-  "recoveryWindow": 20,
+  "recoveryWindow": 5,\n  "baselineWindow": 20,
   "recoveryTolerance": 0.05,
   "probabilityFloor": 0.015
 }
