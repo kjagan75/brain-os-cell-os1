@@ -160,8 +160,8 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>6026+i),...opt
     const avg=key=>mean(runs.map(r=>r[key]));
     return {mode,runs:runs.length,meanScore:avg("meanScore"),finalScore:avg("finalScore"),
       meanFinalPopulation:avg("finalPopulation"),meanPeakPopulation:avg("peakPopulation"),
-      meanBirths:avg("events.births"),meanJoins:avg("events.joined"),meanDepartures:avg("events.left"),
-      meanFailures:avg("events.failures"),meanRecoveries:avg("events.recoveries"),
+      meanBirths:mean(runs.map(r=>r.events.births)),meanJoins:mean(runs.map(r=>r.events.joined)),meanDepartures:mean(runs.map(r=>r.events.left)),
+      meanFailures:mean(runs.map(r=>r.events.failures)),meanRecoveries:mean(runs.map(r=>r.events.recoveries)),
       meanRoleDiversity:avg("roleDiversity"),meanEnergy:avg("meanEnergy")};
   })};
 }
