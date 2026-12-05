@@ -28,7 +28,7 @@ if(mode==="trust_on_arrival"){receiver.knowledge[phase][packet.action]={value:pa
 if(mode==="validation_noisy"&&policy()<.12){receiver.rejected++;rejected++;continue;}
 const local=receiver.pending[phase][packet.action];
 if(!local||local.source!==packet.source){receiver.pending[phase][packet.action]={...packet,tests:0,total:0};}
-else{local.tests++;local.total+=packet.value;}
+
 }}
 }
 if(mode==="broadcast"&&epoch%c.packetInterval===0){for(let i=0;i<cells.length;i++)for(const j of links[i]){messages++;packetCount++;}}
@@ -38,13 +38,13 @@ for(let a=0;a<5;a++){let value=cell.q[a]+.06*cell.capability[a];
 const knowledge=cell.knowledge[phase][a];
 if(mode==="trust_on_arrival"&&knowledge)value+=c.knowledgeWeight*knowledge.value;
 if((mode==="receiver_validation"||mode==="validation_noisy")&&knowledge)value+=c.knowledgeWeight*knowledge.value;
-if((mode==="receiver_validation"||mode==="validation_noisy")&&!knowledge&&cell.pending[phase][a]&&cell.pending[phase][a].tests>=c.validationTrials)value+=.03;
+if((mode==="receiver_validation"||mode==="validation_noisy")&&!knowledge&&cell.pending[phase][a]&&cell.pending[phase][a].tests<c.validationTrials)value+=.08;
 u.push(value);}
 let action=u.indexOf(Math.max(...u));if(policy()<c.exploration)action=Math.floor(policy()*5);actions.push(action);}
 const allocation=Array(5).fill(0);
 for(let i=0;i<cells.length;i++){const cell=cells[i],a=actions[i],outcome=clamp(demand[a]*cell.capability[a]+(noise()-.5)*c.observationNoise);
 cell.q[a]+=c.learningRate*(outcome-cell.q[a]);cell.history[phase][a].push(outcome);cell.counts[a]++;cell.phaseCounts[phase][a]++;allocation[a]++;
-const p=cell.pending[phase][a];if(p&&p.action===a){p.tests++;p.total+=outcome;const avg=p.total/Math.max(1,p.tests);if(p.tests>=c.validationTrials){if(avg>=cell.q[a]-c.acceptanceMargin){cell.knowledge[phase][a]={value:avg,support:p.support,source:p.source};cell.accepted++;accepted++;cell.validated++;validated++;}else{cell.rejected++;rejected++;}cell.pending[phase][a]=null;}}}
+const p=cell.pending[phase][a];if(p&&p.action===a){p.tests++;p.total+=outcome;const avg=p.total/Math.max(1,p.tests);if(p.tests>=c.validationTrials){if(avg>=p.value-c.acceptanceMargin){cell.knowledge[phase][a]={value:avg,support:p.support,source:p.source};cell.accepted++;accepted++;cell.validated++;validated++;}else{cell.rejected++;rejected++;}cell.pending[phase][a]=null;}}}
 const rates=allocation.map(x=>x/c.population),error=.5*rates.reduce((s,x,a)=>s+Math.abs(x-demand[a]),0),score=clamp(1-error);scores.push(score);phaseScores[phase].push(score);phaseErrors[phase].push(error);
 }
 const totals=Array(5).fill(0),dominant=Array(5).fill(0);for(const cell of cells){for(let a=0;a<5;a++)totals[a]+=cell.counts[a];dominant[cell.counts.indexOf(Math.max(...cell.counts))]++;}
