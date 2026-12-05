@@ -1,5 +1,17 @@
 # Experiment evidence pipeline
 
+## Hourly status monitoring
+
+- `.github/workflows/hourly-experiment-monitor.yml` runs hourly (at minute 17) and can also be started manually.
+- It reads the latest `Node.js experiments` and `Experiment evidence pipeline` workflow runs, matches them by commit SHA, and writes status plus a recommended next action to the GitHub Actions Job Summary.
+- It is read-only: it does not edit code, commit, rerun jobs, change thresholds or start E003. Open the latest **Hourly experiment monitor** run in the Actions tab to see the report.
+
+## Continuity across ChatGPT conversations
+
+- `BRAIN_OS_HANDOVER.md` is the canonical restart note for a new conversation or human reviewer.
+- It records the active experiment, acceptance rules, monitoring design and next safe action. Always refresh it against the current repository and Actions history before acting.
+- ChatGPT scheduled tasks do not support hourly recurrence and cannot guarantee automatic creation of a replacement chat when a conversation reaches its limit. GitHub Actions provides the independent hourly monitor; the existing ChatGPT morning briefing provides a separate review.
+
 ## What it automates
 
 - Waits for the existing **Node.js experiments** workflow to finish successfully on `main`.
