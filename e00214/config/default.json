@@ -1,0 +1,17 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "phaseLength": 60,
+  "seed": 14029,
+  "learningRate": 0.24,
+  "exploration": 0.12,
+  "noise": 0.025,
+  "minEvidence": 3,
+  "validationPairs": 3,
+  "acceptanceMargin": 0.008,
+  "surpriseThreshold": 0.075,
+  "surpriseStreak": 2,
+  "earlyBias": 0.2,
+  "earlyBiasEpochs": 10,
+  "environment": "drifting_misleading"
+}
