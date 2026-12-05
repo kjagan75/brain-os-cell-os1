@@ -1,0 +1,87 @@
+# BRAIN-OS / CELL-OS experiment roadmap
+
+## Operating rules
+
+1. One experiment is active at a time.
+2. A stage is complete only when its tests, benchmark, acceptance checks and evidence artifact pass.
+3. Never lower a threshold or skip a failed test to obtain a green run.
+4. Preserve source commit, configuration, seeds, raw benchmark output and summary for every completed stage.
+5. Keep prior experiment results immutable; fixes are new commits and reruns.
+6. Stop after three unsuccessful repair attempts or when a change needs a scientific/design decision. Report the blocker instead of guessing.
+7. No production deployment, external service calls, destructive actions or use of employer-confidential code.
+8. The CI pipeline validates and records evidence. It does not autonomously invent code fixes; code changes remain reviewable commits.
+
+## Status at roadmap creation
+
+- **E002.18 — Selective Experiment Acquisition:** code and unit tests passed in Node.js experiments run #216 at commit `ea0f4f40852b69df67d8eebb08ad88d06255b720`. The evidence pipeline reruns its tests and 25-seed benchmark in three environments and stores a 90-day artifact. Scientific acceptance review remains separate from a green CI result.
+- **E003 — Independent Learning:** not started.
+- **E004 — Knowledge Retention and Memory:** not started.
+- **E005 — Knowledge Improvement:** not started.
+- **E006 — Collective Intelligence:** not started.
+- **E007 — Autonomous Agent OS:** not started.
+- **E008 — Real-World OS Validation:** not started.
+
+## E003 — Independent Learning
+
+**Goal:** Cells form hypotheses from experience, identify gaps, design experiments, test predictions and update beliefs without hard-coded answers.
+
+**Acceptance:** In an environment with an initially unknown relationship, cells independently discover it; held-out prediction performance exceeds a pre-registered non-learning baseline across paired seeds. Include controls for random choice and scripted lookup. Log hypotheses, experiment choices, observations and belief updates.
+
+## E004 — Knowledge Retention and Memory
+
+**Goal:** Durable, structured memory separates observations, validated knowledge, hypotheses, confidence, provenance and expiry.
+
+**Acceptance:** A process restart does not erase validated discoveries; cells retrieve relevant knowledge, avoid unnecessary relearning, and can update or invalidate stale entries. Test persistence, corruption recovery and provenance.
+
+## E005 — Knowledge Improvement
+
+**Goal:** Detect contradictions and prediction failures, compare explanations, selectively revalidate beliefs and correct errors.
+
+**Acceptance:** On held-out and distribution-shift tests, calibrated prediction quality and decision quality improve over repeated cycles; false-confidence and regression rates are reported. Include misleading evidence and transient noise controls.
+
+## E006 — Collective Intelligence
+
+**Goal:** Cells selectively share knowledge, evaluate received claims locally, resolve conflicts and combine complementary discoveries while retaining independent beliefs.
+
+**Acceptance:** On pre-registered tasks, the collective is compared against isolated cells, blind sharing and simple majority sharing. Demonstrate a measurable collective benefit without accepting unverified messages by default.
+
+## E007 — Autonomous Agent OS
+
+**Goal:** Integrate goal interpretation, planning, knowledge-gap analysis, experiment selection, execution, memory, evaluation, adaptation and evidence-based explanation.
+
+**Acceptance:** Complete a bounded unfamiliar task in a sandbox from a structured goal; record each decision and intervention. The deterministic engine remains the source of truth. An LLM may optionally translate natural language goals and explain results but cannot fabricate state or results.
+
+## E008 — Real-World OS Validation
+
+**Goal:** Validate the integrated system on a practical, measurable task using public or purpose-built data.
+
+**Primary use case:** A sandboxed software migration assistant. Start with a purpose-built Node.js sample service and migrate its API implementation from a Lambda-style handler to a container/ECS-style service while preserving externally observable behavior. No employer proprietary code and no production deployment.
+
+**Subexperiments:**
+- E008.1 Baseline: compare with a conventional scripted migration.
+- E008.2 Independent learning: provide incomplete documentation and test whether the system discovers missing rules.
+- E008.3 Adaptation: change a requirement or introduce an unexpected constraint and measure recovery.
+- E008.4 Knowledge transfer: apply learned patterns to a related but unfamiliar service.
+- E008.5 End-to-end autonomy: execute from goal through tests and verified deliverable with logged human interventions.
+
+**Metrics:** functional test pass rate, regression count, task completion, prediction accuracy, improvement over baseline, experiments required, acquisition cost, recovery from wrong assumptions, retention across restarts, transfer quality, human interventions, reproducibility and safety violations.
+
+## Estimated engineering effort
+
+Indicative estimates, not delivery commitments; actual effort depends on results and redesign.
+
+| Stage | Estimate |
+|---|---:|
+| E002.18 evidence review and freeze | 2–6 hours |
+| E003 | 1–2 days |
+| E004 | 1–2 days |
+| E005 | 1–2 days |
+| E006 | 2–3 days |
+| E007 | 2–4 days |
+| E008.1–E008.5 | 3–5 days |
+| Integration, audit and final report | 1 day |
+| **Total** | **11–19 engineering days** |
+
+## Current gate
+
+Do not start E003 until E002.18's complete benchmark artifact has been inspected and its measured outcomes reviewed. A passing test suite proves implementation consistency, not that selective acquisition is superior in every environment.
