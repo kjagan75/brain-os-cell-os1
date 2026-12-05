@@ -167,7 +167,8 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>18029+i),envir
     beneficialChangesRetained:avg("beneficialChangesRetained"),
     beneficialChangesLost:avg("beneficialChangesLost"),
     changedBestActionRate:avg("changedBestActionRate"),candidateEvaluations:avg("candidateEvaluations"),
-    pairedDeltaVsUcb:mean(delta),pairedDeltaStdDev:Math.sqrt(mean(delta.map(x=>(x-mean(delta))**2)))};
+    pairedDeltaVsUcb:mean(delta),pairedDeltaStdDev:Math.sqrt(mean(delta.map(x=>(x-mean(delta))**2))),
+    seedResults:values};
   })});
  }
  return {experiment:"E002.18 selective experiment acquisition",seeds,results};
