@@ -1,0 +1,89 @@
+name: Hourly experiment monitor
+
+on:
+  schedule:
+    # Run hourly, offset from the top of the hour to reduce queue contention.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: brain-os-hourly-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect latest experiment workflows
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const { data } = await github.rest.actions.listWorkflowRunsForRepo({
+              owner, repo, per_page: 100
+            });
+            const runs = data.workflow_runs;
+            const nodeRuns = runs.filter(r => r.name === 'Node.js experiments')
+              .sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+            const evidenceRuns = runs.filter(r => r.name === 'Experiment evidence pipeline')
+              .sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+            const latestNode = nodeRuns[0];
+            const latestEvidence = evidenceRuns[0];
+            const lines = [
+              '# BRAIN-OS hourly experiment monitor',
+              '',
+              `Checked: ${new Date().toISOString()}`,
+              '',
+              '## Latest source tests',
+              latestNode
+                ? `- **${latestNode.status === 'completed' ? latestNode.conclusion : latestNode.status}** — run [#${latestNode.run_number}](${latestNode.html_url}) on commit \`${latestNode.head_sha.slice(0,12)}\` (updated ${latestNode.updated_at}).`
+                : '- No Node.js experiments run found.',
+              '',
+              '## Latest E002.18 evidence pipeline',
+              latestEvidence
+                ? `- **${latestEvidence.status === 'completed' ? latestEvidence.conclusion : latestEvidence.status}** — run [#${latestEvidence.run_number}](${latestEvidence.html_url}) on commit \`${latestEvidence.head_sha.slice(0,12)}\` (updated ${latestEvidence.updated_at}).`
+                : '- No evidence pipeline run found.',
+              ''
+            ];
+            let recommendation = 'Wait for the evidence pipeline to finish, then inspect its benchmark artifact. Do not start E003 yet.';
+            if (!latestNode) {
+              recommendation = 'Investigate why the Node.js experiments workflow has not run.';
+            } else if (latestNode.status !== 'completed') {
+              recommendation = 'Source tests are still running. Wait; do not start a duplicate run.';
+            } else if (latestNode.conclusion !== 'success') {
+              recommendation = 'Source tests failed. Inspect the failed job logs and propose the smallest reviewed fix; do not auto-edit or lower criteria.';
+            } else if (!latestEvidence || latestEvidence.head_sha !== latestNode.head_sha) {
+              recommendation = 'Source tests passed, but matching E002.18 evidence for this commit is not yet available. Wait for the evidence pipeline.';
+            } else if (latestEvidence.status !== 'completed') {
+              recommendation = 'The matching E002.18 evidence pipeline is still running. Wait for its benchmark and artifact.';
+            } else if (latestEvidence.conclusion !== 'success') {
+              recommendation = 'The evidence pipeline failed. Inspect its logs and diagnose the smallest safe fix; do not auto-edit or lower criteria.';
+            } else {
+              recommendation = 'Tests and evidence pipeline passed. Download and scientifically review the benchmark artifact (all three environments and five policies) before declaring E002.18 complete. E003 remains blocked pending human review.';
+            }
+            lines.push('## Recommended next action', '', recommendation, '',
+              '## Guardrails', '',
+              '- This monitor is read-only: it does not edit code, commit, rerun workflows, change thresholds or start E003.',
+              '- A green CI result is not scientific acceptance.',
+              '- Review benchmark values and paired comparisons before closing E002.18.',
+              '');
+            await core.summary.addRaw(lines.join('\n')).write();
+            core.setOutput('recommendation', recommendation);
+      - name: Save hourly status report
+        run: |
+          mkdir -p monitor-report
+          cat > monitor-report/README.md <<'EOF'
+          The hourly status and recommended next action are recorded in this workflow run's Job Summary.
+          This workflow is read-only and does not change experiment code or acceptance criteria.
+          EOF
+      - name: Upload monitor report
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-hourly-monitor-${{ github.run_id }}
+          path: monitor-report/
+          retention-days: 14
