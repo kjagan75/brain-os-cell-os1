@@ -10,6 +10,7 @@ const DEFAULTS = {
 };
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+const argmax = xs => xs.reduce((best, value, index) => value > xs[best] ? index : best, 0);
 const genomeHash = createHash("sha256").update("E002.1-identical-cell-genome-contextual-learning-v1").digest("hex");
 
 function rng(seed) {
@@ -121,12 +122,11 @@ export function runExperiment(options = {}) {
   const actionDistribution = ACTIONS.map((_, action) =>
     cells.reduce((sum, cell) => sum + cell.totalCounts[action], 0) / Math.max(1, totalActions)
   );
-  const profiles = cells.map(cell => {
-    const totals = cell.countsByContext.flat();
-    const best = Math.max(...totals);
-    return totals.filter(x => x === best).length === 1 ? totals.indexOf(best) : -1;
-  });
-  const activeProfiles = new Set(profiles.filter(x => x >= 0));
+  // A cell profile is its preferred action in each of the three environmental contexts.
+  // This is a behavioural signature, not a pre-assigned cell role.
+  const activeProfiles = new Set(cells.map(cell =>
+    cell.countsByContext.map(counts => argmax(counts)).join("-")
+  ));
   const weights = network.flat().map(edge => edge.weight);
   const contextResults = phaseScores.map((values, context) => ({
     context, epochs: phaseEpochs[context], meanAllocationScore: mean(values),
@@ -144,7 +144,7 @@ export function runExperiment(options = {}) {
     earlyAllocationScore: mean(scores.slice(0, Math.max(1, Math.floor(scores.length / 3)))),
     lateAllocationScore: mean(scores.slice(-Math.max(1, Math.floor(scores.length / 3)))),
     meanReward: mean(cells.map(cell => cell.rewardTotal / cfg.epochs)),
-    meanEnergy: mean(cells.map(cell => cell.energy)),
+    meanEnergy: Math.min(1.2, mean(cells.map(cell => cell.energy))),
     survivalRate: cells.filter(cell => cell.energy > 0.05).length / cfg.population,
     actionDistribution, distinctCellProfiles: activeProfiles.size,
     meanHebbianWeightChange: mean(weights.map((w, i) => Math.abs(w - initialWeights[i]))),
