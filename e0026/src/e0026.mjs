@@ -165,7 +165,7 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>6026+i),...opt
       meanRoleDiversity:avg("roleDiversity"),meanEnergy:avg("meanEnergy")};
   })};
 }
-if(process.argv[1]&&import.meta.url===new URL(\`file://\${process.argv[1]}\`).href){
+if(process.argv[1]&&import.meta.url===new URL("file://" + process.argv[1]).href){
   let config={};try{config=JSON.parse(readFileSync(new URL("../config/default.json",import.meta.url),"utf8"));}catch{}
   const summary=runBenchmark({...config,seeds:Array.from({length:25},(_,i)=>6026+i)});
   console.log(JSON.stringify({singleSeed:runSuite(config).map(({populationHistory,activeHistory,birthHistory,scores,demandHistory,...r})=>r),benchmark:summary},null,2));
