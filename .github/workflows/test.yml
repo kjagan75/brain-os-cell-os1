@@ -25,3 +25,7 @@ jobs:
         run: npm --prefix e0021 test
       - name: Run E002.1 single-seed and 25-seed benchmark
         run: npm --prefix e0021 start
+      - name: Test E002.2
+        run: npm --prefix e0022 test
+      - name: Run E002.2 single-seed and 25-seed benchmark
+        run: npm --prefix e0022 start
