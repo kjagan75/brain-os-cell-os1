@@ -26,7 +26,7 @@ function validate(o){
 function makeStats(){return {counts:Array(5).fill(0),means:Array(5).fill(.2),m2:Array(5).fill(0)};}
 function makeCells(c,r){return Array.from({length:c.population},(_,id)=>({
  id,capability:Array.from({length:5},()=>.65+r()*.35),stats:Array.from({length:3},makeStats),
- knowledge:Array(3).fill(null),cusum:Array(3).fill(0),lastVisit:Array(3).fill(-1),
+ knowledge:Array(3).fill(null),cusum:Array(3).fill(0),residualBlocks:Array.from({length:3},()=>[]),lastVisit:Array(3).fill(-1),
  detections:0,falseAlarms:0,contextResets:0,staleUses:0,reuses:0,confidenceSamples:[],
  reward:0,regret:0
 }));}
@@ -59,7 +59,7 @@ function confidenceFor(stats,noise){
  const z=(stats.means[best]-stats.means[second])/Math.sqrt(seBest*seBest+seSecond*seSecond+1e-8);
  return {action:best,confidence:1/(1+Math.exp(-1.702*z)),alternative:second,margin:stats.means[best]-stats.means[second]};
 }
-function resetContext(cell,ctx){cell.stats[ctx]=makeStats();cell.knowledge[ctx]=null;cell.cusum[ctx]=0;cell.contextResets++;}
+function resetContext(cell,ctx){cell.stats[ctx]=makeStats();cell.knowledge[ctx]=null;cell.cusum[ctx]=0;cell.residualBlocks[ctx]=[];cell.contextResets++;}
 function makeKnowledge(cell,ctx,c,visit){
  const stats=cell.stats[ctx],estimate=confidenceFor(stats,c.noise);
  const oracle=Array.from({length:5},(_,a)=>expected(cell,ctx,a,visit,c.environment));
@@ -102,13 +102,18 @@ export function runExperiment(options={}){
    rewards.push(result.target);regrets.push(oracle-result.target);cell.reward+=result.target;cell.regret+=oracle-result.target;
    if(mode!=="random")update(cell.stats[ctx],action,result.value,c);
    if(mode==="selective_revalidation"&&knowledge&&visit>knowledge.createdVisit){
-    const scale=Math.sqrt(c.noise*c.noise+Math.pow(c.noise/Math.sqrt(Math.max(1,knowledge.counts[action])),2));
-    const surprise=(knowledge.expected-result.value)/Math.max(scale,.005);
-    cell.cusum[ctx]=Math.max(0,cell.cusum[ctx]+surprise-c.cusumAllowance);
-    if(cell.cusum[ctx]>=c.detectionThreshold){
-     cell.detections++;cell.detectionOffsets??=[];cell.detectionOffsets.push(offset);
-     if(c.environment==="stationary"||c.environment==="noisy_stationary"||c.environment==="transient_noise")cell.falseAlarms++;
-     resetContext(cell,ctx);
+    const block=cell.residualBlocks[ctx];
+    block.push(knowledge.expected-result.value);
+    if(block.length>=6){
+     const blockMean=mean(block),blockSd=Math.sqrt(variance(block));
+     const standardizedShift=(-blockMean*Math.sqrt(block.length))/Math.max(c.noise,blockSd);
+     cell.cusum[ctx]=Math.max(0,cell.cusum[ctx]+standardizedShift-c.cusumAllowance);
+     cell.residualBlocks[ctx]=[];
+     if(cell.cusum[ctx]>=c.detectionThreshold){
+      cell.detections++;cell.detectionOffsets??=[];cell.detectionOffsets.push(offset);
+      if(c.environment==="stationary"||c.environment==="noisy_stationary"||c.environment==="transient_noise")cell.falseAlarms++;
+      resetContext(cell,ctx);
+     }
     }
    }
    if(offset===c.phaseLength-1&&visit===0&&mode!=="random")makeKnowledge(cell,ctx,c,visit);
