@@ -42,7 +42,7 @@ jobs:
         run: npm --prefix e00218 test
 
       - name: Run paired 25-seed benchmark across all environments
-        run: npm --prefix e00218 start > evidence/e00218-benchmark.json
+        run: node e00218/src/e00218.mjs > evidence/e00218-benchmark.json
 
       - name: Validate benchmark evidence structure
         run: |
