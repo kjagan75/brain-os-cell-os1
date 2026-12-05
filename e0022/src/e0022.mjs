@@ -95,7 +95,7 @@ export function runExperiment(options = {}) {
     for (const action of actions) counts[action]++;
     const allocation = counts.map(count => count / cfg.population);
     const error = mean(allocation.map((share, action) => Math.abs(share - demand[action])));
-    const score = clamp(1 - error);
+    const score = clamp(1 - 2.5 * error);
     scores.push(score);
     phaseScores[context].push(score);
     phaseErrors[context].push(error);
