@@ -78,7 +78,8 @@ export function runExperiment(options={}) {
     for(let i=0;i<cells.length;i++){
       const c=cells[i];if(!c.active)continue;
       for(const a of c.sensors)c.estimates[a]+=cfg.learningRate*(observations[i][a]-c.estimates[a]);
-      c.counts[actions[i]]++;if(epoch>=120&&epoch<cfg.demandShockEpoch)c.preShockRoleCounts[actions[i]]++;\n      if(epoch>=180&&epoch<220)c.postShockRoleCounts[actions[i]]++;
+      c.counts[actions[i]]++;if(epoch>=120&&epoch<cfg.demandShockEpoch)c.preShockRoleCounts[actions[i]]++;
+      if(epoch>=180&&epoch<220)c.postShockRoleCounts[actions[i]]++;
       c.observations=observations[i];
     }
     if(cfg.topology==="adaptive"){
