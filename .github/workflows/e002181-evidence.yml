@@ -66,7 +66,7 @@ jobs:
           import fs from 'node:fs';
           const report = JSON.parse(fs.readFileSync('evidence/e002181/benchmark.json', 'utf8'));
           let out = '# E002.18.1 knowledge-change validation\n\n';
-          out += 'Per-seed results are preserved in benchmark.json. Beneficial/harmful classification compares the estimated best action before and after an acquisition with the simulator oracle for that context. Retention is evaluated at the next revisit of that context.\n\n';
+          out += 'Per-seed results are preserved in benchmark.json. Beneficial/harmful classification compares the estimated best action before and after an information-acquisition decision with the simulator oracle for that context. For UCB, a choice is marked as acquisition when it is a non-incumbent action (or an initially unvisited action), so its exploratory observations are included. Retention is evaluated at the next revisit of that context.\n\n';
           out += '| Environment | Policy | Reward | Regret | Acq. rate | Beneficial | Harmful | Benefit share* | Retention | Retained share** |\n';
           out += '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n';
           for (const env of report.benchmark.results) for (const p of env.policies) {
