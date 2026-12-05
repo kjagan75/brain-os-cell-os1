@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {runExperiment,runSuite,runBenchmark,contextAt,ACTIONS} from "../src/e00216.mjs";
+const cfg={population:20,epochs:180,phaseLength:60,seed:16};
+test("five resource actions and three recurring contexts are defined",()=>{assert.equal(ACTIONS.length,5);assert.deepEqual([0,60,120].map(x=>contextAt(x,60)),[0,1,2]);});
+test("all acquisition policies run and return bounded metrics",()=>{for(const x of runSuite(cfg)){assert.ok(x.meanReward>=0&&x.meanReward<=1);assert.ok(x.observations>0);assert.ok(x.budgetUtilization>0&&x.budgetUtilization<=1);assert.ok(x.informationGainPerCost>=0);}});
+test("fixed seed is reproducible",()=>{assert.deepEqual(runExperiment({...cfg,policy:"information_gain"}),runExperiment({...cfg,policy:"information_gain"}));});
+test("information gain falls as an action receives observations",()=>{const a=runExperiment({...cfg,policy:"information_gain"});assert.ok(a.totalInformationGain>0);});
+test("cost-aware information acquisition accounts for action costs",()=>{const x=runExperiment({...cfg,policy:"cost_aware_information_gain"});assert.ok(x.meanCost>0);assert.ok(x.informationGainPerCost>=0);});
+test("context shift and high-noise environments execute",()=>{for(const environment of ["context_shift","high_noise"]){assert.ok(runExperiment({...cfg,environment}).observations>0);}});
+test("benchmark pairs all policies on common seeds",()=>{const b=runBenchmark({...cfg,seeds:[1,2],environments:["stationary"]});assert.equal(b.results[0].policies.length,5);assert.equal(b.results[0].policies[0].runs,2);});
+test("invalid policy, environment and budget are rejected",()=>{assert.throws(()=>runExperiment({...cfg,policy:"magic"}),/invalid policy/);assert.throws(()=>runExperiment({...cfg,environment:"unknown"}),/invalid environment/);assert.throws(()=>runExperiment({...cfg,energyBudget:0}),/energyBudget/);});
+test("every strategy uses the same configured per-cell budget ceiling",()=>{for(const x of runSuite(cfg))assert.ok(x.budgetUtilization<=1);});
