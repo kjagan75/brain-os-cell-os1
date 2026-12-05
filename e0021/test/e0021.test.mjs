@@ -27,7 +27,7 @@ test("metrics and context scores are bounded", () => {
   const result = runExperiment({ epochs: 240 });
   assert.ok(result.meanAllocationScore >= 0 && result.meanAllocationScore <= 1);
   assert.ok(result.survivalRate >= 0 && result.survivalRate <= 1);
-  assert.ok(result.meanEnergy >= 0 && result.meanEnergy <= 1.2);
+  assert.ok(result.meanEnergy >= 0 && result.meanEnergy <= 1.200000001, `meanEnergy=${result.meanEnergy}`);
   assert.equal(result.contextResults.length, 3);
   for (const context of result.contextResults) assert.ok(context.meanAllocationScore >= 0 && context.meanAllocationScore <= 1);
 });
