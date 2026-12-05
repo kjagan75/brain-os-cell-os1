@@ -1,0 +1,23 @@
+name: Node.js experiments
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run E001 and E002 tests
+        run: npm test
+      - name: Run E001 baseline
+        run: npm run e001
+      - name: Run E002 simulation suite
+        run: npm run e002
