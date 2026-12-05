@@ -36,6 +36,11 @@ jobs:
       - name: Run E002.6 dynamic population and 25-seed benchmark
         run: npm --prefix e0026 start
 
+      - name: Test E002.7
+        run: npm --prefix e0027 test
+      - name: Run E002.7 self-organisation and 25-seed benchmark
+        run: npm --prefix e0027 start
+
       # Keep the E002.3 comparison and older experiments as regression coverage.
       - name: Test E002.3
         run: npm --prefix e0023 test
