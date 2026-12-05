@@ -77,7 +77,7 @@ function choose(stats,policy,c,r,remaining){
   for(let a=0;a<5;a++)if(stats.counts[a]===0)return {action:a,acquire:true,netValue:0,switchProbability:0};
   let action=0,score=-Infinity;
   for(let a=0;a<5;a++){const p=posterior(stats,a,c),s=p.mean+c.ucbBeta*Math.sqrt(p.variance*Math.log(total+1));if(s>score){score=s;action=a;}}
-  return {action,acquire:false,netValue:0,switchProbability:0};
+  return {action,acquire:action!==bestAction(stats),netValue:0,switchProbability:0};
  }
  const incumbent=bestAction(stats);
  if(policy==="selective_acquisition"||policy==="selective_no_opportunity_cost"){
