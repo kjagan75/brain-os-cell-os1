@@ -1,0 +1,16 @@
+{
+  "population": 100,
+  "epochs": 400,
+  "seed": 20261208,
+  "neighbours": 6,
+  "sensorsPerCell": 2,
+  "memoryCapacity": 32,
+  "failureThreshold": 0.08,
+  "recoveryEnergy": 0.42,
+  "recoveryDelay": 8,
+  "energyCost": 0.012,
+  "energyRecovery": 0.009,
+  "learningRate": 0.18,
+  "exploration": 0.035,
+  "messageInfluence": 0.16
+}
