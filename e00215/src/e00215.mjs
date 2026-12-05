@@ -106,7 +106,7 @@ export function runExperiment(options={}){
     block.push(knowledge.expected-result.value);
     if(block.length>=6){
      const blockMean=mean(block),blockSd=Math.sqrt(variance(block));
-     const standardizedShift=(-blockMean*Math.sqrt(block.length))/Math.max(c.noise,blockSd);
+     const standardizedShift=(Math.abs(blockMean)*Math.sqrt(block.length))/Math.max(c.noise,blockSd);
      cell.cusum[ctx]=Math.max(0,cell.cusum[ctx]+standardizedShift-c.cusumAllowance);
      cell.residualBlocks[ctx]=[];
      if(cell.cusum[ctx]>=c.detectionThreshold){
