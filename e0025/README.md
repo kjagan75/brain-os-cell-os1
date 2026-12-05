@@ -19,7 +19,7 @@ Each condition uses independent deterministic random streams for demand, sensor 
 
 ## Metrics
 - Pre-shock, immediate post-shock, and final allocation scores.
-- Recovery latency: first 5-epoch post-shock window within 95% of the pre-shock 20-epoch baseline. A value of 0 means the first measurable post-shock window already meets the threshold (immediate resilience); null means it was not reached.
+- Recovery latency: epochs elapsed before the first 5-epoch post-shock window reaches 95% of the pre-shock 20-epoch baseline. A value of 0 means the first measurable window already meets the threshold (immediate resilience); null means it was not reached.
 - Role diversity: normalized entropy of the surviving cells' dominant actions.
 - Specialization index: one minus mean normalized per-cell action entropy.
 - Role stability: fraction of surviving cells whose dominant action is the same before and after the shock.
