@@ -16,8 +16,8 @@ test("new cells join in modes that permit joining",()=>{
  assert.equal(r.events.joined,5);assert.equal(r.finalPopulation,32);
 });
 test("permanent departures are recorded",()=>{
- const r=runExperiment({initialPopulation:40,maxPopulation:50,epochs:260,seed:4,mode:"no_reproduction"});
- assert.equal(r.events.left,4);assert.equal(r.finalPopulation,46);
+ const r=runExperiment({initialPopulation:40,maxPopulation:50,epochs:260,seed:4,mode:"no_reproduction",joinCount:0});
+ assert.equal(r.events.left,4);assert.equal(r.finalPopulation,36);
 });
 test("reproduction creates offspring that inherit the shared genome",()=>{
  const r=runExperiment({initialPopulation:40,maxPopulation:55,epochs:300,seed:5,mode:"no_join",reproductionProbability:0.2});
