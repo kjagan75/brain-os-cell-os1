@@ -1,0 +1,16 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "phaseLength": 60,
+  "seed": 18029,
+  "noise": 0.035,
+  "priorStd": 0.12,
+  "explorationRate": 0.2,
+  "ucbBeta": 0.1,
+  "mcSamples": 24,
+  "futureHorizon": 18,
+  "discount": 0.92,
+  "opportunityCostWeight": 1,
+  "informationCost": 0.0005,
+  "environments": ["stationary", "context_shift", "high_noise"]
+}
