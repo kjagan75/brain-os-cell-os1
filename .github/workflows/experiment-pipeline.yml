@@ -1,0 +1,99 @@
+name: Experiment evidence pipeline
+
+on:
+  workflow_run:
+    workflows: ["Node.js experiments"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: experiment-evidence-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  e00218-evidence:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the exact tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Record source checkpoint
+        run: |
+          mkdir -p evidence
+          printf '{\n  "experiment": "E002.18",\n  "source_sha": "%s",\n  "source_run_id": "%s",\n  "source_run_conclusion": "%s",\n  "pipeline_run_id": "%s"\n}\n' \
+            "${{ github.event.workflow_run.head_sha || github.sha }}" \
+            "${{ github.event.workflow_run.id || 'manual' }}" \
+            "${{ github.event.workflow_run.conclusion || 'manual' }}" \
+            "${{ github.run_id }}" > evidence/checkpoint.json
+
+      - name: Re-run E002.18 unit and acceptance tests
+        run: npm --prefix e00218 test
+
+      - name: Run paired 25-seed benchmark across all environments
+        run: npm --prefix e00218 start > evidence/e00218-benchmark.json
+
+      - name: Validate benchmark evidence structure
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync('evidence/e00218-benchmark.json', 'utf8'));
+          if (report.benchmark?.experiment !== 'E002.18 selective experiment acquisition') {
+            throw new Error('Unexpected experiment identity in benchmark output');
+          }
+          const results = report.benchmark.results;
+          if (!Array.isArray(results) || results.length !== 3) {
+            throw new Error('Expected exactly three benchmark environments');
+          }
+          const expected = ['stationary', 'context_shift', 'high_noise'];
+          const policies = ['random', 'fixed_exploration', 'ucb', 'selective_acquisition', 'selective_no_opportunity_cost'];
+          for (const environment of expected) {
+            const row = results.find(x => x.environment === environment);
+            if (!row) throw new Error(`Missing environment: ${environment}`);
+            if (row.policies.length !== policies.length) throw new Error(`Unexpected policy count in ${environment}`);
+            for (const policy of policies) {
+              const item = row.policies.find(x => x.policy === policy);
+              if (!item || item.runs !== 25) throw new Error(`Missing/incomplete policy ${policy} in ${environment}`);
+              for (const key of ['meanReward', 'meanRegret', 'acquisitionRate', 'pairedDeltaVsUcb']) {
+                if (!Number.isFinite(item[key])) throw new Error(`Invalid ${key} for ${policy} in ${environment}`);
+              }
+            }
+          }
+          console.log('Evidence gate passed: 3 environments × 5 policies × 25 paired seeds.');
+          NODE
+
+      - name: Write human-readable evidence summary
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync('evidence/e00218-benchmark.json', 'utf8'));
+          let out = '# E002.18 benchmark evidence\n\n';
+          out += 'This report records measurements; it does not assume selective acquisition wins.\n\n';
+          out += '| Environment | Policy | Mean reward | Mean regret | Acquisition rate | Paired reward delta vs UCB |\n';
+          out += '|---|---|---:|---:|---:|---:|\n';
+          for (const env of report.benchmark.results) {
+            for (const p of env.policies) {
+              out += `| ${env.environment} | ${p.policy} | ${p.meanReward.toFixed(5)} | ${p.meanRegret.toFixed(5)} | ${p.acquisitionRate.toFixed(5)} | ${p.pairedDeltaVsUcb.toFixed(5)} |\n`;
+            }
+          }
+          fs.writeFileSync('evidence/REPORT.md', out);
+          NODE
+
+      - name: Upload immutable run evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e00218-evidence-${{ github.event.workflow_run.head_sha || github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
