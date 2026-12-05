@@ -65,7 +65,10 @@ function acquisitionValue(stats,candidate,c,r,remaining,includeOpportunityCost=t
 }
 function choose(stats,policy,c,r,remaining){
  if(policy==="random")return {action:Math.floor(r()*5),acquire:false,netValue:0,switchProbability:0};
- if(policy==="fixed_exploration"&&r()<c.explorationRate)return {action:Math.floor(r()*5),acquire:true,netValue:0,switchProbability:0};
+ if(policy==="fixed_exploration"){
+  if(r()<c.explorationRate)return {action:Math.floor(r()*5),acquire:true,netValue:0,switchProbability:0};
+  return {action:bestAction(stats),acquire:false,netValue:0,switchProbability:0};
+ }
  if(policy==="ucb"){
   const total=stats.counts.reduce((s,x)=>s+x,0)+1;
   for(let a=0;a<5;a++)if(stats.counts[a]===0)return {action:a,acquire:true,netValue:0,switchProbability:0};
