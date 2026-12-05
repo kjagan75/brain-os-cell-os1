@@ -1,6 +1,6 @@
 # BRAIN-OS / CELL-OS
 
-Nineteen reproducible Node.js experiments studying adaptive collective behaviour.
+Twenty reproducible Node.js experiments studying adaptive collective behaviour.
 
 - **E001 — Baseline:** 100 identical agents, no learning or communication.
 - **E002 — Adaptive collective:** initial learning and communication prototype; retained for comparison.
@@ -21,6 +21,7 @@ Nineteen reproducible Node.js experiments studying adaptive collective behaviour
 - **E002.15 — Competing hypotheses and selective revalidation:** cells compare competing action hypotheses, calibrate confidence, distinguish sustained reward shifts from transient noise and revise only affected context knowledge.
 - **E002.16 — Active information acquisition and curiosity:** cells choose observations using fixed exploration, uncertainty, expected information gain or information gain per acquisition cost.
 - **E002.17 — Value-of-information learning:** cells estimate whether another observation could change their best decision, account for acquisition cost and stop exploring when further information is not worth its cost.
+- **E002.18 — Selective experiment acquisition:** cells evaluate whether testing an alternative action could change their best decision, subtract immediate opportunity cost, and report which observations actually change the selected action.
 
 These are computational abstractions inspired by biology, not biologically faithful simulations or claims of consciousness. Genetic evolution remains disabled in all experiments.
 
@@ -48,6 +49,7 @@ npm run e00214
 npm run e00215
 npm run e00216
 npm run e00217
+npm run e00218
 ```
 
-E002.3 through E002.17 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
+E002.3 through E002.18 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
