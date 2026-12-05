@@ -71,6 +71,11 @@ jobs:
       - name: Run E002.13 independent knowledge acquisition 25-seed benchmark
         run: npm --prefix e00213 start
 
+      - name: Test E002.14
+        run: npm --prefix e00214 test
+      - name: Run E002.14 stale-knowledge detection benchmark
+        run: npm --prefix e00214 start
+
       # Keep the E002.3 comparison and older experiments as regression coverage.
       - name: Test E002.3
         run: npm --prefix e0023 test
