@@ -21,3 +21,7 @@ jobs:
         run: npm run e001
       - name: Run E002 simulation suite
         run: npm run e002
+      - name: Test E002.1
+        run: npm --prefix e0021 test
+      - name: Run E002.1 single-seed and 25-seed benchmark
+        run: npm --prefix e0021 start
