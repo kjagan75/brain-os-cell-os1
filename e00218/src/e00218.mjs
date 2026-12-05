@@ -177,6 +177,7 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>18029+i),envir
     beneficialChangesRetained:avg("beneficialChangesRetained"),
     beneficialChangesLost:avg("beneficialChangesLost"),
     changedBestActionRate:avg("changedBestActionRate"),candidateEvaluations:avg("candidateEvaluations"),
+    meanRiskPenalty:avg("meanRiskPenalty"),acquisitionRiskWeight:values[0].acquisitionRiskWeight,
     pairedDeltaVsUcb:mean(delta),pairedDeltaStdDev:Math.sqrt(mean(delta.map(x=>(x-mean(delta))**2))),
     seedResults:values};
   })});
