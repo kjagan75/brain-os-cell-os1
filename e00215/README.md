@@ -8,7 +8,7 @@ E002.15 extends E002.14 from detecting stale knowledge to asking whether a cell 
 - Cells independently gather noisy outcomes and maintain sample counts and means for every action.
 - The leading action is stored as a knowledge hypothesis together with its runner-up, evidence counts, estimated margin and confidence.
 - Confidence is estimated from the reward margin relative to sampling uncertainty, then calibrated against whether the selected action is actually best in the simulator.
-- Selective revalidation uses a one-sided cumulative prediction-error monitor. It invalidates only the affected context after accumulated evidence crosses a threshold.
+- Selective revalidation uses a block-level, two-sided cumulative prediction-error monitor that uses recent residual variance. It invalidates only the affected context after accumulated evidence crosses a threshold.
 - After invalidation, that context alone is relearned; the other two context memories remain intact.
 - No peer communication, shared reward, central controller or LLM.
 
