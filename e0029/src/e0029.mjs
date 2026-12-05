@@ -34,7 +34,7 @@ function makeCells(cfg, random) {
     const sensors = shuffle([0,1,2,3,4], random).slice(0, cfg.sensorsPerCell);
     const capability = Array.from({length:5}, (_, a) => sensors.includes(a) ? 0.75 + random()*0.25 : 0.35 + random()*0.25);
     return { id, sensors, capability, estimate:Array(5).fill(0.2), q:Array(5).fill(0.2),
-      deficit:Array(5).fill(0), lastAction:Math.floor(random()*5), lastActionEpoch:-999,
+      deficit:Array(5).fill(0), lastAction:Math.floor(random()*5), lastActionEpoch:-999, commitmentAction:null, commitmentEpoch:-999, commitmentUntil:-1,
       actionCounts:Array(5).fill(0), phaseCounts:Array.from({length:3},()=>Array(5).fill(0)),
       reservations:Array(5).fill(0), acknowledgements:0 };
   });
@@ -53,17 +53,17 @@ function runOne(cfg) {
   for(let epoch=0;epoch<cfg.epochs;epoch++){
     const phase=Math.floor(epoch/cfg.phaseLength)%3, demand=demandAt(epoch,cfg.phaseLength);
     const observations=cells.map(c=>{const row=Array(5).fill(null);for(const a of c.sensors)row[a]=clamp(demand[a]+(noise()-0.5)*cfg.observationNoise);return row;});
-    const ads=cells.map(c=>({action:c.lastAction,age:epoch-c.lastActionEpoch,
-      confidence:clamp(c.lastActionEpoch<0?0:Math.pow(cfg.confidenceDecay,epoch-c.lastActionEpoch)),
-      capacity:c.capability[c.lastAction], capability:[...c.capability], sensed:observations[c.id]}));
+    const ads=cells.map(c=>({action:c.commitmentUntil>=epoch?c.commitmentAction:null,age:epoch-c.commitmentEpoch,
+      confidence:clamp(c.commitmentEpoch<0?0:Math.pow(cfg.confidenceDecay,epoch-c.commitmentEpoch)),
+      capacity:c.commitmentAction===null?0:c.capability[c.commitmentAction], capability:[...c.capability], sensed:observations[c.id]}));
     const local= cells.map((c,i)=>{
       const supply=Array(5).fill(0), demandSignals=Array.from({length:5},()=>[]), valid=Array(5).fill(0);
       if(network) for(const j of neighbours[i]){
         const ad=ads[j]; messages++;
-        if(ad.age<=cfg.commitmentTtl && ad.confidence>0.05){
+        if(ad.action!==null && ad.age<=cfg.commitmentTtl && ad.confidence>0.05){
           supply[ad.action]+=ad.capacity*(advanced?ad.confidence:1);
           valid[ad.action]++;
-        } else expired++;
+        } else if(ad.action!==null) expired++;
         for(let a=0;a<5;a++)if(ad.sensed[a]!==null)demandSignals[a].push(ad.sensed[a]);
       }
       return {supply,demandSignals,valid};
@@ -110,6 +110,9 @@ function runOne(cfg) {
       c.q[action]+=cfg.learningRate*(reward-c.q[action]);
       c.lastAction=action;c.lastActionEpoch=epoch;c.actionCounts[action]++;c.phaseCounts[phase][action]++;allocation[action]++;
       c.reservations[action]=accepted[i]?1:0;
+      if(mode==="naive" || mode==="confidence_no_ack" || accepted[i]){
+        c.commitmentAction=action;c.commitmentEpoch=epoch;c.commitmentUntil=epoch+cfg.commitmentTtl;
+      }
     }
     const rates=normalise(allocation),error=0.5*rates.reduce((s,x,a)=>s+Math.abs(x-demand[a]),0);
     const score=clamp(1-error);
