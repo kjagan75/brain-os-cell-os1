@@ -182,7 +182,7 @@ export function runExperiment(options = {}) {
           const peer = cells[edge.target];
           if (!peer.active) continue;
           for (const a of cells[i].sensors) {
-            if (peer.lastObservation[a] === null) continue;
+            if (observations[i][a] === null || peer.lastObservation[a] === null) continue;
             const difference = Math.abs(peer.lastObservation[a] - observations[i][a]);
             edge.trust = clamp(edge.trust + 0.04 * ((1 - difference / 0.25) - edge.trust), 0.05, 0.98);
             edge.comparisons++;
