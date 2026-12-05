@@ -86,6 +86,11 @@ jobs:
       - name: Run E002.16 active information acquisition and 25-seed benchmark
         run: npm --prefix e00216 start
 
+      - name: Test E002.17
+        run: npm --prefix e00217 test
+      - name: Run E002.17 value-of-information and 25-seed benchmark
+        run: npm --prefix e00217 start
+
       # Keep the E002.3 comparison and older experiments as regression coverage.
       - name: Test E002.3
         run: npm --prefix e0023 test
