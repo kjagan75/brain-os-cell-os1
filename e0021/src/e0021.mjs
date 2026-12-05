@@ -10,7 +10,7 @@ const DEFAULTS = {
 };
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
-const hashGenome = createHash("sha256").update("E002.1-identical-cell-genome-contextual-learning-v1").digest("hex");
+const genomeHash = createHash("sha256").update("E002.1-identical-cell-genome-contextual-learning-v1").digest("hex");
 
 function rng(seed) {
   let state = seed >>> 0;
