@@ -19,6 +19,7 @@ Eighteen reproducible Node.js experiments studying adaptive collective behaviour
 - **E002.13 — Independent knowledge acquisition:** each cell privately acquires experience, forms and tests hypotheses against alternatives, and retains validated context-specific knowledge across recurring contexts; includes local-UCB and forgetting controls.
 - **E002.14 — Stale knowledge detection and self-correction:** cells monitor prediction errors, invalidate outdated knowledge and relearn when recurring contexts change; includes stationary, drifting and misleading-evidence environments.
 - **E002.15 — Competing hypotheses and selective revalidation:** cells compare competing action hypotheses, calibrate confidence, distinguish sustained reward shifts from transient noise and revise only affected context knowledge.
+- **E002.16 — Active information acquisition and curiosity:** cells choose observations using fixed exploration, uncertainty, expected information gain or information gain per acquisition cost.
 
 These are computational abstractions inspired by biology, not biologically faithful simulations or claims of consciousness. Genetic evolution remains disabled in all experiments.
 
@@ -44,6 +45,7 @@ npm run e00212
 npm run e00213
 npm run e00214
 npm run e00215
+npm run e00216
 ```
 
 E002.3 through E002.16 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
