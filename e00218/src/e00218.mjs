@@ -31,7 +31,7 @@ function sigma(c){return c.environment==="high_noise"?Math.max(c.noise,.11):c.no
 function makeStats(){return {counts:Array(5).fill(0),means:Array(5).fill(.2)};}
 function makeCell(id,c,r){return {id,capability:Array.from({length:5},()=>.65+r()*.35),
  stats:Array.from({length:3},makeStats),reward:0,regret:0,observations:0,acquisitions:0,
- changedBest:0,changedTo:Array(5).fill(0),candidateEvaluations:0,positiveValueDecisions:0,
+ changedBest:0,acquisitionChangedBest:0,changedTo:Array(5).fill(0),candidateEvaluations:0,positiveValueDecisions:0,
  totalEstimatedNetValue:0,stopped: false};}
 function trueValues(cell,ctx,visit,c){return demandAt(ctx,visit,c.environment).map((v,a)=>v*cell.capability[a]);}
 function posterior(stats,a,c){
@@ -87,7 +87,7 @@ function choose(stats,policy,c,r,remaining){
 }
 function runOne(c,policy,seed){
  const r=rng(seed+1801),noise=rng(seed+1811),cells=Array.from({length:c.population},(_,i)=>makeCell(i,c,r));
- const rewards=[],regrets=[];
+ const rewards=[],regrets=[],optimal=[];
  for(let epoch=0;epoch<c.epochs;epoch++){
   const ctx=contextAt(epoch,c.phaseLength),visit=visitAt(epoch,c.phaseLength),remaining=c.epochs-epoch-1;
   for(const cell of cells){
@@ -102,7 +102,7 @@ function runOne(c,policy,seed){
    cell.candidateEvaluations+=policy.startsWith("selective")?4:0;
    update(stats,choice.action,observed);
    const after=bestAction(stats);
-   if(after!==before){cell.changedBest++;cell.changedTo[after]++;}
+   if(after!==before){cell.changedBest++;cell.changedTo[after]++;if(choice.acquire)cell.acquisitionChangedBest++;}
   }
  }
  const avg=k=>mean(cells.map(x=>x[k]));
@@ -134,7 +134,7 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>18029+i),envir
   results.push({environment,policies:runs.map(({policy,values})=>{
    const avg=k=>mean(values.map(x=>x[k])),delta=values.map((x,i)=>x.meanReward-baseline[i].meanReward);
    return {policy,runs:values.length,meanReward:avg("meanReward"),meanRegret:avg("meanRegret"),
-    acquisitionRate:avg("acquisitionRate"),changedBestActionCount:avg("changedBestActionCount"),
+    acquisitionRate:avg("acquisitionRate"),changedBestActionCount:avg("changedBestActionCount"),\n    acquisitionChangedBestActionCount:avg("acquisitionChangedBestActionCount"),
     changedBestActionRate:avg("changedBestActionRate"),candidateEvaluations:avg("candidateEvaluations"),
     pairedDeltaVsUcb:mean(delta),pairedDeltaStdDev:Math.sqrt(mean(delta.map(x=>(x-mean(delta))**2)))};
   })});
