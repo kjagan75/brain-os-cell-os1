@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {runE001} from "../src/index.mjs";
+test("fixed seed is reproducible",()=>assert.deepEqual(runE001({seed:7,epochs:10}),runE001({seed:7,epochs:10})));
+test("100 agents, one genome, no learning or communication",()=>{const r=runE001({epochs:8});assert.equal(r.population,100);assert.equal(r.genomeCount,1);assert.equal(r.learning,false);assert.equal(r.communication,false);assert.ok(r.meanAllocationScore>=0&&r.meanAllocationScore<=1);});
