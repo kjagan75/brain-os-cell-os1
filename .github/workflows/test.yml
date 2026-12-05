@@ -81,7 +81,12 @@ jobs:
       - name: Run E002.15 competing hypotheses and selective revalidation benchmark
         run: npm --prefix e00215 start
 
-      - name: Test E002.16\n        run: npm --prefix e00216 test\n      - name: Run E002.16 active information acquisition and 25-seed benchmark\n        run: npm --prefix e00216 start\n\n      # Keep the E002.3 comparison and older experiments as regression coverage.
+      - name: Test E002.16
+        run: npm --prefix e00216 test
+      - name: Run E002.16 active information acquisition and 25-seed benchmark
+        run: npm --prefix e00216 start
+
+      # Keep the E002.3 comparison and older experiments as regression coverage.
       - name: Test E002.3
         run: npm --prefix e0023 test
       - name: Run E002.3 single-seed and 25-seed benchmark
