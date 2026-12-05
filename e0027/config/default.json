@@ -1,0 +1,14 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "phaseLength": 120,
+  "seed": 7027,
+  "neighbours": 4,
+  "sensorsPerCell": 2,
+  "learningRate": 0.18,
+  "exploration": 0.025,
+  "observationNoise": 0.025,
+  "crowdingPenalty": 0.24,
+  "roleInertia": 0.12,
+  "softmaxTemperature": 2.4
+}
