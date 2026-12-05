@@ -31,6 +31,11 @@ jobs:
       - name: Run E002.5 controlled shock and 25-seed benchmark
         run: npm --prefix e0025 start
 
+      - name: Test E002.6
+        run: npm --prefix e0026 test
+      - name: Run E002.6 dynamic population and 25-seed benchmark
+        run: npm --prefix e0026 start
+
       # Keep the E002.3 comparison and older experiments as regression coverage.
       - name: Test E002.3
         run: npm --prefix e0023 test
