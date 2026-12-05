@@ -1,6 +1,6 @@
 # BRAIN-OS / CELL-OS
 
-Seventeen reproducible Node.js experiments studying adaptive collective behaviour.
+Eighteen reproducible Node.js experiments studying adaptive collective behaviour.
 
 - **E001 — Baseline:** 100 identical agents, no learning or communication.
 - **E002 — Adaptive collective:** initial learning and communication prototype; retained for comparison.
@@ -44,4 +44,4 @@ npm run e00213
 npm run e00214\nnpm run e00215
 ```
 
-E002.3 through E002.15 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
+E002.3 through E002.16 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
