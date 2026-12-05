@@ -38,20 +38,27 @@ jobs:
           const results = report.benchmark?.results;
           const expected = ['stationary', 'context_shift', 'high_noise'];
           const policies = ['random', 'fixed_exploration', 'ucb', 'selective_acquisition', 'selective_no_opportunity_cost'];
+          const seeds = report.benchmark?.seeds;
           if (!Array.isArray(results) || results.length !== 3) throw new Error('Expected three environments');
+          if (!Array.isArray(seeds) || seeds.length !== 25) throw new Error('Expected 25 recorded seeds');
           for (const environment of expected) {
             const row = results.find(x => x.environment === environment);
             if (!row || row.policies.length !== policies.length) throw new Error('Missing environment or policy set: ' + environment);
             for (const policy of policies) {
               const item = row.policies.find(x => x.policy === policy);
-              if (!item || item.runs !== 25) throw new Error('Incomplete paired benchmark: ' + environment + '/' + policy);
-              for (const key of ['meanReward','meanRegret','beneficialAcquisitionChanges','harmfulAcquisitionChanges','unchangedAccuracyAcquisitionChanges','beneficialRetentionEvaluated','beneficialChangesRetained','beneficialChangesLost']) {
-                if (!Number.isFinite(item[key]) || item[key] < 0) throw new Error('Invalid ' + key + ' for ' + environment + '/' + policy);
+              if (!item || item.runs !== 25 || !Array.isArray(item.seedResults) || item.seedResults.length !== 25) throw new Error('Incomplete per-seed benchmark: ' + environment + '/' + policy);
+              for (let i=0;i<seeds.length;i++) {
+                const run=item.seedResults[i];
+                if (run.seed !== seeds[i] || run.environment !== environment || run.policy !== policy) throw new Error('Seed pairing mismatch: ' + environment + '/' + policy);
+                for (const key of ['meanReward','meanRegret','beneficialAcquisitionChanges','harmfulAcquisitionChanges','unchangedAccuracyAcquisitionChanges','beneficialRetentionEvaluated','beneficialChangesRetained','beneficialChangesLost']) {
+                  if (!Number.isFinite(run[key]) || run[key] < 0) throw new Error('Invalid ' + key + ' for ' + environment + '/' + policy + '/seed ' + run.seed);
+                }
+                if (run.acquisitionChangedBestActionCount !== run.beneficialAcquisitionChanges + run.harmfulAcquisitionChanges + run.unchangedAccuracyAcquisitionChanges) throw new Error('Knowledge-change categories do not reconcile');
+                if (run.beneficialRetentionEvaluated !== run.beneficialChangesRetained + run.beneficialChangesLost) throw new Error('Retention counts do not reconcile');
               }
-              if (Math.abs(item.beneficialRetentionEvaluated - item.beneficialChangesRetained - item.beneficialChangesLost) > 1e-9) throw new Error('Retention counts do not reconcile');
             }
           }
-          console.log('E002.18.1 evidence gate passed: 3 environments × 5 policies × 25 paired seeds; knowledge-change and retention metrics present.');
+          console.log('E002.18.1 evidence gate passed: 3 environments × 5 policies × 25 paired seeds with per-seed knowledge-change and retention data.');
           NODE
       - name: Write knowledge-validation report
         run: |
@@ -59,12 +66,15 @@ jobs:
           import fs from 'node:fs';
           const report = JSON.parse(fs.readFileSync('evidence/e002181/benchmark.json', 'utf8'));
           let out = '# E002.18.1 knowledge-change validation\n\n';
-          out += 'This report measures whether acquisition-driven best-action changes improve oracle accuracy and whether those improvements persist to the next revisit of the same context. It records measurements; it does not presume success.\n\n';
-          out += '| Environment | Policy | Reward | Regret | Beneficial changes | Harmful changes | No accuracy change | Retention evaluated | Retained | Lost |\n';
+          out += 'Per-seed results are preserved in benchmark.json. Beneficial/harmful classification compares the estimated best action before and after an acquisition with the simulator oracle for that context. Retention is evaluated at the next revisit of that context.\n\n';
+          out += '| Environment | Policy | Reward | Regret | Acq. rate | Beneficial | Harmful | Benefit share* | Retention | Retained share** |\n';
           out += '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n';
           for (const env of report.benchmark.results) for (const p of env.policies) {
-            out += `| ${env.environment} | ${p.policy} | ${p.meanReward.toFixed(5)} | ${p.meanRegret.toFixed(5)} | ${p.beneficialAcquisitionChanges.toFixed(2)} | ${p.harmfulAcquisitionChanges.toFixed(2)} | ${p.unchangedAccuracyAcquisitionChanges.toFixed(2)} | ${p.beneficialRetentionEvaluated.toFixed(2)} | ${p.beneficialChangesRetained.toFixed(2)} | ${p.beneficialChangesLost.toFixed(2)} |\n`;
+            const b=p.beneficialAcquisitionChanges,h=p.harmfulAcquisitionChanges,e=p.beneficialRetentionEvaluated,r=p.beneficialChangesRetained;
+            const benefitShare=b+h?100*b/(b+h):0,retention=e?100*r/e:0;
+            out += `| ${env.environment} | ${p.policy} | ${p.meanReward.toFixed(5)} | ${p.meanRegret.toFixed(5)} | ${p.acquisitionRate.toFixed(4)} | ${b.toFixed(2)} | ${h.toFixed(2)} | ${benefitShare.toFixed(1)}% | ${e.toFixed(2)} | ${retention.toFixed(1)}% |\n`;
           }
+          out += '\n* Beneficial share = beneficial / (beneficial + harmful) best-action changes. ** Retained share = beneficial changes still optimal at the next revisit / evaluated beneficial changes.\n';
           fs.writeFileSync('evidence/e002181/REPORT.md', out);
           NODE
       - name: Upload immutable E002.18.1 evidence
