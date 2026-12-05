@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {ACTIONS,contextAt,visitAt,demandAt,runExperiment,runSuite,runBenchmark} from "../src/e00218.mjs";
+const cfg={population:12,epochs:180,phaseLength:60,seed:18,mcSamples:8,futureHorizon:8};
+test("five actions and recurring contexts are defined",()=>{assert.equal(ACTIONS.length,5);assert.deepEqual([0,60,120].map(x=>contextAt(x,60)),[0,1,2]);assert.equal(visitAt(180,60),1);});
+test("context-shift environment changes only the specified recurring context",()=>{assert.deepEqual(demandAt(0,0,"context_shift"),demandAt(0,1,"context_shift"));assert.notDeepEqual(demandAt(1,0,"context_shift"),demandAt(1,1,"context_shift"));});
+test("all five policies return bounded and reproducible metrics",()=>{for(const x of runSuite(cfg)){assert.ok(x.meanReward>=0&&x.meanReward<=1);assert.ok(x.meanRegret>=0);assert.equal(x.observations,cfg.population*cfg.epochs);assert.ok(x.acquisitionRate>=0&&x.acquisitionRate<=1);assert.deepEqual(x,runExperiment({...cfg,policy:x.policy}));}});
+test("selective acquisition evaluates alternatives and records action changes",()=>{const x=runExperiment({...cfg,policy:"selective_acquisition"});assert.ok(x.candidateEvaluations>0);assert.ok(x.acquisitionDecisions>0);assert.ok(x.changedBestActionCount>=0);assert.equal(x.changedToActionCounts.length,5);});
+test("opportunity-cost ablation is measurable",()=>{const a=runExperiment({...cfg,policy:"selective_acquisition"}),b=runExperiment({...cfg,policy:"selective_no_opportunity_cost"});assert.ok(a.acquisitionRate>=0&&b.acquisitionRate>=0);assert.ok(Number.isFinite(a.meanReward)&&Number.isFinite(b.meanReward));});
+test("UCB and selective acquisition execute in all environments",()=>{for(const environment of ["stationary","context_shift","high_noise"])for(const policy of ["ucb","selective_acquisition"])assert.ok(runExperiment({...cfg,environment,policy}).observations>0);});
+test("paired benchmark compares all policies on common seeds",()=>{const b=runBenchmark({...cfg,seeds:[1,2],environments:["stationary"]});assert.equal(b.results[0].policies.length,5);assert.equal(b.results[0].policies[0].runs,2);});
+test("invalid policy, environment and acquisition settings are rejected",()=>{assert.throws(()=>runExperiment({...cfg,policy:"oracle"}),/invalid policy/);assert.throws(()=>runExperiment({...cfg,environment:"unknown"}),/invalid environment/);assert.throws(()=>runExperiment({...cfg,mcSamples:2}),/sample count/);assert.throws(()=>runExperiment({...cfg,futureHorizon:0}),/horizon/);});
+test("all policies receive the same number of decision opportunities",()=>{for(const x of runSuite(cfg))assert.equal(x.observations,cfg.population*cfg.epochs);});
