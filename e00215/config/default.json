@@ -1,0 +1,13 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "phaseLength": 60,
+  "seed": 15029,
+  "learningRate": 0.22,
+  "exploration": 0.12,
+  "noise": 0.025,
+  "burstNoise": 0.18,
+  "cusumAllowance": 0.75,
+  "detectionThreshold": 8,
+  "environments": ["stationary", "noisy_stationary", "global_shift", "isolated_context_shift", "transient_noise"]
+}
