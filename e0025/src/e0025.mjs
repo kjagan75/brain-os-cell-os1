@@ -101,11 +101,11 @@ export function runExperiment(options={}) {
   }
   const survivors=cells.filter(c=>!c.removed);
   const roleCounts=Array(ACTIONS.length).fill(0);
-  const cellEntropies=survivors.map(c=>{const role=c.counts.indexOf(Math.max(...c.counts));roleCounts[role]++;return entropy(c.counts);});
+  const cellEntropies=survivors.map(c=>{const role=c.postShockRoleCounts.indexOf(Math.max(...c.postShockRoleCounts));roleCounts[role]++;return entropy(c.postShockRoleCounts);});
   const roleDiversity=entropy(roleCounts);
-  const firstRole=survivors.map(c=>c.firstHalf.indexOf(Math.max(...c.firstHalf)));
-  const secondRole=survivors.map(c=>c.secondHalf.indexOf(Math.max(...c.secondHalf)));
-  const roleStability=mean(firstRole.map((r,i)=>r===secondRole[i]?1:0));
+  const preRoles=survivors.map(c=>c.preShockRoleCounts.indexOf(Math.max(...c.preShockRoleCounts)));
+  const postRoles=survivors.map(c=>c.postShockRoleCounts.indexOf(Math.max(...c.postShockRoleCounts)));
+  const roleStability=mean(preRoles.map((r,i)=>r===postRoles[i]?1:0));
   const edges=network.flat();
   return {experiment:"E002.5",topology:cfg.topology,seed:cfg.seed,population:cfg.population,epochs:cfg.epochs,
     genomeCount:new Set(cells.map(c=>c.genomeHash)).size,removedCells:removedIds.size,
