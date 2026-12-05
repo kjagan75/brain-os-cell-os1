@@ -6,9 +6,9 @@
   "neighbours": 4,
   "sensorsPerCell": 2,
   "learningRate": 0.18,
-  "exploration": 0.025,
+  "exploration": 0.01,
   "observationNoise": 0.025,
   "crowdingPenalty": 0.24,
-  "roleInertia": 0.12,
-  "softmaxTemperature": 2.4
+  "roleInertia": 0.22,
+  "softmaxTemperature": 10
 }
