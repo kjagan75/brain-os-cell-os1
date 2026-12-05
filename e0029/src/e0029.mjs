@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 
 export const RESOURCES = ["compute", "memory", "communication", "coordination", "maintenance"];
+export function isCommitmentValid(commitment, epoch, ttl) {
+  return commitment?.action !== null && commitment?.action !== undefined && Number.isInteger(commitment?.createdAt) && Number.isInteger(commitment?.until) && epoch <= commitment.until && epoch - commitment.createdAt <= ttl;
+}
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
 const normalise = xs => { const s = xs.reduce((a, b) => a + b, 0); return s ? xs.map(x => x / s) : xs.map(() => 1 / xs.length); };
@@ -53,7 +56,7 @@ function runOne(cfg) {
   for(let epoch=0;epoch<cfg.epochs;epoch++){
     const phase=Math.floor(epoch/cfg.phaseLength)%3, demand=demandAt(epoch,cfg.phaseLength);
     const observations=cells.map(c=>{const row=Array(5).fill(null);for(const a of c.sensors)row[a]=clamp(demand[a]+(noise()-0.5)*cfg.observationNoise);return row;});
-    const ads=cells.map(c=>({action:c.commitmentUntil>=epoch?c.commitmentAction:null,age:epoch-c.commitmentEpoch,
+    const ads=cells.map(c=>({action:isCommitmentValid({action:c.commitmentAction,createdAt:c.commitmentEpoch,until:c.commitmentUntil},epoch,cfg.commitmentTtl)?c.commitmentAction:null,expired:c.commitmentAction!==null&&c.commitmentUntil<epoch,age:epoch-c.commitmentEpoch,
       confidence:clamp(c.commitmentEpoch<0?0:Math.pow(cfg.confidenceDecay,epoch-c.commitmentEpoch)),
       capacity:c.commitmentAction===null?0:c.capability[c.commitmentAction], capability:[...c.capability], sensed:observations[c.id]}));
     const local= cells.map((c,i)=>{
@@ -63,7 +66,7 @@ function runOne(cfg) {
         if(ad.action!==null && ad.age<=cfg.commitmentTtl && ad.confidence>0.05){
           supply[ad.action]+=ad.capacity*(advanced?ad.confidence:1);
           valid[ad.action]++;
-        } else if(ad.action!==null) expired++;
+        } else if(ad.expired) expired++;
         for(let a=0;a<5;a++)if(ad.sensed[a]!==null)demandSignals[a].push(ad.sensed[a]);
       }
       return {supply,demandSignals,valid};
