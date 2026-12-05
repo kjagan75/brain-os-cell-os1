@@ -65,7 +65,7 @@ function runOne(cfg) {
     const advertisements = cells.map(cell => ({
       action: cell.lastAction,
       capacity: cell.capability[cell.lastAction],
-      offer: cell.capability.map((v, a) => a === cell.lastAction ? v : 0),
+      offer: [...cell.capability],
       sensed: observations[cells.indexOf(cell)]
     }));
     const peerData = cells.map((cell, i) => {
@@ -73,6 +73,7 @@ function runOne(cfg) {
       if (shares) for (const j of neighboursOf(i, cfg)) {
         const ad = advertisements[j];
         if (usesCommitments) supply[ad.action] += ad.capacity;
+        else if (negotiates) for (let a = 0; a < 5; a++) supply[a] += ad.offer[a];
         for (let a = 0; a < 5; a++) if (ad.sensed[a] !== null) demandSignals[a].push(ad.sensed[a]);
         messageCount++;
       }
