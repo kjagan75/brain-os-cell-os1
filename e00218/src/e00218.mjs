@@ -57,7 +57,7 @@ function acquisitionValue(stats,candidate,c,r,remaining,includeOpportunityCost=t
  }
  const expectedDecisionGain=Math.max(0,expectedBest/c.mcSamples-bestMean);
  const horizon=Math.min(remaining,c.futureHorizon);
- const horizonValue=expectedDecisionGain*(1-Math.pow(c.discount,horizon))/(1-c.discount);
+ const horizonValue=expectedDecisionGain*(c.discount===1?horizon:(1-Math.pow(c.discount,horizon))/(1-c.discount));
  const immediateOpportunity=Math.max(0,bestMean-p.mean);
  const netValue=horizonValue-(includeOpportunityCost?c.opportunityCostWeight*immediateOpportunity:0)-c.informationCost;
  return {netValue,expectedDecisionGain,switchProbability:switchProbability/c.mcSamples,
@@ -95,7 +95,7 @@ function runOne(c,policy,seed){
    const values=trueValues(cell,ctx,visit,c),oracle=Math.max(...values),actual=values[choice.action];
    const observed=clamp(actual+(noise()-.5)*2*sigma(c));
    cell.reward+=actual;cell.regret+=oracle-actual;cell.observations++;
-   rewards.push(actual);regrets.push(oracle-actual);
+   rewards.push(actual);regrets.push(oracle-actual);optimal.push(Math.abs(actual-oracle)<1e-12?1:0);
    if(choice.acquire)cell.acquisitions++;
    if(choice.netValue>0)cell.positiveValueDecisions++;
    cell.totalEstimatedNetValue+=choice.netValue;
@@ -112,7 +112,7 @@ function runOne(c,policy,seed){
   observations:rewards.length,observationsPerCell:avg("observations"),acquisitionDecisions:avg("acquisitions"),
   acquisitionRate:avg("observations")?avg("acquisitions")/avg("observations"):0,
   changedBestActionCount:cells.reduce((s,x)=>s+x.changedBest,0),
-  changedBestActionRate:cells.reduce((s,x)=>s+x.changedBest,0)/Math.max(1,cells.reduce((s,x)=>s+x.acquisitions,0)),
+  acquisitionChangedBestActionCount:cells.reduce((s,x)=>s+x.acquisitionChangedBest,0),\n  changedBestActionRate:cells.reduce((s,x)=>s+x.acquisitionChangedBest,0)/Math.max(1,cells.reduce((s,x)=>s+x.acquisitions,0)),
   changedToActionCounts:cells.reduce((s,x)=>s.map((v,i)=>v+x.changedTo[i]),Array(5).fill(0)),
   candidateEvaluations:cells.reduce((s,x)=>s+x.candidateEvaluations,0),
   positiveValueDecisions:cells.reduce((s,x)=>s+x.positiveValueDecisions,0),
