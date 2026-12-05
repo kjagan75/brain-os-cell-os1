@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "npm run test:e001 && npm run test:e002 && npm run test:e0022 && npm run test:e0023 && npm run test:e0024 && npm run test:e0025 && npm run test:e0026 && npm run test:e0027 && npm run test:e0028 && npm run test:e0029 && npm run test:e00210 && npm run test:e00211 && npm run test:e00212 && npm run test:e00213 && npm run test:e00214 && npm run test:e00215 && npm run test:e00216 && npm run test:e00217",
+    "test": "npm run test:e001 && npm run test:e002 && npm run test:e0022 && npm run test:e0023 && npm run test:e0024 && npm run test:e0025 && npm run test:e0026 && npm run test:e0027 && npm run test:e0028 && npm run test:e0029 && npm run test:e00210 && npm run test:e00211 && npm run test:e00212 && npm run test:e00213 && npm run test:e00214 && npm run test:e00215 && npm run test:e00216 && npm run test:e00217 && npm run test:e00218",
     "test:e001": "npm --prefix e001 test",
     "test:e002": "npm --prefix e002 test",
     "e001": "npm --prefix e001 start",
@@ -42,7 +42,7 @@
     "e00215": "npm --prefix e00215 start",
     "test:e00216": "npm --prefix e00216 test",
     "e00216": "npm --prefix e00216 start",
-    "test:e00217 && npm run test:e00218": "npm --prefix e00217 test",
+    "test:e00217": "npm --prefix e00217 test",
     "e00217": "npm --prefix e00217 start",
     "test:e00218": "npm --prefix e00218 test",
     "e00218": "npm --prefix e00218 start"
