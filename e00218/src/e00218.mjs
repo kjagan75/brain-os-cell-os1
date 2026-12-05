@@ -107,12 +107,12 @@ function runOne(c,policy,seed){
  }
  const avg=k=>mean(cells.map(x=>x[k]));
  return {policy,environment:c.environment,seed,meanReward:mean(rewards),meanRegret:mean(regrets),
-  optimalActionRate:mean(cells.flatMap(cell=>[]))+mean(cells.map(cell=>cell.observations?1:0))*0+
-   (rewards.length?1-mean(regrets.map((v,i)=>v/(Math.max(1e-9,1)))):0),
+  optimalActionRate:mean(optimal),
   observations:rewards.length,observationsPerCell:avg("observations"),acquisitionDecisions:avg("acquisitions"),
   acquisitionRate:avg("observations")?avg("acquisitions")/avg("observations"):0,
   changedBestActionCount:cells.reduce((s,x)=>s+x.changedBest,0),
-  acquisitionChangedBestActionCount:cells.reduce((s,x)=>s+x.acquisitionChangedBest,0),\n  changedBestActionRate:cells.reduce((s,x)=>s+x.acquisitionChangedBest,0)/Math.max(1,cells.reduce((s,x)=>s+x.acquisitions,0)),
+  acquisitionChangedBestActionCount:cells.reduce((s,x)=>s+x.acquisitionChangedBest,0),
+  changedBestActionRate:cells.reduce((s,x)=>s+x.acquisitionChangedBest,0)/Math.max(1,cells.reduce((s,x)=>s+x.acquisitions,0)),
   changedToActionCounts:cells.reduce((s,x)=>s.map((v,i)=>v+x.changedTo[i]),Array(5).fill(0)),
   candidateEvaluations:cells.reduce((s,x)=>s+x.candidateEvaluations,0),
   positiveValueDecisions:cells.reduce((s,x)=>s+x.positiveValueDecisions,0),
@@ -134,7 +134,8 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>18029+i),envir
   results.push({environment,policies:runs.map(({policy,values})=>{
    const avg=k=>mean(values.map(x=>x[k])),delta=values.map((x,i)=>x.meanReward-baseline[i].meanReward);
    return {policy,runs:values.length,meanReward:avg("meanReward"),meanRegret:avg("meanRegret"),
-    acquisitionRate:avg("acquisitionRate"),changedBestActionCount:avg("changedBestActionCount"),\n    acquisitionChangedBestActionCount:avg("acquisitionChangedBestActionCount"),
+    acquisitionRate:avg("acquisitionRate"),changedBestActionCount:avg("changedBestActionCount"),
+    acquisitionChangedBestActionCount:avg("acquisitionChangedBestActionCount"),
     changedBestActionRate:avg("changedBestActionRate"),candidateEvaluations:avg("candidateEvaluations"),
     pairedDeltaVsUcb:mean(delta),pairedDeltaStdDev:Math.sqrt(mean(delta.map(x=>(x-mean(delta))**2)))};
   })});
