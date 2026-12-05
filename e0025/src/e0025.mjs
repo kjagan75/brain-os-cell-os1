@@ -96,7 +96,7 @@ export function runExperiment(options={}) {
     if(epoch===cfg.demandShockEpoch-1)preShockScore=movingMean(scores,epoch,cfg.baselineWindow);
     if(shockApplied&&recoveryEpochs===null&&epoch>=cfg.demandShockEpoch+cfg.recoveryWindow-1){
       const current=movingMean(scores,epoch,cfg.recoveryWindow);
-      if(preShockScore>0&&current>=preShockScore*(1-cfg.recoveryTolerance))recoveryEpochs=epoch-cfg.demandShockEpoch+1;
+      if(preShockScore>0&&current>=preShockScore*(1-cfg.recoveryTolerance))recoveryEpochs=epoch-cfg.demandShockEpoch+1-cfg.recoveryWindow;
     }
   }
   const survivors=cells.filter(c=>!c.removed);
