@@ -21,6 +21,12 @@ jobs:
         run: npm --prefix e001 test
       - name: Run E001 baseline
         run: npm run e001
+      - name: Test E002.4
+        run: npm --prefix e0024 test
+      - name: Run E002.4 single-seed and 25-seed benchmark
+        run: npm --prefix e0024 start
+
+      # Keep the E002.3 comparison and older experiments as regression coverage.
       - name: Test E002.3
         run: npm --prefix e0023 test
       - name: Run E002.3 single-seed and 25-seed benchmark
