@@ -89,8 +89,8 @@ export function runExperiment(options={}){
    const regret=oracle-result.expected;
    rewards.push(result.expected);regrets.push(regret);cell.reward+=result.expected;cell.regret+=regret;
    if(mode!=="random"&&!(mode==="blind_retention"&&knowledge))update(cell,ctx,action,result.value,c);
-   if(mode==="surprise_revalidation"&&knowledge){
-    if(Math.abs(result.value-knowledge.expected)>c.surpriseThreshold)cell.surprise[ctx]++;else cell.surprise[ctx]=0;
+   if(mode==="surprise_revalidation"&&cell.knowledge[ctx]){
+    if(Math.abs(result.value-cell.knowledge[ctx].expected)>c.surpriseThreshold)cell.surprise[ctx]++;else cell.surprise[ctx]=0;
     if(cell.surprise[ctx]>=c.surpriseStreak){/* invalidation occurs before the next action */}
    }
    const activeH=cell.hypothesis[ctx];
