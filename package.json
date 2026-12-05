@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "npm run test:e001 && npm run test:e002 && npm run test:e0022 && npm run test:e0023 && npm run test:e0024 && npm run test:e0025 && npm run test:e0026 && npm run test:e0027 && npm run test:e0028 && npm run test:e0029 && npm run test:e00210 && npm run test:e00211 && npm run test:e00212 && npm run test:e00213 && npm run test:e00214",
+    "test": "npm run test:e001 && npm run test:e002 && npm run test:e0022 && npm run test:e0023 && npm run test:e0024 && npm run test:e0025 && npm run test:e0026 && npm run test:e0027 && npm run test:e0028 && npm run test:e0029 && npm run test:e00210 && npm run test:e00211 && npm run test:e00212 && npm run test:e00213 && npm run test:e00214 && npm run test:e00215",
     "test:e001": "npm --prefix e001 test",
     "test:e002": "npm --prefix e002 test",
     "e001": "npm --prefix e001 start",
@@ -37,6 +37,8 @@
     "test:e00213": "npm --prefix e00213 test",
     "e00213": "npm --prefix e00213 start",
     "test:e00214": "npm --prefix e00214 test",
-    "e00214": "npm --prefix e00214 start"
+    "e00214": "npm --prefix e00214 start",
+    "test:e00215": "npm --prefix e00215 test",
+    "e00215": "npm --prefix e00215 start"
   }
 }
