@@ -1,6 +1,6 @@
 # BRAIN-OS / CELL-OS
 
-Ten reproducible Node.js experiments studying adaptive collective behaviour.
+Eleven reproducible Node.js experiments studying adaptive collective behaviour.
 
 - **E001 — Baseline:** 100 identical agents, no learning or communication.
 - **E002 — Adaptive collective:** initial learning and communication prototype; retained for comparison.
@@ -12,6 +12,7 @@ Ten reproducible Node.js experiments studying adaptive collective behaviour.
 - **E002.6 — Dynamic cell population:** temporary failures and recovery, joining, permanent departures, reproduction and inherited learning under a population cap.
 - **E002.7 — Self-organising specialisation:** partial local sensing, peer observation sharing, decentralized niche formation and role reorganisation across changing demand phases.
 - **E002.8 — Decentralized capacity negotiation:** cells advertise local capacity and commitments, estimate unmet neighbourhood demand and coordinate without a central allocator.
+- **E002.9 — Confidence-weighted local reservations:** expiring commitments, damped local deficits and neighbour acknowledgements, tested against independent and naive coordination baselines.
 
 These are computational abstractions inspired by biology, not biologically faithful simulations or claims of consciousness. Genetic evolution remains disabled in all experiments.
 
@@ -30,6 +31,7 @@ npm run e0025
 npm run e0026
 npm run e0027
 npm run e0028
+npm run e0029
 ```
 
-E002.3 through E002.8 have independent test suites and 25-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
+E002.3 through E002.9 have independent test suites and 25-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
