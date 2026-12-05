@@ -1,0 +1,17 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "phaseLength": 120,
+  "seed": 11029,
+  "neighbours": 4,
+  "sensorsPerCell": 2,
+  "learningRate": 0.16,
+  "exploration": 0.02,
+  "observationNoise": 0.02,
+  "peerWeight": 0.08,
+  "maxPeerAdjustment": 0.035,
+  "confidenceFloor": 0.15,
+  "persistenceRequired": 3,
+  "localWeight": 0.8,
+  "capabilityWeight": 0.1
+}
