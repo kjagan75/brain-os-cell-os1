@@ -5,10 +5,12 @@
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
-    "test": "npm run test:e001 && npm run test:e002",
+    "test": "npm run test:e001 && npm run test:e002 && npm run test:e0022",
     "test:e001": "npm --prefix e001 test",
     "test:e002": "npm --prefix e002 test",
     "e001": "npm --prefix e001 start",
-    "e002": "npm --prefix e002 start"
+    "e002": "npm --prefix e002 start",
+    "test:e0022": "npm --prefix e0022 test",
+    "e0022": "npm --prefix e0022 start"
   }
 }
