@@ -29,7 +29,7 @@ function movingMean(xs,end,width) { return mean(xs.slice(Math.max(0,end-width+1)
 export function runExperiment(options={}) {
   const cfg={population:100,epochs:360,seed:5025,topology:"adaptive",neighbours:6,sensorsPerCell:2,
     learningRate:0.3,exploration:0.025,observationNoise:0.02,demandShockEpoch:160,removalFraction:0.25,
-    recoveryWindow:20,recoveryTolerance:0.05,probabilityFloor:0.015,...options};
+    recoveryWindow:5,baselineWindow:20,recoveryTolerance:0.05,probabilityFloor:0.015,...options};
   if(!Number.isInteger(cfg.population)||cfg.population<10) throw new Error("population must be an integer >= 10");
   if(!Number.isInteger(cfg.epochs)||cfg.epochs<280) throw new Error("epochs must be an integer >= 280");
   if(!["none","ring","random","adaptive"].includes(cfg.topology)) throw new Error("topology must be none, ring, random or adaptive");
@@ -39,7 +39,7 @@ export function runExperiment(options={}) {
   const cells=Array.from({length:cfg.population},(_,id)=>({id,genomeHash:GENOME_HASH,
     sensors:shuffle(ACTIONS.map((_,i)=>i),sensorRng).slice(0,cfg.sensorsPerCell),
     estimates:Array(ACTIONS.length).fill(0.2),counts:Array(ACTIONS.length).fill(0),
-    firstHalf:Array(ACTIONS.length).fill(0),secondHalf:Array(ACTIONS.length).fill(0),
+    preShockRoleCounts:Array(ACTIONS.length).fill(0),postShockRoleCounts:Array(ACTIONS.length).fill(0),
     observations:Array(ACTIONS.length).fill(null),active:true,removed:false}));
   const network=makeNetwork(cfg.population,cfg.neighbours,cfg.topology,networkRng);
   const removedIds=new Set(shuffle(cells.map(c=>c.id),shockRng).slice(0,Math.floor(cfg.population*cfg.removalFraction)));
@@ -78,7 +78,7 @@ export function runExperiment(options={}) {
     for(let i=0;i<cells.length;i++){
       const c=cells[i];if(!c.active)continue;
       for(const a of c.sensors)c.estimates[a]+=cfg.learningRate*(observations[i][a]-c.estimates[a]);
-      c.counts[actions[i]]++;(epoch<cfg.demandShockEpoch?c.firstHalf:c.secondHalf)[actions[i]]++;
+      c.counts[actions[i]]++;if(epoch>=120&&epoch<cfg.demandShockEpoch)c.preShockRoleCounts[actions[i]]++;\n      if(epoch>=180&&epoch<220)c.postShockRoleCounts[actions[i]]++;
       c.observations=observations[i];
     }
     if(cfg.topology==="adaptive"){
@@ -92,7 +92,7 @@ export function runExperiment(options={}) {
         }
       }
     }
-    if(epoch===cfg.demandShockEpoch-1)preShockScore=movingMean(scores,epoch,cfg.recoveryWindow);
+    if(epoch===cfg.demandShockEpoch-1)preShockScore=movingMean(scores,epoch,cfg.baselineWindow);
     if(shockApplied&&recoveryEpochs===null&&epoch>=cfg.demandShockEpoch+cfg.recoveryWindow-1){
       const current=movingMean(scores,epoch,cfg.recoveryWindow);
       if(preShockScore>0&&current>=preShockScore*(1-cfg.recoveryTolerance))recoveryEpochs=epoch-cfg.demandShockEpoch+1;
