@@ -15,10 +15,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run E001 and E002 tests
-        run: npm test
+
+      # Run the baseline first, then the new local-learning experiment.
+      - name: Test E001
+        run: npm --prefix e001 test
       - name: Run E001 baseline
         run: npm run e001
+      - name: Test E002.3
+        run: npm --prefix e0023 test
+      - name: Run E002.3 single-seed and 25-seed benchmark
+        run: npm --prefix e0023 start
+
+      # Retain regression coverage for earlier experiments.
+      - name: Test E002
+        run: npm --prefix e002 test
       - name: Run E002 simulation suite
         run: npm run e002
       - name: Test E002.1
@@ -29,8 +39,3 @@ jobs:
         run: npm --prefix e0022 test
       - name: Run E002.2 single-seed and 25-seed benchmark
         run: npm --prefix e0022 start
-
-      - name: Test E002.3
-        run: npm --prefix e0023 test
-      - name: Run E002.3 single-seed and 25-seed benchmark
-        run: npm --prefix e0023 start
