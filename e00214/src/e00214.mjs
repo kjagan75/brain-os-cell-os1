@@ -107,7 +107,7 @@ export function runExperiment(options={}){
     }else cell.rejected++;
     cell.hypothesis[ctx]=null;
    }
-   if(!cell.knowledge[ctx]&&!cell.hypothesis[ctx]&&mode!=="random")startHypothesis(cell,ctx,c);
+   if(!cell.knowledge[ctx]&&!cell.hypothesis[ctx]&&(mode==="blind_retention"||mode==="surprise_revalidation"))startHypothesis(cell,ctx,c);
   }
   rows.push({ctx,visit,rewards,regrets});
  }
