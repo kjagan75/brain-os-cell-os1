@@ -17,7 +17,8 @@ Eighteen reproducible Node.js experiments studying adaptive collective behaviour
 - **E002.11 — Optional bounded peer influence:** independent local decisions remain primary; neighbour observations can provide a small bounded correction, with confidence and persistence ablations.
 - **E002.12 — Receiver-validated knowledge transfer:** cells exchange compact experience packets; receivers test transferred knowledge against their own outcomes before accepting it, compared with unvalidated sharing and no-sharing baselines.
 - **E002.13 — Independent knowledge acquisition:** each cell privately acquires experience, forms and tests hypotheses against alternatives, and retains validated context-specific knowledge across recurring contexts; includes local-UCB and forgetting controls.
-- **E002.14 — Stale knowledge detection and self-correction:** cells monitor prediction errors, invalidate outdated knowledge and relearn when recurring contexts change; includes stationary, drifting and misleading-evidence environments.\n- **E002.15 — Competing hypotheses and selective revalidation:** cells compare competing action hypotheses, calibrate confidence, distinguish sustained reward shifts from transient noise and revise only affected context knowledge.
+- **E002.14 — Stale knowledge detection and self-correction:** cells monitor prediction errors, invalidate outdated knowledge and relearn when recurring contexts change; includes stationary, drifting and misleading-evidence environments.
+- **E002.15 — Competing hypotheses and selective revalidation:** cells compare competing action hypotheses, calibrate confidence, distinguish sustained reward shifts from transient noise and revise only affected context knowledge.
 
 These are computational abstractions inspired by biology, not biologically faithful simulations or claims of consciousness. Genetic evolution remains disabled in all experiments.
 
@@ -41,7 +42,8 @@ npm run e00210
 npm run e00211
 npm run e00212
 npm run e00213
-npm run e00214\nnpm run e00215
+npm run e00214
+npm run e00215
 ```
 
 E002.3 through E002.16 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
