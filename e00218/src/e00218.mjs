@@ -14,7 +14,7 @@ export function demandAt(ctx,visit=0,environment="stationary"){
  return [...base];
 }
 function validate(o){
- const c={population:100,epochs:360,phaseLength:60,seed:18029,noise:.035,priorStd:.12,
+ const c={population:100,epochs:360,phaseLength:60,seed:18029,noise:.035,priorStd:.12,environment:"stationary",
   explorationRate:.2,ucbBeta:.10,mcSamples:24,futureHorizon:18,discount:.92,
   opportunityCostWeight:1,informationCost:.0005,
   environments:["stationary","context_shift","high_noise"],...o};
