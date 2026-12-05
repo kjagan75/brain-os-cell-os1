@@ -32,6 +32,8 @@ function makeStats(){return {counts:Array(5).fill(0),means:Array(5).fill(.2)};}
 function makeCell(id,c,r){return {id,capability:Array.from({length:5},()=>.65+r()*.35),
  stats:Array.from({length:3},makeStats),reward:0,regret:0,observations:0,acquisitions:0,
  changedBest:0,acquisitionChangedBest:0,changedTo:Array(5).fill(0),candidateEvaluations:0,positiveValueDecisions:0,
+ beneficialAcquisitionChanges:0,harmfulAcquisitionChanges:0,unchangedAccuracyAcquisitionChanges:0,
+ beneficialRetentionEvaluated:0,beneficialChangesRetained:0,beneficialChangesLost:0,pendingBeneficial:Array(3).fill(null),
  totalEstimatedNetValue:0,stopped: false};}
 function trueValues(cell,ctx,visit,c){return demandAt(ctx,visit,c.environment).map((v,a)=>v*cell.capability[a]);}
 function posterior(stats,a,c){
@@ -41,6 +43,7 @@ function posterior(stats,a,c){
  return {mean:meanValue,variance};
 }
 function bestAction(stats){let best=0;for(let a=1;a<5;a++)if(stats.means[a]>stats.means[best])best=a;return best;}
+function isOptimalAction(action,values){const optimum=Math.max(...values);return values[action]>=optimum-1e-12;}
 function update(stats,a,value){const n=++stats.counts[a];stats.means[a]+=(value-stats.means[a])/n;}
 function acquisitionValue(stats,candidate,c,r,remaining,includeOpportunityCost=true){
  const before=bestAction(stats),bestMean=stats.means[before],p=posterior(stats,candidate,c);
@@ -94,8 +97,11 @@ function runOne(c,policy,seed){
  for(let epoch=0;epoch<c.epochs;epoch++){
   const ctx=contextAt(epoch,c.phaseLength),visit=visitAt(epoch,c.phaseLength),remaining=c.epochs-epoch-1;
   for(const cell of cells){
-   const stats=cell.stats[ctx],before=bestAction(stats),choice=choose(stats,policy,c,r,remaining);
-   const values=trueValues(cell,ctx,visit,c),oracle=Math.max(...values),actual=values[choice.action];
+   const stats=cell.stats[ctx],before=bestAction(stats),values=trueValues(cell,ctx,visit,c);
+   const pending=cell.pendingBeneficial[ctx];
+   if(pending&&pending.expectedVisit===visit){cell.beneficialRetentionEvaluated++;if(isOptimalAction(before,values))cell.beneficialChangesRetained++;else cell.beneficialChangesLost++;cell.pendingBeneficial[ctx]=null;}
+   const choice=choose(stats,policy,c,r,remaining);
+   const oracle=Math.max(...values),actual=values[choice.action];
    const observed=clamp(actual+(noise()-.5)*2*sigma(c));
    cell.reward+=actual;cell.regret+=oracle-actual;cell.observations++;
    rewards.push(actual);regrets.push(oracle-actual);optimal.push(Math.abs(actual-oracle)<1e-12?1:0);
@@ -105,7 +111,16 @@ function runOne(c,policy,seed){
    cell.candidateEvaluations+=policy.startsWith("selective")?4:0;
    update(stats,choice.action,observed);
    const after=bestAction(stats);
-   if(after!==before){cell.changedBest++;cell.changedTo[after]++;if(choice.acquire)cell.acquisitionChangedBest++;}
+   if(after!==before){
+    cell.changedBest++;cell.changedTo[after]++;
+    if(choice.acquire){
+     cell.acquisitionChangedBest++;
+     const wasOptimal=isOptimalAction(before,values),isNowOptimal=isOptimalAction(after,values);
+     if(!wasOptimal&&isNowOptimal){cell.beneficialAcquisitionChanges++;cell.pendingBeneficial[ctx]={expectedVisit:visit+1};}
+     else if(wasOptimal&&!isNowOptimal)cell.harmfulAcquisitionChanges++;
+     else cell.unchangedAccuracyAcquisitionChanges++;
+    }
+   }
   }
  }
  const avg=k=>mean(cells.map(x=>x[k]));
@@ -115,6 +130,12 @@ function runOne(c,policy,seed){
   acquisitionRate:avg("observations")?avg("acquisitions")/avg("observations"):0,
   changedBestActionCount:cells.reduce((s,x)=>s+x.changedBest,0),
   acquisitionChangedBestActionCount:cells.reduce((s,x)=>s+x.acquisitionChangedBest,0),
+  beneficialAcquisitionChanges:cells.reduce((s,x)=>s+x.beneficialAcquisitionChanges,0),
+  harmfulAcquisitionChanges:cells.reduce((s,x)=>s+x.harmfulAcquisitionChanges,0),
+  unchangedAccuracyAcquisitionChanges:cells.reduce((s,x)=>s+x.unchangedAccuracyAcquisitionChanges,0),
+  beneficialRetentionEvaluated:cells.reduce((s,x)=>s+x.beneficialRetentionEvaluated,0),
+  beneficialChangesRetained:cells.reduce((s,x)=>s+x.beneficialChangesRetained,0),
+  beneficialChangesLost:cells.reduce((s,x)=>s+x.beneficialChangesLost,0),
   changedBestActionRate:cells.reduce((s,x)=>s+x.acquisitionChangedBest,0)/Math.max(1,cells.reduce((s,x)=>s+x.acquisitions,0)),
   changedToActionCounts:cells.reduce((s,x)=>s.map((v,i)=>v+x.changedTo[i]),Array(5).fill(0)),
   candidateEvaluations:cells.reduce((s,x)=>s+x.candidateEvaluations,0),
@@ -139,6 +160,12 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>18029+i),envir
    return {policy,runs:values.length,meanReward:avg("meanReward"),meanRegret:avg("meanRegret"),
     acquisitionRate:avg("acquisitionRate"),changedBestActionCount:avg("changedBestActionCount"),
     acquisitionChangedBestActionCount:avg("acquisitionChangedBestActionCount"),
+    beneficialAcquisitionChanges:avg("beneficialAcquisitionChanges"),
+    harmfulAcquisitionChanges:avg("harmfulAcquisitionChanges"),
+    unchangedAccuracyAcquisitionChanges:avg("unchangedAccuracyAcquisitionChanges"),
+    beneficialRetentionEvaluated:avg("beneficialRetentionEvaluated"),
+    beneficialChangesRetained:avg("beneficialChangesRetained"),
+    beneficialChangesLost:avg("beneficialChangesLost"),
     changedBestActionRate:avg("changedBestActionRate"),candidateEvaluations:avg("candidateEvaluations"),
     pairedDeltaVsUcb:mean(delta),pairedDeltaStdDev:Math.sqrt(mean(delta.map(x=>(x-mean(delta))**2)))};
   })});
