@@ -34,7 +34,7 @@ function makeCell(id,c,r){return {id,capability:Array.from({length:5},()=>.65+r(
  changedBest:0,acquisitionChangedBest:0,changedTo:Array(5).fill(0),candidateEvaluations:0,positiveValueDecisions:0,
  beneficialAcquisitionChanges:0,harmfulAcquisitionChanges:0,unchangedAccuracyAcquisitionChanges:0,
  beneficialRetentionEvaluated:0,beneficialChangesRetained:0,beneficialChangesLost:0,pendingBeneficial:Array(3).fill(null),
- totalEstimatedNetValue:0,stopped: false};}
+ totalEstimatedNetValue:0,totalRiskPenalty:0,stopped: false};}
 function trueValues(cell,ctx,visit,c){return demandAt(ctx,visit,c.environment).map((v,a)=>v*cell.capability[a]);}
 function posterior(stats,a,c){
  const n=stats.counts[a],prior=c.priorStd**2,noise=sigma(c)**2;
@@ -116,7 +116,7 @@ function runOne(c,policy,seed){
    rewards.push(actual);regrets.push(oracle-actual);optimal.push(Math.abs(actual-oracle)<1e-12?1:0);
    if(choice.acquire)cell.acquisitions++;
    if(choice.netValue>0)cell.positiveValueDecisions++;
-   cell.totalEstimatedNetValue+=choice.netValue;
+   cell.totalEstimatedNetValue+=choice.netValue;cell.totalRiskPenalty+=choice.riskPenalty??0;
    cell.candidateEvaluations+=policy.startsWith("selective")?4:0;
    update(stats,choice.action,observed);
    const after=bestAction(stats);
@@ -150,6 +150,7 @@ function runOne(c,policy,seed){
   candidateEvaluations:cells.reduce((s,x)=>s+x.candidateEvaluations,0),
   positiveValueDecisions:cells.reduce((s,x)=>s+x.positiveValueDecisions,0),
   meanEstimatedNetValue:avg("totalEstimatedNetValue")/Math.max(1,c.epochs),
+  meanRiskPenalty:avg("totalRiskPenalty")/Math.max(1,c.epochs),acquisitionRiskWeight:c.acquisitionRiskWeight,
   totalRegret:cells.reduce((s,x)=>s+x.regret,0)};
 }
 const POLICIES=["random","fixed_exploration","ucb","selective_acquisition","selective_no_opportunity_cost","selective_risk_aware"];
@@ -184,5 +185,5 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>18029+i),envir
 }
 if(process.argv[1]&&import.meta.url===new URL("file://"+process.argv[1]).href){
  let cfg={};try{cfg=JSON.parse(readFileSync(new URL("../config/default.json",import.meta.url),"utf8"));}catch{}
- console.log(JSON.stringify({singleSeed:runSuite(cfg),benchmark:runBenchmark({...cfg,seeds:Array.from({length:25},(_,i)=>18029+i)})},null,2));
+ console.log(JSON.stringify({singleSeed:runSuite(cfg),benchmark:runBenchmark({...cfg,seeds:Array.from({length:50},(_,i)=>18029+i)})},null,2));
 }
