@@ -76,6 +76,11 @@ jobs:
       - name: Run E002.14 stale-knowledge detection benchmark
         run: npm --prefix e00214 start
 
+      - name: Test E002.15
+        run: npm --prefix e00215 test
+      - name: Run E002.15 competing hypotheses and selective revalidation benchmark
+        run: npm --prefix e00215 start
+
       # Keep the E002.3 comparison and older experiments as regression coverage.
       - name: Test E002.3
         run: npm --prefix e0023 test
