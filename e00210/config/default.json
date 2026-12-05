@@ -1,0 +1,23 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "phaseLength": 120,
+  "seed": 10029,
+  "neighbours": 4,
+  "sensorsPerCell": 2,
+  "learningRate": 0.16,
+  "exploration": 0.02,
+  "observationNoise": 0.02,
+  "deficitRate": 0.08,
+  "deficitWeight": 0.2,
+  "capabilityWeight": 0.1,
+  "temperature": 7,
+  "commitmentTtl": 6,
+  "confidenceDecay": 0.9,
+  "persistenceRequired": 4,
+  "minHoldEpochs": 6,
+  "hysteresisMargin": 0.035,
+  "ackThreshold": 0.12,
+  "ackWeight": 0.025,
+  "maxAdjustment": 0.04
+}
