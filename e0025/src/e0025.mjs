@@ -16,7 +16,7 @@ function makeDemand(epoch) {
 }
 function makeNetwork(n, degree, topology, random) {
   if(topology==="none") return Array.from({length:n},()=>[]);
-  if(topology==="ring") return Array.from({length:n},(_,i)=>Array.from({length:Math.min(degree,n-1)},(_,k)=>({target:(i+Math.floor(k/2)+1+(k%2? n-1:0))%n,trust:0.7})).filter(e=>e.target!==i).filter((e,j,a)=>a.findIndex(x=>x.target===e.target)===j));
+  if(topology==="ring") return Array.from({length:n},(_,i)=>Array.from({length:Math.min(degree,n-1)},(_,k)=>{const offset=Math.floor(k/2)+1;return {target:(i+(k%2===0?offset:-offset)+n)%n,trust:0.7};}));
   return Array.from({length:n},(_,i)=>shuffle(Array.from({length:n},(_,j)=>j).filter(j=>j!==i),random).slice(0,Math.min(degree,n-1)).map(target=>({target,trust:0.7})));
 }
 function entropy(counts) {
