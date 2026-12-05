@@ -34,7 +34,7 @@ export function runExperiment(options={}) {
   if(!Number.isInteger(cfg.epochs)||cfg.epochs<280) throw new Error("epochs must be an integer >= 280");
   if(!["none","ring","random","adaptive"].includes(cfg.topology)) throw new Error("topology must be none, ring, random or adaptive");
   if(!Number.isInteger(cfg.sensorsPerCell)||cfg.sensorsPerCell<1||cfg.sensorsPerCell>ACTIONS.length) throw new Error("sensorsPerCell must be between 1 and 5");
-  if(cfg.demandShockEpoch<cfg.recoveryWindow||cfg.demandShockEpoch>=cfg.epochs-20) throw new Error("demandShockEpoch is outside the measurable range");
+  if(cfg.demandShockEpoch<cfg.baselineWindow||cfg.demandShockEpoch>=cfg.epochs-20) throw new Error("demandShockEpoch is outside the measurable range");
   const demandRng=rng(cfg.seed+11), sensorRng=rng(cfg.seed+23), networkRng=rng(cfg.seed+37), policyRng=rng(cfg.seed+53), shockRng=rng(cfg.seed+71);
   const cells=Array.from({length:cfg.population},(_,id)=>({id,genomeHash:GENOME_HASH,
     sensors:shuffle(ACTIONS.map((_,i)=>i),sensorRng).slice(0,cfg.sensorsPerCell),
