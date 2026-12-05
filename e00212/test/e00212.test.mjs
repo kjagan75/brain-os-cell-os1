@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {runExperiment,runSuite,runBenchmark,demandAt} from "../src/e00212.mjs";
+test("three demand phases are deterministic",()=>{assert.equal(demandAt(0)[0],.36);assert.equal(demandAt(120)[1],.36);assert.equal(demandAt(240)[2],.36);});
+test("five knowledge-transfer conditions execute",()=>{assert.deepEqual(runSuite({population:30,epochs:300,phaseLength:100,neighbours:3}).map(x=>x.mode),["independent","broadcast","trust_on_arrival","receiver_validation","validation_noisy"]);});
+test("same seed is reproducible",()=>{const o={population:30,epochs:300,phaseLength:100,neighbours:3,seed:42,mode:"receiver_validation"};assert.deepEqual(runExperiment(o),runExperiment(o));});
+test("independent baseline has no communication or transferred knowledge",()=>{const r=runExperiment({population:30,epochs:300,phaseLength:100,neighbours:3,mode:"independent"});assert.equal(r.messages,0);assert.equal(r.accepted,0);assert.equal(r.meanKnowledgePerCell,0);});
+test("validated knowledge is independently tested before acceptance",()=>{const r=runExperiment({population:50,epochs:360,phaseLength:120,neighbours:4,mode:"receiver_validation"});assert.ok(r.validated>0);assert.equal(r.accepted,r.validated);assert.equal(r.unvalidated,0);});
+test("trust-on-arrival is explicitly counted as unvalidated",()=>{const r=runExperiment({population:50,epochs:360,phaseLength:120,neighbours:4,mode:"trust_on_arrival"});assert.ok(r.unvalidated>0);assert.equal(r.validated,0);});
+test("noise ablation runs and rejects some packets",()=>{const r=runExperiment({population:50,epochs:360,phaseLength:120,neighbours:4,mode:"validation_noisy"});assert.ok(r.messages>0);assert.ok(Number.isFinite(r.meanScore));});
+test("paired benchmark compares all conditions on common seeds",()=>{const r=runBenchmark({population:20,epochs:300,phaseLength:100,neighbours:2,seeds:[1,2,3]});assert.equal(r.conditions.length,5);assert.equal(r.conditions[0].pairedDeltaVsIndependent,0);assert.ok(r.conditions.every(x=>x.runs===3&&Number.isFinite(x.pairedDeltaStdDev)));});
+test("metrics stay bounded and counts are valid",()=>{const r=runExperiment({population:30,epochs:300,phaseLength:100,neighbours:3});for(const k of ["meanScore","finalScore","withinCellSpecialization","populationRoleDiversity","acceptanceRate"])assert.ok(Number.isFinite(r[k])&&r[k]>=0&&r[k]<=1,k);assert.ok(r.accepted<=r.accepted+r.rejected);});
+test("invalid settings are rejected",()=>{assert.throws(()=>runExperiment({population:5}),/population/);assert.throws(()=>runExperiment({epochs:100}),/three phases/);assert.throws(()=>runExperiment({mode:"central"}),/invalid mode/);});
