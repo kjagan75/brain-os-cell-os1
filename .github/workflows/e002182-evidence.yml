@@ -1,0 +1,91 @@
+name: E002.18.2 risk-aware acquisition validation
+
+on:
+  push:
+    branches: [e00218-2-risk-aware-acquisition]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e002182-evidence-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  risk-aware-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tested commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Record source checkpoint
+        run: |
+          mkdir -p evidence/e002182
+          printf '{\n  "experiment": "E002.18.2",\n  "source_sha": "%s",\n  "run_id": "%s",\n  "risk_weight": "0.35",\n  "seeds": "18029-18078"\n}\n' "${GITHUB_SHA}" "${GITHUB_RUN_ID}" > evidence/e002182/checkpoint.json
+      - name: Run E002.18 regression and E002.18.2 acceptance tests
+        run: npm --prefix e00218 test
+      - name: Run paired 50-seed benchmark across all environments
+        run: node e00218/src/e00218.mjs > evidence/e002182/benchmark.json
+      - name: Validate risk-aware evidence and paired seeds
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync('evidence/e002182/benchmark.json', 'utf8'));
+          const results = report.benchmark?.results;
+          const expected = ['stationary', 'context_shift', 'high_noise'];
+          const policies = ['random', 'fixed_exploration', 'ucb', 'selective_acquisition', 'selective_no_opportunity_cost', 'selective_risk_aware'];
+          const seeds = report.benchmark?.seeds;
+          if (!Array.isArray(results) || results.length !== 3) throw new Error('Expected three environments');
+          if (!Array.isArray(seeds) || seeds.length !== 50 || seeds[0] !== 18029 || seeds[49] !== 18078) throw new Error('Expected 50 pre-registered paired seeds');
+          for (const environment of expected) {
+            const row = results.find(x => x.environment === environment);
+            if (!row || row.policies.length !== policies.length) throw new Error('Missing environment or policy set: ' + environment);
+            for (const policy of policies) {
+              const item = row.policies.find(x => x.policy === policy);
+              if (!item || item.runs !== 50 || !Array.isArray(item.seedResults) || item.seedResults.length !== 50) throw new Error('Incomplete per-seed benchmark: ' + environment + '/' + policy);
+              for (let i=0;i<seeds.length;i++) {
+                const run=item.seedResults[i];
+                if (run.seed !== seeds[i] || run.environment !== environment || run.policy !== policy) throw new Error('Seed pairing mismatch: ' + environment + '/' + policy);
+                for (const key of ['meanReward','meanRegret','beneficialAcquisitionChanges','harmfulAcquisitionChanges','unchangedAccuracyAcquisitionChanges','beneficialRetentionEvaluated','beneficialChangesRetained','beneficialChangesLost','meanRiskPenalty']) {
+                  if (!Number.isFinite(run[key]) || run[key] < 0) throw new Error('Invalid ' + key + ' for ' + environment + '/' + policy + '/seed ' + run.seed);
+                }
+                if (run.acquisitionChangedBestActionCount !== run.beneficialAcquisitionChanges + run.harmfulAcquisitionChanges + run.unchangedAccuracyAcquisitionChanges) throw new Error('Knowledge-change categories do not reconcile');
+                if (run.beneficialRetentionEvaluated !== run.beneficialChangesRetained + run.beneficialChangesLost) throw new Error('Retention counts do not reconcile');
+              }
+            }
+            const candidate=row.policies.find(x=>x.policy==='selective_risk_aware');
+            if(candidate.acquisitionRiskWeight!==0.35) throw new Error('Risk weight changed from pre-registered value');
+          }
+          console.log('E002.18.2 evidence gate passed: 3 environments × 6 policies × 50 paired seeds; risk weight 0.35; per-seed metrics reconciled.');
+          NODE
+      - name: Write E002.18.2 comparison report
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync('evidence/e002182/benchmark.json', 'utf8'));
+          let out = '# E002.18.2 risk-aware acquisition validation\n\n';
+          out += 'Pre-registered risk weight: 0.35. Fifty paired seeds (18029–18078) are run across all six policies and three environments. Full per-seed results are preserved in benchmark.json. No policy is declared successful by the evidence-generation workflow.\n\n';
+          out += '| Environment | Policy | Reward | Regret | Acq. rate | Beneficial | Harmful | Benefit share | Retained share | Risk penalty | Δ reward vs selective |\n';
+          out += '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n';
+          for (const env of report.benchmark.results) {
+            const base=env.policies.find(p=>p.policy==='selective_acquisition');
+            for (const p of env.policies) {
+              const b=p.beneficialAcquisitionChanges,h=p.harmfulAcquisitionChanges,e=p.beneficialRetentionEvaluated,r=p.beneficialChangesRetained;
+              const benefitShare=b+h?100*b/(b+h):0,retention=e?100*r/e:0;
+              out += `| ${env.environment} | ${p.policy} | ${p.meanReward.toFixed(5)} | ${p.meanRegret.toFixed(5)} | ${p.acquisitionRate.toFixed(4)} | ${b.toFixed(2)} | ${h.toFixed(2)} | ${benefitShare.toFixed(1)}% | ${retention.toFixed(1)}% | ${p.meanRiskPenalty.toFixed(5)} | ${(p.meanReward-base.meanReward).toFixed(5)} |\n`;
+            }
+          }
+          out += '\nBenefit share = beneficial / (beneficial + harmful) best-action changes. Retained share = beneficial changes still optimal at the next revisit / evaluated beneficial changes. Risk penalty is an internal decision-score penalty, not a measured reward loss.\n';
+          fs.writeFileSync('evidence/e002182/REPORT.md', out);
+          NODE
+      - name: Upload immutable E002.18.2 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e002182-evidence-${{ github.sha }}
+          path: evidence/e002182/
+          if-no-files-found: error
+          retention-days: 90
