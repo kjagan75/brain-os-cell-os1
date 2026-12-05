@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {runExperiment,runSuite,runBenchmark,contextAt,visitAt,demandAt} from "../src/e00215.mjs";
+const small={population:30,epochs:180,phaseLength:30,seed:15077};
+test("three contexts recur over two visits",()=>{assert.deepEqual([0,30,60,90,120,150].map(x=>contextAt(x,30)),[0,1,2,0,1,2]);assert.equal(visitAt(0,30),0);assert.equal(visitAt(90,30),1);});
+test("global and isolated context shifts are distinct",()=>{assert.notDeepEqual(demandAt(0,1,"global_shift"),demandAt(0,0,"global_shift"));assert.deepEqual(demandAt(0,1,"isolated_context_shift"),demandAt(0,0,"isolated_context_shift"));assert.notDeepEqual(demandAt(1,1,"isolated_context_shift"),demandAt(1,0,"isolated_context_shift"));});
+test("stationary environments preserve reward mappings",()=>{for(const env of ["stationary","noisy_stationary","transient_noise"])for(let c=0;c<3;c++)assert.deepEqual(demandAt(c,0,env),demandAt(c,1,env));});
+test("all five independent learning conditions execute",()=>{assert.deepEqual(runSuite(small).map(x=>x.mode),["random","local_ucb","blind_memory","selective_revalidation","always_relearn"]);});
+test("fixed seed is reproducible",()=>{assert.deepEqual(runExperiment({...small,mode:"selective_revalidation"}),runExperiment({...small,mode:"selective_revalidation"}));});
+test("random control does not retain or validate knowledge",()=>{const r=runExperiment({...small,mode:"random"});assert.equal(r.knowledgeReuses,0);assert.equal(r.detections,0);});
+test("confidence calibration is measured against hidden best action",()=>{const r=runExperiment({...small,mode:"local_ucb"});assert.ok(r.calibration.samples>0);assert.ok(r.calibration.expectedConfidence>=0&&r.calibration.expectedConfidence<=1);assert.ok(r.calibration.observedAccuracy>=0&&r.calibration.observedAccuracy<=1);assert.ok(r.calibration.ece>=0&&r.calibration.ece<=1);});
+test("selective revalidation detects global drift",()=>{const r=runExperiment({...small,mode:"selective_revalidation",environment:"global_shift"});assert.ok(r.detections>0);});
+test("selective revalidation targets isolated context rather than resetting every context",()=>{const r=runExperiment({...small,mode:"selective_revalidation",environment:"isolated_context_shift"});assert.ok(r.detections>0);assert.ok(r.contextResets<r.detections+30*3);});
+test("transient noise does not systematically trigger revalidation",()=>{const r=runExperiment({...small,mode:"selective_revalidation",environment:"transient_noise"});assert.ok(r.falseAlarms<30*3);});
+test("benchmark pairs five modes across environments and seeds",()=>{const r=runBenchmark({population:20,epochs:180,phaseLength:30,seeds:[1,2],environments:["stationary","global_shift"]});assert.equal(r.results.length,2);assert.ok(r.results.every(e=>e.conditions.length===5&&e.conditions.every(x=>x.runs===2)));assert.ok(r.results.every(e=>e.conditions.find(x=>x.mode==="local_ucb").pairedDeltaVsLocalUcb===0));});
+test("metrics are finite and bounded",()=>{const r=runExperiment({...small,mode:"selective_revalidation"});for(const k of ["meanReward","meanRegret"])assert.ok(Number.isFinite(r[k])&&r[k]>=0&&r[k]<=1,k);});
+test("invalid settings are rejected",()=>{assert.throws(()=>runExperiment({population:5}),/population/);assert.throws(()=>runExperiment({epochs:100}),/six context windows/);assert.throws(()=>runExperiment({environment:"random"}),/invalid environment/);assert.throws(()=>runExperiment({mode:"network"}),/invalid mode/);});
