@@ -1,0 +1,11 @@
+{
+  "name": "brain-os-e0021",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/e0021.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}
