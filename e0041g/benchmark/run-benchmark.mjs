@@ -8,9 +8,10 @@ const sizes = (process.env.BENCH_SIZES ?? "1000,10000").split(",").map(Number);
 const now = () => performance.now();
 const percentile = (values, p) => [...values].sort((a,b)=>a-b)[Math.min(values.length-1, Math.ceil(values.length*p)-1)];
 const makeData = size => {
-  const nodes = Array.from({length:size}, (_,i)=>({id:"n"+i,kind:i%5===0?"Observation":"Concept",content:"synthetic knowledge node "+i}));
+  const prefix = "n" + size + "_";
+  const nodes = Array.from({length:size}, (_,i)=>({id:prefix+i,kind:i%5===0?"Observation":"Concept",content:"synthetic knowledge node "+i}));
   const edges = [];
-  for (let i=0;i<size;i++) for (let j=1;j<=3;j++) edges.push({from:"n"+i,to:"n"+((i+j)%size),kind:j===1?"RELATED_TO":"SUPPORTS",weight:1});
+  for (let i=0;i<size;i++) for (let j=1;j<=3;j++) edges.push({from:prefix+i,to:prefix+((i+j)%size),kind:j===1?"RELATED_TO":"SUPPORTS",weight:1});
   return {nodes,edges};
 };
 const results = [];
@@ -24,14 +25,14 @@ try {
     await neo.addEdges(edges,{batchSize:1000});
     const neoWriteMs=now()-neoStart;
     const neoCounts=await neo.counts();
-    if(neoCounts.nodes!==size||neoCounts.relationships!==edges.length) throw new Error("Neo4j count verification failed at "+size);
+    if(neoCounts.nodes!==size||neoCounts.relationships!==edges.length) throw new Error("Neo4j count verification failed at "+size+": "+JSON.stringify(neoCounts));
     const sqliteStart=now(); sqlite.write(nodes,edges); const sqliteWriteMs=now()-sqliteStart;
     const sqliteCounts=sqlite.counts();
     if(sqliteCounts.nodes!==size||sqliteCounts.relationships!==edges.length) throw new Error("SQLite count verification failed at "+size);
-    const starts=Array.from({length:50},(_,i)=>"n"+((i*97)%size));
+    const starts=Array.from({length:50},(_,i)=>"n"+size+"_"+((i*97)%size));
     const neoTraversal=[],sqliteTraversal=[];
     for(const id of starts){let t=now();await neo.traverse(id,{maxDepth:3});neoTraversal.push(now()-t);t=now();sqlite.traverse(id,3);sqliteTraversal.push(now()-t);}
-    const pointIds=Array.from({length:200},(_,i)=>"n"+((i*37)%size));
+    const pointIds=Array.from({length:200},(_,i)=>"n"+size+"_"+((i*37)%size));
     const neoPoint=[],sqlitePoint=[];
     for(const id of pointIds){let t=now();await neo.getNode(id);neoPoint.push(now()-t);t=now();sqlite.getNode(id);sqlitePoint.push(now()-t);}
     results.push({
@@ -40,6 +41,7 @@ try {
       sqlite:{writeMs:+sqliteWriteMs.toFixed(3),traversalP50Ms:+percentile(sqliteTraversal,.5).toFixed(3),traversalP95Ms:+percentile(sqliteTraversal,.95).toFixed(3),pointReadP50Ms:+percentile(sqlitePoint,.5).toFixed(3),pointReadP95Ms:+percentile(sqlitePoint,.95).toFixed(3),counts:sqliteCounts}
     });
     sqlite.close();
+    await neo.deleteNodes(nodes.map(node => node.id));
   }
 } finally { await neo.close(); }
 const report={experiment:"E004.1G",node:process.version,platform:process.platform,arch:process.arch,neo4jImage:process.env.NEO4J_IMAGE??"neo4j:5.26-community",generatedAt:new Date().toISOString(),memory:{rss:process.memoryUsage().rss,heapUsed:process.memoryUsage().heapUsed},results};
