@@ -140,3 +140,26 @@ E003.1–E003.5 have passed their pre-registered synthetic acceptance checks. Do
 **Resources:** Benchmark runtime 603.93 ms; peak Node RSS 88.48 MiB; heap 23.21 MiB. Synthetic benchmark only.
 
 **Limitations:** The candidate grammar is bounded and supplied in advance. This tests held-out hidden configurations, not open-ended theory invention, durable memory across process restarts, general intelligence or real-world migration capability.
+
+
+# E004 — Knowledge Retention and Memory
+
+**Goal:** Preserve learned information across process restarts, classify knowledge, retain supporting evidence, retrieve relevant knowledge and revise or invalidate outdated information.
+
+| Stage | Objective | Planning estimate |
+|---|---|---:|
+| E004.1 | Persistent Knowledge Store | 4–6 hours |
+| E004.2 | Knowledge Classification | 4–6 hours |
+| E004.3 | Evidence and Provenance | 4–8 hours |
+| E004.4 | Retrieval and Updating | 6–10 hours |
+| E004.5 | Memory Validation | 6–10 hours |
+
+Total planning estimate: 24–40 engineering hours. These are estimates, not measured runtimes. Each stage requires explicit review of its tests, benchmark and evidence before acceptance.
+
+## E004.1 — Persistent Knowledge Store (complete and accepted)
+
+**Design:** Node.js 20 built-in modules; versioned JSON snapshot; SHA-256 integrity digest; temp-file write, fsync and rename; serialized concurrent writes within one process; stable IDs; monotonic revision; fail-closed handling for malformed, corrupted or unsupported stores.
+
+**Results:** 100/100 records restored exactly in a fresh store instance; revision 100; reload and verify 1.15 ms; write and persist 109.24 ms; total benchmark 110.90 ms; peak Node RSS 45.30 MiB; heap 4.60 MiB. Seven unit tests passed, including concurrent writes, checksum tampering, invalid data and restart persistence. Workflow #47592239226 passed; evidence artifact 15963396452; source commit `2042a5f7521f421007237115ad903c0d70c3daab`.
+
+**Limitations:** Local single-process JSON snapshot prototype; no multi-process locking, distributed replication, semantic retrieval, classification or provenance yet. Does not guarantee survival of all hardware/power failure scenarios.
