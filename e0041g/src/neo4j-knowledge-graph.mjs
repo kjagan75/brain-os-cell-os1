@@ -59,13 +59,15 @@ export class Neo4jKnowledgeGraph {
     const ids = new Set(rows.map(row => row.id));
     if (ids.size !== rows.length) throw new Error("duplicate node IDs in batch");
     const session = this.#getSession();
+    let transactions = 0;
     for (let i = 0; i < rows.length; i += batchSize) {
       await session.executeWrite(tx => tx.run(
         "UNWIND $rows AS row MERGE (n:Knowledge {id: row.id}) SET n.kind=row.kind, n.content=row.content, n.createdAt=row.createdAt, n.metadataJson=row.metadataJson",
         { rows: rows.slice(i, i + batchSize) }
       ));
+      transactions += 1;
     }
-    return rows.length;
+    return { recordsWritten: rows.length, batchSize, transactions };
   }
 
   async addEdges(edges, { batchSize = 1000 } = {}) {
@@ -74,13 +76,15 @@ export class Neo4jKnowledgeGraph {
     if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 5000) throw new Error("batchSize must be between 1 and 5000");
     const rows = edges.map(validateEdge);
     const session = this.#getSession();
+    let transactions = 0;
     for (let i = 0; i < rows.length; i += batchSize) {
       await session.executeWrite(tx => tx.run(
         "UNWIND $rows AS row MATCH (a:Knowledge {id: row.from}) MATCH (b:Knowledge {id: row.to}) MERGE (a)-[r:RELATED_TO {kind: row.kind}]->(b) SET r.weight=row.weight, r.createdAt=row.createdAt",
         { rows: rows.slice(i, i + batchSize) }
       ));
+      transactions += 1;
     }
-    return rows.length;
+    return { recordsWritten: rows.length, batchSize, transactions };
   }
 
   async createGraph({ id, name, level = 0 }) {
@@ -114,10 +118,10 @@ export class Neo4jKnowledgeGraph {
 
   async traverse(startId, { maxDepth = 3, limit = 1000 } = {}) {
     this.#assertOpen();
-    if (!Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > 3) throw new Error("maxDepth must be between 1 and 3");
+    if (!Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > 6) throw new Error("maxDepth must be between 1 and 6");
     if (!Number.isInteger(limit) || limit < 1 || limit > 10000) throw new Error("limit must be between 1 and 10000");
     const result = await this.#getSession().executeRead(tx => tx.run(
-      "MATCH p=(s:Knowledge {id:$startId})-[:RELATED_TO*1..3]->(n:Knowledge) WHERE length(p) <= $maxDepth RETURN DISTINCT n.id AS id ORDER BY id LIMIT $limit",
+      "MATCH p=(s:Knowledge {id:$startId})-[:RELATED_TO*1..6]->(n:Knowledge) WHERE length(p) <= $maxDepth RETURN DISTINCT n.id AS id ORDER BY id LIMIT $limit",
       { startId, maxDepth, limit: neo4j.int(limit) }
     ));
     return result.records.map(record => record.get("id"));
