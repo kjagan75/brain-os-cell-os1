@@ -1,0 +1,18 @@
+{
+  "name": "BRAIN-OS Graph Development",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "forwardPorts": [7474, 7687],
+  "portsAttributes": {
+    "7474": { "label": "Neo4j Browser", "onAutoForward": "notify" },
+    "7687": { "label": "Neo4j Bolt", "onAutoForward": "silent" }
+  },
+  "postCreateCommand": "cd e0041g && npm install --no-audit --no-fund",
+  "remoteEnv": {
+    "NEO4J_URI": "bolt://localhost:7687",
+    "NEO4J_USER": "neo4j",
+    "NEO4J_PASSWORD": "brainos-local-change-me"
+  }
+}
