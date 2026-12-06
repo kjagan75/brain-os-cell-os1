@@ -43,3 +43,41 @@ The Node process reported RSS 121,196,544 bytes and heap used 35,123,960 bytes. 
 
 ## Scope boundary
 This establishes that Neo4j Community can run in GitHub Actions and that the Node.js graph adapter supports the tested graph operations. It does not establish production readiness, Codespaces persistent-storage durability, backup/restore policy, Windows performance, or general intelligence.
+
+
+---
+
+## E004.1G.1 fair-comparison follow-up (2026-12-06)
+
+A follow-up fair-comparison workflow was added on branch `e004-1g-fair-comparison`.
+
+- Source commit for benchmark workflow: `175943fc7c2937ad28dc916e3fa47079142ed71f`.
+- Workflow [run #29](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47686514872): benchmark and adapter-test jobs both completed successfully.
+- Raw trial output and human-readable report: [artifact 16003476243](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47686514872/artifacts/16003476243).
+- Workloads: 1k and 10k nodes; sparse and dense fixtures; one warm-up plus five measured repetitions; 1-, 3- and 6-hop traversal; 200 point reads per trial.
+- Correctness checks: exact node/relationship counts, write transaction-count parity, point-read parity and canonical traversal-result parity.
+
+### Follow-up median results
+
+| Workload | SQLite write p50 ms | Neo4j write p50 ms | SQLite 6-hop p50 ms | Neo4j 6-hop p50 ms |
+|---|---:|---:|---:|---:|
+| 1k sparse | 37.8 | 503.9 | 1.09 | 4.71 |
+| 1k dense | 37.3 | 559.9 | 33.85 | 52.41 |
+| 10k sparse | 162.8 | 3,552.8 | 1.39 | 4.81 |
+| 10k dense | 286.7 | 5,355.2 | 36.98 | 69.25 |
+
+SQLite also had lower median point-read, 1-hop and 3-hop latency in all four workload conditions in this run.
+
+### Interpretation
+
+This is a more controlled comparison than the original feasibility run because it reuses a Neo4j session, aligns node/edge batch transaction counts, uses the same deterministic graph fixtures, and checks result parity. It still measures an embedded SQLite database against a Neo4j service container over Bolt on a GitHub-hosted runner. The five measured repetitions make p95 estimates coarse. These results therefore support a provisional SQLite baseline for this tested embedded workload, but do not prove that SQLite is universally better or that Neo4j's graph-native modelling is unnecessary.
+
+### Remaining closure gates
+
+1. Implement identical bounded abstraction-summary construction/retrieval contracts for Neo4j and SQLite.
+2. Track which nodes and relationships contribute to each summary.
+3. Invalidate affected summaries after any contributing-node or contributing-relationship mutation.
+4. Test cold miss, warm hit, rebuild, unrelated mutation, relevant mutation, deletion and stale-read prevention.
+5. Add those tests to CI and benchmark summary build/retrieval/invalidation separately.
+
+**No final backend selection, E004.2 implementation, or merge to `main` is authorised by this results update.**
