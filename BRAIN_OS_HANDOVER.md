@@ -50,3 +50,13 @@ Check the newest GitHub Actions runs on `main`. If the matching E002.18 evidence
 - **Benchmark:** 200 paired seeds; acceptance requires ≥10 percentage-point accuracy gain over random and paired 95% CI lower bound >0.
 - **Resource reporting:** benchmark wall time, Node RSS and heap usage; these measurements are only for E003.2, not the later software migration workload.
 - **Do not merge to main. Do not start E003.3 without user approval and E003.2 evidence review.**
+
+
+## E003.2 acceptance record
+- **Status:** COMPLETE AND ACCEPTED on branch e003-2-hypothesis-driven-experiments; final source commit at acceptance: 2074500db440a4a5e5a6b679d4721b47c78230c9.
+- **Workflow:** https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47589413020 — completed/success.
+- **Evidence artifact:** 15961318492 (retained to 2027-03-06).
+- **Results:** 200 paired seeds, balanced 100/100 hidden hypotheses; discriminating strategy 100.00%, random control 83.50%, fixed x=0 control 50.00%; paired gain 16.50 percentage points, 95% CI [11.36%, 21.64%].
+- **Resource sample:** benchmark 3.78 ms, peak Node RSS 45.69 MiB, heap 4.11 MiB. These numbers describe only the tiny synthetic benchmark, not the software migration task or local-machine requirements.
+- **Next candidate:** E003.3 should test experiment selection when hypotheses are incomplete/misspecified and evidence is noisy or contradictory. Do not start it without explicit user approval.
+- **No merge to main.**
