@@ -20,6 +20,11 @@ test("observation updates both hypothesis scores and logs prediction-first trace
  assert.equal(Object.keys(trace.updatedHypothesisScores).length,2);
  assert.ok(trace.preferredHypothesis);
 });
+test("seed set balances the two hidden explanations",()=>{
+ const even=runHypothesisEpisode({seed:24002}), odd=runHypothesisEpisode({seed:24001});
+ assert.equal(even.hiddenHypothesis,"positive_slope");
+ assert.equal(odd.hiddenHypothesis,"negative_slope");
+});
 test("episode is deterministic and keeps hidden hypothesis outside agent",()=>{
  const a=runHypothesisEpisode({seed:991}), b=runHypothesisEpisode({seed:991});
  assert.deepEqual(a,b);
