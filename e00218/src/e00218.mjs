@@ -35,7 +35,7 @@ function makeCell(id,c,r){return {id,capability:Array.from({length:5},()=>.65+r(
  beneficialAcquisitionChanges:0,harmfulAcquisitionChanges:0,unchangedAccuracyAcquisitionChanges:0,
  beneficialRetentionEvaluated:0,beneficialChangesRetained:0,beneficialChangesLost:0,pendingBeneficial:Array(3).fill(null),
  adaptiveState:Array.from({length:3},()=>({samples:0,absoluteError:0,signedError:0})),
- totalEstimatedNetValue:0,totalRiskPenalty:0,totalAdaptiveRiskWeight:0,totalAdaptiveHorizon:0,totalAdaptiveNoiseIndex:0,totalAdaptiveDriftIndex:0,stopped: false};}
+ totalEstimatedNetValue:0,totalRiskPenalty:0,totalAdaptiveRiskWeight:0,totalAdaptiveHorizon:0,totalAdaptiveNoiseIndex:0,totalAdaptiveDriftIndex:0,adaptiveDecisionCount:0,adaptiveAcquisitionCount:0,totalAdaptiveRiskWeightAtAcquisition:0,totalAdaptiveHorizonAtAcquisition:0,totalAdaptiveNoiseIndexAtAcquisition:0,totalAdaptiveDriftIndexAtAcquisition:0,stopped: false};}
 function trueValues(cell,ctx,visit,c){return demandAt(ctx,visit,c.environment).map((v,a)=>v*cell.capability[a]);}
 function posterior(stats,a,c){
  const n=stats.counts[a],prior=c.priorStd**2,noise=sigma(c)**2;
@@ -83,33 +83,32 @@ function choose(stats,policy,c,r,remaining,adaptiveState){
   return {action,acquire:action!==bestAction(stats),netValue:0,switchProbability:0};
  }
  const incumbent=bestAction(stats);
- if(policy==="selective_acquisition"||policy==="selective_no_opportunity_cost"||policy==="selective_risk_aware"||policy==="adaptive_acquisition"){
+ const adaptive=["adaptive_acquisition","adaptive_horizon_only","adaptive_risk_only"].includes(policy);
+ if(policy==="selective_acquisition"||policy==="selective_no_opportunity_cost"||policy==="selective_risk_aware"||adaptive){
+  const adaptiveNoiseIndex=adaptive&&adaptiveState.samples>=5?clamp(adaptiveState.absoluteError/(c.noise*0.8)-1,0,1):0;
+  const adaptiveDriftIndex=adaptive&&adaptiveState.samples>=5?clamp(Math.abs(adaptiveState.signedError)/(c.noise*1.5),0,1):0;
+  const useAdaptiveHorizon=policy==="adaptive_acquisition"||policy==="adaptive_horizon_only";
+  const useAdaptiveRisk=policy==="adaptive_acquisition"||policy==="adaptive_risk_only";
+  const adaptiveHorizon=useAdaptiveHorizon?Math.min(100,Math.ceil(c.futureHorizon*clamp(1+0.5*adaptiveDriftIndex,1,1.5))):c.futureHorizon;
+  const adaptiveRiskWeight=useAdaptiveRisk?c.acquisitionRiskWeight*clamp(1+1.25*adaptiveNoiseIndex-0.5*adaptiveDriftIndex,0.5,2):c.acquisitionRiskWeight;
+  const diagnostics=adaptive?{adaptiveRiskWeight,adaptiveHorizon,adaptiveNoiseIndex,adaptiveDriftIndex}:{};
+  const acquisitionConfig=adaptive?{...c,futureHorizon:adaptiveHorizon}:c;
   let candidate=null;
-  const adaptiveNoiseIndex=policy==="adaptive_acquisition"&&adaptiveState.samples>=5?clamp(adaptiveState.absoluteError/(c.noise*0.8)-1,0,1):0;
-  const adaptiveDriftIndex=policy==="adaptive_acquisition"&&adaptiveState.samples>=5?clamp(Math.abs(adaptiveState.signedError)/(c.noise*1.5),0,1):0;
-  const adaptiveHorizon=policy==="adaptive_acquisition"?Math.min(100,Math.ceil(c.futureHorizon*clamp(1+0.5*adaptiveDriftIndex,1,1.5))):c.futureHorizon;
-  const acquisitionConfig=policy==="adaptive_acquisition"?{...c,futureHorizon:adaptiveHorizon}:c;
   for(let a=0;a<5;a++)if(a!==incumbent){
    const value=acquisitionValue(stats,a,acquisitionConfig,r,remaining,policy!=="selective_no_opportunity_cost");
-   if(policy==="selective_risk_aware"||policy==="adaptive_acquisition"){
+   if(policy==="selective_risk_aware"||adaptive){
     const p=posterior(stats,a,c),incumbentMean=stats.means[incumbent];
-    const horizon=Math.min(remaining,policy==="adaptive_acquisition"?adaptiveHorizon:c.futureHorizon);
+    const horizon=Math.min(remaining,adaptive?adaptiveHorizon:c.futureHorizon);
     const annuity=c.discount===1?horizon:(1-Math.pow(c.discount,horizon))/(1-c.discount);
     value.expectedShortfall=expectedShortfallBelow(incumbentMean,p.mean,p.variance);
-    let riskWeight=c.acquisitionRiskWeight;
-    if(policy==="adaptive_acquisition"){
-     riskWeight=c.acquisitionRiskWeight*clamp(1+1.25*adaptiveNoiseIndex-0.5*adaptiveDriftIndex,0.5,2);
-     value.adaptiveNoiseIndex=adaptiveNoiseIndex;value.adaptiveDriftIndex=adaptiveDriftIndex;
-     value.adaptiveHorizon=adaptiveHorizon;
-    }
+    const riskWeight=adaptive?adaptiveRiskWeight:c.acquisitionRiskWeight;
     value.riskPenalty=riskWeight*value.expectedShortfall*annuity;
-    value.adaptiveRiskWeight=riskWeight;
     value.netValue-=value.riskPenalty;
    }
    if(!candidate||value.netValue>candidate.value.netValue)candidate={action:a,value};
   }
-  if(candidate&&candidate.value.netValue>0)return {action:candidate.action,acquire:true,...candidate.value};
-  return {action:incumbent,acquire:false,netValue:candidate?.value.netValue??0,switchProbability:0};
+  if(candidate&&candidate.value.netValue>0)return {action:candidate.action,acquire:true,...candidate.value,...diagnostics};
+  return {action:incumbent,acquire:false,netValue:candidate?.value.netValue??0,switchProbability:0,...diagnostics};
  }
  throw Error("invalid policy");
 }
@@ -132,16 +131,18 @@ function runOne(c,policy,seed){
    if(choice.acquire)cell.acquisitions++;
    if(choice.netValue>0)cell.positiveValueDecisions++;
    cell.totalEstimatedNetValue+=choice.netValue;cell.totalRiskPenalty+=choice.riskPenalty??0;
-   if(policy==="adaptive_acquisition"){
-    cell.totalAdaptiveRiskWeight+=choice.adaptiveRiskWeight??c.acquisitionRiskWeight;
-    cell.totalAdaptiveHorizon+=choice.adaptiveHorizon??c.futureHorizon;
-    cell.totalAdaptiveNoiseIndex+=choice.adaptiveNoiseIndex??0;cell.totalAdaptiveDriftIndex+=choice.adaptiveDriftIndex??0;
+   if(["adaptive_acquisition","adaptive_horizon_only","adaptive_risk_only"].includes(policy)){
+    cell.adaptiveDecisionCount++;
+    cell.totalAdaptiveRiskWeight+=choice.adaptiveRiskWeight;
+    cell.totalAdaptiveHorizon+=choice.adaptiveHorizon;
+    cell.totalAdaptiveNoiseIndex+=choice.adaptiveNoiseIndex;cell.totalAdaptiveDriftIndex+=choice.adaptiveDriftIndex;
+    if(choice.acquire){cell.adaptiveAcquisitionCount++;cell.totalAdaptiveRiskWeightAtAcquisition+=choice.adaptiveRiskWeight;cell.totalAdaptiveHorizonAtAcquisition+=choice.adaptiveHorizon;cell.totalAdaptiveNoiseIndexAtAcquisition+=choice.adaptiveNoiseIndex;cell.totalAdaptiveDriftIndexAtAcquisition+=choice.adaptiveDriftIndex;}
     const residual=observed-predicted,alpha=0.1;
     adaptiveState.absoluteError=adaptiveState.samples===0?Math.abs(residual):alpha*Math.abs(residual)+(1-alpha)*adaptiveState.absoluteError;
     adaptiveState.signedError=adaptiveState.samples===0?residual:alpha*residual+(1-alpha)*adaptiveState.signedError;
     adaptiveState.samples++;
    }
-   cell.candidateEvaluations+=policy.startsWith("selective")||policy==="adaptive_acquisition"?4:0;
+   cell.candidateEvaluations+=policy.startsWith("selective")||policy.startsWith("adaptive_")?4:0;
    update(stats,choice.action,observed);
    const after=bestAction(stats);
    if(after!==before){
@@ -175,11 +176,14 @@ function runOne(c,policy,seed){
   positiveValueDecisions:cells.reduce((s,x)=>s+x.positiveValueDecisions,0),
   meanEstimatedNetValue:avg("totalEstimatedNetValue")/Math.max(1,c.epochs),
   meanRiskPenalty:avg("totalRiskPenalty")/Math.max(1,c.epochs),acquisitionRiskWeight:c.acquisitionRiskWeight,
+  adaptiveDecisionCount:cells.reduce((s,x)=>s+x.adaptiveDecisionCount,0),adaptiveAcquisitionCount:cells.reduce((s,x)=>s+x.adaptiveAcquisitionCount,0),
   meanAdaptiveRiskWeight:avg("totalAdaptiveRiskWeight")/Math.max(1,c.epochs),meanAdaptiveHorizon:avg("totalAdaptiveHorizon")/Math.max(1,c.epochs),
   meanAdaptiveNoiseIndex:avg("totalAdaptiveNoiseIndex")/Math.max(1,c.epochs),meanAdaptiveDriftIndex:avg("totalAdaptiveDriftIndex")/Math.max(1,c.epochs),
+  meanAdaptiveRiskWeightAtAcquisition:avg("totalAdaptiveRiskWeightAtAcquisition")/Math.max(1,avg("adaptiveAcquisitionCount")),meanAdaptiveHorizonAtAcquisition:avg("totalAdaptiveHorizonAtAcquisition")/Math.max(1,avg("adaptiveAcquisitionCount")),
+  meanAdaptiveNoiseIndexAtAcquisition:avg("totalAdaptiveNoiseIndexAtAcquisition")/Math.max(1,avg("adaptiveAcquisitionCount")),meanAdaptiveDriftIndexAtAcquisition:avg("totalAdaptiveDriftIndexAtAcquisition")/Math.max(1,avg("adaptiveAcquisitionCount")),
   totalRegret:cells.reduce((s,x)=>s+x.regret,0)};
 }
-const POLICIES=["random","fixed_exploration","ucb","selective_acquisition","selective_no_opportunity_cost","selective_risk_aware","adaptive_acquisition"];
+const POLICIES=["random","fixed_exploration","ucb","selective_acquisition","selective_no_opportunity_cost","selective_risk_aware","adaptive_horizon_only","adaptive_risk_only","adaptive_acquisition"];
 export function runExperiment(options={}){
  const c=validate(options),policy=c.policy??"selective_acquisition";
  if(!POLICIES.includes(policy))throw Error("invalid policy");
@@ -191,8 +195,9 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>18029+i),envir
  for(const environment of environments){
   const runs=POLICIES.map(policy=>({policy,values:seeds.map(seed=>runOne(validate({...options,seed,environment}),policy,seed))}));
   const baseline=runs.find(x=>x.policy==="ucb").values;
+  const riskAwareBaseline=runs.find(x=>x.policy==="selective_risk_aware").values;
   results.push({environment,policies:runs.map(({policy,values})=>{
-   const avg=k=>mean(values.map(x=>x[k])),delta=values.map((x,i)=>x.meanReward-baseline[i].meanReward);
+   const avg=k=>mean(values.map(x=>x[k])),delta=values.map((x,i)=>x.meanReward-baseline[i].meanReward),riskDelta=values.map((x,i)=>x.meanReward-riskAwareBaseline[i].meanReward);
    return {policy,runs:values.length,meanReward:avg("meanReward"),meanRegret:avg("meanRegret"),
     acquisitionRate:avg("acquisitionRate"),changedBestActionCount:avg("changedBestActionCount"),
     acquisitionChangedBestActionCount:avg("acquisitionChangedBestActionCount"),
@@ -206,7 +211,11 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>18029+i),envir
     meanRiskPenalty:avg("meanRiskPenalty"),acquisitionRiskWeight:values[0].acquisitionRiskWeight,
     meanAdaptiveRiskWeight:avg("meanAdaptiveRiskWeight"),meanAdaptiveHorizon:avg("meanAdaptiveHorizon"),
     meanAdaptiveNoiseIndex:avg("meanAdaptiveNoiseIndex"),meanAdaptiveDriftIndex:avg("meanAdaptiveDriftIndex"),
+    meanAdaptiveRiskWeightAtAcquisition:avg("meanAdaptiveRiskWeightAtAcquisition"),meanAdaptiveHorizonAtAcquisition:avg("meanAdaptiveHorizonAtAcquisition"),
+    meanAdaptiveNoiseIndexAtAcquisition:avg("meanAdaptiveNoiseIndexAtAcquisition"),meanAdaptiveDriftIndexAtAcquisition:avg("meanAdaptiveDriftIndexAtAcquisition"),
+    adaptiveDecisionCount:avg("adaptiveDecisionCount"),adaptiveAcquisitionCount:avg("adaptiveAcquisitionCount"),
     pairedDeltaVsUcb:mean(delta),pairedDeltaStdDev:Math.sqrt(mean(delta.map(x=>(x-mean(delta))**2))),
+    pairedDeltaVsRiskAware:mean(riskDelta),pairedDeltaVsRiskAwareStdDev:Math.sqrt(mean(riskDelta.map(x=>(x-mean(riskDelta))**2))),
     seedResults:values};
   })});
  }
