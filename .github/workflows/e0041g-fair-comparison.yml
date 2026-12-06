@@ -1,0 +1,25 @@
+name: E004.1G fair comparison tests
+
+on:
+  push:
+    branches:
+      - e004-1g-fair-comparison
+  pull_request:
+    branches:
+      - e004-1g-neo4j-graph-architecture
+  workflow_dispatch:
+
+jobs:
+  adapter-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install E004.1G dependencies
+        run: npm install --prefix e0041g --no-audit --no-fund
+      - name: Run E004.1G adapter and transaction tests
+        run: npm --prefix e0041g test
