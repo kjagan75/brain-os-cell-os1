@@ -16,7 +16,7 @@ export function makeGraphDataset({ size, density = "sparse", seed = 41001, prefi
   if (!["sparse", "dense"].includes(density)) throw new Error("density must be sparse or dense");
   if (!Number.isInteger(seed) || seed < 0) throw new Error("seed must be a non-negative integer");
 
-  const degree = density === "sparse" ? 3 : 8;
+  const degree = density === "sparse" ? 3 : 6;
   if (degree >= size) throw new Error("size must exceed the configured out-degree");
   const random = seededRandom(seed);
   const nodes = Array.from({ length: size }, (_, i) => ({
