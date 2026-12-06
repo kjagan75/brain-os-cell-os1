@@ -5,10 +5,10 @@ import { Neo4jKnowledgeGraph } from "../src/neo4j-knowledge-graph.mjs";
 const password = process.env.NEO4J_PASSWORD ?? "brainos-test-password";
 const prefix = "e0041g-test-" + process.pid + "-";
 let graph;
+const ids = [0,1,2,3].map(i => prefix + i);
 
 test("Neo4j graph supports nodes, relationships, bounded traversal and graph-of-graphs", async t => {
   graph = await Neo4jKnowledgeGraph.connect({ password });
-  const ids = [0,1,2,3].map(i => prefix + i);
   const nodes = ids.map((id,i) => ({ id, kind: i === 0 ? "Observation" : "Concept", content: "node-" + i, metadata: { ordinal: i } }));
   await graph.addNodes(nodes);
   await graph.addEdges([
@@ -34,4 +34,4 @@ test("Neo4j graph supports nodes, relationships, bounded traversal and graph-of-
   });
 });
 
-test.after(async () => { if (graph) await graph.close(); });
+test.after(async () => { if (graph) { await graph.deleteNodes(ids); await graph.close(); } });
