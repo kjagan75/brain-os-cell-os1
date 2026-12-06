@@ -23,8 +23,8 @@ test("Neo4j node and edge writes report the same batch transaction counts as SQL
       createdAt: "2026-01-01T00:00:00.000Z", metadata: { ordinal: i }
     }));
     const edges = Array.from({ length: 2001 }, (_, i) => ({
-      from: "n" + (i % nodes.length), to: "n" + ((i + 1) % nodes.length),
-      kind: "RELATED_TO", weight: 1, createdAt: "2026-01-02T00:00:00.000Z"
+      from: "n" + (i % nodes.length), to: "n" + ((i + 1 + Math.floor(i / nodes.length) * 3) % nodes.length),
+      kind: "REL_" + Math.floor(i / nodes.length), weight: 1, createdAt: "2026-01-02T00:00:00.000Z"
     }));
     const nodeStats = await graph.addNodes(nodes, { batchSize: 500 });
     const edgeStats = await graph.addEdges(edges, { batchSize: 1000 });
