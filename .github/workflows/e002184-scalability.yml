@@ -1,0 +1,65 @@
+name: E002.18.4 scalability and performance
+
+on:
+  push:
+    branches: [e00218-4-scalability-performance]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e002184-scalability
+  cancel-in-progress: false
+
+jobs:
+  scalability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out tested commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Record source checkpoint
+        run: |
+          mkdir -p evidence/e002184
+          printf '{"experiment":"E002.18.4","source_sha":"%s","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e002184/checkpoint.json
+      - name: Run existing E002.18 regression and scale harness tests
+        run: npm --prefix e00218 test
+      - name: Run isolated 100, 1000 and 10000 cell workloads
+        run: |
+          node e00218/bench/scale-benchmark.mjs > evidence/e002184/scale-benchmark.json
+      - name: Validate performance evidence
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { validateScaleResults } from './e00218/bench/scale-benchmark.mjs';
+          const report=JSON.parse(fs.readFileSync('evidence/e002184/scale-benchmark.json','utf8'));
+          if (report.experiment !== 'E002.18.4 scalability and performance characterization') throw new Error('Wrong experiment identity');
+          if (JSON.stringify(report.populations) !== JSON.stringify([100,1000,10000])) throw new Error('Unexpected scale points');
+          validateScaleResults(report.measurements);
+          console.log('Scale evidence gate passed for 100, 1000 and 10000 cells.');
+          NODE
+      - name: Write scalability report
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const r=JSON.parse(fs.readFileSync('evidence/e002184/scale-benchmark.json','utf8'));
+          const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+          let md='# E002.18.4 — Scalability and performance report\n\n';
+          md+='This is a bounded scale characterization, not a production-readiness claim. All three sizes use the same stationary workload: 180 epochs, 4 Monte Carlo samples, future horizon 8, seed 18029, and the selective_risk_aware policy. Results are comparable across these scale points, but not directly with the 24-sample/360-epoch scientific benchmark.\n\n';
+          md+='| Cells | Decisions | Runtime (s) | Decisions/s | Peak RSS (MiB) | Heap (MiB) | Runtime scale | Memory scale | Mean reward | Mean regret | Acq. rate | Candidate evaluations |\n|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n';
+          for(const x of r.measurements) md+=`| ${fmt(x.population)} | ${fmt(x.observations)} | ${fmt(x.elapsedSeconds)} | ${fmt(x.decisionsPerSecond)} | ${fmt(x.peakRssBytes/1048576)} | ${fmt(x.heapUsedBytes/1048576)} | ${fmt(x.runtimeScale)}× | ${fmt(x.memoryScale)}× | ${x.meanReward.toFixed(5)} | ${x.meanRegret.toFixed(5)} | ${x.acquisitionRate.toFixed(5)} | ${fmt(x.candidateEvaluations)} |\n`;
+          md+='\n## Interpretation notes\n\n- Runtime and memory scale are ratios relative to the 100-cell run.\n- Peak RSS is measured in a separate process for each population.\n- This run uses one deterministic seed and one environment; it characterizes execution cost, not statistical policy superiority.\n- No fixed performance threshold was imposed before observing the baseline.\n- The 100,000-cell point is not tested and no capability claim is made for it.\n';
+          fs.writeFileSync('evidence/e002184/REPORT.md',md);
+          NODE
+      - name: Upload immutable scale evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e002184-evidence-${{ github.sha }}
+          path: evidence/e002184/
+          if-no-files-found: error
+          retention-days: 90
