@@ -9,15 +9,12 @@ test("Neo4j adapter reuses one session for the adapter lifetime", async () => {
   const session = {
     async run() { return { records: [] }; },
     async executeRead(work) {
-      return work({ run: async () => ({ records: [] }) });
+      return work({ run: async query => query.includes("count(n)")
+        ? { records: [{ get: () => ({ toNumber: () => 0 }) }] }
+        : { records: [] } });
     },
     async executeWrite(work) {
-      return work({ run: async query => {
-        if (query.includes("count(n)")) {
-          return { records: [{ get: key => ({ toNumber: () => key === "nodes" ? 0 : 0 }) }] };
-        }
-        return { records: [] };
-      } });
+      return work({ run: async () => ({ records: [] }) });
     },
     async close() { sessionCloses += 1; }
   };
