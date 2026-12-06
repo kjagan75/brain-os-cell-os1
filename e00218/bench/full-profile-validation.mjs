@@ -1,3 +1,4 @@
+// Full-profile validation: paired 50-seed comparison against pinned E002.18.5.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
