@@ -3,17 +3,29 @@
 Last maintained: 2026-12-06
 
 ## Purpose
-This file is the restart point for a new ChatGPT conversation or a human reviewer. Read it before taking action. The GitHub repository is the source of truth for code, workflow history and evidence.
+This file is the restart point for a new ChatGPT conversation or a human reviewer. The GitHub repository is the source of truth for code, workflow history and evidence.
 
 ## Active experiment
-- **Current status:** E004.1 — Persistent Knowledge Store is COMPLETE AND ACCEPTED. E004.2 is planned but NOT STARTED.
+- **Current status:** E004.1G — Neo4j graph architecture technical feasibility COMPLETE; backend-selection decision INCONCLUSIVE.
 - **Repository:** https://github.com/kjagan75/brain-os-cell-os1
-- **Branch:** `e004-1-persistent-knowledge-store`.
-- **Accepted source commit:** `2042a5f7521f421007237115ad903c0d70c3daab`.
-- **Workflow:** https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47592239226 — completed/success; seven tests passed.
-- **Evidence artifact:** 15963396452 (retained to 2027-03-06).
-- **Next stage:** E004.2 — Knowledge Classification. Await explicit user approval before starting it.
+- **Branch:** `e004-1g-neo4j-graph-architecture`.
+- **Base:** E004.1P SQLite candidate branch head `9e612f173e32c52021108281e28506b6808cc352`.
+- **Reviewed source commit:** `b25f60aa6a417df22cc6ccfc618d253dd5e30d3e`; later documentation-only commits record the results.
+- **Workflow:** https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47627437132 — completed/success.
+- **Evidence artifact:** `15978387195`, retained to 2027-03-06.
+- **Results:** Neo4j functional tests passed; exact 1k/3k and 10k/30k node/relationship counts verified. SQLite was faster in this first benchmark, but transaction batching and query topology were not equivalent. See `e0041g/E0041G_RESULTS.md`.
+- **Next decision:** User approval required before a follow-up fair-comparison benchmark or E004.2.
 - **No merge to main.**
+
+## Rules for continuing
+1. Fetch the latest branch files and GitHub Actions runs; do not rely on stale run IDs or assumptions in this handover.
+2. Identify the latest source-test run and matching evidence-pipeline run by commit SHA.
+3. If running, report what is still in progress; do not launch duplicate runs.
+4. If failed, inspect the failed job logs and propose the smallest safe correction with exact file/step details.
+5. Preserve prior experiment evidence as immutable. Keep source commit, configuration, raw benchmark and report.
+6. Stop after three unsuccessful repair attempts or whenever a scientific/design decision is needed. Report the blocker instead of guessing.
+7. Do not start E004.2 or any later stage without explicit user approval.
+8. Do not merge any experiment branch to `main` unless the user explicitly requests it.
 
 ## E003.1 experiment design\n- Five actions with independently generated and shuffled hidden reward means per seed.\n- Learner receives only an observation function; hidden mapping remains inside evaluator.\n- 120 training observations; 20 held-out observations per action; 50 paired seeds (18029–18078).\n- Controls: constant prior predictor (0.5), random action selection, fixed action-0 scripted lookup.\n- Primary metric: held-out prediction MSE. Acceptance: at least 10% relative MSE improvement and paired 95% normal-approximation CI upper bound below zero.\n- Log each knowledge gap, hypotheses, experiment, prediction, observation and belief update.\n\n## E002.18 benchmark design
 - 100 independent cells; 360 decision epochs.
