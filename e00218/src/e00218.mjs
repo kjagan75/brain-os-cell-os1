@@ -52,21 +52,22 @@ function acquisitionValue(stats,candidate,c,r,remaining,includeOpportunityCost=t
  const before=bestAction(stats),bestMean=stats.means[before],p=posterior(stats,candidate,c);
  const obsVariance=p.variance+sigma(c)**2;
  const gain=p.variance/obsVariance,postVariance=p.variance*(1-gain);
+ const simulationStd=Math.sqrt(obsVariance),sampleCount=c.mcSamples;
  let expectedBest=0,switchProbability=0;
- for(let i=0;i<c.mcSamples;i++){
-  const simulated=p.mean+Math.sqrt(obsVariance)*normal(r);
+ for(let i=0;i<sampleCount;i++){
+  const simulated=p.mean+simulationStd*normal(r);
   const updatedMean=p.mean+gain*(simulated-p.mean);
   let nextBest=bestMean,nextAction=before;
   if(updatedMean>nextBest){nextBest=updatedMean;nextAction=candidate;}
   expectedBest+=nextBest;
   if(nextAction!==before)switchProbability++;
  }
- const expectedDecisionGain=Math.max(0,expectedBest/c.mcSamples-bestMean);
+ const expectedDecisionGain=Math.max(0,expectedBest/sampleCount-bestMean);
  const horizon=Math.min(remaining,c.futureHorizon);
  const horizonValue=expectedDecisionGain*(c.discount===1?horizon:(1-Math.pow(c.discount,horizon))/(1-c.discount));
  const immediateOpportunity=Math.max(0,bestMean-p.mean);
  const netValue=horizonValue-(includeOpportunityCost?c.opportunityCostWeight*immediateOpportunity:0)-c.informationCost;
- return {netValue,expectedDecisionGain,switchProbability:switchProbability/c.mcSamples,
+ return {netValue,expectedDecisionGain,switchProbability:switchProbability/sampleCount,posterior:p,
   immediateOpportunity,horizonValue,postVariance};
 }
 function choose(stats,policy,c,r,remaining,adaptiveState){
@@ -94,15 +95,16 @@ function choose(stats,policy,c,r,remaining,adaptiveState){
   const diagnostics=adaptive?{adaptiveRiskWeight,adaptiveHorizon,adaptiveNoiseIndex,adaptiveDriftIndex}:{};
   const acquisitionConfig=adaptive?{...c,futureHorizon:adaptiveHorizon}:c;
   let candidate=null;
+  const riskHorizon=Math.min(remaining,adaptive?adaptiveHorizon:c.futureHorizon);
+  const riskAnnuity=c.discount===1?riskHorizon:(1-Math.pow(c.discount,riskHorizon))/(1-c.discount);
+  const incumbentMean=stats.means[incumbent];
   for(let a=0;a<5;a++)if(a!==incumbent){
    const value=acquisitionValue(stats,a,acquisitionConfig,r,remaining,policy!=="selective_no_opportunity_cost");
    if(policy==="selective_risk_aware"||adaptive){
-    const p=posterior(stats,a,c),incumbentMean=stats.means[incumbent];
-    const horizon=Math.min(remaining,adaptive?adaptiveHorizon:c.futureHorizon);
-    const annuity=c.discount===1?horizon:(1-Math.pow(c.discount,horizon))/(1-c.discount);
+    const p=value.posterior;
     value.expectedShortfall=expectedShortfallBelow(incumbentMean,p.mean,p.variance);
     const riskWeight=adaptive?adaptiveRiskWeight:c.acquisitionRiskWeight;
-    value.riskPenalty=riskWeight*value.expectedShortfall*annuity;
+    value.riskPenalty=riskWeight*value.expectedShortfall*riskAnnuity;
     value.netValue-=value.riskPenalty;
    }
    if(!candidate||value.netValue>candidate.value.netValue)candidate={action:a,value};
