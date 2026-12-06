@@ -85,19 +85,22 @@ function choose(stats,policy,c,r,remaining,adaptiveState){
  const incumbent=bestAction(stats);
  if(policy==="selective_acquisition"||policy==="selective_no_opportunity_cost"||policy==="selective_risk_aware"||policy==="adaptive_acquisition"){
   let candidate=null;
+  const adaptiveNoiseIndex=policy==="adaptive_acquisition"&&adaptiveState.samples>=5?clamp(adaptiveState.absoluteError/(c.noise*0.8)-1,0,1):0;
+  const adaptiveDriftIndex=policy==="adaptive_acquisition"&&adaptiveState.samples>=5?clamp(Math.abs(adaptiveState.signedError)/(c.noise*1.5),0,1):0;
+  const adaptiveHorizon=policy==="adaptive_acquisition"?Math.min(100,Math.ceil(c.futureHorizon*clamp(1+0.5*adaptiveDriftIndex,1,1.5))):c.futureHorizon;
+  const acquisitionConfig=policy==="adaptive_acquisition"?{...c,futureHorizon:adaptiveHorizon}:c;
   for(let a=0;a<5;a++)if(a!==incumbent){
-   const value=acquisitionValue(stats,a,c,r,remaining,policy!=="selective_no_opportunity_cost");
+   const value=acquisitionValue(stats,a,acquisitionConfig,r,remaining,policy!=="selective_no_opportunity_cost");
    if(policy==="selective_risk_aware"||policy==="adaptive_acquisition"){
     const p=posterior(stats,a,c),incumbentMean=stats.means[incumbent];
-    const horizon=Math.min(remaining,c.futureHorizon),annuity=c.discount===1?horizon:(1-Math.pow(c.discount,horizon))/(1-c.discount);
+    const horizon=Math.min(remaining,policy==="adaptive_acquisition"?adaptiveHorizon:c.futureHorizon);
+    const annuity=c.discount===1?horizon:(1-Math.pow(c.discount,horizon))/(1-c.discount);
     value.expectedShortfall=expectedShortfallBelow(incumbentMean,p.mean,p.variance);
     let riskWeight=c.acquisitionRiskWeight;
     if(policy==="adaptive_acquisition"){
-     const noiseIndex=adaptiveState.samples<5?0:clamp(adaptiveState.absoluteError/(c.noise*0.8)-1,0,1);
-     const driftIndex=adaptiveState.samples<5?0:clamp(Math.abs(adaptiveState.signedError)/(c.noise*1.5),0,1);
-     riskWeight=c.acquisitionRiskWeight*clamp(1+1.25*noiseIndex-0.5*driftIndex,0.5,2);
-     value.adaptiveNoiseIndex=noiseIndex;value.adaptiveDriftIndex=driftIndex;
-     value.adaptiveHorizon=Math.min(100,Math.ceil(c.futureHorizon*clamp(1+0.5*driftIndex,1,1.5)));
+     riskWeight=c.acquisitionRiskWeight*clamp(1+1.25*adaptiveNoiseIndex-0.5*adaptiveDriftIndex,0.5,2);
+     value.adaptiveNoiseIndex=adaptiveNoiseIndex;value.adaptiveDriftIndex=adaptiveDriftIndex;
+     value.adaptiveHorizon=adaptiveHorizon;
     }
     value.riskPenalty=riskWeight*value.expectedShortfall*annuity;
     value.adaptiveRiskWeight=riskWeight;
