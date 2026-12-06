@@ -1,0 +1,49 @@
+name: E002 final full-profile scientific validation
+
+on:
+  push:
+    branches: [e00218-6-cpu-optimisation]
+    paths:
+      - "e00218/bench/full-profile-validation.mjs"
+      - ".github/workflows/e002218-full-profile-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e002218-full-profile-validation
+  cancel-in-progress: false
+
+jobs:
+  full-profile-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out exact tested commit and history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Extract pinned E002.18.5 baseline
+        run: |
+          mkdir -p evidence/e002218
+          git show 158e02f11a882d4d53afb7f0874c5144184a0900:e00218/src/e00218.mjs > /tmp/e00218-baseline.mjs
+          test -s /tmp/e00218-baseline.mjs
+          printf '{"experiment":"E002.18 full-profile validation","source_sha":"%s","baseline_sha":"158e02f11a882d4d53afb7f0874c5144184a0900","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e002218/checkpoint.json
+      - name: Run existing E002 regression tests
+        run: npm --prefix e00218 test
+      - name: Run 50-seed full-profile baseline and optimised comparison
+        env:
+          BRAIN_OS_BASELINE_MODULE: /tmp/e00218-baseline.mjs
+        run: node e00218/bench/full-profile-validation.mjs | tee evidence/e002218/console-summary.json
+      - name: Upload immutable full-profile evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e002218-full-profile-evidence-\${{ github.sha }}
+          path: evidence/e002218/
+          if-no-files-found: error
+          retention-days: 90
