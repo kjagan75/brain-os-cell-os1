@@ -1,0 +1,32 @@
+name: E004.1P SQLite persistence validation
+on:
+  push:
+    branches: [e004-1p-persistence-performance]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e0041p-persistence-validation
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install pinned dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Unit tests
+        run: npm --prefix e0041p test
+      - name: Benchmark
+        run: mkdir -p evidence/e0041p && node e0041p/bench/run-sqlite.mjs > evidence/e0041p/sqlite.json
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e0041p-sqlite-${{ github.sha }}
+          path: evidence/e0041p/
+          if-no-files-found: error
+          retention-days: 90
