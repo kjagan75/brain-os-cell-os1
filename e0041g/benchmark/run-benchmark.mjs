@@ -54,7 +54,7 @@ try {
 const report={experiment:"E004.1G",node:process.version,platform:process.platform,arch:process.arch,neo4jImage:process.env.NEO4J_IMAGE??"neo4j:5.26-community",generatedAt:new Date().toISOString(),memory:{rss:process.memoryUsage().rss,heapUsed:process.memoryUsage().heapUsed},results};
 await mkdir("results",{recursive:true});
 await writeFile("results/benchmark.json",JSON.stringify(report,null,2)+"\n");
-const lines=["# E004.1G benchmark results","",`Node: ${report.node}; platform: ${report.platform}/${report.arch}; Neo4j: ${report.neo4jImage}`,"","| Nodes | Density | Backend | Write ms | Traversal p50 ms (3-hop) | Traversal p95 ms (3-hop) | Point p50 ms | Point p95 ms |","|---:|---|---:|---:|---:|---:|---:|"];
+const lines=["# E004.1G benchmark results","",`Node: ${report.node}; platform: ${report.platform}/${report.arch}; Neo4j: ${report.neo4jImage}`,"","| Nodes | Density | Backend | Write ms | Traversal p50 ms (3-hop) | Traversal p95 ms (3-hop) | Point p50 ms | Point p95 ms |","|---:|---|---|---:|---:|---:|---:|---:|"];
 for(const r of results) for(const [name,m] of Object.entries({Neo4j:r.neo4j,SQLite:r.sqlite})) lines.push(`| ${r.size} | ${r.density} | ${name} | ${m.writeMs} | ${m.traversalP50Ms} | ${m.traversalP95Ms} | ${m.pointReadP50Ms} | ${m.pointReadP95Ms} |`);
 lines.push("",`Process RSS: ${report.memory.rss} bytes; heap: ${report.memory.heapUsed} bytes.`,"","Measurements are from a GitHub-hosted Linux runner. They are comparative prototype measurements, not production SLAs.");
 await writeFile("results/REPORT.md",lines.join("\n")+"\n");
