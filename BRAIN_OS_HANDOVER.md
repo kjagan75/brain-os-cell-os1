@@ -82,3 +82,14 @@ Check the newest GitHub Actions runs on `main`. If the matching E002.18 evidence
 - **Latest reviewed benchmark run before final test-only commit:** #47590971829, artifact 15962711950. Results: stationary accuracy 40% after one observation and 89% after 20; post-shift accuracy 84.5% after 20 new observations versus 0% for no-forgetting; held-out MSE 0.20 stationary and 0.2375 shifted. All pre-registered benchmark criteria passed.
 - **Current validation:** test-only commit `71007b13fcbf2b7e69850be36081d6c1d335d340` adds explicit noisy accumulation and post-shift revision tests; workflow #47591058494 was running at handover update time. Re-inspect this run and its artifact before marking E003.4 accepted.
 - **No merge to main. Do not start E003.5 without explicit user approval after E003.4 acceptance review.**
+
+
+### E003.4 acceptance record
+- **Status:** COMPLETE AND ACCEPTED on branch `e003-4-repeated-learning`.
+- **Accepted source commit:** `e3304f186948996318ca3dfcfd49216f0d17bf2c`.
+- **Workflow:** https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47591131251 — completed/success; six tests passed.
+- **Evidence artifact:** 15962219384 (retained to 2027-03-06).
+- **Results:** 200 seeds per condition. Stationary identification accuracy 40.00% after one observation and 89.00% after 20; paired gain 49.00pp, 95% CI [41.28%, 56.72%]. Post-shift accuracy after 20 new observations 84.50%, versus 0.00% for no-forgetting; paired gain 84.50pp, 95% CI [79.48%, 89.52%]. Held-out MSE: 0.20000 stationary and 0.23750 shifted.
+- **Resources:** benchmark runtime 154.17 ms; peak Node RSS 82.18 MiB; heap 21.46 MiB. These are synthetic benchmark measurements only.
+- **Limitations:** fixed, supplied model family; no durable cross-process memory or open-ended discovery demonstrated.
+- **No merge to main. E003.5 is proposed, not started; wait for explicit user approval.**
