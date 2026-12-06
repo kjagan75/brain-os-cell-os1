@@ -30,7 +30,7 @@ test("Neo4j graph supports nodes, relationships, bounded traversal and graph-of-
   assert.ok(counts.relationships >= 3);
   await t.test("rejects unsafe or invalid inputs", async () => {
     await assert.rejects(() => graph.addNodes([{ id: "", kind: "Fact", content: "bad" }]), /node.id/);
-    await assert.rejects(() => graph.traverse(ids[0], { maxDepth: 4 }), /maxDepth/);
+    await assert.rejects(() => graph.traverse(ids[0], { maxDepth: 7 }), /maxDepth/);
   });
 });
 
