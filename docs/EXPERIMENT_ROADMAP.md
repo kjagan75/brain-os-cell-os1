@@ -122,3 +122,6 @@ Do not start E003 until E002.18's complete benchmark artifact has been inspected
 **Pre-registered acceptance:** At least 80% stationary accuracy after 20 observations and at least 25 percentage-point gain over one observation; at least 80% accuracy after 20 post-shift observations and at least 25 percentage-point gain over no-forgetting; paired 95% normal-approximation confidence intervals above zero; at least 20% held-out MSE improvement over no-memory in both conditions; tests and evidence pass.
 
 **Limitations:** Fixed, supplied model family; synthetic environment; not open-ended discovery or durable memory across process restarts.
+
+
+**E003.4 result — complete and accepted:** 200 seeds in each condition. Stationary identification accuracy rose from 40.00% after one observation to 89.00% after 20 (+49.00 percentage points; paired 95% CI [41.28%, 56.72%]). After a hidden shift, accuracy was 84.50% after 20 new observations versus 0.00% for the no-forgetting control (paired 95% CI [79.48%, 89.52%]). Held-out MSE was 0.20000 stationary and 0.23750 shifted; both beat the no-memory baseline by more than 90%. Six unit tests, benchmark acceptance and evidence upload passed. Workflow #47591131251; artifact 15962219384; accepted source commit `e3304f186948996318ca3dfcfd49216f0d17bf2c`. Synthetic, fixed-model-family result only.
