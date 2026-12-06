@@ -33,7 +33,7 @@ jobs:
           mkdir -p evidence/e002218
           git show 158e02f11a882d4d53afb7f0874c5144184a0900:e00218/src/e00218.mjs > /tmp/e00218-baseline.mjs
           test -s /tmp/e00218-baseline.mjs
-          printf '{"experiment":"E002.18 full-profile validation","source_sha":"%s","baseline_sha":"158e02f11a882d4d53afb7f0874c5144184a0900","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e002218/checkpoint.json
+          printf '{"experiment":"E002.18 full-profile validation","source_sha":"%s","baseline_sha":"158e02f11a882d4d53afb7f0874c5144184a0900","run_id":"%s"}\\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e002218/checkpoint.json
       - name: Run existing E002 regression tests
         run: npm --prefix e00218 test
       - name: Run 50-seed full-profile baseline and optimised comparison
@@ -43,7 +43,7 @@ jobs:
       - name: Upload immutable full-profile evidence
         uses: actions/upload-artifact@v4
         with:
-          name: e002218-full-profile-evidence-\${{ github.sha }}
+          name: e002218-full-profile-evidence
           path: evidence/e002218/
           if-no-files-found: error
           retention-days: 90
