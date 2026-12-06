@@ -204,6 +204,8 @@ export function runBenchmark({seeds=Array.from({length:25},(_,i)=>18029+i),envir
     beneficialChangesLost:avg("beneficialChangesLost"),
     changedBestActionRate:avg("changedBestActionRate"),candidateEvaluations:avg("candidateEvaluations"),
     meanRiskPenalty:avg("meanRiskPenalty"),acquisitionRiskWeight:values[0].acquisitionRiskWeight,
+    meanAdaptiveRiskWeight:avg("meanAdaptiveRiskWeight"),meanAdaptiveHorizon:avg("meanAdaptiveHorizon"),
+    meanAdaptiveNoiseIndex:avg("meanAdaptiveNoiseIndex"),meanAdaptiveDriftIndex:avg("meanAdaptiveDriftIndex"),
     pairedDeltaVsUcb:mean(delta),pairedDeltaStdDev:Math.sqrt(mean(delta.map(x=>(x-mean(delta))**2))),
     seedResults:values};
   })});
