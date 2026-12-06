@@ -31,7 +31,7 @@ test("adaptive acquisition learns from online prediction errors and reports boun
 test("adaptive acquisition is a distinct seventh policy in paired benchmarks",()=>{
  const b=runBenchmark({...cfg,seeds:[11,12,13],environments:["stationary","high_noise"]});
  for(const row of b.results){
-  assert.equal(row.policies.length,7);
+  assert.equal(row.policies.length,9);
   const x=row.policies.find(p=>p.policy==="adaptive_acquisition");
   assert.equal(x.runs,3);assert.equal(x.seedResults.length,3);
   assert.ok(Number.isFinite(x.meanAdaptiveRiskWeight));assert.ok(Number.isFinite(x.meanAdaptiveRiskWeightAtAcquisition));
