@@ -1,0 +1,12 @@
+{
+  "name": "brain-os-e0041g-graph-evaluation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "benchmark": "node benchmark/run-benchmark.mjs"
+  },
+  "dependencies": {
+    "neo4j-driver": "5.28.1"
+  }
+}
