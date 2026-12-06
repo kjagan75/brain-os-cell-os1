@@ -33,3 +33,51 @@ Evaluate a transactional SQLite backend (WAL mode, indexed primary key, prepared
 
 ## Non-goals
 No semantic retrieval, classification, provenance, replication or distributed database design. Those remain separate concerns.
+
+
+## Baseline findings (GitHub Actions, Node 20.20.2, Ubuntu x64)
+The original JSON snapshot implementation passed exact round-trip checks but showed declining throughput:
+- 100 records: 134.2 ms total, 745 writes/s, p95 1.77 ms.
+- 500 records: 1,231.8 ms total, 406 writes/s, p95 3.79 ms.
+- 1,000 records: 3,376.0 ms total, 296 writes/s, p95 5.33 ms.
+This is consistent with rewriting, hashing and fsyncing the entire growing snapshot for every append.
+
+## SQLite candidate implementation
+Added `e0041p/src/sqlite-knowledge-store.mjs` using pinned `better-sqlite3@11.10.0`.
+- WAL journal mode; synchronous=FULL; foreign keys on; 5-second busy timeout.
+- Indexed unique record IDs; transactional revision counter.
+- Atomic batch insertion through one SQLite transaction.
+- Indexed point lookup; full-list compatibility plus cursor-based `listPage`.
+- Startup PRAGMA quick_check; schema version guard; no silent reset.
+- Existing JSON store remains unchanged as the baseline and compatibility format.
+
+## SQLite benchmark (same GitHub Actions runner)
+All exact round-trip and revision checks passed:
+| Records | SQLite batch write | Batch throughput | Sequential SQLite writes |
+|---:|---:|---:|---:|
+| 100 | 2.42 ms | 41,337/s | 50.42 ms |
+| 500 | 4.42 ms | 113,167/s | 196.93 ms |
+| 1,000 | 6.38 ms | 156,714/s | 330.71 ms |
+| 10,000 | 81.01 ms | 123,447/s | Not run |
+
+Sequential comparison against JSON baseline:
+- 100 records: 134.2 ms JSON vs 50.4 ms SQLite (2.7x faster).
+- 500 records: 1,231.8 ms JSON vs 196.9 ms SQLite (6.3x faster).
+- 1,000 records: 3,376.0 ms JSON vs 330.7 ms SQLite (10.2x faster).
+Batch numbers are not directly comparable to the per-record JSON writes; sequential numbers are the fairer comparison.
+At 10,000 records, SQLite batch write took 81 ms; this is a synthetic local-runner result, not a production SLA.
+
+## Validation
+- SQLite unit tests cover restart round-trip, revision, duplicate/invalid writes, atomic batch rollback, indexed lookup, cursor pagination and two connections.
+- CI installs the pinned dependency, runs tests, benchmarks 100/500/1,000/10,000 records and uploads raw evidence.
+- The accepted E004.1 JSON implementation and its original branch were not modified.
+- Work remains isolated on `e004-1p-persistence-performance`; no merge to main.
+
+## Production caveats / next gates
+This is a strong local embedded-store candidate, not yet a production deployment sign-off:
+- Add explicit JSON snapshot-to-SQLite migration with checksum validation, backup and rollback.
+- Test process termination/restart and WAL recovery, plus disk-full and permission failures.
+- Test true multi-process writer contention and lock timeout behavior (the current two-connection test is same-process).
+- Add bounded query APIs and retention/backup/restore policy; avoid unbounded full-list reads in production.
+- Verify performance on the intended Windows/Windows 365 storage and filesystem; these measurements are Linux hosted-runner results.
+- Keep synchronous=FULL as the default until durability requirements explicitly justify another setting.
