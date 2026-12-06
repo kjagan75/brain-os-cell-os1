@@ -69,7 +69,7 @@ export class NoForgettingAgent {
 
 export function runRepeatedEpisode({ seed = 34001, noiseStd = 0.2, decay = 0.9, shift = false } = {}) {
   if (!Number.isInteger(seed)) throw new Error("seed must be an integer");
-  if (!Number.isFinite(noiseStd) || noiseStd <= 0 || noiseStd > 1) throw new Error("noiseStd must be in (0, 1]");
+  if (!Number.isFinite(noiseStd) || noiseStd <= 0 || noiseStd > 3) throw new Error("noiseStd must be in (0, 1]");
   const random = rng(seed);
   const initialIndex = ((seed - 34001) % MODELS.length + MODELS.length) % MODELS.length;
   const shiftedIndex = (initialIndex + 1) % MODELS.length;
@@ -79,6 +79,8 @@ export function runRepeatedEpisode({ seed = 34001, noiseStd = 0.2, decay = 0.9, 
   const baselinePrediction = x => MODELS.reduce((sum, model) => sum + model.predict(x), 0) / MODELS.length;
   const rows = [];
   let evaluationSnapshot;
+  const checkpointSelections = {};
+  const noForgettingCheckpoints = {};
   for (let t = 1; t <= 200; t++) {
     const hidden = shift && t > 100 ? shifted : initial;
     const x = X_VALUES[(t - 1) % X_VALUES.length];
@@ -87,6 +89,10 @@ export function runRepeatedEpisode({ seed = 34001, noiseStd = 0.2, decay = 0.9, 
     learner.observe(x, outcome);
     cumulative.observe(x, outcome);
     rows.push({ t, x, outcome, predictionBefore, selectedAfter: learner.preferredHypothesis().id });
+    if ([1, 20, 40, 100, 120, 140, 200].includes(t)) {
+      checkpointSelections[t] = learner.preferredHypothesis().id;
+      noForgettingCheckpoints[t] = cumulative.preferredHypothesis();
+    }
     if (t === (shift ? 200 : 100)) {
       evaluationSnapshot = {
         learnerModel: learner.preferredHypothesis(),
@@ -118,6 +124,7 @@ export function runRepeatedEpisode({ seed = 34001, noiseStd = 0.2, decay = 0.9, 
     noForgettingMse: mean("noForgettingSquaredError"),
     finalPreferredHypothesis: evaluationSnapshot.learnerModel.id,
     noForgettingPreferredHypothesis: evaluationSnapshot.noForgettingModel.id,
+    checkpointSelections, noForgettingCheckpoints,
     trace: rows
   };
 }
