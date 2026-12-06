@@ -40,3 +40,13 @@ This file is the restart point for a new ChatGPT conversation or a human reviewe
 
 ## Next action
 Check the newest GitHub Actions runs on `main`. If the matching E002.18 evidence pipeline is complete, inspect its artifact and provide a concise scientific acceptance assessment. Otherwise report the precise blocker and next safe action. Do not start E003.
+
+
+## Current stage — E003.2
+- **Branch:** e003-2-hypothesis-driven-experiments
+- **Parent:** E003.1 accepted commit dc6b30b4cc011279ac8087c1034c17087f28ebc8
+- **Design:** competing hypotheses y=x and y=-x; choose x∈{-1,0,1} maximizing predicted disagreement; one noisy observation updates hypothesis scores.
+- **Controls:** random experiment selection and fixed uninformative x=0.
+- **Benchmark:** 200 paired seeds; acceptance requires ≥10 percentage-point accuracy gain over random and paired 95% CI lower bound >0.
+- **Resource reporting:** benchmark wall time, Node RSS and heap usage; these measurements are only for E003.2, not the later software migration workload.
+- **Do not merge to main. Do not start E003.3 without user approval and E003.2 evidence review.**
