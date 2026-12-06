@@ -46,7 +46,9 @@ export function runHypothesisEpisode({seed=24001, noiseStd=0.35}={}) {
   if (!Number.isInteger(seed)) throw new Error("seed must be an integer");
   if (!Number.isFinite(noiseStd) || noiseStd<=0 || noiseStd>1) throw new Error("noiseStd must be in (0, 1]");
   const random=rng(seed);
-  const hidden = random()<0.5 ? HYPOTHESES[0] : HYPOTHESES[1];
+  // Balance the preregistered seed set: even seeds use H+, odd seeds use H-.
+  // The learner is not given the seed or hidden model label.
+  const hidden = seed % 2 === 0 ? HYPOTHESES[0] : HYPOTHESES[1];
   const agent=new HypothesisExperimentAgent();
   const experiment=agent.selectDiscriminatingExperiment();
   const outcome=hidden.predict(experiment.x)+noiseStd*normal(random);
