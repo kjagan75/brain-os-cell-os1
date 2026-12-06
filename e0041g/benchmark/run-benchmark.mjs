@@ -44,7 +44,8 @@ try {
     results.push({
       size,density,seed:metadata.seed,degreeDistribution:metadata.degreeDistribution,edgeTypeCounts:metadata.edgeTypeCounts,relationships:edges.length,
       writeTransactions:{neo4j:{nodes:neoNodeWrite.transactions,edges:neoEdgeWrite.transactions,total:neoNodeWrite.transactions+neoEdgeWrite.transactions},sqlite:{nodes:sqliteWrite.nodeTransactions,edges:sqliteWrite.edgeTransactions,total:sqliteWrite.totalTransactions}},
-      traversalByDepth,\n      neo4j:{writeMs:+neoWriteMs.toFixed(3),traversalP50Ms:traversalByDepth[3].neo4j.p50Ms,traversalP95Ms:traversalByDepth[3].neo4j.p95Ms,pointReadP50Ms:+percentile(neoPoint,.5).toFixed(3),pointReadP95Ms:+percentile(neoPoint,.95).toFixed(3),counts:neoCounts},
+      traversalByDepth,
+      neo4j:{writeMs:+neoWriteMs.toFixed(3),traversalP50Ms:traversalByDepth[3].neo4j.p50Ms,traversalP95Ms:traversalByDepth[3].neo4j.p95Ms,pointReadP50Ms:+percentile(neoPoint,.5).toFixed(3),pointReadP95Ms:+percentile(neoPoint,.95).toFixed(3),counts:neoCounts},
       sqlite:{writeMs:+sqliteWriteMs.toFixed(3),traversalP50Ms:traversalByDepth[3].sqlite.p50Ms,traversalP95Ms:traversalByDepth[3].sqlite.p95Ms,pointReadP50Ms:+percentile(sqlitePoint,.5).toFixed(3),pointReadP95Ms:+percentile(sqlitePoint,.95).toFixed(3),counts:sqliteCounts}
     });
     sqlite.close();
