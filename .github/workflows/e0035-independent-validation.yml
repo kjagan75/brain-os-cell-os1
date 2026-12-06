@@ -1,0 +1,84 @@
+name: E003.5 independent learning validation
+on:
+  push:
+    branches: [e003-5-independent-validation]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e0035-independent-validation
+  cancel-in-progress: false
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Record checkpoint
+        run: |
+          mkdir -p evidence/e0035
+          printf '{"experiment":"E003.5","source_sha":"%s","parent":"1a9fe7681ab3f2adbc5a33ea15c4e8870d3c607f","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e0035/checkpoint.json
+      - name: Unit tests
+        run: npm --prefix e0035 test
+      - name: Benchmark and resource measurement
+        run: node e0035/bench/run-benchmark.mjs > evidence/e0035/benchmark.json
+      - name: Capture sample traces
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {runValidationEpisode} from './e0035/src/validation.mjs';
+          const sample = {
+            stationary: runValidationEpisode({seed:35001,noiseStd:0.8}),
+            shifted: runValidationEpisode({seed:35001,noiseStd:0.8,shift:true})
+          };
+          fs.writeFileSync('evidence/e0035/sample-traces.json',JSON.stringify(sample,null,2)+'\n');
+          NODE
+      - name: Generate report
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const b=JSON.parse(fs.readFileSync('evidence/e0035/benchmark.json','utf8'));
+          const s=b.summary,a=b.acceptance,p=x=>(100*x).toFixed(2)+'%';
+          const report=[
+            '# E003.5 — Independent learning validation','',
+            '## Design',
+            '- 400 deterministic seeds in each condition; eight supplied candidate relationships.',
+            '- Agent begins with two active hypotheses and expands after two consecutive large prediction errors.',
+            '- Experiment selection maximizes disagreement with an input-coverage adjustment.',
+            '- Gaussian observation noise standard deviation 0.8; hidden shift after observation 60.','',
+            '## Results','| Metric | Result |','|---|---:|',
+            '| Stationary accuracy after one observation | '+p(s.stationary.accuracyAfterOneObservation)+' |',
+            '| Stationary accuracy after 20 observations | '+p(s.stationary.accuracyAfter20Observations)+' |',
+            '| Stationary gain | '+p(s.stationary.gain20VsOne)+' |',
+            '| Stationary expansion rate | '+p(s.stationary.expansionRate)+' |',
+            '| Stationary held-out MSE | '+s.stationary.finalHeldOutMse.toFixed(5)+' |',
+            '| Post-shift accuracy after 20 new observations | '+p(s.shifted.accuracyAfter20PostShiftObservations)+' |',
+            '| No-forgetting accuracy at same checkpoint | '+p(s.shifted.noForgettingAccuracyAfter20PostShiftObservations)+' |',
+            '| Shifted held-out MSE | '+s.shifted.finalHeldOutMse.toFixed(5)+' |',
+            '| No-forgetting held-out MSE | '+s.shifted.noForgettingMse.toFixed(5)+' |',
+            '| Runtime | '+s.elapsedMs.toFixed(2)+' ms |',
+            '| Peak Node RSS | '+(s.peakRssBytes/1048576).toFixed(2)+' MiB |',
+            '| Node heap used | '+(s.heapUsedBytes/1048576).toFixed(2)+' MiB |','',
+            '## Acceptance','- Passed: '+a.passed,
+            '- Stationary accuracy and CI: '+a.stationaryAccuracyAtLeast90Percent+' / '+a.stationaryGainConfidenceIntervalAboveZero,
+            '- Post-shift accuracy and CI: '+a.postShiftAccuracyAtLeast90Percent+' / '+a.postShiftGainConfidenceIntervalAboveZero,
+            '- Expansion rate: '+a.stationaryExpansionRateAtLeast70Percent,
+            '- Held-out MSE thresholds: '+a.stationaryHeldOutMseBelow010+' / '+a.shiftedHeldOutMseBelow010,
+            '- All episodes completed: '+a.allEpisodesCompleted,'',
+            '## Limitations',
+            'The candidate grammar is bounded and supplied in advance. This validates integrated learning over held-out hidden configurations, not open-ended theory invention, durable memory across process restarts, general intelligence, or real-world migration performance.',''
+          ].join('\n');
+          fs.writeFileSync('evidence/e0035/REPORT.md',report);
+          NODE
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e0035-evidence-${{ github.sha }}
+          path: evidence/e0035/
+          if-no-files-found: error
+          retention-days: 90

@@ -1,0 +1,1 @@
+E003.3 validation marker. Benchmark design is preregistered in E0033_PLAN.md. This marker triggers the branch workflow after all experiment files are present.

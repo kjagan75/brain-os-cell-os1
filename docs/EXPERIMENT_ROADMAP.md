@@ -14,7 +14,7 @@
 ## Status at roadmap creation
 
 - **E002.18 — Selective Experiment Acquisition:** code and unit tests passed in Node.js experiments run #216 at commit `ea0f4f40852b69df67d8eebb08ad88d06255b720`. The evidence pipeline reruns its tests and 25-seed benchmark in three environments and stores a 90-day artifact. Scientific acceptance review remains separate from a green CI result.
-- **E003 — Independent Learning:** not started.
+- **E003 — Independent Learning:** E003.1 through E003.5 accepted on separate experiment branches; E003 validation is complete. E004 remains not started.
 - **E004 — Knowledge Retention and Memory:** not started.
 - **E005 — Knowledge Improvement:** not started.
 - **E006 — Collective Intelligence:** not started.
@@ -27,7 +27,7 @@
 
 **Acceptance:** In an environment with an initially unknown relationship, cells independently discover it; held-out prediction performance exceeds a pre-registered non-learning baseline across paired seeds. Include controls for random choice and scripted lookup. Log hypotheses, experiment choices, observations and belief updates.
 
-## E004 — Knowledge Retention and Memory
+## E003.1 — Independent Knowledge Discovery (active)\n\n**Question:** Can an agent with no access to the hidden reward mapping independently form hypotheses, identify knowledge gaps, choose experiments, observe outcomes and update beliefs, then predict held-out outcomes better than a non-learning prior?\n\n**Design:** Five hidden actions; per-seed shuffled reward mapping; 120 training observations; 20 held-out observations per action; 50 paired seeds. Controls include a constant prior predictor, random action selection and fixed action-0 scripted lookup. The learner logs hypotheses, knowledge gaps, experiment choices, predictions, observations and belief updates.\n\n**Pre-registered acceptance:** At least 10% lower mean held-out prediction MSE than the prior baseline, with the paired 95% normal-approximation confidence interval for the MSE difference entirely below zero; all 50 seeds complete; tests and evidence artifact pass.\n\n**Limitations:** Synthetic stationary environment; uncertainty bonus is a heuristic, not a calibrated posterior. Does not demonstrate general intelligence, persistence, or collective learning.\n\n## E004 — Knowledge Retention and Memory
 
 **Goal:** Durable, structured memory separates observations, validated knowledge, hypotheses, confidence, provenance and expiry.
 
@@ -84,4 +84,59 @@ Indicative estimates, not delivery commitments; actual effort depends on results
 
 ## Current gate
 
-Do not start E003 until E002.18's complete benchmark artifact has been inspected and its measured outcomes reviewed. A passing test suite proves implementation consistency, not that selective acquisition is superior in every environment.
+E003.1–E003.5 have passed their pre-registered synthetic acceptance checks. Do not start E004 until the user explicitly approves. E003 acceptance does not establish open-ended intelligence, durable memory, or real-world task capability.
+
+
+## E003.2 — Hypothesis-driven experimentation (complete and accepted)
+**Question:** Can an agent compare competing explanations, predict outcomes before observing, and choose an experiment that maximally distinguishes them?
+
+**Design:** Two competing models (y=x and y=-x); candidate interventions x∈{-1,0,1}; choose the intervention with maximum predicted disagreement; observe one noisy outcome and update both model scores. Compare against random experiment selection and a fixed uninformative x=0 control over 200 paired seeds.
+
+**Acceptance:** At least 10 percentage-point improvement in correct model identification over random selection, with paired 95% normal-approximation CI lower bound above zero. Record predictions before observation, selected intervention, outcome and updated scores.
+
+**Limitations:** Synthetic two-model discrimination task; not general scientific reasoning or broad causal discovery.
+
+
+**E003.2 result:** 200 paired seeds with 100 examples per hidden hypothesis; discriminating experiment accuracy 100.00%, random selection 83.50%, fixed uninformative control 50.00%. Paired accuracy gain 16.50 percentage points; 95% normal-approximation CI [11.36%, 21.64%]. Seven unit tests and GitHub Actions passed. Evidence artifact: 15961318492; workflow: 47589413020. Synthetic task only; not broad scientific reasoning.
+
+
+## E003.3 — Hypothesis revision under model misspecification (complete and accepted)
+
+**Question:** Can a learner detect when none of its current explanations adequately fits evidence, expand a bounded hypothesis set and revise its preferred explanation?
+
+**Design:** Starts with y=x and y=-x; bounded discovery grammar adds y=x² and y=0 if both initial models' best absolute error exceeds 0.6. Four hidden models are balanced across 200 seeds (50 each), with observation noise standard deviation 0.15. Compare with a closed-set control restricted to the initial two hypotheses.
+
+**Results:** 200 episodes; revised agent accuracy 100.00%, closed-set control 50.00%; paired gain 50.00 percentage points, 95% normal-approximation CI [43.07%, 56.93%]. Revision triggered in 50% of episodes. Seven unit tests and GitHub Actions passed. Benchmark runtime 3.87 ms, peak Node RSS 42.05 MiB, heap 4.26 MiB.
+
+**Evidence:** Workflow #47590017357; artifact 15961943318; branch `e003-3-hypothesis-revision`.
+
+**Limitations:** The candidate grammar is bounded and predeclared; this is not open-ended theory invention or general intelligence.
+
+
+## E003.4 — Learning from repeated experiments (complete and accepted)
+
+**Question:** Can the learner accumulate evidence over noisy repeated observations and revise its preferred model after a hidden environment shift?
+
+**Design:** Four supplied models; 200 deterministic seeds in stationary and shifted conditions; 200 observations per episode; Gaussian noise standard deviation 2.5; exponentially weighted squared errors (decay 0.90). Controls: uniform no-memory predictor and cumulative no-forgetting learner. Evaluation includes model-identification accuracy after one and 20 observations, and after 20 post-shift observations, plus held-out prediction MSE.
+
+**Pre-registered acceptance:** At least 80% stationary accuracy after 20 observations and at least 25 percentage-point gain over one observation; at least 80% accuracy after 20 post-shift observations and at least 25 percentage-point gain over no-forgetting; paired 95% normal-approximation confidence intervals above zero; at least 20% held-out MSE improvement over no-memory in both conditions; tests and evidence pass.
+
+**Limitations:** Fixed, supplied model family; synthetic environment; not open-ended discovery or durable memory across process restarts.
+
+
+**E003.4 result — complete and accepted:** 200 seeds in each condition. Stationary identification accuracy rose from 40.00% after one observation to 89.00% after 20 (+49.00 percentage points; paired 95% CI [41.28%, 56.72%]). After a hidden shift, accuracy was 84.50% after 20 new observations versus 0.00% for the no-forgetting control (paired 95% CI [79.48%, 89.52%]). Held-out MSE was 0.20000 stationary and 0.23750 shifted; both beat the no-memory baseline by more than 90%. Six unit tests, benchmark acceptance and evidence upload passed. Workflow #47591131251; artifact 15962219384; accepted source commit `e3304f186948996318ca3dfcfd49216f0d17bf2c`. Synthetic, fixed-model-family result only.
+
+
+## E003.5 — Independent Learning Validation (complete and accepted)
+
+**Objective:** Validate the integrated learning cycle on held-out hidden configurations: experiment selection, noisy evidence accumulation, expansion beyond an initial hypothesis set, evidence retention and adaptation after an unannounced environment shift.
+
+**Design:** Eight supplied candidate relationships; agent starts with two active hypotheses and expands after two consecutive prediction errors above 1.5. Inputs are selected by model disagreement with an input-coverage adjustment. Noise standard deviation 0.8. 400 deterministic seeds (35001–35400) per condition; 100 observations per episode; hidden shift after observation 60 in the shifted condition.
+
+**Results:** Stationary correct-model identification after 20 observations: 96.25%, versus 25.00% after one observation; gain 71.25 percentage points, paired 95% normal-approximation CI [66.81%, 75.69%]. Hypothesis expansion triggered in 82.50% of stationary episodes. After the hidden shift, correct-model identification after 20 new observations: 99.25%, versus 0.00% for the no-forgetting control; paired CI [98.40%, 100.10%]. Final held-out MSE: 0.00625 stationary and 0.01250 shifted. All eight pre-registered acceptance checks passed; six unit tests passed.
+
+**Evidence:** Workflow #47591684288; artifact 15963340672; branch `e003-5-independent-validation`; source commit `a5df826d829add29732ac67cc68a58ca64d68a08`.
+
+**Resources:** Benchmark runtime 603.93 ms; peak Node RSS 88.48 MiB; heap 23.21 MiB. Synthetic benchmark only.
+
+**Limitations:** The candidate grammar is bounded and supplied in advance. This tests held-out hidden configurations, not open-ended theory invention, durable memory across process restarts, general intelligence or real-world migration capability.

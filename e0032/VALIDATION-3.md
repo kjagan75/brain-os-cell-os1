@@ -1,0 +1,1 @@
+Benchmark design correction: the original seed interval happened to assign all episodes to one hidden hypothesis. The pre-registered 200-seed set is now balanced 100/100 by seed parity so random/fixed controls are evaluated fairly. No acceptance threshold was weakened.

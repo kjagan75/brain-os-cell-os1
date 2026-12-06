@@ -1,19 +1,21 @@
 # BRAIN-OS / CELL-OS — Continuity Handover
 
-Last maintained: 2026-12-05
+Last maintained: 2026-12-06
 
 ## Purpose
 This file is the restart point for a new ChatGPT conversation or a human reviewer. Read it before taking action. The GitHub repository is the source of truth for code, workflow history and evidence.
 
 ## Active experiment
-- **Current stage:** E002.18 — Selective Experiment Acquisition.
+- **Current status:** E003 — Independent Learning is COMPLETE AND ACCEPTED through E003.5.
 - **Repository:** https://github.com/kjagan75/brain-os-cell-os1
-- **Branch:** main.
-- **Latest known source fix:** `ea0f4f40852b69df67d8eebb08ad88d06255b720` — fixed fixed-exploration policy fallback.
-- **Scientific status:** NOT YET ACCEPTED. A green test run is not sufficient. Inspect the complete benchmark artifact and compare all five policies across all three environments before marking E002.18 complete.
-- **Next stage:** E003 — Independent Learning. NOT STARTED and must not be started without explicit user approval after E002.18 acceptance review.
+- **Latest validation branch:** `e003-5-independent-validation`.
+- **Latest source commit:** `a5df826d829add29732ac67cc68a58ca64d68a08`; documentation acceptance commits follow it on the same branch.
+- **Latest workflow:** #47591684288 — completed/success.
+- **Evidence artifact:** 15963340672 (retained to 2027-03-06).
+- **Next stage:** E004 — Knowledge Retention and Memory. NOT STARTED. Wait for explicit user approval before creating or running it.
+- **No merge to main.**
 
-## E002.18 benchmark design
+## E003.1 experiment design\n- Five actions with independently generated and shuffled hidden reward means per seed.\n- Learner receives only an observation function; hidden mapping remains inside evaluator.\n- 120 training observations; 20 held-out observations per action; 50 paired seeds (18029–18078).\n- Controls: constant prior predictor (0.5), random action selection, fixed action-0 scripted lookup.\n- Primary metric: held-out prediction MSE. Acceptance: at least 10% relative MSE improvement and paired 95% normal-approximation CI upper bound below zero.\n- Log each knowledge gap, hypotheses, experiment, prediction, observation and belief update.\n\n## E002.18 benchmark design
 - 100 independent cells; 360 decision epochs.
 - Five policies: random, fixed exploration, UCB, selective acquisition, selective acquisition without opportunity cost.
 - Three environments: stationary, context shift, high noise.
@@ -33,10 +35,75 @@ This file is the restart point for a new ChatGPT conversation or a human reviewe
 2. Identify the latest source-test run and matching evidence-pipeline run by commit SHA.
 3. If running, report what is still in progress; do not launch duplicate runs.
 4. If failed, inspect the failed job logs and propose the smallest safe correction with exact file/step details.
-5. Do not make source-code edits, commits, reruns, threshold changes or E003 progression without explicit user approval.
+5. E003.1–E003.5 are accepted. Do not start E004, change thresholds or alter scientific criteria without explicit user approval.
 6. Stop after three unsuccessful repair attempts or whenever a scientific/design decision is needed.
 7. Keep prior experiment evidence immutable. Preserve commit SHA, configuration, seeds, raw benchmark and report.
 8. Do not claim completion from green CI alone. Scientific acceptance requires review of measured results against the pre-registered criteria.
 
 ## Next action
-Check the newest GitHub Actions runs on `main`. If the matching E002.18 evidence pipeline is complete, inspect its artifact and provide a concise scientific acceptance assessment. Otherwise report the precise blocker and next safe action. Do not start E003.
+E003.5 has been reviewed and accepted against its pre-registered criteria. Summarize E003 completion if requested. Await explicit user approval before starting E004. Do not merge any experiment branch to `main` unless the user explicitly requests it.
+
+
+## Current stage — E003.2
+- **Branch:** e003-2-hypothesis-driven-experiments
+- **Parent:** E003.1 accepted commit dc6b30b4cc011279ac8087c1034c17087f28ebc8
+- **Design:** competing hypotheses y=x and y=-x; choose x∈{-1,0,1} maximizing predicted disagreement; one noisy observation updates hypothesis scores.
+- **Controls:** random experiment selection and fixed uninformative x=0.
+- **Benchmark:** 200 paired seeds; acceptance requires ≥10 percentage-point accuracy gain over random and paired 95% CI lower bound >0.
+- **Resource reporting:** benchmark wall time, Node RSS and heap usage; these measurements are only for E003.2, not the later software migration workload.
+- **Do not merge to main. Do not start E003.3 without user approval and E003.2 evidence review.**
+
+
+## E003.2 acceptance record
+- **Status:** COMPLETE AND ACCEPTED on branch e003-2-hypothesis-driven-experiments; final source commit at acceptance: 2074500db440a4a5e5a6b679d4721b47c78230c9.
+- **Workflow:** https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47589413020 — completed/success.
+- **Evidence artifact:** 15961318492 (retained to 2027-03-06).
+- **Results:** 200 paired seeds, balanced 100/100 hidden hypotheses; discriminating strategy 100.00%, random control 83.50%, fixed x=0 control 50.00%; paired gain 16.50 percentage points, 95% CI [11.36%, 21.64%].
+- **Resource sample:** benchmark 3.78 ms, peak Node RSS 45.69 MiB, heap 4.11 MiB. These numbers describe only the tiny synthetic benchmark, not the software migration task or local-machine requirements.
+- **Next candidate:** E003.3 should test experiment selection when hypotheses are incomplete/misspecified and evidence is noisy or contradictory. Do not start it without explicit user approval.
+- **No merge to main.**
+
+
+## E003.3 acceptance record
+- **Status:** COMPLETE AND ACCEPTED on branch e003-3-hypothesis-revision.
+- **Workflow:** https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47590017357 — completed/success.
+- **Evidence artifact:** 15961943318 (retained to 2027-03-06).
+- **Results:** 200 balanced episodes; revised agent accuracy 100.00%, closed-set control 50.00%; paired gain 50.00 percentage points; 95% CI [43.07%, 56.93%]. Revision triggered in 50% of episodes.
+- **Tests:** 7 passed. Benchmark: 3.87 ms, peak Node RSS 42.05 MiB, heap 4.26 MiB.
+- **Limitations:** Bounded predeclared candidate grammar; not open-ended theory invention.
+- **No merge to main. Do not start E003.4 without explicit user approval.**
+
+
+## E003.4 — Learning from repeated experiments
+- **Branch:** `e003-4-repeated-learning`
+- **Base:** accepted E003.3 branch head `1c842f67be1c958f273e54c0760d0586018dadf4`
+- **Purpose:** test evidence accumulation over noisy repeated observations and revision after an unannounced environment shift.
+- **Design:** four supplied hypotheses, 200 seeds per condition, 200 observations per episode, noise standard deviation 2.5, exponential error decay 0.90; stationary and shifted conditions.
+- **Controls:** uniform no-memory predictor and cumulative no-forgetting learner.
+- **Acceptance:** ≥80% model identification after 20 observations; ≥25 percentage-point gain over one-observation or no-forgetting controls as appropriate; paired 95% CIs above zero; ≥20% held-out MSE improvement over no-memory; all tests/evidence pass.
+- **Latest reviewed benchmark run before final test-only commit:** #47590971829, artifact 15962711950. Results: stationary accuracy 40% after one observation and 89% after 20; post-shift accuracy 84.5% after 20 new observations versus 0% for no-forgetting; held-out MSE 0.20 stationary and 0.2375 shifted. All pre-registered benchmark criteria passed.
+- **Current validation:** test-only commit `71007b13fcbf2b7e69850be36081d6c1d335d340` adds explicit noisy accumulation and post-shift revision tests; workflow #47591058494 was running at handover update time. Re-inspect this run and its artifact before marking E003.4 accepted.
+- **No merge to main. Do not start E003.5 without explicit user approval after E003.4 acceptance review.**
+
+
+### E003.4 acceptance record
+- **Status:** COMPLETE AND ACCEPTED on branch `e003-4-repeated-learning`.
+- **Accepted source commit:** `e3304f186948996318ca3dfcfd49216f0d17bf2c`.
+- **Workflow:** https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47591131251 — completed/success; six tests passed.
+- **Evidence artifact:** 15962219384 (retained to 2027-03-06).
+- **Results:** 200 seeds per condition. Stationary identification accuracy 40.00% after one observation and 89.00% after 20; paired gain 49.00pp, 95% CI [41.28%, 56.72%]. Post-shift accuracy after 20 new observations 84.50%, versus 0.00% for no-forgetting; paired gain 84.50pp, 95% CI [79.48%, 89.52%]. Held-out MSE: 0.20000 stationary and 0.23750 shifted.
+- **Resources:** benchmark runtime 154.17 ms; peak Node RSS 82.18 MiB; heap 21.46 MiB. These are synthetic benchmark measurements only.
+- **Limitations:** fixed, supplied model family; no durable cross-process memory or open-ended discovery demonstrated.
+- **No merge to main. E003.5 is proposed, not started; wait for explicit user approval.**
+
+
+## E003.5 acceptance record
+- **Status:** COMPLETE AND ACCEPTED on branch `e003-5-independent-validation`.
+- **Source commit:** `a5df826d829add29732ac67cc68a58ca64d68a08`.
+- **Workflow:** https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47591684288 — completed/success; six tests passed.
+- **Evidence artifact:** 15963340672 (retained to 2027-03-06).
+- **Design:** eight supplied candidate relationships; agent initially activates two; expands after two consecutive prediction errors above 1.5; disagreement-based experiment selection with input-coverage adjustment; noise standard deviation 0.8; 400 deterministic seeds per condition; hidden shift after observation 60.
+- **Results:** stationary accuracy 25.00% after one observation and 96.25% after 20; paired gain 71.25 percentage points, 95% CI [66.81%, 75.69%]. Expansion rate 82.50%. Post-shift accuracy after 20 new observations 99.25%, versus 0.00% for no-forgetting; paired gain CI [98.40%, 100.10%]. Final held-out MSE 0.00625 stationary and 0.01250 shifted.
+- **Resources:** runtime 603.93 ms; peak Node RSS 88.48 MiB; heap 23.21 MiB. Synthetic benchmark only.
+- **Limitations:** bounded, supplied candidate grammar; held-out hidden configurations only. No claim of open-ended theory invention, persistent cross-process memory, general intelligence or real-world migration capability.
+- **No merge to main. E004 is not started; wait for explicit user approval.**
