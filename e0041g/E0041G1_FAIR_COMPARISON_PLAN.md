@@ -1,7 +1,14 @@
 # E004.1G.1 — Fair graph-backend comparison
 
-## Status
-Adapter and integration CI is green on commit `f7774db5a2b68362c44e0f0f2edce157511145f6` (GitHub Actions run #27). The fair benchmark has not yet been executed on the corrected implementation. No backend is selected and nothing is merged to `main`.
+## Status (2026-12-06)
+**Adapter CI and benchmark execution: complete. Abstraction-summary/cache validation: outstanding. Backend-selection decision: provisional, not final.**
+
+- Branch: `e004-1g-fair-comparison`
+- Current branch head before this documentation update: `175943fc7c2937ad28dc916e3fa47079142ed71f`
+- Adapter CI: [run #27](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47685636979) — 8 passed / 0 failed.
+- Fair benchmark + adapter CI: [run #29](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47686514872) — benchmark and adapter jobs passed.
+- Raw benchmark artifact: [run #29 artifact](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47686514872/artifacts/16003476243).
+- No merge to `main`.
 
 ### Implementation progress
 - [x] Reuse one Neo4j session per adapter instance and close it with the driver.
@@ -12,14 +19,27 @@ Adapter and integration CI is green on commit `f7774db5a2b68362c44e0f0f2edce1575
 - [x] Expand both traversal adapters to a maximum depth of six.
 - [x] Add unit tests for session lifecycle, transaction counts, record fields and six-hop bounds.
 - [x] Add an isolated GitHub Actions workflow with a Neo4j service container.
-- [x] Obtain a green CI run: run #27, job `adapter-tests`, 8 tests passed, 0 failed.
+- [x] Obtain green adapter CI: 8 tests passed, 0 failed.
 - [x] Add deterministic sparse/dense graph fixtures with degree and edge-type summaries.
 - [x] Add 1-, 3- and 6-hop benchmark paths with canonical traversal-result parity checks.
-- [x] Add one warm-up and at least five measured repetitions; benchmark enforces a minimum of five.
-- [ ] Execute the benchmark on the corrected commit and retain raw samples/report.
-- [ ] Implement abstraction-summary/cache invalidation tests.
+- [x] Add one warm-up and five measured repetitions; benchmark enforces a minimum of five.
+- [x] Execute the benchmark on the corrected implementation and retain raw samples/report as a workflow artifact.
+- [ ] Implement abstraction-summary construction and correctness tests for both graph stores.
+- [ ] Implement cache dependency tracking and invalidation after contributing-node or relationship mutations.
+- [ ] Prove stale summaries are never returned; add these checks to CI.
+- [ ] Update final backend comparison after abstraction/cache measurements and review the evidence.
 
-The CI workflow runs `npm test` (Node's test runner); it does not execute the benchmark script. Therefore the green CI result validates the eight automated tests, not benchmark parity or performance.
+## Benchmark outcome (run #29)
+Median write latency and six-hop traversal latency, milliseconds:
+
+| Workload | SQLite write p50 | Neo4j write p50 | SQLite 6-hop p50 | Neo4j 6-hop p50 |
+|---|---:|---:|---:|---:|
+| 1k sparse | 37.8 | 503.9 | 1.09 | 4.71 |
+| 1k dense | 37.3 | 559.9 | 33.85 | 52.41 |
+| 10k sparse | 162.8 | 3,552.8 | 1.39 | 4.81 |
+| 10k dense | 286.7 | 5,355.2 | 36.98 | 69.25 |
+
+SQLite also had lower median point-read, one-hop and three-hop latency in all four workload conditions in this run. The benchmark includes one warm-up and five measured repetitions, so p95 based on five trial-level observations is coarse and should not be treated as a stable tail-latency estimate. The workflow runner and Docker topology are not representative of all deployment environments. These results are evidence for this specific prototype workload, not a universal database ranking.
 
 ## Research question
 When transaction boundaries, batching, warm-up, session reuse and graph workloads are controlled, how do the Neo4j Community adapter and SQLite baseline compare for the knowledge-graph operations required by BRAIN-OS?
@@ -70,18 +90,21 @@ These are hypotheses, not expected outcomes.
 ## Explicit non-goals
 - No production deployment, distributed clustering, cloud-hosted database or employer code.
 - No semantic embedding/vector search or LLM-generated summaries.
-- No E004.2 classification implementation.
+- No E004.2 activation-engine implementation until the E004.1G validation gates are complete and reviewed.
 - No merge to `main` until the experiment is complete, independently reviewed and explicitly accepted.
 
 ## Execution sequence
-1. Audit current adapters and identify any semantic differences before modifying the harness.
+1. Audit current adapters and identify semantic differences before modifying the harness.
 2. Implement equivalent transaction and connection/session handling.
 3. Add sparse/dense deterministic graph generators and query workloads.
-4. Add abstraction summary and cache invalidation tests.
-5. Run contract tests, then benchmark; preserve raw evidence and report limitations.
-6. Review evidence and decide whether Neo4j, SQLite or a backend-neutral dual option best fits the measured requirements.
+4. Execute and retain the fair benchmark (completed in run #29).
+5. Implement abstraction-summary and cache invalidation contracts for both stores.
+6. Add mutation, stale-data and parity tests to CI; benchmark summary build/retrieval and invalidation.
+7. Review evidence and decide whether Neo4j, SQLite or a backend-neutral dual option best fits the measured requirements.
+8. Only after E004.1G closure, begin E004.2A: define neuron/synapse state and the deterministic parallel-wave activation contract.
 
 ## Source baseline
 - Existing graph prototype branch: `e004-1g-neo4j-graph-architecture`
 - Existing Neo4j feasibility evidence: workflow [47627437132](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47627437132), artifact `15978387195`.
 - Fair-comparison adapter CI: [run #27](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47685636979), 8 passed / 0 failed.
+- Fair-comparison benchmark: [run #29](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47686514872), benchmark and adapter jobs passed; raw artifact [16003476243](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47686514872/artifacts/16003476243).
