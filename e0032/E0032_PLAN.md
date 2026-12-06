@@ -9,7 +9,7 @@ Two competing models explain a hidden relationship: H+ predicts y=x and H- predi
 ## Controls
 - Random experiment: choose one of the three candidate x values uniformly.
 - Fixed uninformative experiment: x=0.
-- 200 paired deterministic seeds, 24001–24200; Gaussian noise standard deviation 0.35.
+- 200 paired deterministic seeds, 24001–24200, with a balanced hidden-model assignment (100 H+ and 100 H-); Gaussian noise standard deviation 0.35.
 
 ## Primary metric and acceptance
 Correct identification of the hidden hypothesis after one observation. Pass only if the discriminating strategy exceeds random experiment selection by at least 10 percentage points and the paired 95% normal-approximation confidence interval for the accuracy difference has lower bound above zero.
