@@ -1,0 +1,93 @@
+name: E002.18.6 CPU optimisation
+
+on:
+  push:
+    branches: [e00218-6-cpu-optimisation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e002186-cpu-optimisation
+  cancel-in-progress: false
+
+jobs:
+  cpu-optimisation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out tested commit and parent history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Extract exact E002.18.5 baseline
+        run: |
+          mkdir -p evidence/e002186/profiles
+          git show 158e02f11a882d4d53afb7f0874c5144184a0900:e00218/src/e00218.mjs > /tmp/e00218-baseline.mjs
+          printf '{"experiment":"E002.18.6","source_sha":"%s","baseline_sha":"158e02f11a882d4d53afb7f0874c5144184a0900","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e002186/checkpoint.json
+      - name: Run existing regression tests
+        run: npm --prefix e00218 test
+      - name: Require exact output equivalence across policies and environments
+        env:
+          BRAIN_OS_BASELINE_MODULE: /tmp/e00218-baseline.mjs
+        run: node e00218/bench/equivalence.mjs | tee evidence/e002186/equivalence.json
+      - name: Benchmark exact E002.18.5 baseline
+        run: BRAIN_OS_ENGINE_MODULE=/tmp/e00218-baseline.mjs node e00218/bench/scale-benchmark.mjs > evidence/e002186/baseline.json
+      - name: Benchmark E002.18.6
+        run: node e00218/bench/scale-benchmark.mjs > evidence/e002186/optimised.json
+      - name: Compare paired scale results exactly
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {validateScaleResults} from './e00218/bench/scale-benchmark.mjs';
+          const baseline=JSON.parse(fs.readFileSync('evidence/e002186/baseline.json','utf8'));
+          const optimised=JSON.parse(fs.readFileSync('evidence/e002186/optimised.json','utf8'));
+          validateScaleResults(baseline.measurements); validateScaleResults(optimised.measurements);
+          const keys=['observations','meanReward','meanRegret','acquisitionRate','candidateEvaluations'];
+          const measurements=baseline.measurements.map((b,i)=>{
+            const o=optimised.measurements[i];
+            if(b.population!==o.population) throw new Error('Population mismatch');
+            for(const key of keys) if(b[key]!==o[key]) throw new Error('Mismatch at '+b.population+' cells: '+key);
+            return {population:b.population,observations:b.observations,
+              baselineElapsedSeconds:b.elapsedSeconds,optimisedElapsedSeconds:o.elapsedSeconds,
+              runtimeChangePct:(o.elapsedSeconds/b.elapsedSeconds-1)*100,
+              baselineDecisionsPerSecond:b.decisionsPerSecond,optimisedDecisionsPerSecond:o.decisionsPerSecond,
+              throughputChangePct:(o.decisionsPerSecond/b.decisionsPerSecond-1)*100,
+              baselinePeakRssBytes:b.peakRssBytes,optimisedPeakRssBytes:o.peakRssBytes,
+              peakRssChangePct:(o.peakRssBytes/b.peakRssBytes-1)*100,
+              baselineHeapUsedBytes:b.heapUsedBytes,optimisedHeapUsedBytes:o.heapUsedBytes,
+              meanReward:o.meanReward,meanRegret:o.meanRegret,acquisitionRate:o.acquisitionRate};
+          });
+          fs.writeFileSync('evidence/e002186/paired-comparison.json',JSON.stringify({functionalEquivalence:'exact',metricsCompared:keys,measurements},null,2)+'\n');
+          console.log('Exact functional metrics match at all three scales.');
+          NODE
+      - name: Capture separate CPU profile with acquisition-heavy workload
+        run: |
+          node --cpu-prof --cpu-prof-dir=evidence/e002186/profiles e00218/bench/scale-worker.mjs '{"population":1000,"epochs":180,"phaseLength":60,"seed":18029,"environment":"stationary","policy":"selective_risk_aware","mcSamples":24,"futureHorizon":18}' > evidence/e002186/profile-run.json
+      - name: Write experiment report
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const c=JSON.parse(fs.readFileSync('evidence/e002186/paired-comparison.json','utf8'));
+          const f=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+          let md='# E002.18.6 — CPU optimisation report\n\n';
+          md+='The E002.18.5 baseline and E002.18.6 were run in isolated Node.js processes. Exact functional metrics were checked before performance comparison. Negative runtime change means faster; negative RSS change means lower peak resident memory.\n\n';
+          md+='| Cells | Baseline seconds | Optimised seconds | Runtime change | Baseline MiB | Optimised MiB | RSS change | Throughput change |\n|---:|---:|---:|---:|---:|---:|---:|---:|\n';
+          for(const x of c.measurements) md+=`| ${f(x.population)} | ${f(x.baselineElapsedSeconds)} | ${f(x.optimisedElapsedSeconds)} | ${f(x.runtimeChangePct)}% | ${f(x.baselinePeakRssBytes/1048576)} | ${f(x.optimisedPeakRssBytes/1048576)} | ${f(x.peakRssChangePct)}% | ${f(x.throughputChangePct)}% |\n`;
+          md+='\n## Equivalence\n\nAll nine policies across all three environments are required to match complete result objects exactly. Paired scale runs additionally compare observations, mean reward, mean regret, acquisition rate and candidate evaluation count.\n\n';
+          md+='## Workload\n\n100, 1,000 and 10,000 cells; 180 epochs; seed 18029; stationary environment; selective_risk_aware; 4 Monte Carlo samples; future horizon 8. Separate CPU profile: 1,000 cells, 180 epochs, 24 samples, horizon 18.\n\n';
+          md+='## Interpretation\n\nResults are measurements on GitHub-hosted runners, not production guarantees. CPU profile is sampled. No 100,000-cell claim is made.\n';
+          fs.writeFileSync('evidence/e002186/REPORT.md',md);
+          NODE
+      - name: Upload immutable evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e002186-evidence-${{ github.sha }}
+          path: evidence/e002186/
+          if-no-files-found: error
+          retention-days: 90
