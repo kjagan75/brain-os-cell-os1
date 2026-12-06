@@ -1,0 +1,87 @@
+name: E002.18.3 adaptive acquisition validation
+
+on:
+  push:
+    branches: [e00218-3-adaptive-acquisition]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e002183-adaptive-acquisition
+  cancel-in-progress: false
+
+jobs:
+  adaptive-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tested commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Record source checkpoint
+        run: |
+          mkdir -p evidence/e002183
+          printf '{"experiment":"E002.18.3","source_sha":"%s","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e002183/checkpoint.json
+      - name: Run E002.18 regression and E002.18.3 acceptance tests
+        run: npm --prefix e00218 test
+      - name: Run paired 50-seed benchmark
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {runBenchmark} from './e00218/src/e00218.mjs';
+          const seeds=Array.from({length:50},(_,i)=>18029+i);
+          const benchmark=runBenchmark({seeds,environments:['stationary','context_shift','high_noise']});
+          fs.writeFileSync('evidence/e002183/benchmark.json',JSON.stringify(benchmark,null,2)+'\n');
+          NODE
+      - name: Validate adaptive evidence and paired seeds
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const b=JSON.parse(fs.readFileSync('evidence/e002183/benchmark.json','utf8'));
+          const expected=['random','fixed_exploration','ucb','selective_acquisition','selective_no_opportunity_cost','selective_risk_aware','adaptive_acquisition'];
+          const seeds=Array.from({length:50},(_,i)=>18029+i);
+          if(b.seeds.length!==50||b.results.length!==3) throw new Error('Expected 50 seeds and three environments');
+          for(const env of ['stationary','context_shift','high_noise']){
+            const row=b.results.find(x=>x.environment===env);
+            if(!row||row.policies.length!==7) throw new Error('Missing environment or policy');
+            for(const name of expected){
+              const p=row.policies.find(x=>x.policy===name);
+              if(!p||p.runs!==50||p.seedResults.length!==50) throw new Error('Incomplete '+env+'/'+name);
+              for(const key of ['meanReward','meanRegret','acquisitionRate','pairedDeltaVsUcb'])
+                if(!Number.isFinite(p[key])) throw new Error('Invalid '+key+' for '+name);
+              if(JSON.stringify(p.seedResults.map(x=>x.seed))!==JSON.stringify(seeds))
+                throw new Error('Seed pairing mismatch for '+env+'/'+name);
+            }
+            const a=row.policies.find(x=>x.policy==='adaptive_acquisition');
+            for(const key of ['meanAdaptiveRiskWeight','meanAdaptiveHorizon','meanAdaptiveNoiseIndex','meanAdaptiveDriftIndex'])
+              if(!Number.isFinite(a[key])) throw new Error('Missing adaptive diagnostic '+key);
+            if(a.meanAdaptiveRiskWeight<0.175||a.meanAdaptiveRiskWeight>0.7)
+              throw new Error('Adaptive risk weight outside configured bounds');
+            if(a.meanAdaptiveHorizon<18||a.meanAdaptiveHorizon>27)
+              throw new Error('Adaptive horizon outside configured bounds');
+          }
+          console.log('Evidence gate passed: 3 environments × 7 policies × 50 paired seeds.');
+          NODE
+      - name: Write comparison report
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const b=JSON.parse(fs.readFileSync('evidence/e002183/benchmark.json','utf8'));
+          let out='# E002.18.3 adaptive acquisition evidence\n\n';
+          out+='Measurements only; a passing pipeline does not establish policy superiority.\n\n';
+          out+='| Environment | Policy | Mean reward | Mean regret | Acquisition rate | Harmful changes | Beneficial changes | Risk penalty | Adaptive risk weight | Adaptive horizon |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n';
+          for(const env of b.results) for(const p of env.policies)
+            out+=`| ${env.environment} | ${p.policy} | ${p.meanReward.toFixed(5)} | ${p.meanRegret.toFixed(5)} | ${p.acquisitionRate.toFixed(5)} | ${p.harmfulAcquisitionChanges.toFixed(2)} | ${p.beneficialAcquisitionChanges.toFixed(2)} | ${p.meanRiskPenalty.toFixed(5)} | ${p.meanAdaptiveRiskWeight.toFixed(4)} | ${p.meanAdaptiveHorizon.toFixed(2)} |\n`;
+          fs.writeFileSync('evidence/e002183/REPORT.md',out);
+          NODE
+      - name: Upload immutable evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e002183-evidence-${{ github.sha }}
+          path: evidence/e002183/
+          if-no-files-found: error
+          retention-days: 90

@@ -1,0 +1,96 @@
+name: E002.18.3.1 adaptive diagnostics and ablation
+
+on:
+  push:
+    branches: [e00218-3-1-adaptive-diagnostics-ablation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e0021831-adaptive-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  diagnostic-ablation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tested commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Record source checkpoint
+        run: |
+          mkdir -p evidence/e0021831
+          printf '{"experiment":"E002.18.3.1","source_sha":"%s","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e0021831/checkpoint.json
+      - name: Run regression and diagnostic-ablation tests
+        run: npm --prefix e00218 test
+      - name: Run paired 50-seed diagnostic benchmark
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {runBenchmark} from './e00218/src/e00218.mjs';
+          const seeds=Array.from({length:50},(_,i)=>18029+i);
+          const benchmark=runBenchmark({seeds,environments:['stationary','context_shift','high_noise']});
+          fs.writeFileSync('evidence/e0021831/benchmark.json',JSON.stringify(benchmark,null,2)+'\n');
+          NODE
+      - name: Validate paired seeds, ablations and diagnostic evidence
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const b=JSON.parse(fs.readFileSync('evidence/e0021831/benchmark.json','utf8'));
+          const expected=['random','fixed_exploration','ucb','selective_acquisition','selective_no_opportunity_cost','selective_risk_aware','adaptive_horizon_only','adaptive_risk_only','adaptive_acquisition'];
+          const seeds=Array.from({length:50},(_,i)=>18029+i);
+          if(b.seeds.length!==50||b.results.length!==3) throw new Error('Expected 50 seeds and three environments');
+          for(const env of ['stationary','context_shift','high_noise']){
+            const row=b.results.find(x=>x.environment===env);
+            if(!row||row.policies.length!==9) throw new Error('Missing environment or policy');
+            for(const name of expected){
+              const p=row.policies.find(x=>x.policy===name);
+              if(!p||p.runs!==50||p.seedResults.length!==50) throw new Error('Incomplete '+env+'/'+name);
+              for(const key of ['meanReward','meanRegret','acquisitionRate','pairedDeltaVsRiskAware'])
+                if(!Number.isFinite(p[key])) throw new Error('Invalid '+key+' for '+name);
+              if(JSON.stringify(p.seedResults.map(x=>x.seed))!==JSON.stringify(seeds))
+                throw new Error('Seed pairing mismatch for '+env+'/'+name);
+            }
+            for(const name of ['adaptive_horizon_only','adaptive_risk_only','adaptive_acquisition']){
+              const a=row.policies.find(x=>x.policy===name);
+              for(const key of ['meanAdaptiveRiskWeight','meanAdaptiveHorizon','meanAdaptiveNoiseIndex','meanAdaptiveDriftIndex','meanAdaptiveRiskWeightAtAcquisition','meanAdaptiveHorizonAtAcquisition','meanAdaptiveNoiseIndexAtAcquisition','meanAdaptiveDriftIndexAtAcquisition'])
+                if(!Number.isFinite(a[key])) throw new Error('Missing '+name+' diagnostic '+key);
+              if(a.adaptiveDecisionCount<=a.adaptiveAcquisitionCount) throw new Error('Decision/acquisition counters invalid');
+            }
+          }
+          console.log('Evidence gate passed: 3 environments × 9 policies × 50 paired seeds.');
+          NODE
+      - name: Write diagnostic and ablation report
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const b=JSON.parse(fs.readFileSync('evidence/e0021831/benchmark.json','utf8'));
+          let out='# E002.18.3.1 adaptive diagnostics and ablation\n\n';
+          out+='Measurements only; a passing pipeline does not establish policy superiority. Comparisons are paired on identical seeds.\n\n';
+          out+='| Environment | Policy | Mean reward | Delta vs risk-aware | 95% paired CI | Wins / losses | Acq. rate | Beneficial | Harmful | Risk weight at acq. | Horizon at acq. | Noise index at acq. | Drift index at acq. |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n';
+          for(const env of b.results){
+            const baseline=env.policies.find(p=>p.policy==='selective_risk_aware').seedResults;
+            for(const p of env.policies){
+              const d=p.seedResults.map((x,i)=>x.meanReward-baseline[i].meanReward);
+              const m=d.reduce((s,x)=>s+x,0)/d.length;
+              const sd=Math.sqrt(d.reduce((s,x)=>s+(x-m)**2,0)/(d.length-1));
+              const half=2.01*sd/Math.sqrt(d.length);
+              const wins=d.filter(x=>x>0).length,losses=d.filter(x=>x<0).length;
+              out+=`| ${env.environment} | ${p.policy} | ${p.meanReward.toFixed(5)} | ${m.toFixed(6)} | [${(m-half).toFixed(6)}, ${(m+half).toFixed(6)}] | ${wins}/${losses} | ${p.acquisitionRate.toFixed(5)} | ${p.beneficialAcquisitionChanges.toFixed(2)} | ${p.harmfulAcquisitionChanges.toFixed(2)} | ${p.meanAdaptiveRiskWeightAtAcquisition.toFixed(4)} | ${p.meanAdaptiveHorizonAtAcquisition.toFixed(2)} | ${p.meanAdaptiveNoiseIndexAtAcquisition.toFixed(4)} | ${p.meanAdaptiveDriftIndexAtAcquisition.toFixed(4)} |\n`;
+            }
+          }
+          out+='\nInterpretation guide: the three adaptive policies isolate horizon-only, risk-only and combined controls. Acquisition-conditioned diagnostics are reported separately from all-decision averages. The existing residual-based indices are proxies, not validated concept-drift detectors.\n';
+          fs.writeFileSync('evidence/e0021831/REPORT.md',out);
+          NODE
+      - name: Upload immutable evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e0021831-evidence-${{ github.sha }}
+          path: evidence/e0021831/
+          if-no-files-found: error
+          retention-days: 90
