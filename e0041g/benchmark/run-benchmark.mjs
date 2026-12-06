@@ -18,7 +18,7 @@ const neo = await Neo4jKnowledgeGraph.connect({password});
 try {
   for (const size of sizes) {
     const {nodes,edges}=makeData(size);
-    const sqlite = await new SqliteGraphBaseline("/tmp/e0041g-"+size+".sqlite").open();
+    const sqlite = await new SqliteGraphBaseline("/tmp/e0041g-"+size+"-"+process.pid+"-"+Date.now()+".sqlite").open();
     const neoStart=now();
     await neo.addNodes(nodes,{batchSize:500});
     await neo.addEdges(edges,{batchSize:1000});
@@ -40,8 +40,6 @@ try {
       sqlite:{writeMs:+sqliteWriteMs.toFixed(3),traversalP50Ms:+percentile(sqliteTraversal,.5).toFixed(3),traversalP95Ms:+percentile(sqliteTraversal,.95).toFixed(3),pointReadP50Ms:+percentile(sqlitePoint,.5).toFixed(3),pointReadP95Ms:+percentile(sqlitePoint,.95).toFixed(3),counts:sqliteCounts}
     });
     sqlite.close();
-    const sessionCleanup=await neo.traverse("n0",{maxDepth:1}).catch(()=>[]);
-    // The benchmark database is fresh for each CI job; dataset IDs are size-specific to avoid cross-size collisions.
   }
 } finally { await neo.close(); }
 const report={experiment:"E004.1G",node:process.version,platform:process.platform,arch:process.arch,neo4jImage:process.env.NEO4J_IMAGE??"neo4j:5.26-community",generatedAt:new Date().toISOString(),memory:{rss:process.memoryUsage().rss,heapUsed:process.memoryUsage().heapUsed},results};
