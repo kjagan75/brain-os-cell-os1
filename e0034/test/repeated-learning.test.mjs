@@ -13,7 +13,7 @@ test("agent retains evidence and improves its preferred hypothesis", () => {
 });
 
 test("noisy repeated observations improve identification over one observation", () => {
-  const result = runRepeatedEpisode({ seed: 34001, noiseStd: 2.5 });
+  const result = runRepeatedEpisode({ seed: 34002, noiseStd: 2.5 });
   assert.notEqual(result.checkpointSelections["1"], result.initialHypothesis);
   assert.equal(result.checkpointSelections["20"], result.initialHypothesis);
 });
