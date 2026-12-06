@@ -19,8 +19,8 @@ test("adaptive acquisition learns from online prediction errors and reports boun
  for(const environment of ["stationary","context_shift","high_noise"]){
   const x=runExperiment({...cfg,environment,policy:"adaptive_acquisition"});
   assert.ok(Number.isFinite(x.meanReward)&&x.meanRegret>=0);
-  assert.ok(x.meanAdaptiveRiskWeight>=cfg.acquisitionRiskWeight*0.5);
-  assert.ok(x.meanAdaptiveRiskWeight<=cfg.acquisitionRiskWeight*2);
+  assert.ok(x.meanAdaptiveRiskWeight>=0.35*0.5);
+  assert.ok(x.meanAdaptiveRiskWeight<=0.35*2);
   assert.ok(x.meanAdaptiveHorizon>=cfg.futureHorizon);
   assert.ok(x.meanAdaptiveHorizon<=Math.ceil(cfg.futureHorizon*1.5));
   assert.ok(x.meanAdaptiveNoiseIndex>=0&&x.meanAdaptiveNoiseIndex<=1);
