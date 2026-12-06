@@ -1,7 +1,7 @@
 # E004.1G.1 — Fair graph-backend comparison
 
 ## Status
-Approved to start. The first implementation slice is committed on the dedicated comparison branch. Automated test execution is pending a GitHub Actions run; no backend is selected and nothing is merged to `main`.
+Adapter and integration CI is green on commit `f7774db5a2b68362c44e0f0f2edce157511145f6` (GitHub Actions run #27). The fair benchmark has not yet been executed on the corrected implementation. No backend is selected and nothing is merged to `main`.
 
 ### Implementation progress
 - [x] Reuse one Neo4j session per adapter instance and close it with the driver.
@@ -12,13 +12,14 @@ Approved to start. The first implementation slice is committed on the dedicated 
 - [x] Expand both traversal adapters to a maximum depth of six.
 - [x] Add unit tests for session lifecycle, transaction counts, record fields and six-hop bounds.
 - [x] Add an isolated GitHub Actions workflow with a Neo4j service container.
-- [ ] Obtain a green CI run for the adapter and integration tests. The workflow is present, but GitHub currently reports zero runs for the latest head commit.
+- [x] Obtain a green CI run: run #27, job `adapter-tests`, 8 tests passed, 0 failed.
 - [x] Add deterministic sparse/dense graph fixtures with degree and edge-type summaries.
 - [x] Add 1-, 3- and 6-hop benchmark paths with canonical traversal-result parity checks.
-- [x] Add one warm-up and at least five measured repetitions with raw trial output; benchmark enforces a minimum of five.
+- [x] Add one warm-up and at least five measured repetitions; benchmark enforces a minimum of five.
+- [ ] Execute the benchmark on the corrected commit and retain raw samples/report.
 - [ ] Implement abstraction-summary/cache invalidation tests.
 
-The new workflow is present on the experiment branch. The GitHub connector has not reported a workflow run for its latest commits, so tests are not yet claimed as passing.
+The CI workflow runs `npm test` (Node's test runner); it does not execute the benchmark script. Therefore the green CI result validates the eight automated tests, not benchmark parity or performance.
 
 ## Research question
 When transaction boundaries, batching, warm-up, session reuse and graph workloads are controlled, how do the Neo4j Community adapter and SQLite baseline compare for the knowledge-graph operations required by BRAIN-OS?
@@ -83,4 +84,4 @@ These are hypotheses, not expected outcomes.
 ## Source baseline
 - Existing graph prototype branch: `e004-1g-neo4j-graph-architecture`
 - Existing Neo4j feasibility evidence: workflow [47627437132](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47627437132), artifact `15978387195`.
-- Existing report: `e0041g/E0041G_RESULTS.md`.
+- Fair-comparison adapter CI: [run #27](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47685636979), 8 passed / 0 failed.
