@@ -85,3 +85,13 @@ Indicative estimates, not delivery commitments; actual effort depends on results
 ## Current gate
 
 Do not start E003 until E002.18's complete benchmark artifact has been inspected and its measured outcomes reviewed. A passing test suite proves implementation consistency, not that selective acquisition is superior in every environment.
+
+
+## E003.2 — Hypothesis-driven experimentation (active)
+**Question:** Can an agent compare competing explanations, predict outcomes before observing, and choose an experiment that maximally distinguishes them?
+
+**Design:** Two competing models (y=x and y=-x); candidate interventions x∈{-1,0,1}; choose the intervention with maximum predicted disagreement; observe one noisy outcome and update both model scores. Compare against random experiment selection and a fixed uninformative x=0 control over 200 paired seeds.
+
+**Acceptance:** At least 10 percentage-point improvement in correct model identification over random selection, with paired 95% normal-approximation CI lower bound above zero. Record predictions before observation, selected intervention, outcome and updated scores.
+
+**Limitations:** Synthetic two-model discrimination task; not general scientific reasoning or broad causal discovery.
