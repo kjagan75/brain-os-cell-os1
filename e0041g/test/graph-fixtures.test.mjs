@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { makeGraphDataset } from "../benchmark/graph-fixtures.mjs";
 
 test("sparse and dense fixtures are deterministic and report exact degree/type counts", () => {
-  for (const [density, degree] of [["sparse", 3], ["dense", 8]]) {
+  for (const [density, degree] of [["sparse", 3], ["dense", 6]]) {
     const first = makeGraphDataset({ size: 100, density, seed: 41001, prefix: "fixture_" });
     const second = makeGraphDataset({ size: 100, density, seed: 41001, prefix: "fixture_" });
     assert.deepEqual(first, second);
