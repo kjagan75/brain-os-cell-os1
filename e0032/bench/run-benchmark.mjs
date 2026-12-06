@@ -7,7 +7,7 @@ const deltas=results.map(r=>Number(r.learnedCorrect)-Number(r.randomCorrect));
 const d=mean(deltas), variance=mean(deltas.map(x=>(x-d)**2)), se=Math.sqrt(variance/deltas.length);
 const report={
  experiment:"E003.2 hypothesis-driven experimentation",
- preregistration:{seeds,noiseStd:0.35,candidates:[-1,0,1],hypotheses:["y=x","y=-x"],primaryMetric:"correct identification of hidden hypothesis after one observation",baseline:"randomly select one of the three candidate experiments",secondaryControl:"fixed x=0 uninformative experiment"},
+ preregistration:{seeds,noiseStd:0.35,candidates:[-1,0,1],hypotheses:["y=x","y=-x"],hiddenHypothesisAssignment:"balanced by seed parity: 100 H+ and 100 H-",primaryMetric:"correct identification of hidden hypothesis after one observation",baseline:"randomly select one of the three candidate experiments",secondaryControl:"fixed x=0 uninformative experiment"},
  summary:{
   episodes:results.length,
   discriminatingAccuracy:mean(results.map(r=>Number(r.learnedCorrect))),
