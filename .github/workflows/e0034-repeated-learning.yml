@@ -33,8 +33,8 @@ jobs:
           import fs from 'node:fs';
           import {runRepeatedEpisode} from './e0034/src/repeated-learning.mjs';
           const sample = {
-            stationary: runRepeatedEpisode({seed:34001,noiseStd:0.2}),
-            shifted: runRepeatedEpisode({seed:34001,noiseStd:0.2,shift:true})
+            stationary: runRepeatedEpisode({seed:34001,noiseStd:2.5}),
+            shifted: runRepeatedEpisode({seed:34001,noiseStd:2.5,shift:true})
           };
           fs.writeFileSync('evidence/e0034/sample-traces.json',JSON.stringify(sample,null,2)+'\n');
           NODE
@@ -49,30 +49,28 @@ jobs:
             '# E003.4 — Learning from repeated experiments','',
             '## Design',
             '- Four supplied hypotheses; 200 deterministic seeds per condition.',
-            '- 200 observations per episode; x cycles through [-2,-1,1,2].',
+            '- 200 observations per episode; x cycles through [-2,-1,1,2]; Gaussian noise standard deviation 2.5.',
             '- Shift condition changes the hidden relationship after observation 100; learner is not told when.',
             '- Exponentially weighted model errors (decay 0.90); controls are uniform no-memory and cumulative no-forgetting.','',
             '## Results','| Metric | Result |','|---|---:|',
-            '| Stationary learner MSE | '+s.stationary.learnerMse.toFixed(5)+' |',
-            '| Stationary no-memory MSE | '+s.stationary.noMemoryMse.toFixed(5)+' |',
-            '| Stationary relative improvement | '+pct(s.stationary.relativeImprovement)+' |',
-            '| Shift learner MSE | '+s.shifted.learnerMse.toFixed(5)+' |',
-            '| Shift no-memory MSE | '+s.shifted.noMemoryMse.toFixed(5)+' |',
-            '| Shift no-forgetting MSE | '+s.shifted.noForgettingMse.toFixed(5)+' |',
-            '| Shift improvement vs no-memory | '+pct(s.shifted.relativeImprovementVsNoMemory)+' |',
-            '| Shift improvement vs no-forgetting | '+pct(s.shifted.relativeImprovementVsNoForgetting)+' |',
-            '| Stationary correct final model | '+pct(s.stationary.correctFinalHypothesisRate)+' |',
-            '| Shift correct final model | '+pct(s.shifted.correctFinalHypothesisRate)+' |',
+            '| Stationary accuracy after 1 observation | '+pct(s.stationary.accuracyAfter1Observation)+' |',
+            '| Stationary accuracy after 20 observations | '+pct(s.stationary.accuracyAfter20Observations)+' |',
+            '| Accuracy gain after 20 vs 1 observation | '+pct(s.stationary.accuracyGain20Vs1)+' |',
+            '| Shift accuracy after 20 new observations | '+pct(s.shifted.accuracyAfter20PostShiftObservations)+' |',
+            '| No-forgetting accuracy after 20 new observations | '+pct(s.shifted.noForgettingAccuracyAfter20PostShiftObservations)+' |',
+            '| Shift held-out learner MSE | '+s.shifted.learnerMse.toFixed(5)+' |',
+            '| Shift held-out no-forgetting MSE | '+s.shifted.noForgettingMse.toFixed(5)+' |',
+            '| Stationary held-out learner MSE | '+s.stationary.learnerMse.toFixed(5)+' |',
             '| Runtime | '+s.elapsedMs.toFixed(2)+' ms |',
             '| Peak Node RSS | '+(s.peakRssBytes/1048576).toFixed(2)+' MiB |',
             '| Node heap used | '+(s.heapUsedBytes/1048576).toFixed(2)+' MiB |','',
             '## Acceptance','- Passed: '+a.passed,
-            '- Stationary improvement >=20%: '+a.stationaryImprovementAtLeast20Percent,
-            '- Shift improvement >=20%: '+a.shiftImprovementAtLeast20Percent,
-            '- Shift improvement over no-forgetting >=10%: '+a.shiftImprovementOverNoForgettingAtLeast10Percent,
-            '- Paired confidence intervals below zero: '+a.confidenceIntervalsBelowZero,'',
+            '- Stationary accuracy and improvement: '+a.stationaryAccuracyAfter20AtLeast80Percent+' / '+a.stationaryGainOverOneObservationAtLeast25Points,
+            '- Post-shift accuracy and gain over no-forgetting: '+a.postShiftAccuracyAfter20AtLeast80Percent+' / '+a.postShiftGainOverNoForgettingAtLeast25Points,
+            '- Held-out MSE improves over no-memory: '+a.heldOutMseImprovesOverNoMemory,
+            '- Paired confidence intervals above zero: '+a.stationaryGainConfidenceIntervalAboveZero+' / '+a.postShiftGainConfidenceIntervalAboveZero,'',
             '## Interpretation and limitations',
-            'The hypothesis family is fixed and supplied in advance. This measures repeated evidence accumulation and adaptation within that family; it does not demonstrate open-ended discovery, durable memory across process restarts or general intelligence. Synthetic results do not predict real-world task performance.',''
+            'The hypothesis family is fixed and supplied in advance. This tests repeated evidence accumulation and adaptation within that family; it does not demonstrate open-ended discovery, durable memory across process restarts or general intelligence. Synthetic results do not predict real-world task performance.',''
           ].join('\n');
           fs.writeFileSync('evidence/e0034/REPORT.md',report);
           NODE
