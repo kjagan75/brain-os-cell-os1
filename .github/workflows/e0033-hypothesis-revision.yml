@@ -1,0 +1,67 @@
+name: E003.3 hypothesis revision
+on:
+  push:
+    branches: [e003-3-hypothesis-revision]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e0033-hypothesis-revision
+  cancel-in-progress: false
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Record checkpoint
+        run: |
+          mkdir -p evidence/e0033
+          printf '{"experiment":"E003.3","source_sha":"%s","parent":"4f7e1d5ca41afc46adce0a46e28d280fd327201b","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e0033/checkpoint.json
+      - name: Unit tests
+        run: npm --prefix e0033 test
+      - name: Benchmark and resource measurement
+        run: node e0033/bench/run-benchmark.mjs > evidence/e0033/benchmark.json
+      - name: Capture sample revision trace
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {runRevisionEpisode} from './e0033/src/hypothesis-revision.mjs';
+          fs.writeFileSync('evidence/e0033/sample-trace.json',JSON.stringify(runRevisionEpisode({seed:33003,noiseStd:0.15}),null,2)+'\n');
+          NODE
+      - name: Generate report
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const b=JSON.parse(fs.readFileSync('evidence/e0033/benchmark.json','utf8')),s=b.summary;
+          const pct=x=>(100*x).toFixed(2)+'%';
+          const report=[
+          '# E003.3 — Hypothesis revision','',
+          '## Design','- Initial models: y=x and y=-x; bounded revision candidates: y=x² and y=0.',
+          '- Revision trigger: best initial absolute prediction error > 0.6.',
+          '- 200 balanced seeds, 50 per hidden model; noise standard deviation 0.15.','',
+          '## Results','| Metric | Result |','|---|---:|',
+          '| Episodes | '+s.episodes+' |','| Revision rate | '+pct(s.revisionRate)+' |',
+          '| Revised-agent accuracy | '+pct(s.revisedAgentAccuracy)+' |','| Closed-set accuracy | '+pct(s.closedSetAccuracy)+' |',
+          '| Paired accuracy gain | '+pct(s.pairedAccuracyDifference)+' |',
+          '| Paired 95% CI | ['+pct(s.paired95Ci.lower)+', '+pct(s.paired95Ci.upper)+'] |',
+          '| Runtime | '+s.elapsedMs.toFixed(2)+' ms |',
+          '| Peak Node RSS | '+(s.peakRssBytes/1048576).toFixed(2)+' MiB |',
+          '| Node heap used | '+(s.heapUsedBytes/1048576).toFixed(2)+' MiB |','',
+          '## Acceptance','- Passed: '+b.acceptance.passed,'- Rule: '+b.acceptance.rule,'',
+          '## Limitation','Bounded candidate grammar; not open-ended theory invention.',''
+          ].join('\n');
+          fs.writeFileSync('evidence/e0033/REPORT.md',report);
+          NODE
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e0033-evidence-${{ github.sha }}
+          path: evidence/e0033/
+          if-no-files-found: error
+          retention-days: 90
