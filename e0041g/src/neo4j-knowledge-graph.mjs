@@ -131,7 +131,7 @@ export class Neo4jKnowledgeGraph {
     try {
       const result = await session.executeRead(tx => tx.run(
         "MATCH p=(s:Knowledge {id:$startId})-[:RELATED_TO*1..3]->(n:Knowledge) WHERE length(p) <= $maxDepth RETURN DISTINCT n.id AS id ORDER BY id LIMIT $limit",
-        { startId, maxDepth, limit }
+        { startId, maxDepth, limit: neo4j.int(limit) }
       ));
       return result.records.map(record => record.get("id"));
     } finally { await session.close(); }
