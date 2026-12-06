@@ -32,7 +32,7 @@ jobs:
       - name: Run E003.1 unit tests
         run: npm --prefix e0031 test
       - name: Run pre-registered 50-seed benchmark
-        run: npm --prefix e0031 run benchmark > evidence/e0031/benchmark.json
+        run: node e0031/bench/run-benchmark.mjs > evidence/e0031/benchmark.json
       - name: Capture one complete learning trace
         run: |
           node --input-type=module <<'NODE'
