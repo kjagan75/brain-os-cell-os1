@@ -1,0 +1,94 @@
+name: E002.18.5 memory and CPU optimisation
+
+on:
+  push:
+    branches: [e00218-5-memory-cpu-optimization]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e002185-memory-cpu
+  cancel-in-progress: false
+
+jobs:
+  optimisation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out tested commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Record source checkpoint and prepare evidence
+        run: |
+          mkdir -p evidence/e002185/profiles
+          printf '{"experiment":"E002.18.5","source_sha":"%s","baseline_sha":"5ebaef6f4631a8507366c0557e835ea72b21c955","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e002185/checkpoint.json
+          git show 5ebaef6f4631a8507366c0557e835ea72b21c955:e00218/src/e00218.mjs > /tmp/e00218-baseline.mjs
+      - name: Run existing and streaming-aggregation regression tests
+        run: npm --prefix e00218 test
+      - name: Benchmark exact E002.18.4 baseline source
+        run: |
+          BRAIN_OS_ENGINE_MODULE=/tmp/e00218-baseline.mjs node e00218/bench/scale-benchmark.mjs > evidence/e002185/baseline.json
+      - name: Benchmark optimised source
+        run: |
+          node e00218/bench/scale-benchmark.mjs > evidence/e002185/optimised.json
+      - name: Capture separate CPU and heap profiles at 1000 cells
+        run: |
+          node --cpu-prof --cpu-prof-dir=evidence/e002185/profiles --heap-prof --heap-prof-dir=evidence/e002185/profiles e00218/bench/scale-worker.mjs '{"population":1000,"epochs":180,"phaseLength":60,"seed":18029,"environment":"stationary","policy":"selective_risk_aware","mcSamples":4,"futureHorizon":8}' > /dev/null
+      - name: Validate paired functional equivalence and write comparison data
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { validateScaleResults } from './e00218/bench/scale-benchmark.mjs';
+          const baseline=JSON.parse(fs.readFileSync('evidence/e002185/baseline.json','utf8'));
+          const optimised=JSON.parse(fs.readFileSync('evidence/e002185/optimised.json','utf8'));
+          validateScaleResults(baseline.measurements);
+          validateScaleResults(optimised.measurements);
+          const keys=['observations','meanReward','meanRegret','acquisitionRate','candidateEvaluations'];
+          const measurements=baseline.measurements.map((b,i)=>{
+            const o=optimised.measurements[i];
+            if(b.population!==o.population) throw new Error('Population mismatch');
+            for(const key of keys) if(b[key]!==o[key]) throw new Error('Functional mismatch at '+b.population+' cells for '+key+': '+b[key]+' vs '+o[key]);
+            if(b.optimalActionRate!==o.optimalActionRate) throw new Error('Optimal-action rate changed at '+b.population+' cells');
+            return {
+              population:b.population,observations:b.observations,
+              baselineElapsedSeconds:b.elapsedSeconds,optimisedElapsedSeconds:o.elapsedSeconds,
+              runtimeChangePct:(o.elapsedSeconds/b.elapsedSeconds-1)*100,
+              baselineDecisionsPerSecond:b.decisionsPerSecond,optimisedDecisionsPerSecond:o.decisionsPerSecond,
+              throughputChangePct:(o.decisionsPerSecond/b.decisionsPerSecond-1)*100,
+              baselinePeakRssBytes:b.peakRssBytes,optimisedPeakRssBytes:o.peakRssBytes,
+              peakRssChangePct:(o.peakRssBytes/b.peakRssBytes-1)*100,
+              baselineHeapUsedBytes:b.heapUsedBytes,optimisedHeapUsedBytes:o.heapUsedBytes,
+              meanReward:o.meanReward,meanRegret:o.meanRegret,optimalActionRate:o.optimalActionRate,
+              acquisitionRate:o.acquisitionRate,candidateEvaluations:o.candidateEvaluations
+            };
+          });
+          fs.writeFileSync('evidence/e002185/paired-comparison.json',JSON.stringify({baselineSha:'5ebaef6f4631a8507366c0557e835ea72b21c955',functionalEquivalence:'exact',metricsCompared:keys.concat(['optimalActionRate']),measurements},null,2)+'\n');
+          console.log('Exact functional equivalence passed at all three scales.');
+          NODE
+      - name: Write optimisation report
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const r=JSON.parse(fs.readFileSync('evidence/e002185/paired-comparison.json','utf8'));
+          const f=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+          let md='# E002.18.5 — Memory and CPU optimisation report\n\n';
+          md+='The baseline and optimised versions were run in isolated Node.js processes with identical seeds and workload settings. Functional equivalence was checked exactly before performance was compared. Negative percentage means the optimised value is lower.\n\n';
+          md+='| Cells | Baseline runtime (s) | Optimised runtime (s) | Runtime change | Baseline peak RSS (MiB) | Optimised peak RSS (MiB) | RSS change | Throughput change |\n|---:|---:|---:|---:|---:|---:|---:|---:|\n';
+          for(const x of r.measurements) md+=`| ${f(x.population)} | ${f(x.baselineElapsedSeconds)} | ${f(x.optimisedElapsedSeconds)} | ${f(x.runtimeChangePct)}% | ${f(x.baselinePeakRssBytes/1048576)} | ${f(x.optimisedPeakRssBytes/1048576)} | ${f(x.peakRssChangePct)}% | ${f(x.throughputChangePct)}% |\n`;
+          md+='\n## Functional equivalence\n\nExact match required and observed for observations, mean reward, mean regret, optimal-action rate, acquisition rate and candidate evaluation count at all three population sizes.\n\n';
+          md+='## Workload\n\n100, 1,000 and 10,000 cells; 180 epochs; phase length 60; seed 18029; stationary environment; selective_risk_aware policy; 4 Monte Carlo samples; future horizon 8.\n\n';
+          md+='## Interpretation\n\nThe optimisation removes three observation-length histories and avoids temporary arrays when calculating cell aggregates. CPU and heap profiles are attached for a separate 1,000-cell run. Performance differences are measurements on this GitHub runner, not production guarantees. No 100,000-cell claim is made.\n';
+          fs.writeFileSync('evidence/e002185/REPORT.md',md);
+          NODE
+      - name: Upload immutable optimisation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e002185-evidence-${{ github.sha }}
+          path: evidence/e002185/
+          if-no-files-found: error
+          retention-days: 90
