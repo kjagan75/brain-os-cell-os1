@@ -6,7 +6,7 @@ on:
       - e004-1g-fair-comparison
   pull_request:
     branches:
-      - e004-1g-neo4j-graph-architecture
+      - e004-1g-ci-base
   workflow_dispatch:
 
 jobs:
