@@ -79,13 +79,15 @@ test("invalid JSON and unsupported schema fail closed", async t => {
 });
 
 test("concurrent writes are serialized without losing records or revisions", async t => {
-  const store = await new PersistentKnowledgeStore({ filePath: await fixture(t) }).open();
+  const filePath = await fixture(t);
+  const store = await new PersistentKnowledgeStore({ filePath }).open();
   await Promise.all(Array.from({ length: 25 }, (_, i) =>
     store.add({ id: "parallel-" + i, content: "parallel knowledge " + i })));
   assert.equal(store.count, 25);
   assert.equal(store.revision, 25);
   assert.equal(new Set(store.list().map(row => row.id)).size, 25);
   await store.close();
-  const restored = await new PersistentKnowledgeStore({ filePath: (await fixture(t)) }).open();
-  assert.equal(restored.count, 0);
+  const restored = await new PersistentKnowledgeStore({ filePath }).open();
+  assert.equal(restored.count, 25);
+  assert.equal(restored.revision, 25);
 });
