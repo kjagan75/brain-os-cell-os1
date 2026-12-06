@@ -2,7 +2,7 @@ import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
-import { PersistentKnowledgeStore } from "../src/knowledge-store.mjs";
+import { PersistentKnowledgeStore } from "../../e0041/src/knowledge-store.mjs";
 
 const sizes = [100, 500, 1000];
 const percentile = (values, p) => {
