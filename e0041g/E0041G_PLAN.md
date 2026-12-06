@@ -3,7 +3,9 @@
 ## Status
 - Design and implementation branch: `e004-1g-neo4j-graph-architecture`
 - Base: E004.1P SQLite candidate branch head `9e612f173e32c52021108281e28506b6808cc352`
-- Status: IN PROGRESS; no acceptance claim until CI evidence is reviewed.
+- Status: TECHNICAL FEASIBILITY COMPLETE; backend-selection decision INCONCLUSIVE.
+- Reviewed workflow: #47627437132 (success); evidence artifact: 15978387195.
+- Results and limitations: see [E0041G_RESULTS.md](./E0041G_RESULTS.md).
 - No changes to `main`, E004.1, or E004.1P.
 
 ## Objective
