@@ -13,7 +13,9 @@ Approved to start. The first implementation slice is committed on the dedicated 
 - [x] Add unit tests for session lifecycle, transaction counts, record fields and six-hop bounds.
 - [x] Add an isolated GitHub Actions workflow with a Neo4j service container.
 - [ ] Obtain a green CI run for the adapter and integration tests.
-- [ ] Add sparse/dense deterministic datasets, canonical traversal parity and repeated benchmark trials.
+- [x] Add deterministic sparse/dense graph fixtures with degree and edge-type summaries.
+- [x] Add 1-, 3- and 6-hop benchmark paths with canonical traversal-result parity checks.
+- [ ] Add one warm-up and at least five measured repetitions with raw trial output.
 - [ ] Implement abstraction-summary/cache invalidation tests.
 
 The new workflow is present on the experiment branch. The GitHub connector has not reported a workflow run for its latest commits, so tests are not yet claimed as passing.
