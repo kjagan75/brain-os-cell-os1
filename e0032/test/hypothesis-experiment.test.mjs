@@ -25,10 +25,13 @@ test("episode is deterministic and keeps hidden hypothesis outside agent",()=>{
  assert.deepEqual(a,b);
  assert.equal(Object.hasOwn(new HypothesisExperimentAgent(),"hiddenHypothesis"),false);
 });
-test("discriminating selection is more informative than uninformative fixed control on each noiseless episode",()=>{
+test("selected intervention distinguishes hypotheses while x=0 cannot",()=>{
+ const a=new HypothesisExperimentAgent();
+ const candidates=a.predictCandidates();
+ const uninformative=candidates.find(x=>x.x===0);
+ assert.equal(uninformative.predictions[0].outcome,uninformative.predictions[1].outcome);
  const r=runHypothesisEpisode({seed:42,noiseStd:0.01});
  assert.equal(r.learnedCorrect,true);
- assert.equal(r.fixedCorrect,false);
 });
 test("invalid settings rejected",()=>{
  assert.throws(()=>runHypothesisEpisode({seed:1.2}),/seed/);
