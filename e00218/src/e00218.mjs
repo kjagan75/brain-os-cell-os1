@@ -34,7 +34,8 @@ function makeCell(id,c,r){return {id,capability:Array.from({length:5},()=>.65+r(
  changedBest:0,acquisitionChangedBest:0,changedTo:Array(5).fill(0),candidateEvaluations:0,positiveValueDecisions:0,
  beneficialAcquisitionChanges:0,harmfulAcquisitionChanges:0,unchangedAccuracyAcquisitionChanges:0,
  beneficialRetentionEvaluated:0,beneficialChangesRetained:0,beneficialChangesLost:0,pendingBeneficial:Array(3).fill(null),
- totalEstimatedNetValue:0,totalRiskPenalty:0,stopped: false};}
+ adaptiveState:Array.from({length:3},()=>({samples:0,absoluteError:0,signedError:0})),
+ totalEstimatedNetValue:0,totalRiskPenalty:0,totalAdaptiveRiskWeight:0,totalAdaptiveHorizon:0,totalAdaptiveNoiseIndex:0,totalAdaptiveDriftIndex:0,stopped: false};}
 function trueValues(cell,ctx,visit,c){return demandAt(ctx,visit,c.environment).map((v,a)=>v*cell.capability[a]);}
 function posterior(stats,a,c){
  const n=stats.counts[a],prior=c.priorStd**2,noise=sigma(c)**2;
@@ -68,7 +69,7 @@ function acquisitionValue(stats,candidate,c,r,remaining,includeOpportunityCost=t
  return {netValue,expectedDecisionGain,switchProbability:switchProbability/c.mcSamples,
   immediateOpportunity,horizonValue,postVariance};
 }
-function choose(stats,policy,c,r,remaining){
+function choose(stats,policy,c,r,remaining,adaptiveState){
  if(policy==="random")return {action:Math.floor(r()*5),acquire:false,netValue:0,switchProbability:0};
  if(policy==="fixed_exploration"){
   if(r()<c.explorationRate)return {action:Math.floor(r()*5),acquire:true,netValue:0,switchProbability:0};
@@ -82,15 +83,24 @@ function choose(stats,policy,c,r,remaining){
   return {action,acquire:action!==bestAction(stats),netValue:0,switchProbability:0};
  }
  const incumbent=bestAction(stats);
- if(policy==="selective_acquisition"||policy==="selective_no_opportunity_cost"||policy==="selective_risk_aware"){
+ if(policy==="selective_acquisition"||policy==="selective_no_opportunity_cost"||policy==="selective_risk_aware"||policy==="adaptive_acquisition"){
   let candidate=null;
   for(let a=0;a<5;a++)if(a!==incumbent){
    const value=acquisitionValue(stats,a,c,r,remaining,policy!=="selective_no_opportunity_cost");
-   if(policy==="selective_risk_aware"){
+   if(policy==="selective_risk_aware"||policy==="adaptive_acquisition"){
     const p=posterior(stats,a,c),incumbentMean=stats.means[incumbent];
     const horizon=Math.min(remaining,c.futureHorizon),annuity=c.discount===1?horizon:(1-Math.pow(c.discount,horizon))/(1-c.discount);
     value.expectedShortfall=expectedShortfallBelow(incumbentMean,p.mean,p.variance);
-    value.riskPenalty=c.acquisitionRiskWeight*value.expectedShortfall*annuity;
+    let riskWeight=c.acquisitionRiskWeight;
+    if(policy==="adaptive_acquisition"){
+     const noiseIndex=adaptiveState.samples<5?0:clamp(adaptiveState.absoluteError/(c.noise*0.8)-1,0,1);
+     const driftIndex=adaptiveState.samples<5?0:clamp(Math.abs(adaptiveState.signedError)/(c.noise*1.5),0,1);
+     riskWeight=c.acquisitionRiskWeight*clamp(1+1.25*noiseIndex-0.5*driftIndex,0.5,2);
+     value.adaptiveNoiseIndex=noiseIndex;value.adaptiveDriftIndex=driftIndex;
+     value.adaptiveHorizon=Math.min(100,Math.ceil(c.futureHorizon*clamp(1+0.5*driftIndex,1,1.5)));
+    }
+    value.riskPenalty=riskWeight*value.expectedShortfall*annuity;
+    value.adaptiveRiskWeight=riskWeight;
     value.netValue-=value.riskPenalty;
    }
    if(!candidate||value.netValue>candidate.value.netValue)candidate={action:a,value};
@@ -109,15 +119,26 @@ function runOne(c,policy,seed){
    const stats=cell.stats[ctx],before=bestAction(stats),values=trueValues(cell,ctx,visit,c);
    const pending=cell.pendingBeneficial[ctx];
    if(pending&&pending.expectedVisit===visit){cell.beneficialRetentionEvaluated++;if(isOptimalAction(before,values))cell.beneficialChangesRetained++;else cell.beneficialChangesLost++;cell.pendingBeneficial[ctx]=null;}
-   const choice=choose(stats,policy,c,r,remaining);
+   const adaptiveState=cell.adaptiveState[ctx];
+   const choice=choose(stats,policy,c,r,remaining,adaptiveState);
    const oracle=Math.max(...values),actual=values[choice.action];
+   const predicted=stats.means[choice.action];
    const observed=clamp(actual+(noise()-.5)*2*sigma(c));
    cell.reward+=actual;cell.regret+=oracle-actual;cell.observations++;
    rewards.push(actual);regrets.push(oracle-actual);optimal.push(Math.abs(actual-oracle)<1e-12?1:0);
    if(choice.acquire)cell.acquisitions++;
    if(choice.netValue>0)cell.positiveValueDecisions++;
    cell.totalEstimatedNetValue+=choice.netValue;cell.totalRiskPenalty+=choice.riskPenalty??0;
-   cell.candidateEvaluations+=policy.startsWith("selective")?4:0;
+   if(policy==="adaptive_acquisition"){
+    cell.totalAdaptiveRiskWeight+=choice.adaptiveRiskWeight??c.acquisitionRiskWeight;
+    cell.totalAdaptiveHorizon+=choice.adaptiveHorizon??c.futureHorizon;
+    cell.totalAdaptiveNoiseIndex+=choice.adaptiveNoiseIndex??0;cell.totalAdaptiveDriftIndex+=choice.adaptiveDriftIndex??0;
+    const residual=observed-predicted,alpha=0.1;
+    adaptiveState.absoluteError=adaptiveState.samples===0?Math.abs(residual):alpha*Math.abs(residual)+(1-alpha)*adaptiveState.absoluteError;
+    adaptiveState.signedError=adaptiveState.samples===0?residual:alpha*residual+(1-alpha)*adaptiveState.signedError;
+    adaptiveState.samples++;
+   }
+   cell.candidateEvaluations+=policy.startsWith("selective")||policy==="adaptive_acquisition"?4:0;
    update(stats,choice.action,observed);
    const after=bestAction(stats);
    if(after!==before){
@@ -151,9 +172,11 @@ function runOne(c,policy,seed){
   positiveValueDecisions:cells.reduce((s,x)=>s+x.positiveValueDecisions,0),
   meanEstimatedNetValue:avg("totalEstimatedNetValue")/Math.max(1,c.epochs),
   meanRiskPenalty:avg("totalRiskPenalty")/Math.max(1,c.epochs),acquisitionRiskWeight:c.acquisitionRiskWeight,
+  meanAdaptiveRiskWeight:avg("totalAdaptiveRiskWeight")/Math.max(1,c.epochs),meanAdaptiveHorizon:avg("totalAdaptiveHorizon")/Math.max(1,c.epochs),
+  meanAdaptiveNoiseIndex:avg("totalAdaptiveNoiseIndex")/Math.max(1,c.epochs),meanAdaptiveDriftIndex:avg("totalAdaptiveDriftIndex")/Math.max(1,c.epochs),
   totalRegret:cells.reduce((s,x)=>s+x.regret,0)};
 }
-const POLICIES=["random","fixed_exploration","ucb","selective_acquisition","selective_no_opportunity_cost","selective_risk_aware"];
+const POLICIES=["random","fixed_exploration","ucb","selective_acquisition","selective_no_opportunity_cost","selective_risk_aware","adaptive_acquisition"];
 export function runExperiment(options={}){
  const c=validate(options),policy=c.policy??"selective_acquisition";
  if(!POLICIES.includes(policy))throw Error("invalid policy");
