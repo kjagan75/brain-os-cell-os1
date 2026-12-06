@@ -41,11 +41,9 @@ export class Neo4jKnowledgeGraph {
     this.#assertOpen();
     const session = this.#driver.session({ database: this.#database });
     try {
-      await session.executeWrite(async tx => {
-        await tx.run("CREATE CONSTRAINT knowledge_id IF NOT EXISTS FOR (n:Knowledge) REQUIRE n.id IS UNIQUE");
-        await tx.run("CREATE CONSTRAINT graph_id IF NOT EXISTS FOR (g:Graph) REQUIRE g.id IS UNIQUE");
-        await tx.run("CREATE INDEX knowledge_kind IF NOT EXISTS FOR (n:Knowledge) ON (n.kind)");
-      });
+      await session.run("CREATE CONSTRAINT knowledge_id IF NOT EXISTS FOR (n:Knowledge) REQUIRE n.id IS UNIQUE");
+      await session.run("CREATE CONSTRAINT graph_id IF NOT EXISTS FOR (g:Graph) REQUIRE g.id IS UNIQUE");
+      await session.run("CREATE INDEX knowledge_kind IF NOT EXISTS FOR (n:Knowledge) ON (n.kind)");
     } finally { await session.close(); }
   }
 
@@ -148,6 +146,14 @@ export class Neo4jKnowledgeGraph {
       ));
       return { nodes: result.records[0].get("nodes").toNumber(), relationships: result.records[0].get("relationships").toNumber() };
     } finally { await session.close(); }
+  }
+
+  async deleteNodes(ids) {
+    this.#assertOpen();
+    if (!Array.isArray(ids) || ids.some(id => typeof id !== "string" || !id)) throw new Error("ids must be an array of non-empty strings");
+    const session = this.#driver.session({ database: this.#database });
+    try { await session.executeWrite(tx => tx.run("MATCH (n:Knowledge) WHERE n.id IN $ids DETACH DELETE n", { ids })); }
+    finally { await session.close(); }
   }
 
   async close() { if (!this.#closed) { this.#closed = true; await this.#driver.close(); } }
