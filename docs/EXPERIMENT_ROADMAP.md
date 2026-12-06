@@ -163,3 +163,22 @@ Total planning estimate: 24–40 engineering hours. These are estimates, not mea
 **Results:** 100/100 records restored exactly in a fresh store instance; revision 100; reload and verify 1.15 ms; write and persist 109.24 ms; total benchmark 110.90 ms; peak Node RSS 45.30 MiB; heap 4.60 MiB. Seven unit tests passed, including concurrent writes, checksum tampering, invalid data and restart persistence. Workflow #47592239226 passed; evidence artifact 15963396452; source commit `2042a5f7521f421007237115ad903c0d70c3daab`.
 
 **Limitations:** Local single-process JSON snapshot prototype; no multi-process locking, distributed replication, semantic retrieval, classification or provenance yet. Does not guarantee survival of all hardware/power failure scenarios.
+
+
+## E004.1G — Graph-first knowledge architecture evaluation
+
+**Status:** Technical feasibility complete; backend-selection decision inconclusive.
+
+**Branch:** `e004-1g-neo4j-graph-architecture`.
+
+**Purpose:** Evaluate Neo4j Community Edition as a graph-native persistence candidate against the E004.1P SQLite baseline. The prototype includes a Node.js Neo4j adapter, logical Graph nodes with nested `CONTAINS` relationships, bounded multi-hop retrieval, Codespaces configuration and a GitHub Actions Neo4j service.
+
+**CI evidence:** Workflow #47627437132 passed; artifact 15978387195. Exact counts verified at 1,000 nodes / 3,000 relationships and 10,000 nodes / 30,000 relationships.
+
+**Initial results:** On a GitHub-hosted Linux runner, Neo4j 10k graph writes took 3,867 ms versus SQLite 119 ms; three-hop traversal p50 was 2.990 ms versus 0.147 ms; point-read p50 was 1.601 ms versus 0.039 ms. These are prototype measurements, not production SLAs.
+
+**Important limitation:** Neo4j uses batched Bolt transactions and a separate service container; SQLite uses a single embedded transaction and in-process reads. The benchmark is not transaction-equivalent and includes transport/session overhead. It does not yet test dense cross-domain graphs, deep traversal, abstraction generation, cache hit rates or invalidation.
+
+**Decision:** Keep SQLite as the measured fast embedded baseline and Neo4j as a viable graph-native candidate. Do not select or promote a primary backend solely from this first benchmark. A fair-comparison follow-up should use equivalent transaction batching, reusable Neo4j sessions, warm-up/repeated trials, deeper/dense graph workloads and abstraction/cache tests. Await user approval before starting that follow-up or E004.2.
+
+**Detailed report:** `e0041g/E0041G_RESULTS.md`.
