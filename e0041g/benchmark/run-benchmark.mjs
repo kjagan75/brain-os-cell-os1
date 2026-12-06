@@ -9,9 +9,9 @@ const now = () => performance.now();
 const percentile = (values, p) => [...values].sort((a,b)=>a-b)[Math.min(values.length-1, Math.ceil(values.length*p)-1)];
 const makeData = size => {
   const prefix = "n" + size + "_";
-  const nodes = Array.from({length:size}, (_,i)=>({id:prefix+i,kind:i%5===0?"Observation":"Concept",content:"synthetic knowledge node "+i}));
+  const nodes = Array.from({length:size}, (_,i)=>({id:prefix+i,kind:i%5===0?"Observation":"Concept",content:"synthetic knowledge node "+i,createdAt:"2026-01-01T00:00:00.000Z",metadata:{ordinal:i,seed:41001}}));
   const edges = [];
-  for (let i=0;i<size;i++) for (let j=1;j<=3;j++) edges.push({from:prefix+i,to:prefix+((i+j)%size),kind:j===1?"RELATED_TO":"SUPPORTS",weight:1});
+  for (let i=0;i<size;i++) for (let j=1;j<=3;j++) edges.push({from:prefix+i,to:prefix+((i+j)%size),kind:j===1?"RELATED_TO":"SUPPORTS",weight:1,createdAt:"2026-01-02T00:00:00.000Z"});
   return {nodes,edges};
 };
 const results = [];
@@ -35,7 +35,7 @@ try {
     for(const id of starts){let t=now();await neo.traverse(id,{maxDepth:3});neoTraversal.push(now()-t);t=now();sqlite.traverse(id,3);sqliteTraversal.push(now()-t);}
     const pointIds=Array.from({length:200},(_,i)=>"n"+size+"_"+((i*37)%size));
     const neoPoint=[],sqlitePoint=[];
-    for(const id of pointIds){let t=now();await neo.getNode(id);neoPoint.push(now()-t);t=now();sqlite.getNode(id);sqlitePoint.push(now()-t);}
+    for(const id of pointIds){let t=now();const neoNode=await neo.getNode(id);neoPoint.push(now()-t);t=now();const sqliteNode=sqlite.getNode(id);sqlitePoint.push(now()-t);if(JSON.stringify(neoNode)!==JSON.stringify(sqliteNode))throw new Error("Point-read parity failed for "+id);}
     results.push({
       size,relationships:edges.length,
       writeTransactions:{neo4j:{nodes:neoNodeWrite.transactions,edges:neoEdgeWrite.transactions,total:neoNodeWrite.transactions+neoEdgeWrite.transactions},sqlite:{nodes:sqliteWrite.nodeTransactions,edges:sqliteWrite.edgeTransactions,total:sqliteWrite.totalTransactions}},
