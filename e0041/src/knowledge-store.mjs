@@ -44,6 +44,7 @@ export class PersistentKnowledgeStore {
   #filePath;
   #state = null;
   #closed = false;
+  #writeQueue = Promise.resolve();
 
   constructor({ filePath } = {}) {
     if (typeof filePath !== "string" || !filePath.trim()) throw new Error("filePath is required");
@@ -77,7 +78,13 @@ export class PersistentKnowledgeStore {
     return this;
   }
 
-  async add({ id = randomUUID(), content, metadata = {} } = {}) {
+  add(options = {}) {
+    const operation = this.#writeQueue.then(() => this.#addRecord(options));
+    this.#writeQueue = operation.catch(() => {});
+    return operation;
+  }
+
+  async #addRecord({ id = randomUUID(), content, metadata = {} } = {}) {
     this.#assertOpen();
     if (typeof id !== "string" || !id.trim()) throw new Error("id must be a non-empty string");
     if (this.#state.records.some(record => record.id === id)) throw new Error("duplicate knowledge record id");
@@ -103,6 +110,7 @@ export class PersistentKnowledgeStore {
   }
 
   async close() {
+    await this.#writeQueue;
     this.#assertOpen();
     this.#closed = true;
     this.#state = null;
