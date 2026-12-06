@@ -108,3 +108,19 @@ These are hypotheses, not expected outcomes.
 - Existing Neo4j feasibility evidence: workflow [47627437132](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47627437132), artifact `15978387195`.
 - Fair-comparison adapter CI: [run #27](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47685636979), 8 passed / 0 failed.
 - Fair-comparison benchmark: [run #29](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47686514872), benchmark and adapter jobs passed; raw artifact [16003476243](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47686514872/artifacts/16003476243).
+
+
+## Long-term product direction: humanoid robotics
+
+The wider BRAIN-OS target is now a cognitive architecture for future humanoid robots. This does not change the immediate E004.1G exit criteria or authorise skipping its validation gates. E004.2 remains the next cognitive-engine milestone after E004.1G closure.
+
+The humanoid architecture separates:
+- BRAIN-OS cognition (perception, memory, parallel/cascading activation, reasoning, learning and task planning);
+- replaceable specialist perception and robotics skills;
+- a robotics middleware interface (ROS 2 is the initial candidate);
+- independent real-time motor control and safety systems; and
+- the physical robot, sensors and actuators.
+
+Development must proceed from deterministic software tests to simulated tasks, then supervised hardware-in-the-loop tests. The safety controller must always be able to veto or stop cognitive action requests. The detailed architecture, work packages E004.2–E012, interface principles and acceptance gates are documented in [HUMANOID_BRAIN_OS_ARCHITECTURE.md](../architecture/HUMANOID_BRAIN_OS_ARCHITECTURE.md).
+
+Humanoid robotics is the primary target application for the cognitive core. Other domains such as weather and space research remain possible specialist-engine integrations. No humanoid capability is claimed until it is implemented and demonstrated against repeatable benchmarks.
