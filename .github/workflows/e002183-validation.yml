@@ -1,6 +1,8 @@
 name: E002.18.3 adaptive acquisition validation
 
 on:
+  push:
+    branches: [e00218-3-adaptive-acquisition]
   workflow_dispatch:
 
 permissions:
