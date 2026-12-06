@@ -1,0 +1,85 @@
+name: E003.4 repeated learning
+on:
+  push:
+    branches: [e003-4-repeated-learning]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e0034-repeated-learning
+  cancel-in-progress: false
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Record checkpoint
+        run: |
+          mkdir -p evidence/e0034
+          printf '{"experiment":"E003.4","source_sha":"%s","parent":"1c842f67be1c958f273e54c0760d0586018dadf4","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e0034/checkpoint.json
+      - name: Unit tests
+        run: npm --prefix e0034 test
+      - name: Benchmark and resource measurement
+        run: node e0034/bench/run-benchmark.mjs > evidence/e0034/benchmark.json
+      - name: Capture sample traces
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {runRepeatedEpisode} from './e0034/src/repeated-learning.mjs';
+          const sample = {
+            stationary: runRepeatedEpisode({seed:34001,noiseStd:0.2}),
+            shifted: runRepeatedEpisode({seed:34001,noiseStd:0.2,shift:true})
+          };
+          fs.writeFileSync('evidence/e0034/sample-traces.json',JSON.stringify(sample,null,2)+'\n');
+          NODE
+      - name: Generate report
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const b=JSON.parse(fs.readFileSync('evidence/e0034/benchmark.json','utf8'));
+          const s=b.summary,a=b.acceptance;
+          const pct=x=>(100*x).toFixed(2)+'%';
+          const report=[
+            '# E003.4 — Learning from repeated experiments','',
+            '## Design',
+            '- Four supplied hypotheses; 200 deterministic seeds per condition.',
+            '- 200 observations per episode; x cycles through [-2,-1,1,2].',
+            '- Shift condition changes the hidden relationship after observation 100; learner is not told when.',
+            '- Exponentially weighted model errors (decay 0.90); controls are uniform no-memory and cumulative no-forgetting.','',
+            '## Results','| Metric | Result |','|---|---:|',
+            '| Stationary learner MSE | '+s.stationary.learnerMse.toFixed(5)+' |',
+            '| Stationary no-memory MSE | '+s.stationary.noMemoryMse.toFixed(5)+' |',
+            '| Stationary relative improvement | '+pct(s.stationary.relativeImprovement)+' |',
+            '| Shift learner MSE | '+s.shifted.learnerMse.toFixed(5)+' |',
+            '| Shift no-memory MSE | '+s.shifted.noMemoryMse.toFixed(5)+' |',
+            '| Shift no-forgetting MSE | '+s.shifted.noForgettingMse.toFixed(5)+' |',
+            '| Shift improvement vs no-memory | '+pct(s.shifted.relativeImprovementVsNoMemory)+' |',
+            '| Shift improvement vs no-forgetting | '+pct(s.shifted.relativeImprovementVsNoForgetting)+' |',
+            '| Stationary correct final model | '+pct(s.stationary.correctFinalHypothesisRate)+' |',
+            '| Shift correct final model | '+pct(s.shifted.correctFinalHypothesisRate)+' |',
+            '| Runtime | '+s.elapsedMs.toFixed(2)+' ms |',
+            '| Peak Node RSS | '+(s.peakRssBytes/1048576).toFixed(2)+' MiB |',
+            '| Node heap used | '+(s.heapUsedBytes/1048576).toFixed(2)+' MiB |','',
+            '## Acceptance','- Passed: '+a.passed,
+            '- Stationary improvement >=20%: '+a.stationaryImprovementAtLeast20Percent,
+            '- Shift improvement >=20%: '+a.shiftImprovementAtLeast20Percent,
+            '- Shift improvement over no-forgetting >=10%: '+a.shiftImprovementOverNoForgettingAtLeast10Percent,
+            '- Paired confidence intervals below zero: '+a.confidenceIntervalsBelowZero,'',
+            '## Interpretation and limitations',
+            'The hypothesis family is fixed and supplied in advance. This measures repeated evidence accumulation and adaptation within that family; it does not demonstrate open-ended discovery, durable memory across process restarts or general intelligence. Synthetic results do not predict real-world task performance.',''
+          ].join('\n');
+          fs.writeFileSync('evidence/e0034/REPORT.md',report);
+          NODE
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e0034-evidence-${{ github.sha }}
+          path: evidence/e0034/
+          if-no-files-found: error
+          retention-days: 90
