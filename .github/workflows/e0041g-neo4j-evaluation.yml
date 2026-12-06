@@ -45,9 +45,6 @@ jobs:
       - name: Install graph evaluation dependencies
         run: npm install --no-audit --no-fund
         working-directory: e0041g
-      - name: Install SQLite comparison dependency
-        run: npm install --no-audit --no-fund
-        working-directory: e0041p
       - name: Run graph tests
         run: npm test
         working-directory: e0041g
