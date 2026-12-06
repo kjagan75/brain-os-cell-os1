@@ -14,7 +14,7 @@
 ## Status at roadmap creation
 
 - **E002.18 — Selective Experiment Acquisition:** code and unit tests passed in Node.js experiments run #216 at commit `ea0f4f40852b69df67d8eebb08ad88d06255b720`. The evidence pipeline reruns its tests and 25-seed benchmark in three environments and stores a 90-day artifact. Scientific acceptance review remains separate from a green CI result.
-- **E003 — Independent Learning:** E003.1 in progress on branch `e003-1-independent-discovery`; E003.1 is a bounded first experiment, not completion of the full E003 goal.
+- **E003 — Independent Learning:** E003.1, E003.2 and E003.3 accepted on separate experiment branches; full E003 goal remains in progress pending broader repeated-learning validation.
 - **E004 — Knowledge Retention and Memory:** not started.
 - **E005 — Knowledge Improvement:** not started.
 - **E006 — Collective Intelligence:** not started.
@@ -98,3 +98,16 @@ Do not start E003 until E002.18's complete benchmark artifact has been inspected
 
 
 **E003.2 result:** 200 paired seeds with 100 examples per hidden hypothesis; discriminating experiment accuracy 100.00%, random selection 83.50%, fixed uninformative control 50.00%. Paired accuracy gain 16.50 percentage points; 95% normal-approximation CI [11.36%, 21.64%]. Seven unit tests and GitHub Actions passed. Evidence artifact: 15961318492; workflow: 47589413020. Synthetic task only; not broad scientific reasoning.
+
+
+## E003.3 — Hypothesis revision under model misspecification (complete and accepted)
+
+**Question:** Can a learner detect when none of its current explanations adequately fits evidence, expand a bounded hypothesis set and revise its preferred explanation?
+
+**Design:** Starts with y=x and y=-x; bounded discovery grammar adds y=x² and y=0 if both initial models' best absolute error exceeds 0.6. Four hidden models are balanced across 200 seeds (50 each), with observation noise standard deviation 0.15. Compare with a closed-set control restricted to the initial two hypotheses.
+
+**Results:** 200 episodes; revised agent accuracy 100.00%, closed-set control 50.00%; paired gain 50.00 percentage points, 95% normal-approximation CI [43.07%, 56.93%]. Revision triggered in 50% of episodes. Seven unit tests and GitHub Actions passed. Benchmark runtime 3.87 ms, peak Node RSS 42.05 MiB, heap 4.26 MiB.
+
+**Evidence:** Workflow #47590017357; artifact 15961943318; branch `e003-3-hypothesis-revision`.
+
+**Limitations:** The candidate grammar is bounded and predeclared; this is not open-ended theory invention or general intelligence.
