@@ -29,7 +29,7 @@ test("selected intervention distinguishes hypotheses while x=0 cannot",()=>{
  const a=new HypothesisExperimentAgent();
  const candidates=a.predictCandidates();
  const uninformative=candidates.find(x=>x.x===0);
- assert.equal(uninformative.predictions[0].outcome,uninformative.predictions[1].outcome);
+ assert.equal(Math.abs(uninformative.predictions[0].outcome-uninformative.predictions[1].outcome),0);
  const r=runHypothesisEpisode({seed:42,noiseStd:0.01});
  assert.equal(r.learnedCorrect,true);
 });
