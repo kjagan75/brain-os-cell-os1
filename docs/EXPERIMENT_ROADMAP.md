@@ -14,7 +14,7 @@
 ## Status at roadmap creation
 
 - **E002.18 — Selective Experiment Acquisition:** code and unit tests passed in Node.js experiments run #216 at commit `ea0f4f40852b69df67d8eebb08ad88d06255b720`. The evidence pipeline reruns its tests and 25-seed benchmark in three environments and stores a 90-day artifact. Scientific acceptance review remains separate from a green CI result.
-- **E003 — Independent Learning:** E003.1, E003.2 and E003.3 accepted on separate experiment branches; full E003 goal remains in progress pending broader repeated-learning validation.
+- **E003 — Independent Learning:** E003.1 through E003.5 accepted on separate experiment branches; E003 validation is complete. E004 remains not started.
 - **E004 — Knowledge Retention and Memory:** not started.
 - **E005 — Knowledge Improvement:** not started.
 - **E006 — Collective Intelligence:** not started.
@@ -84,7 +84,7 @@ Indicative estimates, not delivery commitments; actual effort depends on results
 
 ## Current gate
 
-Do not start E003 until E002.18's complete benchmark artifact has been inspected and its measured outcomes reviewed. A passing test suite proves implementation consistency, not that selective acquisition is superior in every environment.
+E003.1–E003.5 have passed their pre-registered synthetic acceptance checks. Do not start E004 until the user explicitly approves. E003 acceptance does not establish open-ended intelligence, durable memory, or real-world task capability.
 
 
 ## E003.2 — Hypothesis-driven experimentation (complete and accepted)
@@ -113,7 +113,7 @@ Do not start E003 until E002.18's complete benchmark artifact has been inspected
 **Limitations:** The candidate grammar is bounded and predeclared; this is not open-ended theory invention or general intelligence.
 
 
-## E003.4 — Learning from repeated experiments (implementation and benchmark acceptance pending final CI review)
+## E003.4 — Learning from repeated experiments (complete and accepted)
 
 **Question:** Can the learner accumulate evidence over noisy repeated observations and revise its preferred model after a hidden environment shift?
 
@@ -125,3 +125,18 @@ Do not start E003 until E002.18's complete benchmark artifact has been inspected
 
 
 **E003.4 result — complete and accepted:** 200 seeds in each condition. Stationary identification accuracy rose from 40.00% after one observation to 89.00% after 20 (+49.00 percentage points; paired 95% CI [41.28%, 56.72%]). After a hidden shift, accuracy was 84.50% after 20 new observations versus 0.00% for the no-forgetting control (paired 95% CI [79.48%, 89.52%]). Held-out MSE was 0.20000 stationary and 0.23750 shifted; both beat the no-memory baseline by more than 90%. Six unit tests, benchmark acceptance and evidence upload passed. Workflow #47591131251; artifact 15962219384; accepted source commit `e3304f186948996318ca3dfcfd49216f0d17bf2c`. Synthetic, fixed-model-family result only.
+
+
+## E003.5 — Independent Learning Validation (complete and accepted)
+
+**Objective:** Validate the integrated learning cycle on held-out hidden configurations: experiment selection, noisy evidence accumulation, expansion beyond an initial hypothesis set, evidence retention and adaptation after an unannounced environment shift.
+
+**Design:** Eight supplied candidate relationships; agent starts with two active hypotheses and expands after two consecutive prediction errors above 1.5. Inputs are selected by model disagreement with an input-coverage adjustment. Noise standard deviation 0.8. 400 deterministic seeds (35001–35400) per condition; 100 observations per episode; hidden shift after observation 60 in the shifted condition.
+
+**Results:** Stationary correct-model identification after 20 observations: 96.25%, versus 25.00% after one observation; gain 71.25 percentage points, paired 95% normal-approximation CI [66.81%, 75.69%]. Hypothesis expansion triggered in 82.50% of stationary episodes. After the hidden shift, correct-model identification after 20 new observations: 99.25%, versus 0.00% for the no-forgetting control; paired CI [98.40%, 100.10%]. Final held-out MSE: 0.00625 stationary and 0.01250 shifted. All eight pre-registered acceptance checks passed; six unit tests passed.
+
+**Evidence:** Workflow #47591684288; artifact 15963340672; branch `e003-5-independent-validation`; source commit `a5df826d829add29732ac67cc68a58ca64d68a08`.
+
+**Resources:** Benchmark runtime 603.93 ms; peak Node RSS 88.48 MiB; heap 23.21 MiB. Synthetic benchmark only.
+
+**Limitations:** The candidate grammar is bounded and supplied in advance. This tests held-out hidden configurations, not open-ended theory invention, durable memory across process restarts, general intelligence or real-world migration capability.
