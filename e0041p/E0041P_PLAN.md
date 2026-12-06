@@ -81,3 +81,11 @@ This is a strong local embedded-store candidate, not yet a production deployment
 - Add bounded query APIs and retention/backup/restore policy; avoid unbounded full-list reads in production.
 - Verify performance on the intended Windows/Windows 365 storage and filesystem; these measurements are Linux hosted-runner results.
 - Keep synchronous=FULL as the default until durability requirements explicitly justify another setting.
+
+
+## Recovery and migration validation (E004.1P continuation)
+- Added checksum-verified JSON snapshot migration to SQLite in `e0041p/src/migrate-json-snapshot.mjs`.
+- Migration refuses an existing target, validates source envelope/hash/schema/records, optionally makes a non-overwriting byte-for-byte backup, imports in bounded 500-record transactions, verifies revision/count, closes/reopens and compares all imported records. On target-side failure it removes the incomplete SQLite target and WAL/SHM sidecars; source remains untouched.
+- Added tests for exact migration, source/backup preservation, checksum tampering, existing-target refusal, abrupt child-process exit after committed transactions, and two independent writer processes.
+- The migration currently requires JSON revision == record count, matching the current E004.1 append-only store contract. Any future deletion/update semantics will require a revised migration mapping.
+- Pending: inspect CI results for this continuation; then run disk-full/permission fault injection and Windows filesystem validation before production sign-off.
