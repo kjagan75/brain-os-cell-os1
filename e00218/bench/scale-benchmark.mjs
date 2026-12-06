@@ -47,13 +47,14 @@ export function summarizeScaleResults(results) {
   }));
 }
 
-export function runScaleBenchmark() {
+export function runScaleBenchmark(engineModule) {
   const results = [];
   for (const population of SCALE_POPULATIONS) {
     const config = { ...SCALE_PROFILE, population };
     const child = spawnSync(process.execPath, [worker, JSON.stringify(config)], {
       encoding: "utf8",
-      maxBuffer: 10 * 1024 * 1024
+      maxBuffer: 10 * 1024 * 1024,
+      env: engineModule ? { ...process.env, BRAIN_OS_ENGINE_MODULE: engineModule } : process.env
     });
     if (child.error) throw child.error;
     if (child.status !== 0) throw new Error("Scale worker failed at " + population + " cells: " + child.stderr);
@@ -64,7 +65,8 @@ export function runScaleBenchmark() {
   }
   validateScaleResults(results);
   return {
-    experiment: "E002.18.4 scalability and performance characterization",
+    experiment: "E002.18.5 memory and CPU optimisation comparison",
+    engineModule: engineModule ?? "optimised working tree",
     profile: SCALE_PROFILE,
     populations: SCALE_POPULATIONS,
     measurements: summarizeScaleResults(results)
