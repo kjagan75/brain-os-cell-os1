@@ -21,12 +21,13 @@ try {
     const {nodes,edges}=makeData(size);
     const sqlite = await new SqliteGraphBaseline("/tmp/e0041g-"+size+"-"+process.pid+"-"+Date.now()+".sqlite").open();
     const neoStart=now();
-    await neo.addNodes(nodes,{batchSize:500});
-    await neo.addEdges(edges,{batchSize:1000});
+    const neoNodeWrite = await neo.addNodes(nodes,{batchSize:500});
+    const neoEdgeWrite = await neo.addEdges(edges,{batchSize:1000});
     const neoWriteMs=now()-neoStart;
     const neoCounts=await neo.counts();
     if(neoCounts.nodes!==size||neoCounts.relationships!==edges.length) throw new Error("Neo4j count verification failed at "+size+": "+JSON.stringify(neoCounts));
-    const sqliteStart=now(); sqlite.write(nodes,edges); const sqliteWriteMs=now()-sqliteStart;
+    const sqliteStart=now(); const sqliteWrite = sqlite.write(nodes,edges,{nodeBatchSize:500,edgeBatchSize:1000}); const sqliteWriteMs=now()-sqliteStart;
+    if (neoNodeWrite.transactions !== sqliteWrite.nodeTransactions || neoEdgeWrite.transactions !== sqliteWrite.edgeTransactions) throw new Error("Write transaction parity failed at "+size);
     const sqliteCounts=sqlite.counts();
     if(sqliteCounts.nodes!==size||sqliteCounts.relationships!==edges.length) throw new Error("SQLite count verification failed at "+size);
     const starts=Array.from({length:50},(_,i)=>"n"+size+"_"+((i*97)%size));
@@ -37,6 +38,7 @@ try {
     for(const id of pointIds){let t=now();await neo.getNode(id);neoPoint.push(now()-t);t=now();sqlite.getNode(id);sqlitePoint.push(now()-t);}
     results.push({
       size,relationships:edges.length,
+      writeTransactions:{neo4j:{nodes:neoNodeWrite.transactions,edges:neoEdgeWrite.transactions,total:neoNodeWrite.transactions+neoEdgeWrite.transactions},sqlite:{nodes:sqliteWrite.nodeTransactions,edges:sqliteWrite.edgeTransactions,total:sqliteWrite.totalTransactions}},
       neo4j:{writeMs:+neoWriteMs.toFixed(3),traversalP50Ms:+percentile(neoTraversal,.5).toFixed(3),traversalP95Ms:+percentile(neoTraversal,.95).toFixed(3),pointReadP50Ms:+percentile(neoPoint,.5).toFixed(3),pointReadP95Ms:+percentile(neoPoint,.95).toFixed(3),counts:neoCounts},
       sqlite:{writeMs:+sqliteWriteMs.toFixed(3),traversalP50Ms:+percentile(sqliteTraversal,.5).toFixed(3),traversalP95Ms:+percentile(sqliteTraversal,.95).toFixed(3),pointReadP50Ms:+percentile(sqlitePoint,.5).toFixed(3),pointReadP95Ms:+percentile(sqlitePoint,.95).toFixed(3),counts:sqliteCounts}
     });
