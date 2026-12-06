@@ -1,7 +1,22 @@
 # E004.1G.1 — Fair graph-backend comparison
 
 ## Status
-Approved to start. Design and pre-registration are being established on a dedicated experiment branch. No backend is selected and nothing is merged to `main`.
+Approved to start. The first implementation slice is committed on the dedicated comparison branch. Automated test execution is pending a GitHub Actions run; no backend is selected and nothing is merged to `main`.
+
+### Implementation progress
+- [x] Reuse one Neo4j session per adapter instance and close it with the driver.
+- [x] Make SQLite node and edge writes use configurable batches and one transaction per batch.
+- [x] Align default node/edge batch sizes with Neo4j (500 nodes / 1,000 edges).
+- [x] Report transaction counts from both adapters and assert parity in the benchmark harness.
+- [x] Preserve created-at and metadata fields in SQLite node records to match Neo4j.
+- [x] Expand both traversal adapters to a maximum depth of six.
+- [x] Add unit tests for session lifecycle, transaction counts, record fields and six-hop bounds.
+- [x] Add an isolated GitHub Actions workflow with a Neo4j service container.
+- [ ] Obtain a green CI run for the adapter and integration tests.
+- [ ] Add sparse/dense deterministic datasets, canonical traversal parity and repeated benchmark trials.
+- [ ] Implement abstraction-summary/cache invalidation tests.
+
+The new workflow is present on the experiment branch. The GitHub connector has not reported a workflow run for its latest commits, so tests are not yet claimed as passing.
 
 ## Research question
 When transaction boundaries, batching, warm-up, session reuse and graph workloads are controlled, how do the Neo4j Community adapter and SQLite baseline compare for the knowledge-graph operations required by BRAIN-OS?
