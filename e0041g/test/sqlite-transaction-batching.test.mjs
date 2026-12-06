@@ -15,8 +15,8 @@ test("SQLite writes use the requested per-type transaction boundaries and preser
       metadata: { ordinal: i, source: "fixture" }
     }));
     const edges = Array.from({ length: 2001 }, (_, i) => ({
-      from: "n" + (i % nodes.length), to: "n" + ((i + 1) % nodes.length),
-      kind: "RELATED_TO", weight: 0.5, createdAt: "2026-01-02T00:00:00.000Z"
+      from: "n" + (i % nodes.length), to: "n" + ((i + 1 + Math.floor(i / nodes.length) * 3) % nodes.length),
+      kind: "REL_" + Math.floor(i / nodes.length), weight: 0.5, createdAt: "2026-01-02T00:00:00.000Z"
     }));
 
     const stats = graph.write(nodes, edges, { nodeBatchSize: 500, edgeBatchSize: 1000 });
