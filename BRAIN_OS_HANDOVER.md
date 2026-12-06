@@ -1,6 +1,6 @@
 # BRAIN-OS / CELL-OS — Continuity Handover
 
-Last maintained: 2026-12-05
+Last maintained: 2026-12-06
 
 ## Purpose
 This file is the restart point for a new ChatGPT conversation or a human reviewer. Read it before taking action. The GitHub repository is the source of truth for code, workflow history and evidence.
@@ -13,7 +13,7 @@ This file is the restart point for a new ChatGPT conversation or a human reviewe
 - **Scientific status:** NOT YET ACCEPTED. A green test run is not sufficient. Inspect the complete benchmark artifact and compare all five policies across all three environments before marking E002.18 complete.
 - **Next stage:** E003 — Independent Learning. NOT STARTED and must not be started without explicit user approval after E002.18 acceptance review.
 
-## E002.18 benchmark design
+## E003.1 experiment design\n- Five actions with independently generated and shuffled hidden reward means per seed.\n- Learner receives only an observation function; hidden mapping remains inside evaluator.\n- 120 training observations; 20 held-out observations per action; 50 paired seeds (18029–18078).\n- Controls: constant prior predictor (0.5), random action selection, fixed action-0 scripted lookup.\n- Primary metric: held-out prediction MSE. Acceptance: at least 10% relative MSE improvement and paired 95% normal-approximation CI upper bound below zero.\n- Log each knowledge gap, hypotheses, experiment, prediction, observation and belief update.\n\n## E002.18 benchmark design
 - 100 independent cells; 360 decision epochs.
 - Five policies: random, fixed exploration, UCB, selective acquisition, selective acquisition without opportunity cost.
 - Three environments: stationary, context shift, high noise.
@@ -33,7 +33,7 @@ This file is the restart point for a new ChatGPT conversation or a human reviewe
 2. Identify the latest source-test run and matching evidence-pipeline run by commit SHA.
 3. If running, report what is still in progress; do not launch duplicate runs.
 4. If failed, inspect the failed job logs and propose the smallest safe correction with exact file/step details.
-5. Do not make source-code edits, commits, reruns, threshold changes or E003 progression without explicit user approval.
+5. User has explicitly approved E003.1. Do not advance beyond E003.1, change thresholds or alter scientific criteria without further review and approval.
 6. Stop after three unsuccessful repair attempts or whenever a scientific/design decision is needed.
 7. Keep prior experiment evidence immutable. Preserve commit SHA, configuration, seeds, raw benchmark and report.
 8. Do not claim completion from green CI alone. Scientific acceptance requires review of measured results against the pre-registered criteria.
