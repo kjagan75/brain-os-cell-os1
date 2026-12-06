@@ -70,3 +70,15 @@ Check the newest GitHub Actions runs on `main`. If the matching E002.18 evidence
 - **Tests:** 7 passed. Benchmark: 3.87 ms, peak Node RSS 42.05 MiB, heap 4.26 MiB.
 - **Limitations:** Bounded predeclared candidate grammar; not open-ended theory invention.
 - **No merge to main. Do not start E003.4 without explicit user approval.**
+
+
+## E003.4 — Learning from repeated experiments
+- **Branch:** `e003-4-repeated-learning`
+- **Base:** accepted E003.3 branch head `1c842f67be1c958f273e54c0760d0586018dadf4`
+- **Purpose:** test evidence accumulation over noisy repeated observations and revision after an unannounced environment shift.
+- **Design:** four supplied hypotheses, 200 seeds per condition, 200 observations per episode, noise standard deviation 2.5, exponential error decay 0.90; stationary and shifted conditions.
+- **Controls:** uniform no-memory predictor and cumulative no-forgetting learner.
+- **Acceptance:** ≥80% model identification after 20 observations; ≥25 percentage-point gain over one-observation or no-forgetting controls as appropriate; paired 95% CIs above zero; ≥20% held-out MSE improvement over no-memory; all tests/evidence pass.
+- **Latest reviewed benchmark run before final test-only commit:** #47590971829, artifact 15962711950. Results: stationary accuracy 40% after one observation and 89% after 20; post-shift accuracy 84.5% after 20 new observations versus 0% for no-forgetting; held-out MSE 0.20 stationary and 0.2375 shifted. All pre-registered benchmark criteria passed.
+- **Current validation:** test-only commit `71007b13fcbf2b7e69850be36081d6c1d335d340` adds explicit noisy accumulation and post-shift revision tests; workflow #47591058494 was running at handover update time. Re-inspect this run and its artifact before marking E003.4 accepted.
+- **No merge to main. Do not start E003.5 without explicit user approval after E003.4 acceptance review.**
