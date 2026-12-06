@@ -114,7 +114,7 @@ function choose(stats,policy,c,r,remaining,adaptiveState){
 }
 function runOne(c,policy,seed){
  const r=rng(seed+1801),noise=rng(seed+1811),cells=Array.from({length:c.population},(_,i)=>makeCell(i,c,r));
- const rewards=[],regrets=[],optimal=[];
+ let rewardTotal=0,regretTotal=0,optimalTotal=0,decisionCount=0;
  for(let epoch=0;epoch<c.epochs;epoch++){
   const ctx=contextAt(epoch,c.phaseLength),visit=visitAt(epoch,c.phaseLength),remaining=c.epochs-epoch-1;
   for(const cell of cells){
@@ -127,7 +127,7 @@ function runOne(c,policy,seed){
    const predicted=stats.means[choice.action];
    const observed=clamp(actual+(noise()-.5)*2*sigma(c));
    cell.reward+=actual;cell.regret+=oracle-actual;cell.observations++;
-   rewards.push(actual);regrets.push(oracle-actual);optimal.push(Math.abs(actual-oracle)<1e-12?1:0);
+   rewardTotal+=actual;regretTotal+=oracle-actual;optimalTotal+=Math.abs(actual-oracle)<1e-12?1:0;decisionCount++;
    if(choice.acquire)cell.acquisitions++;
    if(choice.netValue>0)cell.positiveValueDecisions++;
    cell.totalEstimatedNetValue+=choice.netValue;cell.totalRiskPenalty+=choice.riskPenalty??0;
@@ -157,10 +157,10 @@ function runOne(c,policy,seed){
    }
   }
  }
- const avg=k=>mean(cells.map(x=>x[k]));
- return {policy,environment:c.environment,seed,meanReward:mean(rewards),meanRegret:mean(regrets),
-  optimalActionRate:mean(optimal),
-  observations:rewards.length,observationsPerCell:avg("observations"),acquisitionDecisions:avg("acquisitions"),
+ const avg=k=>cells.reduce((sum,cell)=>sum+cell[k],0)/cells.length;
+ return {policy,environment:c.environment,seed,meanReward:rewardTotal/decisionCount,meanRegret:regretTotal/decisionCount,
+  optimalActionRate:optimalTotal/decisionCount,
+  observations:decisionCount,aggregationStrategy:"streaming",retainedObservationHistory:false,observationsPerCell:avg("observations"),acquisitionDecisions:avg("acquisitions"),
   acquisitionRate:avg("observations")?avg("acquisitions")/avg("observations"):0,
   changedBestActionCount:cells.reduce((s,x)=>s+x.changedBest,0),
   acquisitionChangedBestActionCount:cells.reduce((s,x)=>s+x.acquisitionChangedBest,0),
