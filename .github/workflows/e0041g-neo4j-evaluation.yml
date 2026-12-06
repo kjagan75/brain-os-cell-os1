@@ -42,10 +42,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: npm
-          cache-dependency-path: |
-            e0041g/package.json
-            e0041p/package.json
       - name: Install graph evaluation dependencies
         run: npm install --no-audit --no-fund
         working-directory: e0041g
