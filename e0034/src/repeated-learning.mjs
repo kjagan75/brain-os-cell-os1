@@ -15,11 +15,6 @@ function normal(random) {
   const v = random();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
-function modelById(id) {
-  const model = MODELS.find(candidate => candidate.id === id);
-  if (!model) throw new Error(`Unknown model: ${id}`);
-  return model;
-}
 
 export class RepeatedLearningAgent {
   constructor({ decay = 0.9 } = {}) {
@@ -33,11 +28,10 @@ export class RepeatedLearningAgent {
     return MODELS.reduce((best, model) =>
       this.scores[model.id] < this.scores[best.id] ? model : best, MODELS[0]);
   }
-  predict(x) {
-    return this.preferredHypothesis().predict(x);
-  }
+  predict(x) { return this.preferredHypothesis().predict(x); }
   observe(x, outcome) {
     if (!X_VALUES.includes(x) || !Number.isFinite(outcome)) throw new Error("invalid observation");
+    const preferredBefore = this.preferredHypothesis().id;
     const predictions = MODELS.map(model => ({
       id: model.id, prediction: model.predict(x),
       squaredError: (model.predict(x) - outcome) ** 2
@@ -48,31 +42,25 @@ export class RepeatedLearningAgent {
     this.observations += 1;
     const record = {
       observation: this.observations, x, outcome,
-      predictionBeforeObservation: this.predictFromSnapshot(predictions),
+      preferredBeforeObservation: preferredBefore,
       preferredAfterUpdate: this.preferredHypothesis().id,
       scores: { ...this.scores }
     };
     this.trace.push(record);
     return record;
   }
-  predictFromSnapshot(predictions) {
-    const before = this.observations === 0
-      ? MODELS[0]
-      : MODELS.reduce((best, model) =>
-          this.scores[model.id] < this.scores[best.id] ? model : best, MODELS[0]);
-    // The pre-update preferred model is recorded explicitly by observe() below.
-    return before.id;
-  }
 }
 
 export class NoForgettingAgent {
-  constructor() {
-    this.scores = Object.fromEntries(MODELS.map(model => [model.id, 0]));
-  }
+  constructor() { this.scores = Object.fromEntries(MODELS.map(model => [model.id, 0])); }
   predict(x) {
     const best = MODELS.reduce((current, model) =>
       this.scores[model.id] < this.scores[current.id] ? model : current, MODELS[0]);
     return best.predict(x);
+  }
+  preferredHypothesis() {
+    return MODELS.reduce((best, model) =>
+      this.scores[model.id] < this.scores[best.id] ? model : best, MODELS[0]).id;
   }
   observe(x, outcome) {
     for (const model of MODELS) this.scores[model.id] += (model.predict(x) - outcome) ** 2;
@@ -85,12 +73,12 @@ export function runRepeatedEpisode({ seed = 34001, noiseStd = 0.2, decay = 0.9, 
   const random = rng(seed);
   const initialIndex = ((seed - 34001) % MODELS.length + MODELS.length) % MODELS.length;
   const shiftedIndex = (initialIndex + 1) % MODELS.length;
-  const initial = MODELS[initialIndex];
-  const shifted = MODELS[shiftedIndex];
+  const initial = MODELS[initialIndex], shifted = MODELS[shiftedIndex];
   const learner = new RepeatedLearningAgent({ decay });
   const cumulative = new NoForgettingAgent();
   const baselinePrediction = x => MODELS.reduce((sum, model) => sum + model.predict(x), 0) / MODELS.length;
   const rows = [];
+  let evaluationSnapshot;
   for (let t = 1; t <= 200; t++) {
     const hidden = shift && t > 100 ? shifted : initial;
     const x = X_VALUES[(t - 1) % X_VALUES.length];
@@ -99,15 +87,19 @@ export function runRepeatedEpisode({ seed = 34001, noiseStd = 0.2, decay = 0.9, 
     learner.observe(x, outcome);
     cumulative.observe(x, outcome);
     rows.push({ t, x, outcome, predictionBefore, selectedAfter: learner.preferredHypothesis().id });
+    if (t === (shift ? 200 : 100)) {
+      evaluationSnapshot = {
+        learnerModel: learner.preferredHypothesis(),
+        noForgettingModel: MODELS.find(model => model.id === cumulative.preferredHypothesis())
+      };
+    }
   }
-  const evaluationStart = shift ? 181 : 81;
-  const evaluationEnd = shift ? 200 : 100;
   const evaluationModel = shift ? shifted : initial;
   const probes = X_VALUES.map(x => {
     const target = evaluationModel.predict(x);
-    const learned = learner.predict(x);
+    const learned = evaluationSnapshot.learnerModel.predict(x);
+    const noForget = evaluationSnapshot.noForgettingModel.predict(x);
     const noMemory = baselinePrediction(x);
-    const noForget = cumulative.predict(x);
     return {
       x, target,
       learnerSquaredError: (learned - target) ** 2,
@@ -120,11 +112,12 @@ export function runRepeatedEpisode({ seed = 34001, noiseStd = 0.2, decay = 0.9, 
     seed, condition: shift ? "shift" : "stationary",
     initialHypothesis: initial.id, finalHypothesis: evaluationModel.id,
     shiftAtObservation: shift ? 101 : null,
-    observations: rows.length, evaluationWindow: [evaluationStart, evaluationEnd],
+    observations: rows.length, evaluationWindow: shift ? [181, 200] : [81, 100],
     learnerMse: mean("learnerSquaredError"),
     noMemoryMse: mean("noMemorySquaredError"),
     noForgettingMse: mean("noForgettingSquaredError"),
-    finalPreferredHypothesis: learner.preferredHypothesis().id,
+    finalPreferredHypothesis: evaluationSnapshot.learnerModel.id,
+    noForgettingPreferredHypothesis: evaluationSnapshot.noForgettingModel.id,
     trace: rows
   };
 }
