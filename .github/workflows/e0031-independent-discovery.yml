@@ -1,0 +1,85 @@
+name: E003.1 independent knowledge discovery
+
+on:
+  push:
+    branches: [e003-1-independent-discovery]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e0031-independent-discovery
+  cancel-in-progress: false
+
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source and parent history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Record experiment checkpoint
+        run: |
+          mkdir -p evidence/e0031
+          printf '{"experiment":"E003.1","source_sha":"%s","parent":"a05699bdc8200584bcf8ad9ed8e5fbbaa29430ed","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e0031/checkpoint.json
+      - name: Run E003.1 unit tests
+        run: npm --prefix e0031 test
+      - name: Run pre-registered 50-seed benchmark
+        run: npm --prefix e0031 run benchmark > evidence/e0031/benchmark.json
+      - name: Capture one complete learning trace
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {runDiscoveryEpisode} from './e0031/src/discovery.mjs';
+          const result=runDiscoveryEpisode({seed:18029,trainingSteps:120,holdoutSamples:20,noiseStd:0.08,exploration:0.16});
+          fs.writeFileSync('evidence/e0031/sample-trace.json',JSON.stringify({
+            seed:result.seed,trainingSteps:result.trainingSteps,holdoutSamples:result.holdoutSamples,
+            knowledge:result.knowledge,evaluation:result.evaluation,trace:result.trace
+          },null,2)+'\n');
+          NODE
+      - name: Write evidence report
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const b=JSON.parse(fs.readFileSync('evidence/e0031/benchmark.json','utf8'));
+          const s=b.summary;
+          const pct=x=>(100*x).toFixed(2)+'%';
+          const md=[
+            '# E003.1 — Independent Knowledge Discovery report','',
+            '## Pre-registered experiment',
+            '- 50 paired seeds; five hidden actions; 120 training observations; 20 held-out observations per action.',
+            '- Hidden reward mappings are independently shuffled for every seed; the learner receives only observations.',
+            '- Controls: constant prior predictor (0.5), random action selection and fixed action-0 scripted lookup.','',
+            '## Results',
+            '| Metric | Result |',
+            '|---|---:|',
+            '| Episodes | '+s.episodes+' |',
+            '| Prior held-out MSE | '+s.meanPriorHoldoutMse.toFixed(6)+' |',
+            '| Learner held-out MSE | '+s.meanLearnedHoldoutMse.toFixed(6)+' |',
+            '| Relative MSE improvement | '+pct(s.relativeMseImprovement)+' |',
+            '| Paired MSE difference | '+s.pairedMseDifference.toFixed(6)+' |',
+            '| Paired 95% CI | ['+s.pairedMseDifferenceCi95.lower.toFixed(6)+', '+s.pairedMseDifferenceCi95.upper.toFixed(6)+'] |',
+            '| Learned best-action accuracy | '+pct(s.learnedBestActionAccuracy)+' |',
+            '| Random-choice accuracy | '+pct(s.randomChoiceAccuracy)+' |',
+            '| Scripted lookup accuracy | '+pct(s.scriptedLookupAccuracy)+' |','',
+            '## Acceptance',
+            '- Passed: '+b.acceptance.passed,
+            '- Rule: '+b.acceptance.rule,'',
+            'The confidence interval is a normal approximation over 50 paired seed-level differences. The task is synthetic and does not establish general intelligence.',''
+          ].join('\n');
+          fs.writeFileSync('evidence/e0031/REPORT.md',md);
+          NODE
+      - name: Upload immutable evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e0031-evidence-${{ github.sha }}
+          path: evidence/e0031/
+          if-no-files-found: error
+          retention-days: 90
