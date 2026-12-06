@@ -1,0 +1,63 @@
+name: E004.1 persistent knowledge store
+on:
+  push:
+    branches: [e004-1-persistent-knowledge-store]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e0041-persistent-knowledge-store
+  cancel-in-progress: false
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Record checkpoint
+        run: |
+          mkdir -p evidence/e0041
+          printf '{"experiment":"E004.1","source_sha":"%s","parent":"419796990212bf819963b3f5561e65a20347d569","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e0041/checkpoint.json
+      - name: Unit tests
+        run: npm --prefix e0041 test | tee evidence/e0041/test-output.txt
+      - name: Benchmark and resource measurement
+        run: node e0041/bench/run-benchmark.mjs > evidence/e0041/benchmark.json
+      - name: Generate report
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const b=JSON.parse(fs.readFileSync('evidence/e0041/benchmark.json','utf8'));
+          const a=b.acceptance;
+          const report=[
+            '# E004.1 — Persistent Knowledge Store','',
+            '## Results','| Metric | Result |','|---|---:|',
+            '| Records written | '+b.recordsWritten+' |',
+            '| Records restored | '+b.recordsReloaded+' |',
+            '| Exact round trip | '+b.exactRoundTrip+' |',
+            '| Store revision | '+b.finalRevision+' |',
+            '| Write and persist | '+b.writeAndPersistMs.toFixed(2)+' ms |',
+            '| Reload and verify | '+b.reloadAndVerifyMs.toFixed(2)+' ms |',
+            '| Total runtime | '+b.totalMs.toFixed(2)+' ms |',
+            '| Peak Node RSS | '+(b.peakRssBytes/1048576).toFixed(2)+' MiB |',
+            '| Node heap used | '+(b.heapUsedBytes/1048576).toFixed(2)+' MiB |','',
+            '## Acceptance','- Exact round trip: '+a.exactRoundTrip,
+            '- Revision matches writes: '+a.revisionMatchesWrites,
+            '- All records restored: '+a.allRecordsReloaded,
+            '- Passed: '+a.passed,'',
+            '## Scope and limitations',
+            'This is a single-process local JSON snapshot prototype with SHA-256 integrity checking and temp-file-plus-rename persistence. It is not a multi-process database, distributed store or guarantee against all hardware failures. Knowledge classification, provenance and semantic retrieval are deferred to later E004 experiments.',''
+          ].join('\n');
+          fs.writeFileSync('evidence/e0041/REPORT.md',report);
+          NODE
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e0041-evidence-${{ github.sha }}
+          path: evidence/e0041/
+          if-no-files-found: error
+          retention-days: 90
