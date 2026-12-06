@@ -60,3 +60,13 @@ Check the newest GitHub Actions runs on `main`. If the matching E002.18 evidence
 - **Resource sample:** benchmark 3.78 ms, peak Node RSS 45.69 MiB, heap 4.11 MiB. These numbers describe only the tiny synthetic benchmark, not the software migration task or local-machine requirements.
 - **Next candidate:** E003.3 should test experiment selection when hypotheses are incomplete/misspecified and evidence is noisy or contradictory. Do not start it without explicit user approval.
 - **No merge to main.**
+
+
+## E003.3 acceptance record
+- **Status:** COMPLETE AND ACCEPTED on branch e003-3-hypothesis-revision.
+- **Workflow:** https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47590017357 — completed/success.
+- **Evidence artifact:** 15961943318 (retained to 2027-03-06).
+- **Results:** 200 balanced episodes; revised agent accuracy 100.00%, closed-set control 50.00%; paired gain 50.00 percentage points; 95% CI [43.07%, 56.93%]. Revision triggered in 50% of episodes.
+- **Tests:** 7 passed. Benchmark: 3.87 ms, peak Node RSS 42.05 MiB, heap 4.26 MiB.
+- **Limitations:** Bounded predeclared candidate grammar; not open-ended theory invention.
+- **No merge to main. Do not start E003.4 without explicit user approval.**
