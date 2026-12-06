@@ -1,0 +1,101 @@
+name: E002.18 final full-profile validation
+
+on:
+  push:
+    branches: [e00218-final-full-profile-validation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e00218-final-full-profile-validation
+  cancel-in-progress: false
+
+jobs:
+  full-profile-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out validation branch and history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify exact E002.18.6 source checkpoint
+        env:
+          EXPECTED_ENGINE_SHA: a05699bdc8200584bcf8ad9ed8e5fbbaa29430ed
+        run: |
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_ENGINE_SHA"
+          git diff --quiet "$EXPECTED_ENGINE_SHA" HEAD -- e00218/src/e00218.mjs
+          mkdir -p evidence/e00218-final
+          git show 158e02f11a882d4d53afb7f0874c5144184a0900:e00218/src/e00218.mjs > /tmp/e00218-baseline.mjs
+          printf '{"experiment":"E002.18 final full-profile validation","engine_sha":"%s","baseline_sha":"158e02f11a882d4d53afb7f0874c5144184a0900","validation_workflow_sha":"%s","run_id":"%s"}\n' "$EXPECTED_ENGINE_SHA" "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/e00218-final/checkpoint.json
+      - name: Run complete E002.18 regression suite
+        run: npm --prefix e00218 test
+      - name: Run paired full-profile benchmark on E002.18.5 baseline and E002.18.6
+        run: |
+          cat > /tmp/run-full-benchmark.mjs <<'NODE'
+          import fs from 'node:fs';
+          import { pathToFileURL } from 'node:url';
+          const engine = await import(pathToFileURL(process.env.ENGINE_MODULE).href);
+          const config = JSON.parse(fs.readFileSync('e00218/config/default.json', 'utf8'));
+          const seeds = Array.from({length: 50}, (_, i) => 18029 + i);
+          const result = engine.runBenchmark({...config, seeds});
+          fs.writeFileSync(process.env.OUTPUT_FILE, JSON.stringify(result, null, 2) + '\n');
+          console.log('Completed ' + result.results.length + ' environments, ' + result.results.reduce((n, x) => n + x.policies.length, 0) + ' policy/environment groups, ' + seeds.length + ' paired seeds.');
+          NODE
+          ENGINE_MODULE=/tmp/e00218-baseline.mjs OUTPUT_FILE=evidence/e00218-final/baseline-full-profile.json node /tmp/run-full-benchmark.mjs
+          ENGINE_MODULE=$GITHUB_WORKSPACE/e00218/src/e00218.mjs OUTPUT_FILE=evidence/e00218-final/latest-full-profile.json node /tmp/run-full-benchmark.mjs
+      - name: Validate exact full-profile equivalence and report scientific results
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const baseline=JSON.parse(fs.readFileSync('evidence/e00218-final/baseline-full-profile.json','utf8'));
+          const latest=JSON.parse(fs.readFileSync('evidence/e00218-final/latest-full-profile.json','utf8'));
+          assert.deepStrictEqual(latest,baseline,'E002.18.6 changed full-profile scientific output relative to E002.18.5');
+          const expected=['stationary','context_shift','high_noise'];
+          const policies=['random','fixed_exploration','ucb','selective_acquisition','selective_no_opportunity_cost','selective_risk_aware','adaptive_horizon_only','adaptive_risk_only','adaptive_acquisition'];
+          assert.deepStrictEqual(latest.seeds,Array.from({length:50},(_,i)=>18029+i));
+          assert.equal(latest.results.length,3);
+          for(const env of expected){
+            const row=latest.results.find(x=>x.environment===env);
+            assert.ok(row,'Missing environment '+env);
+            assert.equal(row.policies.length,9);
+            for(const name of policies){
+              const p=row.policies.find(x=>x.policy===name);
+              assert.ok(p,'Missing policy '+env+'/'+name);
+              assert.equal(p.runs,50);
+              assert.equal(p.seedResults.length,50);
+              assert.ok(Number.isFinite(p.meanReward)&&Number.isFinite(p.meanRegret));
+            }
+          }
+          const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+          const sd=a=>Math.sqrt(a.reduce((s,x)=>s+(x-avg(a))**2,0)/(a.length-1));
+          let md='# E002.18 final full-profile validation\n\n';
+          md+='**Full-profile equivalence: exact.** The complete result objects from E002.18.5 and E002.18.6 match across all 9 policies, 3 environments and 50 paired seeds.\n\n';
+          md+='- Population: 100 cells\n- Epochs: 360\n- Monte Carlo samples: 24\n- Future horizon: 18\n- Seeds: 18029–18078\n- Total policy/environment/seed runs: 1,350\n- Decisions per run: 36,000\n- Total decisions per implementation: 48,600,000\n\n';
+          md+='| Environment | Policy | Mean reward | Mean regret | Delta vs UCB | 95% paired CI vs UCB | Acquisition rate |\n|---|---|---:|---:|---:|---:|---:|\n';
+          for(const env of latest.results){
+            const ucb=env.policies.find(p=>p.policy==='ucb').seedResults;
+            for(const p of env.policies){
+              const d=p.seedResults.map((x,i)=>x.meanReward-ucb[i].meanReward);
+              const m=avg(d),half=1.96*sd(d)/Math.sqrt(d.length);
+              md+='| '+env.environment+' | '+p.policy+' | '+p.meanReward.toFixed(6)+' | '+p.meanRegret.toFixed(6)+' | '+m.toFixed(6)+' | ['+(m-half).toFixed(6)+', '+(m+half).toFixed(6)+'] | '+p.acquisitionRate.toFixed(6)+' |\n';
+            }
+          }
+          md+='\n## Interpretation\n\nThe confidence intervals describe paired seed differences against UCB; they are descriptive and are not adjusted for multiple comparisons. Exact equivalence establishes that the CPU optimisation preserved the E002.18.5 outputs at the full scientific profile. It does not establish that any one policy is universally superior.\n';
+          fs.writeFileSync('evidence/e00218-final/REPORT.md',md);
+          console.log('PASS: exact output equivalence and complete 3 × 9 × 50 evidence structure.');
+          NODE
+      - name: Upload immutable final evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e00218-final-full-profile-${{ github.sha }}
+          path: evidence/e00218-final/
+          if-no-files-found: error
+          retention-days: 90
