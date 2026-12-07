@@ -192,3 +192,77 @@ Start TLI-P1 by adding JSON-schema-like validators and fixtures for:
 - provenance/licence/review state.
 
 Then implement a dry-run ingestion report before enabling graph writes. This gives a safe, measurable first pipeline run and avoids polluting SQLite with unverified language data.
+
+
+## 10. Architectural decision — BRAIN-OS-native, multilingual capability (user requirement)
+
+**Non-negotiable:** Do not create a separate Tamil-English translation engine, separate language model, parallel learner, or language-specific cognitive architecture.
+
+BRAIN-OS remains the single system and owns the full lifecycle:
+- perception/input handling;
+- learning, experimentation, validation and retention;
+- classification and cognitive representations;
+- memory/knowledge graph persistence and retrieval;
+- reasoning, planning and response generation;
+- feedback, correction and evolution.
+
+Language is a **capability/domain represented inside the shared BRAIN-OS architecture**, not a separate engine. The TLI code is an implementation module/adapter within BRAIN-OS, not an independent model. It must call shared BRAIN-OS contracts and use shared memory, provenance, confidence, lifecycle and evaluation mechanisms. It must not maintain its own competing learning memory or translation-only intelligence.
+
+### Multilingual design
+
+Design the representation to be language-neutral and extensible from day one:
+- Every lexical item is tagged with a BCP-47 language tag (e.g. `ta`, `en`, later `hi`, `fr`, `de`).
+- Concepts and semantic frames are shared across languages; language-specific forms, morphology and syntax attach to those concepts.
+- Translation is a BRAIN-OS reasoning/retrieval task over shared concepts, language-specific grammar and contextual evidence. It is not a standalone pairwise Tamil-English dictionary.
+- Support N languages and language-pair directions through the shared concept layer; adding a language should add data and language-specific analysis capability, not a new engine or duplicate graph.
+- Avoid schemas with fixed `sourceLanguage=ta` and `targetLanguage=en` assumptions. Store language tags and direction generically.
+- Shared knowledge graph must preserve polysemy, register, dialect, context, evidence, uncertainty and provenance.
+
+### Corrected runtime flow
+
+```text
+User / environment input (any supported language)
+                  |
+                  v
+       BRAIN-OS perception and routing
+                  |
+                  v
+       Shared BRAIN-OS learning lifecycle
+  acquire -> test -> validate -> retain -> improve
+                  |
+                  v
+       Shared cognitive representations
+ concepts | relations | context | semantic frames
+                  |
+          +-------+--------+
+          |                |
+          v                v
+ Language capability   Language capability
+ Tamil analysis        English analysis
+          |                |
+          +-------+--------+
+                  |
+                  v
+       Shared multilingual knowledge graph
+                  |
+                  v
+       BRAIN-OS reasoning / response planning
+                  |
+                  v
+     Output in requested target language
+                  |
+                  v
+       Shared feedback and evolution loop
+```
+
+This diagram describes logical capabilities within one BRAIN-OS system, not separately trained or deployed engines. E002, E004 classification, E004 graph persistence and language processing must be connected through explicit shared contracts. Do not invent a text-learning API for the existing E002 cell simulation: first assess and extend the BRAIN-OS learning lifecycle so language records are native learning inputs, retaining E002's cell principles where technically valid. If E002's current reward/allocation simulation is not an appropriate implementation boundary, document the integration design rather than bypassing BRAIN-OS with a separate learner.
+
+### Revised acceptance criteria
+
+1. A single BRAIN-OS runtime orchestrates ingestion, learning, cognition, graph memory, reasoning and output.
+2. Language modules register capabilities with BRAIN-OS and use shared contracts; they cannot create a separate learner or private knowledge graph.
+3. Tamil and English knowledge are persisted in the shared graph using language-neutral concepts and language-tagged forms.
+4. Adding a third language requires no new translation engine and no duplicated cognitive/memory stack.
+5. Tamil ↔ English and later language pairs are resolved through shared concepts, contextual reasoning and language-specific generation capabilities.
+6. Restart, retrieval, correction and evaluation all operate through BRAIN-OS lifecycle and memory interfaces.
+7. Any module that is only a deterministic rule-based prototype is labelled as such; it must not be described as autonomous language learning until learning and generalisation tests demonstrate it.
