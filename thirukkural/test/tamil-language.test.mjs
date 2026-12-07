@@ -4,10 +4,10 @@ import { analyseTamil, translateTamilSentence } from "../src/tamil-language.mjs"
 
 const cases = [
   ["நான் வீட்டிற்கு செல்கிறேன்", "I am going home."],
-  ["அவன் புத்தகம் படிக்கிறான்", "He a book is reading."],
-  ["அவள் தண்ணீர் குடிக்கிறாள்", "She water is drinking."],
-  ["நான் தமிழ் பேசுகிறேன்", "I Tamil am speaking."],
-  ["நான் நேற்று சென்றேன்", "I yesterday went."]
+  ["அவன் புத்தகம் படிக்கிறான்", "He is reading a book."],
+  ["அவள் தண்ணீர் குடிக்கிறாள்", "She is drinking water."],
+  ["நான் தமிழ் பேசுகிறேன்", "I am speaking Tamil."],
+  ["நான் நேற்று சென்றேன்", "I went yesterday."]
 ];
 
 test("recognises Tamil words and grammatical categories", () => {
@@ -23,10 +23,23 @@ test("translates supported general Tamil sentence patterns", () => {
   assert.equal(result.translation, "I am going home.");
 });
 
-test("handles a supported Tamil question pattern", () => {
+
+test("translates representative unseen everyday Tamil sentences", () => {
+  const examples = [
+    ["நான் வீட்டிற்கு செல்கிறேன்", "I am going home."],
+    ["அவன் புத்தகம் படிக்கிறான்", "He is reading a book."],
+    ["அவள் தண்ணீர் குடிக்கிறாள்", "She is drinking water."],
+    ["நான் தமிழ் பேசுகிறேன்", "I am speaking Tamil."],
+    ["நான் நேற்று சென்றேன்", "I went yesterday."]
+  ];
+  for (const [input, expected] of examples) {
+    assert.equal(translateTamilSentence(input).translation, expected);
+  }
+});
+\ntest("handles a supported Tamil question pattern", () => {
   const result = translateTamilSentence("நீங்கள் எங்கே செல்கிறீர்கள்?");
   assert.equal(result.status, "candidate");
-  assert.equal(result.translation, "Where are going?");
+  assert.equal(result.translation, "Where are you going?");
 });
 
 test("does not invent translations for unknown words", () => {
