@@ -11,7 +11,8 @@ const provenance = {
   sourceId: "fixture:reviewed-seed",
   sourceType: "test-fixture",
   locator: "fixture-001",
-  licence: "CC0-1.0"
+  licence: "CC0-1.0",
+  recordedAt: "2026-12-07T18:00:00.000Z"
 };
 
 const tamilWord = {
@@ -103,4 +104,49 @@ test("does not mutate caller-owned records", () => {
   const original = structuredClone(tamilWord);
   normaliseLanguageRecord(tamilWord);
   assert.deepEqual(tamilWord, original);
+});
+
+import { toBrainOsKnowledgeRecords } from "../src/brain-os-knowledge-adapter.mjs";
+
+test("accepts future BCP-47 languages without adding a language-specific engine", () => {
+  const hindi = {
+    ...tamilWord,
+    recordId: "hi-IN:lexeme:ped",
+    language: "hi-IN",
+    surface: " पेड़ ",
+    normalised: "पेड़",
+    lemma: "पेड़"
+  };
+  const result = normaliseLanguageRecord(hindi);
+  assert.equal(result.language, "hi-IN");
+  assert.equal(result.normalised, "पेड़");
+});
+
+test("adapts language claims into the shared E004.2B classification contract", () => {
+  const [knowledge] = toBrainOsKnowledgeRecords(tamilWord);
+  assert.equal(knowledge.id, "language:ta:lexeme:maram:ta:maram:gloss:tree");
+  assert.equal(knowledge.kind, "concept");
+  assert.equal(knowledge.status, "hypothesis");
+  assert.equal(knowledge.confidence, 0.95);
+  assert.ok(knowledge.tags.includes("language:ta"));
+  assert.ok(knowledge.tags.includes("licence:CC0-1.0"));
+  assert.deepEqual(knowledge.evidenceRefs, ["fixture:reviewed-seed#maram"]);
+  assert.equal(knowledge.provenance.sourceType, "imported_knowledge");
+});
+
+test("only explicitly approved claims with evidence become validated E004 knowledge", () => {
+  const approved = {
+    ...tamilWord,
+    reviewStatus: "approved"
+  };
+  const [knowledge] = toBrainOsKnowledgeRecords(approved);
+  assert.equal(knowledge.status, "validated");
+});
+
+test("rejects malformed BCP-47 tags and requires provenance timestamp", () => {
+  assert.equal(validateLanguageRecord({ ...tamilWord, language: "not_a_language" }).valid, false);
+  assert.equal(validateLanguageRecord({
+    ...tamilWord,
+    provenance: { ...provenance, recordedAt: undefined }
+  }).valid, false);
 });
