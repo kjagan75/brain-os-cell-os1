@@ -1,109 +1,120 @@
-# Thirukkural Intelligence — Project A
+# BRAIN-OS Tamil Language Intelligence (TLI) and Thirukkural Application
 
-**Status:** Initial application design and schema prototype  
-**Parent:** BRAIN-OS application interface; not a new cognitive core  
-**Runtime target:** Node.js 20+, CPU-first, no mandatory LLM or network dependency
+**Status:** Prototype under active development  
+**Parent:** BRAIN-OS application capability; not a separate intelligence core  
+**Runtime:** Node.js 20+, CPU-first, no mandatory LLM  
+**Current branch:** app-thirukkural-intelligence
 
 ## Objective
 
-Build a grounded Tamil-to-English understanding and explanation application for all 1,330 Thirukkural couplets. It must preserve the Tamil source, separate lexical gloss from translation and interpretation, represent ambiguity, and attach provenance to every externally sourced claim.
+Build a reusable Tamil language engine that can analyse and translate ordinary modern Tamil first, then extend it with classical Tamil vocabulary, grammar and poetic constructions. Thirukkural is a demanding specialist test application of that shared engine, not the boundary of its language capability.
 
-This is an application-level validation of BRAIN-OS language, semantic representation, knowledge retrieval, reasoning, generation and metacognition. General Tamil capability is the reusable foundation; Thirukkural is a specialised classical-Tamil application. It is not evidence of AGI by itself.
+This is a deterministic lexicon-and-rule implementation today. It is not a trained neural translator and must not be described as fluent or complete Tamil understanding.
 
-## User-facing output contract
+## Current implementation
 
-For each Kural, expose independently:
+- Unicode NFC normalisation and whitespace tokenisation.
+- Lexical entries with lemma, category, English gloss and selected grammatical/semantic features.
+- Selected pronoun and verb-form recognition.
+- A small set of ordinary sentence-generation rules.
+- Unknown-word detection and explicit analysis-only results for unsupported structures.
+- A compositional paired-priority construction that can analyse Kural 1 from lexical roles, rather than matching the complete couplet string.
+- A structured semantic representation for that Kural construction.
+- Tests for supported examples, unknown vocabulary and unsupported grammar.
 
-1. Exact Tamil couplet and its source/edition.
-2. Word segmentation and lexical glosses, including grammatical notes where reviewed.
-3. Literal English rendering.
-4. Contextual English rendering.
-5. Plain-English explanation.
-6. Deeper ethical/philosophical interpretation, explicitly labelled as interpretation.
-7. A modern-life example, labelled as an illustrative application rather than the original author's intent.
-8. Alternative readings and known scholarly disagreements.
-9. Confidence, review status, source citations and provenance.
+## Architecture layers
 
-Never collapse these layers into one unqualified paragraph. Never present a generated interpretation as a verified historical fact.
+1. **Input normalisation:** Tamil Unicode normalisation, punctuation, token boundaries and sentence segmentation.
+2. **Lexical analysis:** token lookup, lemma candidates, parts of speech, lexical senses and provenance.
+3. **Morphology:** productive noun case suffixes, number, person, tense/aspect/mood and derivational patterns.
+4. **Syntax:** constituent/dependency structure, Tamil SOV ordering, agreement, clause boundaries and poetic constructions.
+5. **Semantics:** compositional predicate/argument representation, semantic roles, time, negation, modality, ambiguity and discourse relations.
+6. **Translation generation:** reorder the semantic representation into English, generate tense/agreement/articles/prepositions and preserve unresolved ambiguity.
+7. **Evidence and confidence:** record whether an output came from a rule, reviewed lexical source, corpus statistic or optional model adapter.
+8. **Evaluation:** held-out sentences, adversarial examples, native-speaker review and error analysis.
 
-## Architecture
+Each layer must expose structured output and tests. Do not silently jump from unknown words to a fluent-looking sentence.
 
-- **Source corpus:** versioned Tamil text records; retain source spelling and punctuation; no silent normalisation.
-- **Lexical layer:** token sequence, lemma/gloss candidates, morphology and grammatical relations.
-- **Semantic layer:** concepts, entities, relations, themes and cross-Kural references using the existing E004.2B knowledge model where appropriate.
-- **Interpretation layer:** separate records for literal, contextual, philosophical and contemporary readings.
-- **Generation:** deterministic templates/rules first; optional LLM adapters later. Any generated text remains a candidate until evaluated/reviewed.
-- **Evidence:** source edition, translator/commentator, publication details, URL/page/verse references, retrieval date, licence and exact supported claim.
-- **Evaluation:** Tamil expert review, bilingual review, blind comparison, semantic coverage, omission/addition checks, ambiguity handling and consistency across Kurals.
+## Milestones
 
-The application must work with external model adapters disabled. A language model may propose candidate phrasing, but it is not the source of truth.
+### TLI-001 — Core input and lexical engine
+- Normalisation, tokenisation and lexical categories.
+- Lexicon records with multiple senses and provenance fields.
+- Unknown-word handling and reproducible analysis output.
 
-## Data and copyright policy
+### TLI-002 — Morphology
+- Productive suffix segmentation and lemma candidates.
+- Noun case, number, pronoun inflection and verb person/number/tense/aspect/mood.
+- Preserve ambiguity; do not strip suffixes when the segmentation is uncertain.
 
-- The classical Tamil source text may be used only after its chosen edition and text rights are checked.
-- Do not copy modern translations, commentaries or published explanations into the corpus without a verified public-domain status or a suitable licence/permission.
-- Prefer independently authored translations and explanations, with reviewer attribution and version history.
-- Store bibliographic metadata and short evidence references; do not ingest copyrighted books wholesale without permission.
-- Keep source text, translation, commentary and our own interpretation in distinct fields and records.
+### TLI-003 — Grammar and parsing
+- Tamil SOV syntax, modifiers, noun phrases, verb phrases and clause boundaries.
+- Agreement and common word-order variation.
+- Questions, negation, auxiliaries, postpositions and compound sentences.
 
-## Phased delivery
+### TLI-004 — Compositional semantics
+- Predicate/argument structures, semantic roles, time, modality, negation and discourse relations.
+- Distinguish literal lexical content from inferred relations.
+- Represent multiple readings when a sentence is ambiguous.
 
-### TKI-001 — Data contract and Kural 1 vertical slice
-- Define a strict versioned record schema.
-- Preserve original Tamil exactly.
+### TLI-005 — English generation and translation
+- Natural English ordering, articles, tense/aspect and prepositions.
+- Literal and natural renderings kept separate.
+- Unsupported or ambiguous input yields partial analysis, not fabricated certainty.
+
+### TLI-006 — General Tamil evaluation
+- Build a held-out test set spanning conversation, family, work, education, travel, news and technical language.
+- Have native Tamil speakers validate source meaning and English output.
+- Measure word coverage, morphology, syntax, semantic preservation, unsupported additions and fluency.
+- Report performance by construction and domain, not one misleading accuracy number.
+
+### TLI-007 — Classical Tamil extension
+- Classical lexical senses, inflectional variants, poetic syntax, ellipsis, metre-related features and historical usage.
+- Use licensed/public-domain primary sources and independently authored annotations.
+- Keep modern and classical registers distinct.
+
+### TKI-001 — Thirukkural record and source contract
+- Preserve the exact Tamil text and edition provenance.
 - Separate word gloss, literal translation, contextual translation, explanation and interpretation.
-- Require provenance and review status.
-- Add deterministic validation and tests, including negative tests for missing evidence and mixed-up epistemic layers.
+- Keep unreviewed content as candidate material.
 
-### TLI-002 — General Tamil grammar and morphology\n- Add productive noun case and verb inflection analysis, agreement, tense/aspect/mood and common derivational patterns.\n- Add sentence parsing and English word-order generation.\n- Expand test coverage with native-speaker-verified examples and counterexamples.\n\n### TKI-002 — Corpus ingestion and integrity
-- Select and document a source edition and rights basis.
-- Import all 1,330 Kurals without altering source text.
-- Verify count, numbering, chapter/section structure, duplicate IDs, missing verses and source checksums.
-- Preserve variant readings instead of overwriting them.
+### TKI-002 — Kural corpus and rights
+- Select a verifiable edition and document its rights basis.
+- Verify all 1,330 couplets, numbering, chapters, variants and checksums.
+- Do not ingest copyrighted modern translations/commentaries without permission.
 
-### TKI-003 — Lexical and grammatical analysis
-- Create word-level segmentation and candidate glosses.
-- Represent ambiguity and morphology; do not force one gloss when multiple readings are defensible.
-- Obtain Tamil-language expert review.
+### TKI-003 — Kural analysis
+- Reuse the shared lexical/morphology/syntax engine.
+- Add classical constructions only when supported by evidence and tests.
+- Attach provenance and alternative readings.
 
-### TKI-004 — Grounded English translation
-- Produce literal and contextual drafts separately.
-- Link every meaningful choice to lexical/context evidence.
-- Compare multiple independent translations only where rights permit; record differences without copying protected text.
+### TKI-004 — Translation, explanation and interpretation
+- Generate literal and contextual drafts separately.
+- Keep philosophical interpretations and modern examples explicitly labelled.
+- Require source references and reviewer attribution.
 
-### TKI-005 — Explanation and interpretation
-- Generate plain-English explanation, deeper interpretation and modern example as distinct artefacts.
-- Label interpretation and illustrative examples clearly.
-- Support alternative readings and confidence calibration.
+### TKI-005 — Evaluation and release
+- Review representative Kurals from all three books.
+- Expand to all 1,330 only after quality gates are met.
+- Publish limitations and reviewer status transparently.
 
-### TKI-006 — Evaluation and review
-- Establish a reviewed gold set spanning all three books and varied themes.
-- Blind-review by qualified Tamil and English reviewers.
-- Measure semantic preservation, omissions, unsupported additions, readability, consistency and reviewer agreement.
-- Do not claim completion based only on automated tests.
+## Kural 1 test case
 
-### TKI-007 — Full corpus release
-- Complete all 1,330 records, provenance, review status and quality gates.
-- Publish reproducible data/build process and a transparent limitations report.
+Input:
+`அகர முதல எழுத்தெல்லாம் ஆதி பகவன் முதற்றே உலகு.`
 
-## TKI-001 acceptance criteria
+Current candidate natural rendering:
+“Just as A is the first of all letters, the Primordial One is the first principle of the world.”
 
-- Node.js 20+ and no runtime dependencies.
-- Valid records preserve the exact Tamil couplet and all output layers separately.
-- Missing provenance, invalid confidence, unsupported status transitions, duplicate word positions and absent required fields are rejected.
-- Interpretations and modern examples cannot be marked as primary-text quotations.
-- Unreviewed content is visibly marked as draft.
-- Unit tests cover valid and invalid records.
-- No claim is made that the single Kural 1 example represents expert-reviewed translation quality.
+This is a prototype rendering, not an authoritative or expert-approved translation. The engine recognises a compositional paired-priority pattern from seven lexical roles. It does not yet implement general classical Tamil syntax or resolve all religious/philosophical readings of `ஆதி பகவன்`.
 
-## First vertical slice: Kural 1
+## Generation and model policy
 
-Use the familiar opening couplet as a schema fixture only. Its English wording and interpretation are explicitly draft material pending comparison with licensed scholarly sources and Tamil reviewer assessment. The fixture demonstrates the data shape, not an authoritative translation.
+- Core lexical, morphological, syntactic and semantic processing must run without an LLM.
+- External translation/foundation models may later be optional specialist adapters, with provenance and evaluation.
+- Never call an external model's output an independently generated BRAIN-OS result.
+- Keep source text, evidence, candidate translations and human-approved translations separate.
 
-## Non-goals for TKI-001
+## Definition of done
 
-- No claim of autonomous mastery of classical Tamil.
-- No automatic import of copyrighted translations or commentaries.
-- No LLM dependency.
-- No publication-ready translation of all 1,330 Kurals.
-- No silent resolution of philosophical or religious disagreement.
+The engine is not “full” merely because it can translate one Kural or a few memorised examples. General readiness requires broad held-out evaluation, native-speaker review, documented coverage and honest error rates. AGI is a separate, much larger research objective.
