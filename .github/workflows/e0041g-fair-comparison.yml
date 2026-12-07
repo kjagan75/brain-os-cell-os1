@@ -80,3 +80,41 @@ jobs:
             e0041g/results/SUMMARY_CACHE_REPORT.md
           if-no-files-found: error
           retention-days: 90
+
+  validation-gate:
+    name: E004.1G validation gate
+    if: always()
+    needs:
+      - adapter-tests
+      - benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - name: Produce machine-readable validation result
+        env:
+          ADAPTER_RESULT: ${{ needs.adapter-tests.result }}
+          BENCHMARK_RESULT: ${{ needs.benchmark.result }}
+          VALIDATED_SHA: ${{ github.sha }}
+        run: |
+          mkdir -p validation
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from 'node:fs';
+          const result = {
+            milestone: 'E004.1G',
+            commit: process.env.VALIDATED_SHA,
+            adapterTests: process.env.ADAPTER_RESULT,
+            backendBenchmark: process.env.BENCHMARK_RESULT,
+            passed: process.env.ADAPTER_RESULT === 'success' && process.env.BENCHMARK_RESULT === 'success',
+            completedAt: new Date().toISOString()
+          };
+          writeFileSync('validation/E004.1G-validation.json', JSON.stringify(result, null, 2) + '\\n');
+          console.log(JSON.stringify(result, null, 2));
+          if (!result.passed) process.exitCode = 1;
+          NODE
+      - name: Publish validation gate result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e0041g-validation-gate
+          path: validation/E004.1G-validation.json
+          if-no-files-found: error
+          retention-days: 90
