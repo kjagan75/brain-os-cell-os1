@@ -55,7 +55,7 @@ Each layer must expose structured output and tests. Do not silently jump from un
 - Preserve ambiguity; do not strip suffixes when the segmentation is uncertain.
 
 ### TLI-003 — Grammar and parsing
-- Tamil SOV syntax, modifiers, noun phrases, verb phrases and clause boundaries.
+- [x] First-pass Tamil SOV parser with explicit nominative subject and case-marked complements.\n- [x] Attach இந்த/அந்த demonstrative determiners to a following recognised case-marked noun head.\n- Tamil SOV syntax, adjective/genitive noun phrases, verb phrases and clause boundaries.
 - Agreement and common word-order variation.
 - Questions, negation, auxiliaries, postpositions and compound sentences.
 
