@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyseTamilMorphology, getTamilNounParadigm } from "../src/tamil-morphology.mjs";
+import { analyseTamilMorphology, getTamilNounParadigm, getTamilPronounParadigm } from "../src/tamil-morphology.mjs";
 
 test("analyses the explicit மரம் noun paradigm", () => {
   const cases = [
@@ -70,6 +70,44 @@ test("exposes reviewed plural forms without mutating the paradigm", () => {
   assert.equal(paradigm.pluralForms["வீடுகள்"], "nominative");
   paradigm.pluralForms["வீடுகள்"] = "corrupted";
   assert.equal(getTamilNounParadigm("வீடு").pluralForms["வீடுகள்"], "nominative");
+});
+
+
+test("recognises first-, second- and third-person pronoun inflections", () => {
+  const cases = [
+    ["நான்", "நான்", "first", "singular", "nominative"],
+    ["என்னை", "நான்", "first", "singular", "accusative"],
+    ["எனக்கு", "நான்", "first", "singular", "dative"],
+    ["என்னால்", "நான்", "first", "singular", "instrumental"],
+    ["நாங்கள்", "நாங்கள்", "first", "plural-exclusive", "nominative"],
+    ["எங்களுக்கு", "நாங்கள்", "first", "plural-exclusive", "dative"],
+    ["நீ", "நீ", "second", "singular", "nominative"],
+    ["உன்னை", "நீ", "second", "singular", "accusative"],
+    ["உங்களுக்கு", "நீங்கள்", "second", "plural-or-honorific", "dative"],
+    ["அவன்", "அவன்", "third", "singular", "nominative"],
+    ["அவனை", "அவன்", "third", "singular", "accusative"],
+    ["அவனுக்கு", "அவன்", "third", "singular", "dative"],
+    ["அவளிடம்", "அவள்", "third", "singular", "locative"],
+    ["அவர்களால்", "அவர்கள்", "third", "plural-or-honorific", "instrumental"]
+  ];
+  for (const [surface, lemma, person, number, grammaticalCase] of cases) {
+    const result = analyseTamilMorphology(surface);
+    assert.equal(result.kind, "pronoun", surface);
+    assert.equal(result.lemma, lemma, surface);
+    assert.equal(result.person, person, surface);
+    assert.equal(result.number, number, surface);
+    assert.equal(result.grammaticalCase, grammaticalCase, surface);
+    assert.equal(result.confidence, "explicit-pronoun-paradigm", surface);
+    assert.equal(result.translationAuthorized, false, surface);
+  }
+});
+
+test("exposes a defensive copy of pronoun paradigms", () => {
+  const paradigm = getTamilPronounParadigm("அவன்");
+  assert.equal(paradigm.forms["அவனை"], "accusative");
+  paradigm.forms["அவனை"] = "corrupted";
+  assert.equal(getTamilPronounParadigm("அவன்").forms["அவனை"], "accusative");
+  assert.equal(getTamilPronounParadigm("unknown"), null);
 });
 
 test("returns only a candidate for an unknown noun with a case suffix", () => {
