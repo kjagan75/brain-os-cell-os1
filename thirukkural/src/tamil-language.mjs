@@ -127,7 +127,9 @@ export function analyseTamil(input) {
 
 export function translateTamilSentence(input) {
   const analysis = analyseTamil(input);
-  const tokens = analysis.tokens.map(item => item.surface);\n  const verbIndex = tokens.findIndex(token => VERBS.has(token));\n  const { unknownTokens } = analysis;
+  const tokens = analysis.tokens.map(item => item.surface);
+  const verbIndex = tokens.findIndex(token => VERBS.has(token));
+  const { unknownTokens } = analysis;
 
   if (unknownTokens.length) {
     return {
@@ -189,7 +191,7 @@ export function translateTamilSentence(input) {
   const subjectEnglish = PRONOUNS.get(subject).english;
   const predicate = verbPhrase(verb, subject);
   const translation = [subjectEnglish, predicate, ...phrases].join(" ")
-    .replace(/\\s+/gu, " ");
+    .replace(/\s+/gu, " ");
 
   return {
     status: "candidate",
