@@ -64,7 +64,7 @@ Each layer must expose structured output and tests. Do not silently jump from un
 - [x] Build explicit noun-phrase records with head, case, token span and attached modifiers.
 - [x] Keep modifiers within their nearest following noun-phrase head; parse multiple case-marked noun phrases in one SOV clause.
 - Expand reviewed adjective/genitive noun phrase coverage beyond the initial forms; add verb phrases and clause boundaries.
-- Agreement and common word-order variation.
+- [x] Accept an explicitly inflected nominative lexical noun as a clause subject, not only a pronoun.\n- Agreement and common word-order variation; validate subject–predicate agreement before broadening verb coverage.
 - Questions, negation, auxiliaries, postpositions and compound sentences.
 
 ### TLI-004 — Compositional semantics
