@@ -49,7 +49,7 @@ function normaliseRelation(input) {
   }
   const sourceRef = nonEmpty(provenance.sourceRef, "provenance sourceRef");
   const recordedAt = nonEmpty(provenance.recordedAt, "provenance recordedAt");
-  if (!Number.isFinite(Date.parse(recordedAt)) || !/^\\d{4}-\\d{2}-\\d{2}T/.test(recordedAt)) {
+  if (!Number.isFinite(Date.parse(recordedAt)) || !/^\d{4}-\d{2}-\d{2}T/.test(recordedAt)) {
     throw new Error("provenance recordedAt must be an ISO-8601 timestamp");
   }
   if (!Array.isArray(input.evidenceRefs)) throw new Error("evidenceRefs must be an array");
