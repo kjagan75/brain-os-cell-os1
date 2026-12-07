@@ -124,3 +124,41 @@ test("combines determiner, adjective and genitive modifier in a noun phrase", ()
   );
   assert.equal(result.translationAuthorized, false);
 });
+
+test("builds separate noun phrases for an object and a locative complement", () => {
+  const result = parseTamilSentence("நான் புதிய புத்தகத்தை பெரிய வீட்டில் படித்தேன்");
+  assert.equal(result.status, "parsed");
+  assert.equal(result.nounPhrases.length, 3);
+  assert.deepEqual(
+    result.nounPhrases.map(phrase => phrase.head),
+    ["நான்", "புத்தகத்தை", "வீட்டில்"]
+  );
+  assert.deepEqual(
+    result.nounPhrases[1].modifiers.map(item => item.surface),
+    ["புதிய"]
+  );
+  assert.deepEqual(
+    result.nounPhrases[2].modifiers.map(item => item.surface),
+    ["பெரிய"]
+  );
+  assert.equal(result.roles.directObjects[0].surface, "புத்தகத்தை");
+  assert.equal(result.roles.locativeComplements[0].surface, "வீட்டில்");
+  assert.equal(result.translationAuthorized, false);
+});
+
+test("does not let an earlier modifier cross the next noun phrase boundary", () => {
+  const result = parseTamilSentence("நான் புதிய புத்தகத்தை பழைய வீட்டில் படித்தேன்");
+  assert.equal(result.status, "parsed");
+  assert.deepEqual(
+    result.nounPhrases.map(phrase => phrase.modifiers.map(item => item.surface)),
+    [[], ["புதிய"], ["பழைய"]]
+  );
+  assert.equal(
+    result.dependencies.find(edge => edge.dependent === "புதிய").head,
+    "புத்தகத்தை"
+  );
+  assert.equal(
+    result.dependencies.find(edge => edge.dependent === "பழைய").head,
+    "வீட்டில்"
+  );
+});
