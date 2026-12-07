@@ -24,7 +24,9 @@ jobs:
           node-version: 20
       - name: Execute general Tamil translation examples
         run: node thirukkural/demo-tamil-translation.mjs
-      - name: Run baseline Kural 1 through general engine\n        run: node thirukkural/test-current-kural-engine.mjs\n      - name: Run Thirukkural application tests
+      - name: Run baseline Kural 1 through general engine
+        run: node thirukkural/test-current-kural-engine.mjs
+      - name: Run Thirukkural application tests
         run: npm run test:thirukkural
       - name: Run complete regression suite
         run: npm test
