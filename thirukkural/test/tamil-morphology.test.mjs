@@ -39,6 +39,39 @@ test("analyses the explicit தமிழ் paradigm", () => {
   assert.equal(result.grammaticalCase, "ablative");
 });
 
+
+test("recognises reviewed plural forms and their grammatical cases", () => {
+  const cases = [
+    ["மரங்கள்", "மரம்", "nominative"],
+    ["மரங்களை", "மரம்", "accusative"],
+    ["மரங்களுக்கு", "மரம்", "dative"],
+    ["மரங்களில்", "மரம்", "locative"],
+    ["மரங்களால்", "மரம்", "instrumental"],
+    ["மரங்களின்", "மரம்", "genitive"],
+    ["மரங்களிலிருந்து", "மரம்", "ablative"],
+    ["வீடுகள்", "வீடு", "nominative"],
+    ["வீடுகளுக்கு", "வீடு", "dative"],
+    ["புத்தகங்கள்", "புத்தகம்", "nominative"],
+    ["புத்தகங்களில்", "புத்தகம்", "locative"]
+  ];
+  for (const [surface, lemma, grammaticalCase] of cases) {
+    const result = analyseTamilMorphology(surface);
+    assert.equal(result.kind, "noun", surface);
+    assert.equal(result.lemma, lemma, surface);
+    assert.equal(result.number, "plural", surface);
+    assert.equal(result.grammaticalCase, grammaticalCase, surface);
+    assert.equal(result.translationAuthorized, false, surface);
+    assert.equal(result.confidence, "explicit-paradigm-entry", surface);
+  }
+});
+
+test("exposes reviewed plural forms without mutating the paradigm", () => {
+  const paradigm = getTamilNounParadigm("வீடு");
+  assert.equal(paradigm.pluralForms["வீடுகள்"], "nominative");
+  paradigm.pluralForms["வீடுகள்"] = "corrupted";
+  assert.equal(getTamilNounParadigm("வீடு").pluralForms["வீடுகள்"], "nominative");
+});
+
 test("returns only a candidate for an unknown noun with a case suffix", () => {
   const result = analyseTamilMorphology("மாணவர்களுக்கு");
   assert.equal(result.kind, "noun-inflection-candidate");
