@@ -72,9 +72,14 @@ Each layer must expose structured output and tests. Do not silently jump from un
 - Questions, auxiliary constructions, postpositions and compound sentences.
 
 ### TLI-004 — Compositional semantics
-- Predicate/argument structures, semantic roles, time, modality, negation and discourse relations.
-- Distinguish literal lexical content from inferred relations.
-- Represent multiple readings when a sentence is ambiguous.
+- [x] Add conservative compositional event frames for reviewed predicates (read, go, come, drink, eat, speak, grow).
+- [x] Assign agent/speaker/undergoer, theme/content, destination, location, instrument, source, companion and possessor roles only from explicit syntax/case evidence.
+- [x] Preserve tense, negation, time expressions and noun-phrase modifiers as separate semantic fields.
+- [x] Keep unresolved syntax, unknown vocabulary and unreviewed predicates partial; semantic output never authorises translation.
+- [ ] Expand predicate frames and distinguish experiencer, recipient, beneficiary, cause, goal and result roles with reviewed valency evidence.
+- [ ] Add clause-level scope, modality, conditionals, quantification, coreference and discourse relations.
+- [ ] Add alternative semantic readings for genuinely ambiguous Tamil constructions and evaluate on held-out examples.
+- [ ] Validate TLI-004 with GitHub Actions; the first pull-request run (run 105) ended in `startup_failure` before creating a job, so no test result is available yet.
 
 ### TLI-005 — English generation and translation
 - Natural English ordering, articles, tense/aspect and prepositions.

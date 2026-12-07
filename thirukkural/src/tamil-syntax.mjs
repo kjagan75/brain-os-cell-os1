@@ -51,8 +51,8 @@ export function parseTamilSentence(input) {
   const predicate = verbTokens[0];
   const argumentsBeforeVerb = tokens.slice(0, -1);
   const subjects = argumentsBeforeVerb.filter(token =>
-    ["pronoun", "noun"].includes(token.category) &&
-    NOMINATIVE.has(tokenCase(token))
+    token.category === "pronoun" ||
+    (token.category === "noun" && NOMINATIVE.has(tokenCase(token)))
   );
 
   if (subjects.length !== 1) {
@@ -107,6 +107,8 @@ export function parseTamilSentence(input) {
     dativeComplements: [],
     locativeComplements: [],
     instrumentalComplements: [],
+    temporalAdjuncts: [],
+    adverbialAdjuncts: [],
     otherComplements: [],
     predicate: {
       surface: predicate.surface,
@@ -126,8 +128,20 @@ export function parseTamilSentence(input) {
   const nounPhraseModifiers = dependents.filter(token =>
     ["determiner", "adjective", "possessive"].includes(token.category)
   );
+  const adjuncts = dependents.filter(token => ["time", "adverb"].includes(token.category));
+  for (const token of adjuncts) {
+    const relation = token.category === "time" ? "advmod:time" : "advmod:place-or-manner";
+    dependencies.push({
+      head: predicate.surface,
+      dependent: token.surface,
+      relation,
+      evidence: `explicit lexical ${token.category} entry`
+    });
+    if (token.category === "time") roles.temporalAdjuncts.push({ surface: token.surface, lemma: token.lemma ?? token.surface });
+    else roles.adverbialAdjuncts.push({ surface: token.surface, lemma: token.lemma ?? token.surface });
+  }
   const complements = dependents.filter(token =>
-    !["determiner", "adjective", "possessive"].includes(token.category)
+    !["determiner", "adjective", "possessive", "time", "adverb"].includes(token.category)
   );
   const modifiersByHead = new Map();
   const nounPhraseHeads = [
