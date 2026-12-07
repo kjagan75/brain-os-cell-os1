@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import Database from "better-sqlite3";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -103,11 +104,30 @@ test("duplicate relation IDs are rejected without changing stored relations", as
 
 test("schema version 1 database upgrades to relation schema version 2", async t => {
   const filePath = await database(t);
-  const store = await new SqliteKnowledgeStore({ filePath }).open();
-  await store.add(knowledge("legacy", "Existing knowledge"));
-  await store.close();
+  const legacy = new Database(filePath);
+  legacy.exec(`
+    CREATE TABLE store_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+    CREATE TABLE knowledge_records(
+      sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+      id TEXT NOT NULL UNIQUE,
+      content TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      metadata_json TEXT NOT NULL
+    );
+  `);
+  legacy.prepare("INSERT INTO store_meta(key,value) VALUES('schema_version','1')").run();
+  legacy.prepare("INSERT INTO store_meta(key,value) VALUES('revision','1')").run();
+  legacy.prepare("INSERT INTO knowledge_records(id,content,created_at,metadata_json) VALUES(?,?,?,?)")
+    .run("legacy", "Existing knowledge", provenance.recordedAt, JSON.stringify(knowledge("legacy", "Existing knowledge").metadata));
+  legacy.close();
+
   const upgraded = await new SqliteKnowledgeStore({ filePath }).open();
   assert.equal(upgraded.get("legacy").content, "Existing knowledge");
   assert.deepEqual(upgraded.listRelations(), []);
+  assert.equal(upgraded.revision, 1);
   await upgraded.close();
+
+  const check = new Database(filePath);
+  assert.equal(check.prepare("SELECT value FROM store_meta WHERE key='schema_version'").pluck().get(), "2");
+  check.close();
 });
