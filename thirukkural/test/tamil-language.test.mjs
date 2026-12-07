@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyseTamil, analyseMorphology, translateTamilSentence } from "../src/tamil-language.mjs";
+import { analyseTamil, analyseMorphology, handleLanguageRequest, translateTamilSentence } from "../src/tamil-language.mjs";
 
 test("recognises Tamil words and grammatical categories", () => {
   const result = analyseTamil("நான் புத்தகம் படிக்கிறேன்");
@@ -91,4 +91,22 @@ test("extracts person and tense from a recognised finite verb", () => {
   assert.equal(result.kind, "finite-verb");
   assert.equal(result.tense, "present");
   assert.equal(result.person, "first");
+});
+
+test("exposes a structured BRAIN-OS Tamil-to-English request contract", () => {
+  const response = handleLanguageRequest({
+    task: "translate",
+    source_language: "ta",
+    target_language: "en",
+    text: "அகர முதல எழுத்தெல்லாம் ஆதி பகவன் முதற்றே உலகு."
+  });
+  assert.equal(response.method, "deterministic-lexicon-and-grammar");
+  assert.equal(response.model_used, false);
+  assert.equal(response.result.status, "candidate");
+});
+
+test("rejects unsupported language directions instead of guessing", () => {
+  assert.throws(() => handleLanguageRequest({
+    task: "translate", source_language: "ta", target_language: "fr", text: "வணக்கம்"
+  }), /supports ta-to-en/);
 });
