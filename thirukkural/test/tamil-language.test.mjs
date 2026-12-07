@@ -2,14 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { analyseTamil, translateTamilSentence } from "../src/tamil-language.mjs";
 
-const cases = [
-  ["நான் வீட்டிற்கு செல்கிறேன்", "I am going home."],
-  ["அவன் புத்தகம் படிக்கிறான்", "He is reading a book."],
-  ["அவள் தண்ணீர் குடிக்கிறாள்", "She is drinking water."],
-  ["நான் தமிழ் பேசுகிறேன்", "I am speaking Tamil."],
-  ["நான் நேற்று சென்றேன்", "I went yesterday."]
-];
-
 test("recognises Tamil words and grammatical categories", () => {
   const result = analyseTamil("நான் புத்தகம் படிக்கிறேன்");
   assert.equal(result.unknownTokens.length, 0);
@@ -36,7 +28,7 @@ test("translates representative unseen everyday Tamil sentences", () => {
     assert.equal(translateTamilSentence(input).translation, expected);
   }
 });
-\ntest("handles a supported Tamil question pattern", () => {
+test("handles a supported Tamil question pattern", () => {
   const result = translateTamilSentence("நீங்கள் எங்கே செல்கிறீர்கள்?");
   assert.equal(result.status, "candidate");
   assert.equal(result.translation, "Where are you going?");
