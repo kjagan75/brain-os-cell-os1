@@ -25,7 +25,7 @@ function validateProvenance(value, errors) {
     if (!nonEmpty(value[field])) errors.push(`provenance.${field} is required`);
   }
   if (nonEmpty(value.recordedAt) &&
-      (!Number.isFinite(Date.parse(value.recordedAt)) || !/^\\d{4}-\\d{2}-\\d{2}T/.test(value.recordedAt))) {
+      (!Number.isFinite(Date.parse(value.recordedAt)) || !/^\d{4}-\d{2}-\d{2}T/.test(value.recordedAt))) {
     errors.push("provenance.recordedAt must be an ISO-8601 timestamp");
   }
 }
