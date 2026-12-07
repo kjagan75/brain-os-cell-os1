@@ -190,3 +190,27 @@ test("recognises explicit singular and plural-or-honorific reflexive forms", () 
     assert.equal(result.translationAuthorized, false, surface);
   }
 });
+
+test("recognises common future and additional past verb endings as candidates", () => {
+  const cases = [
+    ["படிப்பேன்", "future", "first", "singular", "simple"],
+    ["படிப்பாய்", "future", "second", "singular", "simple"],
+    ["படிப்பான்", "future", "third", "singular", "simple"],
+    ["படிப்போம்", "future", "first", "plural", "simple"],
+    ["செல்வேன்", "future", "first", "singular", "simple"],
+    ["செல்வார்கள்", "future", "third", "plural", "simple"],
+    ["படித்தோம்", "past", "first", "plural", "completed"],
+    ["படித்தார்கள்", "past", "third", "plural", "completed"],
+    ["சென்றேன்", "past", "first", "singular", "completed"]
+  ];
+  for (const [surface, tense, person, number, aspect] of cases) {
+    const result = analyseTamilMorphology(surface);
+    assert.equal(result.kind, "finite-verb-candidate", surface);
+    assert.equal(result.tense, tense, surface);
+    assert.equal(result.person, person, surface);
+    assert.equal(result.number, number, surface);
+    assert.equal(result.aspect, aspect, surface);
+    assert.equal(result.translationAuthorized, false, surface);
+    assert.equal(result.confidence, "suffix-pattern-only", surface);
+  }
+});
