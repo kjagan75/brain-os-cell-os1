@@ -92,14 +92,39 @@ export function parseTamilSentence(input) {
     }
   };
 
-  for (const token of dependents) {
+  const determiners = dependents.filter(token => token.category === "determiner");
+  const complements = dependents.filter(token => token.category !== "determiner");
+  const modifiersByHead = new Map();
+
+  for (const determiner of determiners) {
+    const head = complements.find(token =>
+      token.position > determiner.position &&
+      token.category === "noun" &&
+      CASE_ROLES.has(tokenCase(token))
+    );
+    if (!head) {
+      unresolved.push(`No following recognised case-marked noun phrase head for "${determiner.surface}".`);
+      continue;
+    }
+    const modifiers = modifiersByHead.get(head.surface) ?? [];
+    modifiers.push({ surface: determiner.surface, english: determiner.english });
+    modifiersByHead.set(head.surface, modifiers);
+    dependencies.push({
+      head: head.surface,
+      dependent: determiner.surface,
+      relation: "det",
+      evidence: "recognised demonstrative determiner immediately associated with a following case-marked noun"
+    });
+  }
+
+  for (const token of complements) {
     const grammaticalCase = tokenCase(token);
     const relation = CASE_ROLES.get(grammaticalCase);
     if (!relation) {
       unresolved.push(`No validated grammatical role for "${token.surface}".`);
       continue;
     }
-    const item = { surface: token.surface, lemma: token.lemma ?? token.surface, grammaticalCase };
+    const item = { surface: token.surface, lemma: token.lemma ?? token.surface, grammaticalCase, modifiers: modifiersByHead.get(token.surface) ?? [] };
     if (relation === "direct-object") roles.directObjects.push(item);
     else if (relation === "dative-complement") roles.dativeComplements.push(item);
     else if (relation === "locative-complement") roles.locativeComplements.push(item);
