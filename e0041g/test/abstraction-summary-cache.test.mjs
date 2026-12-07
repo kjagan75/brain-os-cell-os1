@@ -127,3 +127,28 @@ test("SQLite edge update/delete, graph metadata and nested detach invalidate dep
     assert.notDeepEqual(initial,deleted);
   } finally { store.close(); await rm(dir,{recursive:true,force:true}); }
 });
+
+
+test("cache retries rather than publishing a mixed-revision snapshot during concurrent mutation", async () => {
+  let revision = 1;
+  let content = "before";
+  let mutateDuringFirstRead = true;
+  const store = {
+    async getGraph(id) { return {id,name:"Root",level:0,revision}; },
+    async getGraphContents() {
+      const snapshot = {nodes:[{id:"fact",kind:"Fact",content,metadata:{}}],edges:[],childGraphs:[]};
+      if (mutateDuringFirstRead) {
+        mutateDuringFirstRead = false;
+        content = "after";
+        revision += 1;
+      }
+      return snapshot;
+    },
+    async getGraphRevisionVector(ids) { return [...ids].sort().map(id=>[id,revision]); }
+  };
+  const cache = new AbstractionSummaryCache({maxBuildAttempts:3});
+  const summary = await cache.get(store,"root");
+  assert.equal(summary.nodes[0].content,"after");
+  assert.equal(cache.stats().snapshotRetries,1);
+  assert.equal(cache.stats().staleReads,0);
+});
