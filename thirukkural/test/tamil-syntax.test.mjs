@@ -46,5 +46,7 @@ test("does not force a parse when the predicate is not final", () => {
 test("does not infer an object role from an unverified case candidate", () => {
   const result = parseTamilSentence("நான் மாணவர்களுக்கு படித்தேன்");
   assert.equal(result.status, "partial");
-  assert.match(result.unresolved.join(" "), /மாணவர்களுக்கு/);
+  assert.deepEqual(result.unknownTokens, ["மாணவர்களுக்கு"]);
+  assert.equal(result.tokens[1].morphologyDetail.kind, "noun-inflection-candidate");
+  assert.deepEqual(result.dependencies, []);
 });
