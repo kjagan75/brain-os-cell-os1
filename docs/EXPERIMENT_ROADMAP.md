@@ -15,7 +15,7 @@
 
 - **E002.18 — Selective Experiment Acquisition:** code and unit tests passed in Node.js experiments run #216 at commit `ea0f4f40852b69df67d8eebb08ad88d06255b720`. The evidence pipeline reruns its tests and 25-seed benchmark in three environments and stores a 90-day artifact. Scientific acceptance review remains separate from a green CI result.
 - **E003 — Independent Learning:** E003.1 through E003.5 accepted on separate experiment branches; E003 validation is complete.
-- **E004 — Knowledge Retention and Memory:** E004.1 local persistent store is complete and accepted. E004.1G graph-backend comparison is active on `e004-1g-fair-comparison`; fair adapter/benchmark work is complete, while abstraction-summary and cache correctness gates remain outstanding. E004.2 activation work has not started.
+- **E004 — Knowledge Retention and Memory:** E004.1 persistence foundation and E004.1G graph-memory foundations are integrated into `main`. E004.2A deterministic neuron/synapse activation substrate is implemented, validated (7/7 checks) and merged. E004.2 Knowledge Classification is now active as implementation workstream E004.2B on `e004-2b-knowledge-classification`; it remains unaccepted until CI and review pass.
 - **E005 — Knowledge Improvement:** not started.
 - **E006 — Collective Intelligence:** not started.
 - **E007 — Autonomous Agent OS:** not started.
@@ -233,3 +233,16 @@ These are provisional post-E008 workstreams, not numbered E009+ commitments. The
 7. Heterogeneous intelligence-grid experiments across mobile, desktop and server profiles.
 
 The sequence is indicative. Do not begin distributed deployment before single-node task, memory, safety and evaluation contracts are stable. Do not claim AGI from cluster scale or successful coordination alone.
+
+
+## E004.2 — Knowledge Classification (active; implementation E004.2B)
+
+**Objective:** Represent knowledge with explicit semantic kind, epistemic status, confidence, provenance, evidence references, and typed semantic relationships. Keep these dimensions separate from E004.2A activation state and synaptic influence.
+
+**E004.2A — Activation substrate (complete and merged):** deterministic neuron/synapse state and activation waves; excitatory/inhibitory propagation; thresholds, decay, trace and bounded execution. Seven validation checks passed. Merge commit: `9d4d9ade5e8c3f4e667db180f6eaf655119d0eef`.
+
+**E004.2B — Classification contract (in progress):** Node.js 20, dependency-free schema and in-memory classification registry. Explicit categories, epistemic status, confidence, provenance, evidence references and directed semantic relations. No automatic language classification, persistence integration, inference or learning in this stage.
+
+**Acceptance:** reject invalid classifications and provenance; require evidence for validated/refuted claims and validated relations; preserve confidence independently of status; reject duplicate IDs and missing relation endpoints; deterministic ordering; defensive copies; pass dedicated tests and root regression CI.
+
+**Limitations:** Explicit classification only. Passing this stage will demonstrate structured representation and validation, not autonomous understanding or AGI.
