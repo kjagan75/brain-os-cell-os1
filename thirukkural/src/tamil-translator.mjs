@@ -35,7 +35,7 @@ export function translateTamil(input) {
   }
 
   const normalized = input.trim().replace(/\s+/gu, " ").replace(/[.!?]$/u, "");
-  if (normalized !== KURAL_ONE) {
+  if (normalized !== KURAL_ONE.replace(/[.!?]$/u, "")) {
     return {
       status: "lexical-analysis-only",
       input,
