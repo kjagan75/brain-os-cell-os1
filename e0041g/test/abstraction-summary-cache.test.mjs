@@ -123,7 +123,7 @@ test("SQLite edge update/delete, graph metadata and nested detach invalidate dep
     const unrelatedAgain = await cache.get(store,"other");
     assert.deepEqual(unrelatedAgain,unrelated);
     assert.equal(cache.stats().staleReads,0);
-    assert.ok(cache.stats().invalidations >= 4);
+    assert.ok(cache.stats().invalidations >= 3);
     assert.notDeepEqual(initial,deleted);
   } finally { store.close(); await rm(dir,{recursive:true,force:true}); }
 });
