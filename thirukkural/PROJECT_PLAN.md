@@ -104,7 +104,7 @@ Input:
 `அகர முதல எழுத்தெல்லாம் ஆதி பகவன் முதற்றே உலகு.`
 
 Current candidate natural rendering:
-“Just as A is the first of all letters, the Primordial One is the first principle of the world.”
+“Just as the letter A is first among all letters, the Primordial One is first in the world.”
 
 This is a prototype rendering, not an authoritative or expert-approved translation. The engine recognises a compositional paired-priority pattern from seven lexical roles. It does not yet implement general classical Tamil syntax or resolve all religious/philosophical readings of `ஆதி பகவன்`.
 
