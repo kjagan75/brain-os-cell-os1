@@ -121,6 +121,41 @@ const PRONOUN_PARADIGMS = [
   }}
 ];
 
+// Explicit demonstrative and interrogative pronoun forms. Determiners such as
+// இந்த/அந்த are deliberately excluded because they normally modify a noun.
+const REFERENCE_PRONOUN_PARADIGMS = [
+  { lemma: "இவன்", kind: "demonstrative-pronoun", person: "third", number: "singular", forms: {
+    "இவன்": "nominative", "இவனை": "accusative", "இவனுக்கு": "dative", "இவனால்": "instrumental", "இவனிடம்": "locative", "இவனுடைய": "genitive"
+  }},
+  { lemma: "இவள்", kind: "demonstrative-pronoun", person: "third", number: "singular", gender: "feminine", forms: {
+    "இவள்": "nominative", "இவளை": "accusative", "இவளுக்கு": "dative", "இவளால்": "instrumental", "இவளிடம்": "locative", "இவளுடைய": "genitive"
+  }},
+  { lemma: "இது", kind: "demonstrative-pronoun", person: "third", number: "singular-neuter", gender: "neuter", forms: {
+    "இது": "nominative", "இதை": "accusative", "இதற்கு": "dative", "இதனால்": "instrumental", "இதில்": "locative", "இதன்": "genitive", "இதனுடைய": "genitive"
+  }},
+  { lemma: "இவை", kind: "demonstrative-pronoun", person: "third", number: "plural-neuter", gender: "neuter", forms: {
+    "இவை": "nominative", "இவற்றை": "accusative", "இவற்றுக்கு": "dative", "இவற்றால்": "instrumental", "இவற்றில்": "locative", "இவற்றின்": "genitive"
+  }},
+  { lemma: "யார்", kind: "interrogative-pronoun", forms: {
+    "யார்": "nominative", "யாரை": "accusative", "யாருக்கு": "dative", "யாரால்": "instrumental", "யாரிடம்": "locative", "யாருடைய": "genitive", "யாருடன்": "comitative"
+  }},
+  { lemma: "எது", kind: "interrogative-pronoun", forms: {
+    "எது": "nominative", "எதை": "accusative", "எதற்கு": "dative", "எதனால்": "instrumental", "எதில்": "locative", "எதன்": "genitive"
+  }},
+  { lemma: "எவை", kind: "interrogative-pronoun", number: "plural-neuter", forms: {
+    "எவை": "nominative", "எவற்றை": "accusative", "எவற்றுக்கு": "dative", "எவற்றால்": "instrumental", "எவற்றில்": "locative"
+  }}
+];
+const REFERENCE_PRONOUN_FORM_INDEX = new Map();
+for (const paradigm of REFERENCE_PRONOUN_PARADIGMS) {
+  for (const [surface, grammaticalCase] of Object.entries(paradigm.forms)) {
+    REFERENCE_PRONOUN_FORM_INDEX.set(surface, {
+      lemma: paradigm.lemma, kind: paradigm.kind, person: paradigm.person ?? null,
+      number: paradigm.number ?? null, gender: paradigm.gender ?? null, grammaticalCase
+    });
+  }
+}
+
 const PRONOUN_FORM_INDEX = new Map();
 for (const paradigm of PRONOUN_PARADIGMS) {
   for (const [surface, grammaticalCase] of Object.entries(paradigm.forms)) {
@@ -194,6 +229,16 @@ export function analyseTamilMorphology(surface) {
     throw new TypeError("Tamil surface form must be a non-empty string");
   }
   const normalized = normalize(surface);
+
+  const referencePronoun = REFERENCE_PRONOUN_FORM_INDEX.get(normalized);
+  if (referencePronoun) {
+    return {
+      surface: normalized, ...referencePronoun,
+      confidence: "explicit-reference-pronoun-paradigm",
+      translationAuthorized: false,
+      note: "Pronoun form is identified; sentence context is required to resolve reference and English wording."
+    };
+  }
 
   const pronoun = PRONOUN_FORM_INDEX.get(normalized);
   if (pronoun) {
