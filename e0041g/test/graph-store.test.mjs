@@ -149,6 +149,8 @@ test("Neo4j edge, membership and graph metadata mutations invalidate ancestors",
   const unchangedRevision = (await graph.getGraph(rootId)).revision;
   assert.equal(await graph.updateEdge({from:a,to:b,kind:"MISSING",weight:2}),false);
   assert.equal((await graph.getGraph(rootId)).revision,unchangedRevision);
+  await assert.rejects(() => graph.addEdges([{from:a,to:prefix+"missing-endpoint",kind:"INVALID"}]),/edge endpoint not found/);
+  assert.equal((await graph.getGraph(rootId)).revision,unchangedRevision);
   await assert.rejects(() => graph.attachToGraph(childId,{childGraphId:rootId}),/cycle/);
   assert.equal((await graph.getGraph(rootId)).revision,unchangedRevision);
   assert.equal(cache.stats().staleReads,0);
