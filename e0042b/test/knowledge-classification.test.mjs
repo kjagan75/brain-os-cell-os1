@@ -110,3 +110,53 @@ test("queries both incoming and outgoing semantic relations", () => {
   assert.deepEqual(base.getRelationsFor("a").map(x => x.id), ["ab", "ca"]);
   assert.throws(() => base.getRelationsFor("missing"), /not found/);
 });
+
+
+const reviewProvenance = {
+  sourceType: "user_input", sourceRef: "review:operator-001",
+  recordedAt: "2026-12-07T18:10:00.000Z"
+};
+const reviewDecision = {
+  status: "validated", confidence: 0.96,
+  provenance: reviewProvenance, evidenceRefs: ["review:evidence-1", "review:evidence-2"]
+};
+
+test("proposed relations require an explicit evidence-backed review before validation", () => {
+  const classification = new KnowledgeClassification({
+    records: [record({ id: "k1" }), record({ id: "k2" })],
+    relations: [relation()]
+  });
+  const reviewed = classification.reviewRelation("r1", reviewDecision);
+  assert.equal(reviewed.status, "validated");
+  assert.equal(reviewed.confidence, 0.96);
+  assert.deepEqual(reviewed.provenance, reviewProvenance);
+  assert.deepEqual(reviewed.evidenceRefs, reviewDecision.evidenceRefs);
+  assert.equal(classification.getRelation("r1").status, "validated");
+});
+
+test("relation review rejects missing evidence, inferred provenance and invalid decisions", () => {
+  const classification = new KnowledgeClassification({
+    records: [record({ id: "k1" }), record({ id: "k2" })],
+    relations: [relation()]
+  });
+  assert.throws(() => classification.reviewRelation("r1", {
+    ...reviewDecision, evidenceRefs: []
+  }), /at least one evidence reference/);
+  assert.throws(() => classification.reviewRelation("r1", {
+    ...reviewDecision,
+    provenance: { ...reviewProvenance, sourceType: "system_inference" }
+  }), /review provenance/);
+  assert.throws(() => classification.reviewRelation("r1", {
+    ...reviewDecision, status: "proposed"
+  }), /validated or rejected/);
+  assert.equal(classification.getRelation("r1").status, "proposed");
+});
+
+test("only proposed relations can be reviewed and relation IDs must exist", () => {
+  const classification = new KnowledgeClassification({
+    records: [record({ id: "k1" }), record({ id: "k2" })],
+    relations: [relation({ status: "validated", evidenceRefs: ["proof"] })]
+  });
+  assert.throws(() => classification.reviewRelation("r1", reviewDecision), /only proposed/);
+  assert.throws(() => classification.reviewRelation("missing", reviewDecision), /not found/);
+});

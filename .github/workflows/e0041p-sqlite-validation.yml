@@ -1,7 +1,10 @@
 name: E004.1P SQLite persistence validation
 on:
   pull_request:
-    branches: [main]
+    paths:
+      - "e0041p/**"
+      - "package.json"
+      - ".github/workflows/e0041p-sqlite-validation.yml"
   push:
     branches: [e004-1p-persistence-performance]
   workflow_dispatch:
