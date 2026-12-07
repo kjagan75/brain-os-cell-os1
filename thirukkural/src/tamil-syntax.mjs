@@ -112,6 +112,7 @@ export function parseTamilSentence(input) {
       surface: predicate.surface,
       lemma: predicate.lemma,
       tense: predicate.tense,
+      polarity: predicate.polarity ?? "positive",
       person: predicate.person,
       number: predicate.number ?? null,
       gender: predicate.gender ?? null
@@ -242,7 +243,7 @@ export function parseTamilSentence(input) {
     roles,
     nounPhrases,
     dependencies,
-    grammar: "Tamil SOV; explicit noun-phrase heads, attached modifiers and case-marked complements linked to the final predicate.",
+    grammar: "Tamil SOV; explicit noun-phrase heads, attached modifiers and case-marked complements linked to the final predicate; explicitly listed finite negative forms carry negative polarity.",
     agreement: roles.agreement,
     confidence: "rule-and-lexicon",
     translationAuthorized: false
