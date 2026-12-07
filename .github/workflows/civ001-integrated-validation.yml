@@ -28,6 +28,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install shared SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
       - name: Run CIV-001 integration tests
         working-directory: civ001
         run: npm test
