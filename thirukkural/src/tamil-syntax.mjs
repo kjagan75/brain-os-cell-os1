@@ -52,7 +52,7 @@ export function parseTamilSentence(input) {
   const argumentsBeforeVerb = tokens.slice(0, -1);
   const subjects = argumentsBeforeVerb.filter(token =>
     token.category === "pronoun" &&
-    NOMINATIVE.has(tokenCase(token) ?? "nominative")
+    NOMINATIVE.has(tokenCase(token))
   );
 
   if (subjects.length !== 1) {
