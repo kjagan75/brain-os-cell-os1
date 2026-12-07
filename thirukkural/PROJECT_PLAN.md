@@ -50,7 +50,8 @@ Each layer must expose structured output and tests. Do not silently jump from un
 - [x] Add reviewed plural case paradigms for மரம், வீடு and புத்தகம்.
 - [ ] Expand reviewed singular/plural paradigms and test sandhi/stem alternations with native-speaker review.
 - [x] Add explicit first-, second- and third-person pronoun inflection paradigms with case features.
-- [ ] Expand pronoun coverage (demonstrative, interrogative and reflexive forms) and broader verb tense/aspect/mood paradigms.
+- [x] Add explicit demonstrative and interrogative pronoun form recognition (இவன்/இவள்/இது/இவை; யார்/எது/எவை), without treating இந்த/அந்த determiners as pronouns.
+- [ ] Add reflexive pronouns and broaden verb tense/aspect/mood paradigms.
 - Preserve ambiguity; do not strip suffixes when the segmentation is uncertain.
 
 ### TLI-003 — Grammar and parsing
