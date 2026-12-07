@@ -57,3 +57,8 @@ npm run e00218
 ```
 
 E002.3 through E002.18 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
+
+
+## E004.2A — deterministic activation foundation
+
+The initial neuron/synapse state model and synchronous activation-wave prototype are in `e0042a/`. See [the E004.2A plan](e0042a/E0042A_PLAN.md) and [quick start](e0042a/README.md). Run with `npm run test:e0042a` (Node.js 20+). This is a deterministic computational abstraction, not a biological simulation or a claim of AGI.
