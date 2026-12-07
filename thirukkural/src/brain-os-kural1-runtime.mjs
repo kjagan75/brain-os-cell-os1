@@ -15,7 +15,8 @@ export async function runKuralOneThroughBrainOs({ filePath, input } = {}) {
 
   const reader = await new BrainOsKnowledgeRuntime({ filePath }).open();
   try {
-    const retrieval = reader.search(seed.input, { maxHops: 2, limit: 10 });
+    const retrievalQuery = "அகர";
+    const retrieval = reader.search(retrievalQuery, { maxHops: 2, limit: 10 });
     const translation = retrieval.related.find(item => item.record.id === "thirukkural:kural-0001:translation-candidate");
     const notes = retrieval.related.find(item => item.record.id === "thirukkural:kural-0001:interpretive-notes");
     return {
@@ -24,6 +25,7 @@ export async function runKuralOneThroughBrainOs({ filePath, input } = {}) {
       ingestion,
       response: {
         status: translation ? "candidate-retrieved-after-restart" : "not-found",
+        retrievalQuery,
         translationCandidate: translation?.record.content ?? null,
         interpretiveNotes: notes?.record.content ?? null,
         epistemicStatus: translation?.record.status ?? null,
