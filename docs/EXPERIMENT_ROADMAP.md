@@ -182,3 +182,54 @@ Total planning estimate: 24–40 engineering hours. These are estimates, not mea
 **Decision:** Keep SQLite as the measured fast embedded baseline and Neo4j as a viable graph-native candidate. Do not select or promote a primary backend solely from this first benchmark. A fair-comparison follow-up should use equivalent transaction batching, reusable Neo4j sessions, warm-up/repeated trials, deeper/dense graph workloads and abstraction/cache tests. Await user approval before starting that follow-up or E004.2.
 
 **Detailed report:** `e0041g/E0041G_RESULTS.md`.
+
+
+## Long-term architecture direction — model-independent, scalable BRAIN-OS
+
+The existing E002–E008 experiment numbering and acceptance criteria remain canonical. This section adds architectural direction; it does not renumber existing milestones or authorise skipping current gates.
+
+### Immediate engineering priority
+- Complete the outstanding E004.1G abstraction-summary construction, dependency tracking, cache invalidation, stale-read tests, CI integration and final evidence review.
+- E004.2 activation-engine implementation follows only after E004.1G closure and review.
+- Continue the existing E004–E008 sequence: knowledge retention, knowledge improvement, collective intelligence, autonomous agent integration and real-world validation.
+- The E004.1G branch remains separate; no merge to `main` without explicit approval.
+
+### Cross-cutting design requirements
+- BRAIN-OS is an application-neutral intelligence core, not a humanoid-only or LLM-dependent system.
+- GenAI is a native, model-independent capability. Begin with symbolic, grammar-based, procedural, search-based and program-synthesis methods; optional learned models can extend quality and modality coverage.
+- Keep the cognitive core useful with external LLM/foundation-model adapters disabled.
+- Use TypeScript/Node.js for typed orchestration and Python for scientific experiments and specialist model work.
+- Design CPU-first for standard-machine prototypes; accelerators are optional for heavier learned models. Do not imply that standard hardware can train frontier-scale models.
+- Humanoid robotics, software agents, scientific research and personal assistants are separate applications of the shared core.
+
+### Stretch architecture: Quick BRAIN, Cluster Intelligence and the Intelligence Grid
+
+These are provisional post-E008 workstreams, not numbered E009+ commitments. They must be designed against measured needs after the current roadmap has matured.
+
+| Workstream | Scope | Acceptance evidence |
+|---|---|---|
+| Quick BRAIN | Small local cognitive instance for mobile and constrained devices; offline operation, bounded memory/reasoning, optional peer sync | Offline task suite, capability disclosure, battery/RAM/thermal profiling, privacy and sync correctness |
+| Cluster foundation | Multiple BRAIN-OS processes/nodes with capability registry, task graph, scheduler and typed communication | Reproducible multi-process tests, task lineage, resource accounting and comparison with single-node baseline |
+| Autonomous nodes | Each node retains bounded local reasoning, memory and task autonomy; may challenge or decline assignments | Network partition, invalid assignment, independent verification and recovery tests |
+| Master coordination | One active coordinator decomposes goals, assigns work, reconciles evidence and monitors progress | Task completion, duplicate suppression, conflict handling and coordinator-failure tests |
+| Master failover | Standby/quorum-based recovery with epochs/fencing to prevent split-brain | Fault injection, failover timing, no conflicting coordinators and no lost committed results |
+| Distributed knowledge | Selective, versioned, provenance-bearing knowledge synchronisation | Conflict resolution, privacy controls, integrity and stale-data tests |
+| Intelligence grid | Heterogeneous phones, desktops and servers contribute according to capability and available resources | Measurable improvement over single-node and naive parallel execution, including network and energy costs |
+
+**Cluster operating rule:** the master is a coordinator, not the only intelligence. Nodes are autonomous within explicit task and safety boundaries. A node continues safe local work when disconnected, but must not assume cluster-wide authority. Shared knowledge is synchronised selectively; private local memory is not replicated by default.
+
+**Scale rule:** Quick BRAIN, full BRAIN-OS and cluster nodes share versioned concepts and contracts, not necessarily identical binaries or model sizes. The mobile profile may use smaller algorithms/models and defer work it cannot safely or efficiently complete.
+
+**Safety rule:** authenticate nodes, encrypt communications, apply least privilege and resource quotas, sandbox execution, preserve audit trails and require human approval for consequential actions. A coordinator cannot override local safety policies.
+
+### Provisional sequencing after E008
+
+1. Model-independent generative capability experiments.
+2. Predictive world model and causal simulation experiments.
+3. Resource-bounded Quick BRAIN proof of concept on one mobile/edge target.
+4. Local multi-process cluster prototype on one computer.
+5. Multi-machine autonomous-node prototype with network partitions and coordinator failure tests.
+6. Selective distributed knowledge synchronisation.
+7. Heterogeneous intelligence-grid experiments across mobile, desktop and server profiles.
+
+The sequence is indicative. Do not begin distributed deployment before single-node task, memory, safety and evaluation contracts are stable. Do not claim AGI from cluster scale or successful coordination alone.
