@@ -168,3 +168,25 @@ test("does not classify demonstrative determiners as pronouns", () => {
   assert.equal(analyseTamilMorphology("இந்த").kind, "unanalysed");
   assert.equal(analyseTamilMorphology("அந்த").kind, "unanalysed");
 });
+
+test("recognises explicit singular and plural-or-honorific reflexive forms", () => {
+  const cases = [
+    ["தான்", "தான்", "singular", "nominative"],
+    ["தன்னை", "தான்", "singular", "accusative"],
+    ["தனக்கு", "தான்", "singular", "dative"],
+    ["தன்னால்", "தான்", "singular", "instrumental"],
+    ["தன்னுடைய", "தான்", "singular", "genitive"],
+    ["தம்மை", "தாம்", "plural-or-honorific", "accusative"],
+    ["தமக்கு", "தாம்", "plural-or-honorific", "dative"],
+    ["தம்முடன்", "தாம்", "plural-or-honorific", "comitative"]
+  ];
+  for (const [surface, lemma, number, grammaticalCase] of cases) {
+    const result = analyseTamilMorphology(surface);
+    assert.equal(result.kind, "reflexive-pronoun-candidate", surface);
+    assert.equal(result.lemma, lemma, surface);
+    assert.equal(result.number, number, surface);
+    assert.equal(result.grammaticalCase, grammaticalCase, surface);
+    assert.equal(result.confidence, "explicit-reflexive-form", surface);
+    assert.equal(result.translationAuthorized, false, surface);
+  }
+});
