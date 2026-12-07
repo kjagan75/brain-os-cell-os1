@@ -182,10 +182,11 @@ export function analyseMorphology(surface) {
 }
 
 function classifyToken(surface) {
-  if (PRONOUNS.has(surface)) return { ...PRONOUNS.get(surface), category: "pronoun" };
-  if (LEXICON.has(surface)) return { ...LEXICON.get(surface) };
-  if (VERBS.has(surface)) return { ...VERBS.get(surface), category: "verb" };
-  return { category: "unknown" };
+  const morphology = analyseMorphology(surface);
+  if (PRONOUNS.has(surface)) return { ...PRONOUNS.get(surface), category: "pronoun", morphology };
+  if (LEXICON.has(surface)) return { ...LEXICON.get(surface), morphology };
+  if (VERBS.has(surface)) return { ...VERBS.get(surface), category: "verb", morphology };
+  return { category: "unknown", morphology };
 }
 
 export function analyseTamil(input) {
