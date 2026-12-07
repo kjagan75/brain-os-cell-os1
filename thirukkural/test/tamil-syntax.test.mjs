@@ -240,3 +240,27 @@ test("does not attach a subject modifier across the next noun phrase boundary", 
   assert.ok(result.unresolved.some(item => item.includes("noun phrase head")));
   assert.equal(result.translationAuthorized, false);
 });
+
+
+test("parses an explicitly listed finite negative predicate", () => {
+  const result = parseTamilSentence("நான் புத்தகத்தை படிக்கவில்லை");
+  assert.equal(result.status, "parsed");
+  assert.equal(result.roles.subject.surface, "நான்");
+  assert.equal(result.roles.directObjects[0].surface, "புத்தகத்தை");
+  assert.equal(result.roles.predicate.surface, "படிக்கவில்லை");
+  assert.equal(result.roles.predicate.lemma, "படி");
+  assert.equal(result.roles.predicate.polarity, "negative");
+  assert.equal(result.roles.predicate.tense, "past-or-nonpast");
+  assert.equal(result.translationAuthorized, false);
+});
+
+test("keeps explicitly listed negative predicates distinct from positive forms", () => {
+  const negative = parseTamilSentence("அவன் வளரவில்லை");
+  const positive = parseTamilSentence("அவன் வளர்கிறான்");
+  assert.equal(negative.status, "parsed");
+  assert.equal(negative.roles.predicate.polarity, "negative");
+  assert.equal(positive.status, "parsed");
+  assert.equal(positive.roles.predicate.polarity, "positive");
+  assert.equal(negative.translationAuthorized, false);
+  assert.equal(positive.translationAuthorized, false);
+});
