@@ -14,5 +14,5 @@ process.stdout.write(JSON.stringify({
 
 assert.equal(result.status, "candidate");
 assert.equal(result.naturalTranslation,
-  "Just as A is the first of all letters, the Primordial One is the first principle of the world.");
+  "Just as the letter A is first among all letters, the Primordial One is first in the world.");
 assert.equal(result.analysis.length, 7);
