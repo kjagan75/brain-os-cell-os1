@@ -16,6 +16,8 @@ const PRONOUNS = new Map([
 ]);
 
 const LEXICON = new Map([
+  ["இந்த", { lemma: "இந்த", category: "determiner", english: "this" }],
+  ["அந்த", { lemma: "அந்த", category: "determiner", english: "that" }],
   ["புத்தகம்", { lemma: "புத்தகம்", category: "noun", english: "a book" }],
   ["புத்தகத்தை", { lemma: "புத்தகம்", category: "noun", english: "a book", case: "accusative" }],
   ["தண்ணீர்", { lemma: "தண்ணீர்", category: "noun", english: "water" }],
