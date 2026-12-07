@@ -235,7 +235,7 @@ test("attaches a demonstrative and adjective to a nominative subject", () => {
 });
 
 test("does not attach a subject modifier across the next noun phrase boundary", () => {
-  const result = parseTamilSentence("புதிய நான் புத்தகத்தை படித்தேன்");
+  const result = parseTamilSentence("நான் புத்தகத்தை புதிய படித்தேன்");
   assert.equal(result.status, "partial");
   assert.ok(result.unresolved.some(item => item.includes("noun phrase head")));
   assert.equal(result.translationAuthorized, false);
