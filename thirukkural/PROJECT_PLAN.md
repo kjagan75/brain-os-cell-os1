@@ -65,9 +65,11 @@ Each layer must expose structured output and tests. Do not silently jump from un
 - [x] Keep modifiers within their nearest following noun-phrase head; parse multiple case-marked noun phrases in one SOV clause.
 - Expand reviewed adjective/genitive noun phrase coverage beyond the initial forms; add verb phrases and clause boundaries.
 - [x] Accept an explicitly inflected nominative lexical noun as a clause subject, not only a pronoun.
-- [x] Check explicitly represented subject–predicate person, number and gender features; report mismatches as partial parses rather than silently accepting them.\n- [x] Attach reviewed determiners, adjectives and possessive modifiers to explicit nominative subject noun phrases as well as case-marked complements.
+- [x] Check explicitly represented subject–predicate person, number and gender features; report mismatches as partial parses rather than silently accepting them.
+- [x] Attach reviewed determiners, adjectives and possessive modifiers to explicit nominative subject noun phrases as well as case-marked complements.
 - Agreement and common word-order variation beyond the small reviewed agreement set.
-- [x] Parse a small explicitly reviewed set of finite negative verb forms; preserve the tense ambiguity of -வில்லை forms instead of forcing a single English tense.\n- Questions, auxiliary constructions, postpositions and compound sentences.
+- [x] Parse a small explicitly reviewed set of finite negative verb forms; preserve the tense ambiguity of -வில்லை forms instead of forcing a single English tense.
+- Questions, auxiliary constructions, postpositions and compound sentences.
 
 ### TLI-004 — Compositional semantics
 - Predicate/argument structures, semantic roles, time, modality, negation and discourse relations.
