@@ -73,7 +73,9 @@ export class AssociativeKnowledgeRetriever {
             .filter(edge => relationStatuses.includes(edge.status))
             .sort((a, b) => a.id.localeCompare(b.id));
           for (const edge of edges) {
-            const targetId = edge.from === current.id ? edge.to : edge.from;
+            const isForward = edge.from === current.id;
+            if (!isForward && !SYMMETRIC_RELATIONS.has(edge.type)) continue;
+            const targetId = isForward ? edge.to : edge.from;
             if (visited.has(targetId)) continue;
             const target = this.#classification.getRecord(targetId);
             if (!target) continue;
@@ -83,6 +85,7 @@ export class AssociativeKnowledgeRetriever {
               from: edge.from,
               to: edge.to,
               type: edge.type,
+              traversal: isForward ? "forward" : "reverse",
               status: edge.status,
               confidence: edge.confidence,
               evidenceRefs: [...edge.evidenceRefs],
