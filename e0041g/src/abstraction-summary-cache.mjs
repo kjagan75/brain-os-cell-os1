@@ -11,16 +11,18 @@ const stable = value => {
 /**
  * Bounded, dependency-aware summary cache.
  * Store revisions are authoritative; TTL is only a memory-lifetime bound.
- * Entries are validated before every hit and stale values are never returned.
+ * Entries are validated before every hit and mixed-revision builds fail closed.
  */
 export class AbstractionSummaryCache {
-  constructor({ maxEntries = 256, ttlMs = 300_000 } = {}) {
+  constructor({ maxEntries = 256, ttlMs = 300_000, maxBuildAttempts = 3 } = {}) {
     if (!Number.isInteger(maxEntries) || maxEntries < 1) throw new Error("maxEntries must be a positive integer");
     if (!Number.isFinite(ttlMs) || ttlMs < 1) throw new Error("ttlMs must be positive");
+    if (!Number.isInteger(maxBuildAttempts) || maxBuildAttempts < 1 || maxBuildAttempts > 10) throw new Error("maxBuildAttempts must be between 1 and 10");
     this.maxEntries = maxEntries;
     this.ttlMs = ttlMs;
+    this.maxBuildAttempts = maxBuildAttempts;
     this.entries = new Map();
-    this.metrics = { hits: 0, misses: 0, invalidations: 0, expirations: 0, rebuilds: 0, staleReads: 0 };
+    this.metrics = { hits: 0, misses: 0, invalidations: 0, expirations: 0, rebuilds: 0, staleReads: 0, snapshotRetries: 0 };
   }
   async get(store, graphId, bounds = {}) {
     if (!store || typeof store.getGraphRevisionVector !== "function") {
@@ -45,12 +47,20 @@ export class AbstractionSummaryCache {
       }
     }
     this.metrics.misses += 1;
-    // Re-check the dependency vector after construction. If a concurrent writer
-    // changed a dependency while the summary was being assembled, retry once.
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const summary = await buildAbstractionSummary(store, graphId, bounds);
+    for (let attempt = 0; attempt < this.maxBuildAttempts; attempt += 1) {
+      let summary;
+      try {
+        summary = await buildAbstractionSummary(store, graphId, bounds);
+      } catch (error) {
+        if (error?.code !== "GRAPH_CHANGED_DURING_SUMMARY") throw error;
+        this.metrics.snapshotRetries += 1;
+        continue;
+      }
       const vector = await store.getGraphRevisionVector(summary.dependencies.graphIds);
-      if (fingerprint(vector) !== summary.graphRevision) continue;
+      if (fingerprint(vector) !== summary.graphRevision) {
+        this.metrics.snapshotRetries += 1;
+        continue;
+      }
       this.entries.set(key, { summary: structuredClone(summary), createdAt: Date.now() });
       while (this.entries.size > this.maxEntries) this.entries.delete(this.entries.keys().next().value);
       this.metrics.rebuilds += 1;
