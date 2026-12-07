@@ -58,3 +58,20 @@ test("requires explicit nominative evidence for a pronoun subject", () => {
   assert.equal(result.roles.subject.lemma, "நான்");
   assert.equal(result.translationAuthorized, false);
 });
+
+test("attaches a demonstrative determiner to its case-marked noun", () => {
+  const result = parseTamilSentence("நான் இந்த புத்தகத்தை படித்தேன்");
+  assert.equal(result.status, "parsed");
+  assert.equal(result.roles.directObjects[0].surface, "புத்தகத்தை");
+  assert.deepEqual(result.roles.directObjects[0].modifiers, [
+    { surface: "இந்த", english: "this" }
+  ]);
+  assert.equal(
+    result.dependencies.find(edge => edge.dependent === "இந்த").relation,
+    "det"
+  );
+  assert.equal(
+    result.dependencies.find(edge => edge.dependent === "இந்த").head,
+    "புத்தகத்தை"
+  );
+});
