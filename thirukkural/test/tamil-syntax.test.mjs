@@ -200,3 +200,43 @@ test("checks matching masculine pronoun and predicate features", () => {
   assert.equal(result.agreement.status, "matched");
   assert.equal(result.roles.subject.gender, "masculine");
 });
+
+test("attaches an adjective to an explicitly nominative subject", () => {
+  const result = parseTamilSentence("புதிய மரம் வளர்கிறது");
+  assert.equal(result.status, "parsed");
+  assert.equal(result.roles.subject.surface, "மரம்");
+  assert.deepEqual(result.roles.subject.modifiers, [
+    { surface: "புதிய", kind: "adjective", english: "new" }
+  ]);
+  assert.equal(result.nounPhrases[0].head, "மரம்");
+  assert.deepEqual(result.nounPhrases[0].modifiers.map(item => item.surface), ["புதிய"]);
+  assert.equal(
+    result.dependencies.find(edge => edge.dependent === "புதிய").relation,
+    "amod"
+  );
+  assert.equal(
+    result.dependencies.find(edge => edge.dependent === "புதிய").head,
+    "மரம்"
+  );
+  assert.equal(result.translationAuthorized, false);
+});
+
+test("attaches a demonstrative and adjective to a nominative subject", () => {
+  const result = parseTamilSentence("இந்த புதிய மரம் வளர்கிறது");
+  assert.equal(result.status, "parsed");
+  assert.deepEqual(
+    result.roles.subject.modifiers.map(item => item.kind),
+    ["determiner", "adjective"]
+  );
+  assert.deepEqual(
+    result.nounPhrases[0].modifiers.map(item => item.surface),
+    ["இந்த", "புதிய"]
+  );
+});
+
+test("does not attach a subject modifier across the next noun phrase boundary", () => {
+  const result = parseTamilSentence("புதிய நான் புத்தகத்தை படித்தேன்");
+  assert.equal(result.status, "partial");
+  assert.ok(result.unresolved.some(item => item.includes("noun phrase head")));
+  assert.equal(result.translationAuthorized, false);
+});
