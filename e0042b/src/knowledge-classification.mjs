@@ -11,7 +11,7 @@ const SOURCE_TYPES = new Set([
 ]);
 const RELATION_TYPES = new Set([
   "supports", "contradicts", "derived_from", "part_of", "instance_of",
-  "causes", "precedes", "associated_with", "requires", "achieves"
+  "causes", "precedes", "associated_with", "requires", "achieves", "translates_to"
 ]);
 const RELATION_STATUSES = new Set(["proposed", "validated", "rejected"]);
 
