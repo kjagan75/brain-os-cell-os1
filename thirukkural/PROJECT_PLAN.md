@@ -79,6 +79,7 @@ Each layer must expose structured output and tests. Do not silently jump from un
 - [ ] Expand predicate frames and distinguish experiencer, recipient, beneficiary, cause, goal and result roles with reviewed valency evidence.
 - [ ] Add clause-level scope, modality, conditionals, quantification, coreference and discourse relations.
 - [ ] Add alternative semantic readings for genuinely ambiguous Tamil constructions and evaluate on held-out examples.
+- [ ] Validate TLI-004 with GitHub Actions; the first pull-request run (run 105) ended in `startup_failure` before creating a job, so no test result is available yet.
 
 ### TLI-005 — English generation and translation
 - Natural English ordering, articles, tense/aspect and prepositions.
