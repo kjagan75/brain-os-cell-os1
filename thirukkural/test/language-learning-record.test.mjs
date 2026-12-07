@@ -151,6 +151,14 @@ test("rejects malformed BCP-47 tags and requires provenance timestamp", () => {
   }).valid, false);
 });
 
+test("returns validation errors for malformed alignment language tags", () => {
+  const invalid = {
+    ...alignedPair,
+    sourceLanguage: "not_a_language"
+  };
+  assert.equal(validateAlignmentRecord(invalid).valid, false);
+});
+
 test("rejects alignment spans beyond Unicode code-point length", () => {
   const invalid = {
     ...alignedPair,
