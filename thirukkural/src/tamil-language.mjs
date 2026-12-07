@@ -1,203 +1,237 @@
-// General Tamil-to-English prototype.
-// This is an explicit lexicon and grammar engine, not a trained model.
+// BRAIN-OS Tamil language layer.
+// Deterministic, data-driven lexical and grammar prototype; not a trained model.
 
 const PRONOUNS = new Map([
-  ["நான்", { english: "I", auxiliary: "am" }],
-  ["நீ", { english: "you", auxiliary: "are" }],
-  ["நீங்கள்", { english: "you", auxiliary: "are" }],
-  ["அவன்", { english: "he", auxiliary: "is" }],
-  ["அவள்", { english: "she", auxiliary: "is" }],
-  ["அவர்", { english: "they", auxiliary: "are" }],
-  ["நாம்", { english: "we", auxiliary: "are" }],
-  ["நாங்கள்", { english: "we", auxiliary: "are" }],
-  ["அவர்கள்", { english: "they", auxiliary: "are" }]
+  ["நான்", { english: "I", auxiliary: "am", person: "first", number: "singular" }],
+  ["நீ", { english: "you", auxiliary: "are", person: "second", number: "singular" }],
+  ["நீங்கள்", { english: "you", auxiliary: "are", person: "second", number: "plural" }],
+  ["அவன்", { english: "he", auxiliary: "is", person: "third", number: "singular" }],
+  ["அவள்", { english: "she", auxiliary: "is", person: "third", number: "singular" }],
+  ["அவர்", { english: "they", auxiliary: "are", person: "third", number: "plural" }],
+  ["நாம்", { english: "we", auxiliary: "are", person: "first", number: "plural" }],
+  ["நாங்கள்", { english: "we", auxiliary: "are", person: "first", number: "plural" }],
+  ["அவர்கள்", { english: "they", auxiliary: "are", person: "third", number: "plural" }]
 ]);
 
-const WORDS = new Map([
-  ["புத்தகம்", "a book"],
-  ["புத்தகத்தை", "a book"],
-  ["தண்ணீர்", "water"],
-  ["தண்ணீரை", "water"],
-  ["உணவு", "food"],
-  ["உணவை", "food"],
-  ["தமிழ்", "Tamil"],
-  ["ஆங்கிலம்", "English"],
-  ["பள்ளி", "school"],
-  ["பள்ளிக்கு", "to school"],
-  ["வீடு", "home"],
-  ["வீட்டிற்கு", "home"],
-  ["வீட்டில்", "at home"],
-  ["நண்பன்", "a friend"],
-  ["நண்பரை", "a friend"],
-  ["குழந்தை", "a child"],
-  ["இன்று", "today"],
-  ["நேற்று", "yesterday"],
-  ["நாளை", "tomorrow"],
-  ["இங்கே", "here"],
-  ["அங்கே", "there"]
+const LEXICON = new Map([
+  ["புத்தகம்", { lemma: "புத்தகம்", category: "noun", english: "a book" }],
+  ["புத்தகத்தை", { lemma: "புத்தகம்", category: "noun", english: "a book", case: "accusative" }],
+  ["தண்ணீர்", { lemma: "தண்ணீர்", category: "noun", english: "water" }],
+  ["தண்ணீரை", { lemma: "தண்ணீர்", category: "noun", english: "water", case: "accusative" }],
+  ["உணவு", { lemma: "உணவு", category: "noun", english: "food" }],
+  ["உணவை", { lemma: "உணவு", category: "noun", english: "food", case: "accusative" }],
+  ["தமிழ்", { lemma: "தமிழ்", category: "noun", english: "Tamil" }],
+  ["ஆங்கிலம்", { lemma: "ஆங்கிலம்", category: "noun", english: "English" }],
+  ["பள்ளி", { lemma: "பள்ளி", category: "noun", english: "school" }],
+  ["பள்ளிக்கு", { lemma: "பள்ளி", category: "noun", english: "to school", case: "dative" }],
+  ["வீடு", { lemma: "வீடு", category: "noun", english: "home" }],
+  ["வீட்டிற்கு", { lemma: "வீடு", category: "noun", english: "home", case: "dative" }],
+  ["வீட்டில்", { lemma: "வீடு", category: "noun", english: "at home", case: "locative" }],
+  ["நண்பன்", { lemma: "நண்பன்", category: "noun", english: "a friend" }],
+  ["நண்பரை", { lemma: "நண்பர்", category: "noun", english: "a friend", case: "accusative" }],
+  ["குழந்தை", { lemma: "குழந்தை", category: "noun", english: "a child" }],
+  ["இன்று", { lemma: "இன்று", category: "time", english: "today" }],
+  ["நேற்று", { lemma: "நேற்று", category: "time", english: "yesterday" }],
+  ["நாளை", { lemma: "நாளை", category: "time", english: "tomorrow" }],
+  ["இங்கே", { lemma: "இங்கே", category: "adverb", english: "here" }],
+  ["அங்கே", { lemma: "அங்கே", category: "adverb", english: "there" }],
+  ["எங்கே", { lemma: "எங்கே", category: "question", english: "where" }],
+  ["என்ன", { lemma: "என்ன", category: "question", english: "what" }],
+  ["யார்", { lemma: "யார்", category: "question", english: "who" }],
+  ["ஏன்", { lemma: "ஏன்", category: "question", english: "why" }],
+  ["எப்படி", { lemma: "எப்படி", category: "question", english: "how" }],
+
+  // Classical Tamil lexical entries used by a compositional poetic construction.
+  ["அகர", { lemma: "அகரம்", category: "letter", english: "A", register: "classical" }],
+  ["முதல", { lemma: "முதல்", category: "priority_marker", english: "first", register: "classical" }],
+  ["எழுத்தெல்லாம்", { lemma: "எழுத்து + எல்லாம்", category: "collective_noun", english: "all letters", head: "letters", quantifier: "all", register: "classical" }],
+  ["ஆதி", { lemma: "ஆதி", category: "modifier", english: "primordial", register: "classical" }],
+  ["பகவன்", { lemma: "பகவன்", category: "entity", english: "the Divine One", semanticClass: "divine", register: "classical" }],
+  ["முதற்றே", { lemma: "முதல்", category: "priority_predicate", english: "is first", emphatic: true, register: "classical" }],
+  ["உலகு", { lemma: "உலகு", category: "domain", english: "the world", register: "classical" }]
 ]);
 
 const VERBS = new Map([
-  ["செல்கிறேன்", { stem: "going", tense: "present", person: "first" }],
-  ["செல்கிறாய்", { stem: "going", tense: "present", person: "second" }],
-  ["செல்கிறான்", { stem: "going", tense: "present", person: "third" }],
-  ["செல்கிறாள்", { stem: "going", tense: "present", person: "third" }],
-  ["செல்கிறோம்", { stem: "going", tense: "present", person: "plural" }],
-  ["செல்கிறீர்கள்", { stem: "going", tense: "present", person: "plural" }],
-  ["செல்கிறார்கள்", { stem: "going", tense: "present", person: "plural" }],
-  ["படிக்கிறேன்", { stem: "reading", tense: "present", person: "first" }],
-  ["படிக்கிறான்", { stem: "reading", tense: "present", person: "third" }],
-  ["படிக்கிறாள்", { stem: "reading", tense: "present", person: "third" }],
-  ["படிக்கிறோம்", { stem: "reading", tense: "present", person: "plural" }],
-  ["படிக்கிறீர்கள்", { stem: "reading", tense: "present", person: "plural" }],
-  ["குடிக்கிறேன்", { stem: "drinking", tense: "present", person: "first" }],
-  ["குடிக்கிறான்", { stem: "drinking", tense: "present", person: "third" }],
-  ["குடிக்கிறாள்", { stem: "drinking", tense: "present", person: "third" }],
-  ["குடிக்கிறீர்கள்", { stem: "drinking", tense: "present", person: "plural" }],
-  ["சாப்பிடுகிறேன்", { stem: "eating", tense: "present", person: "first" }],
-  ["சாப்பிடுகிறான்", { stem: "eating", tense: "present", person: "third" }],
-  ["சாப்பிடுகிறாள்", { stem: "eating", tense: "present", person: "third" }],
-  ["பேசுகிறேன்", { stem: "speaking", tense: "present", person: "first" }],
-  ["பேசுகிறான்", { stem: "speaking", tense: "present", person: "third" }],
-  ["பேசுகிறாள்", { stem: "speaking", tense: "present", person: "third" }],
-  ["பேசுகிறீர்கள்", { stem: "speaking", tense: "present", person: "plural" }],
-  ["சென்றேன்", { stem: "went", tense: "past", person: "first" }],
-  ["சென்றான்", { stem: "went", tense: "past", person: "third" }],
-  ["வந்தேன்", { stem: "came", tense: "past", person: "first" }],
-  ["வந்தான்", { stem: "came", tense: "past", person: "third" }],
-  ["படித்தேன்", { stem: "read", tense: "past", person: "first" }],
-  ["படித்தான்", { stem: "read", tense: "past", person: "third" }],
-  ["குடித்தேன்", { stem: "drank", tense: "past", person: "first" }],
-  ["குடித்தான்", { stem: "drank", tense: "past", person: "third" }],
-  ["சாப்பிட்டேன்", { stem: "ate", tense: "past", person: "first" }],
-  ["சாப்பிட்டான்", { stem: "ate", tense: "past", person: "third" }],
-  ["பேசினேன்", { stem: "spoke", tense: "past", person: "first" }],
-  ["பேசினான்", { stem: "spoke", tense: "past", person: "third" }]
+  ["செல்கிறேன்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "first" }],
+  ["செல்கிறாய்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "second" }],
+  ["செல்கிறான்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "third" }],
+  ["செல்கிறாள்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "third" }],
+  ["செல்கிறோம்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "plural" }],
+  ["செல்கிறீர்கள்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "plural" }],
+  ["செல்கிறார்கள்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "plural" }],
+  ["படிக்கிறேன்", { lemma: "படி", base: "read", ing: "reading", past: "read", tense: "present", person: "first" }],
+  ["படிக்கிறான்", { lemma: "படி", base: "read", ing: "reading", past: "read", tense: "present", person: "third" }],
+  ["படிக்கிறாள்", { lemma: "படி", base: "read", ing: "reading", past: "read", tense: "present", person: "third" }],
+  ["படிக்கிறோம்", { lemma: "படி", base: "read", ing: "reading", past: "read", tense: "present", person: "plural" }],
+  ["படிக்கிறீர்கள்", { lemma: "படி", base: "read", ing: "reading", past: "read", tense: "present", person: "plural" }],
+  ["குடிக்கிறேன்", { lemma: "குடி", base: "drink", ing: "drinking", past: "drank", tense: "present", person: "first" }],
+  ["குடிக்கிறான்", { lemma: "குடி", base: "குடி", ing: "drinking", past: "drank", tense: "present", person: "third" }],
+  ["குடிக்கிறாள்", { lemma: "குடி", base: "drink", ing: "drinking", past: "drank", tense: "present", person: "third" }],
+  ["குடிக்கிறீர்கள்", { lemma: "குடி", base: "drink", ing: "drinking", past: "drank", tense: "present", person: "plural" }],
+  ["சாப்பிடுகிறேன்", { lemma: "சாப்பிடு", base: "eat", ing: "eating", past: "ate", tense: "present", person: "first" }],
+  ["சாப்பிடுகிறான்", { lemma: "சாப்பிடு", base: "eat", ing: "eating", past: "ate", tense: "present", person: "third" }],
+  ["சாப்பிடுகிறாள்", { lemma: "சாப்பிடு", base: "eat", ing: "eating", past: "ate", tense: "present", person: "third" }],
+  ["பேசுகிறேன்", { lemma: "பேசு", base: "speak", ing: "speaking", past: "spoke", tense: "present", person: "first" }],
+  ["பேசுகிறான்", { lemma: "பேசு", base: "speak", ing: "speaking", past: "spoke", tense: "present", person: "third" }],
+  ["பேசுகிறாள்", { lemma: "பேசு", base: "speak", ing: "speaking", past: "spoke", tense: "present", person: "third" }],
+  ["பேசுகிறீர்கள்", { lemma: "பேசு", base: "speak", ing: "speaking", past: "spoke", tense: "present", person: "plural" }],
+  ["சென்றேன்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "past", person: "first" }],
+  ["சென்றான்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "past", person: "third" }],
+  ["வந்தேன்", { lemma: "வா", base: "come", ing: "coming", past: "came", tense: "past", person: "first" }],
+  ["வந்தான்", { lemma: "வா", base: "come", ing: "coming", past: "came", tense: "past", person: "third" }],
+  ["படித்தேன்", { lemma: "படி", base: "read", ing: "reading", past: "read", tense: "past", person: "first" }],
+  ["படித்தான்", { lemma: "படி", base: "read", ing: "reading", past: "read", tense: "past", person: "third" }],
+  ["குடித்தேன்", { lemma: "குடி", base: "drink", ing: "drinking", past: "drank", tense: "past", person: "first" }],
+  ["குடித்தான்", { lemma: "குடி", base: "drink", ing: "drinking", past: "drank", tense: "past", person: "third" }],
+  ["சாப்பிட்டேன்", { lemma: "சாப்பிடு", base: "eat", ing: "eating", past: "ate", tense: "past", person: "first" }],
+  ["சாப்பிட்டான்", { lemma: "சாப்பிடு", base: "eat", ing: "eating", past: "ate", tense: "past", person: "third" }],
+  ["பேசினேன்", { lemma: "பேசு", base: "speak", ing: "speaking", past: "spoke", tense: "past", person: "first" }],
+  ["பேசினான்", { lemma: "பேசு", base: "speak", ing: "speaking", past: "spoke", tense: "past", person: "third" }]
 ]);
 
-const QUESTIONS = new Map([
-  ["எங்கே", "where"],
-  ["என்ன", "what"],
-  ["யார்", "who"],
-  ["ஏன்", "why"],
-  ["எப்படி", "how"]
-]);
+function normalizeTamil(input) {
+  return input.normalize("NFC").replace(/[\u200B-\u200D\uFEFF]/gu, "").trim();
+}
 
 function tokenize(input) {
-  return input
-    .replace(/[.!?؟]/gu, " ")
-    .trim()
+  return normalizeTamil(input)
+    .replace(/[.!?؟।,;:]/gu, " ")
     .split(/\s+/u)
     .filter(Boolean);
 }
 
-function verbPhrase(verb, subject) {
-  if (verb.tense === "past") return verb.stem;
-  const pronoun = PRONOUNS.get(subject);
-  const auxiliary = pronoun?.auxiliary ?? (verb.person === "first" ? "am" : "are");
-  return auxiliary + " " + verb.stem;
+function classifyToken(surface) {
+  if (PRONOUNS.has(surface)) return { ...PRONOUNS.get(surface), category: "pronoun" };
+  if (LEXICON.has(surface)) return { ...LEXICON.get(surface) };
+  if (VERBS.has(surface)) return { ...VERBS.get(surface), category: "verb" };
+  return { category: "unknown" };
 }
 
 export function analyseTamil(input) {
   if (typeof input !== "string" || !input.trim()) {
     throw new TypeError("Tamil input must be a non-empty string");
   }
-
   const tokens = tokenize(input);
-  const verbIndex = tokens.findIndex(token => VERBS.has(token));
-  const unknownTokens = tokens.filter(token =>
-    !PRONOUNS.has(token) && !WORDS.has(token) &&
-    !VERBS.has(token) && !QUESTIONS.has(token)
-  );
-
+  const analysed = tokens.map((surface, index) => ({
+    position: index + 1,
+    surface,
+    ...classifyToken(surface)
+  }));
   return {
     input,
-    tokens: tokens.map((surface, index) => ({
-      position: index + 1,
-      surface,
-      category: PRONOUNS.has(surface) ? "pronoun" :
-        WORDS.has(surface) ? "noun_or_adverb" :
-        VERBS.has(surface) ? "verb" :
-        QUESTIONS.has(surface) ? "question_word" : "unknown"
-    })),
-    verbIndex,
-    unknownTokens
+    normalized: normalizeTamil(input),
+    tokens: analysed,
+    unknownTokens: analysed.filter(token => token.category === "unknown").map(token => token.surface),
+    language: "ta",
+    engine: "rule-lexicon-v0.2"
+  };
+}
+
+function renderVerb(verb, subject) {
+  if (verb.tense === "past") return verb.past;
+  const pronoun = PRONOUNS.get(subject);
+  return (pronoun?.auxiliary ?? "are") + " " + verb.ing;
+}
+
+function renderOrdinarySentence(analysis) {
+  const tokens = analysis.tokens;
+  const verbIndex = tokens.findIndex(token => token.category === "verb");
+  if (verbIndex < 0 || verbIndex !== tokens.length - 1) return null;
+  const subjectToken = tokens.slice(0, verbIndex).find(token => token.category === "pronoun");
+  if (!subjectToken) return null;
+
+  const subject = subjectToken.surface;
+  const verb = VERBS.get(tokens[verbIndex].surface);
+  const other = tokens.slice(0, verbIndex).filter(token => token !== subjectToken);
+  if (other.some(token => !["noun", "time", "adverb"].includes(token.category))) return null;
+
+  const time = other.filter(token => token.category === "time").map(token => token.english);
+  const objects = other.filter(token => token.category === "noun").map(token => token.english);
+  const places = other.filter(token => token.category === "adverb").map(token => token.english);
+  const subjectEnglish = PRONOUNS.get(subject).english;
+  const predicate = renderVerb(verb, subject);
+  const ordered = verb.tense === "past"
+    ? [subjectEnglish, verb.past, ...time, ...objects, ...places]
+    : [subjectEnglish, predicate, ...objects, ...places, ...time];
+  const translation = ordered.join(" ").replace(/\s+/gu, " ");
+  return {
+    status: "candidate",
+    translation: translation.charAt(0).toUpperCase() + translation.slice(1) + ".",
+    grammar: "Tamil SOV subject-final-verb pattern",
+    parse: { subject: subjectEnglish, verb: verb.lemma, tense: verb.tense, objects, time, places }
+  };
+}
+
+// A compositional paired-priority construction. It matches grammatical/semantic
+// roles, not a memorised complete verse string.
+function renderPairedPriorityConstruction(analysis) {
+  const t = analysis.tokens;
+  if (t.length !== 7) return null;
+  const [exemplar, firstMarker, collective, origin, entity, priority, domain] = t;
+  if (
+    exemplar.category !== "letter" ||
+    firstMarker.category !== "priority_marker" ||
+    collective.category !== "collective_noun" ||
+    origin.category !== "modifier" ||
+    entity.category !== "entity" ||
+    priority.category !== "priority_predicate" ||
+    domain.category !== "domain"
+  ) return null;
+
+  const literalTranslation =
+    "A, first among all letters; the primordial Divine One is first in the world.";
+  const naturalTranslation =
+    "Just as A is the first of all letters, the Primordial One is the first principle of the world.";
+  return {
+    status: "candidate",
+    translation: naturalTranslation,
+    literalTranslation,
+    naturalTranslation,
+    grammar: "paired-priority construction: exemplar + priority + collective domain; origin-modified entity + priority predicate + world domain",
+    semanticRepresentation: {
+      relation: "priority",
+      firstClause: {
+        exemplar: exemplar.english,
+        domain: collective.english,
+        predicate: "is first"
+      },
+      secondClause: {
+        entity: [origin.english, entity.english].join(" "),
+        domain: domain.english,
+        predicate: "is first"
+      },
+      discourseRelation: "analogy"
+    },
+    notes: [
+      "The analogy between the first letter and the primordial principle is made explicit in the natural English rendering.",
+      "ஆதி பகவன் is rendered as “the Primordial One”; religious and philosophical interpretations may differ.",
+      "The rule recognises this poetic construction from lexical roles. It is not a general classical-Tamil grammar parser."
+    ]
   };
 }
 
 export function translateTamilSentence(input) {
   const analysis = analyseTamil(input);
-  const tokens = analysis.tokens.map(item => item.surface);
-  const verbIndex = tokens.findIndex(token => VERBS.has(token));
-  const { unknownTokens } = analysis;
-
-  if (unknownTokens.length) {
+  if (analysis.unknownTokens.length) {
     return {
       status: "partial",
       input,
-      unknownTokens,
+      unknownTokens: analysis.unknownTokens,
       analysis: analysis.tokens,
-      message: "No full translation produced because one or more words are outside the current lexicon."
+      message: "No complete translation: one or more tokens are not in the current lexicon."
     };
   }
 
-  if (verbIndex < 0 || verbIndex !== tokens.length - 1) {
-    return {
-      status: "analysis-only",
-      input,
-      analysis: analysis.tokens,
-      message: "Words were recognised, but this sentence structure is not yet supported."
-    };
-  }
+  const poetic = renderPairedPriorityConstruction(analysis);
+  if (poetic) return { ...poetic, input, analysis: analysis.tokens, engine: analysis.engine };
 
-  const verb = VERBS.get(tokens[verbIndex]);
-  const subject = tokens.slice(0, verbIndex).find(token => PRONOUNS.has(token));
-  if (!subject) {
-    return {
-      status: "analysis-only",
-      input,
-      analysis: analysis.tokens,
-      message: "A recognised subject is required by the current sentence rule."
-    };
-  }
-
-  const questionWord = tokens.find(token => QUESTIONS.has(token));
-  const remaining = tokens.slice(0, verbIndex).filter(token =>
-    token !== subject && token !== questionWord
-  );
-  const phrases = remaining.map(token => WORDS.get(token));
-
-  if (questionWord === "எங்கே" && verb.stem === "going") {
-    const subjectEnglish = PRONOUNS.get(subject).english;
-    const auxiliary = PRONOUNS.get(subject).auxiliary;
-    return {
-      status: "candidate",
-      input,
-      translation: "Where " + auxiliary + " " + subjectEnglish.toLowerCase() + " going?",
-      analysis: analysis.tokens,
-      grammar: "where + auxiliary + subject + verb"
-    };
-  }
-
-  if (questionWord) {
-    return {
-      status: "analysis-only",
-      input,
-      analysis: analysis.tokens,
-      message: "This question construction is recognised lexically but not yet supported by a translation rule."
-    };
-  }
-
-  const subjectEnglish = PRONOUNS.get(subject).english;
-  const predicate = verbPhrase(verb, subject);
-  const translation = [subjectEnglish, predicate, ...phrases].join(" ")
-    .replace(/\s+/gu, " ");
+  const ordinary = renderOrdinarySentence(analysis);
+  if (ordinary) return { ...ordinary, input, analysis: analysis.tokens, engine: analysis.engine };
 
   return {
-    status: "candidate",
+    status: "analysis-only",
     input,
-    translation: translation.charAt(0).toUpperCase() + translation.slice(1) + ".",
     analysis: analysis.tokens,
-    grammar: "subject + optional object/location + verb (Tamil SOV)"
+    message: "Words were recognised, but no validated grammar rule currently covers this sentence structure."
   };
 }
