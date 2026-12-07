@@ -103,6 +103,12 @@ test("SQLite edge update/delete, graph metadata and nested detach invalidate dep
     assert.equal(changed.edges.find(e=>e.kind==="SUPPORTS").weight,0.25);
     assert.equal(cache.stats().staleReads,0);
 
+    const beforeDelete = store.getGraph("root").revision;
+    assert.equal(store.deleteNodes(["a"]),1);
+    assert.ok(store.getGraph("root").revision > beforeDelete);
+    const withoutNode = await cache.get(store,"root");
+    assert.equal(withoutNode.nodes.some(n=>n.id==="a"),false);
+
     const beforeMetadata = store.getGraph("root").revision;
     assert.equal(store.updateGraph({id:"child",name:"Child v2",level:1}),true);
     assert.ok(store.getGraph("root").revision > beforeMetadata);
