@@ -152,3 +152,34 @@ test("cache retries rather than publishing a mixed-revision snapshot during conc
   assert.equal(cache.stats().snapshotRetries,1);
   assert.equal(cache.stats().staleReads,0);
 });
+
+
+test("SQLite adapter rejects a concurrent mixed-revision snapshot and cache retries", async () => {
+  const dir = await mkdtemp(join(tmpdir(),"brainos-sqlite-snapshot-"));
+  const store = await new SqliteGraphBaseline(join(dir,"graph.sqlite")).open();
+  try {
+    store.write([{id:"snapshot-node",kind:"Fact",content:"before"}],[]);
+    store.createGraph({id:"snapshot-root",name:"Root"});
+    store.createGraph({id:"snapshot-child",name:"Child"});
+    store.attachNodeToGraph("snapshot-child","snapshot-node");
+    store.attachChildGraph("snapshot-root","snapshot-child");
+    let mutate = true;
+    const wrapped = {
+      getGraph: id => store.getGraph(id),
+      getGraphRevisionVector: ids => store.getGraphRevisionVector(ids),
+      getGraphContents(id) {
+        const contents = store.getGraphContents(id);
+        if (id === "snapshot-child" && mutate) {
+          mutate = false;
+          store.updateNode({id:"snapshot-node",kind:"Fact",content:"after"});
+        }
+        return contents;
+      }
+    };
+    const cache = new AbstractionSummaryCache({maxBuildAttempts:3});
+    const summary = await cache.get(wrapped,"snapshot-root");
+    assert.equal(summary.nodes.find(n=>n.id==="snapshot-node").content,"after");
+    assert.equal(cache.stats().snapshotRetries,1);
+    assert.equal(cache.stats().staleReads,0);
+  } finally { store.close(); await rm(dir,{recursive:true,force:true}); }
+});
