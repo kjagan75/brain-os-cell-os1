@@ -255,8 +255,8 @@ test("parses an explicitly listed finite negative predicate", () => {
 });
 
 test("keeps explicitly listed negative predicates distinct from positive forms", () => {
-  const negative = parseTamilSentence("அவன் வளரவில்லை");
-  const positive = parseTamilSentence("அவன் வளர்கிறான்");
+  const negative = parseTamilSentence("மரம் வளரவில்லை");
+  const positive = parseTamilSentence("மரம் வளர்கிறது");
   assert.equal(negative.status, "parsed");
   assert.equal(negative.roles.predicate.polarity, "negative");
   assert.equal(positive.status, "parsed");
