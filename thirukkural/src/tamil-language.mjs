@@ -18,6 +18,11 @@ const PRONOUNS = new Map([
 const LEXICON = new Map([
   ["இந்த", { lemma: "இந்த", category: "determiner", english: "this" }],
   ["அந்த", { lemma: "அந்த", category: "determiner", english: "that" }],
+  ["புதிய", { lemma: "புதிய", category: "adjective", english: "new" }],
+  ["பெரிய", { lemma: "பெரிய", category: "adjective", english: "big" }],
+  ["சிறிய", { lemma: "சிறிய", category: "adjective", english: "small" }],
+  ["பழைய", { lemma: "பழைய", category: "adjective", english: "old" }],
+  ["ராமனுடைய", { lemma: "ராமன்", category: "possessive", english: "Raman's", case: "genitive" }],
   ["புத்தகம்", { lemma: "புத்தகம்", category: "noun", english: "a book" }],
   ["புத்தகத்தை", { lemma: "புத்தகம்", category: "noun", english: "a book", case: "accusative" }],
   ["தண்ணீர்", { lemma: "தண்ணீர்", category: "noun", english: "water" }],
