@@ -58,7 +58,7 @@ test("composes Thirukkural 1 from lexical roles and a reusable poetic rule", () 
   assert.equal(result.semanticRepresentation.relation, "priority");
   assert.equal(result.semanticRepresentation.discourseRelation, "analogy");
   assert.equal(result.naturalTranslation,
-    "Just as A is the first of all letters, the Primordial One is the first principle of the world.");
+    "Just as the letter A is first among all letters, the Primordial One is first in the world.");
 });
 
 test("does not mistake the Kural-specific grammar for universal Tamil grammar", () => {
