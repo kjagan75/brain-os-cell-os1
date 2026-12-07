@@ -71,6 +71,69 @@ const PLURAL_PARADIGMS = new Map([
     "புத்தகங்களிலிருந்து": "ablative"
   }}]
 ]);
+// Explicit pronoun paradigms. Forms are stored individually because Tamil
+// pronoun stems change across cases; no generic suffix stripping is used here.
+const PRONOUN_PARADIGMS = [
+  { lemma: "நான்", person: "first", number: "singular", forms: {
+    "நான்": "nominative", "என்னை": "accusative", "எனக்கு": "dative",
+    "என்னால்": "instrumental", "என்னிடம்": "locative", "என்": "genitive",
+    "எனது": "genitive", "என்னுடைய": "genitive", "என்னுடன்": "comitative"
+  }},
+  { lemma: "நாம்", person: "first", number: "plural-inclusive", forms: {
+    "நாம்": "nominative", "நம்மை": "accusative", "நமக்கு": "dative",
+    "நம்மால்": "instrumental", "நம்மிடம்": "locative", "நம்": "genitive",
+    "நமது": "genitive", "நம்முடைய": "genitive", "நம்முடன்": "comitative"
+  }},
+  { lemma: "நாங்கள்", person: "first", number: "plural-exclusive", forms: {
+    "நாங்கள்": "nominative", "எங்களை": "accusative", "எங்களுக்கு": "dative",
+    "எங்களால்": "instrumental", "எங்களிடம்": "locative", "எங்கள்": "genitive",
+    "எங்களுடைய": "genitive", "எங்களுடன்": "comitative"
+  }},
+  { lemma: "நீ", person: "second", number: "singular", forms: {
+    "நீ": "nominative", "உன்னை": "accusative", "உனக்கு": "dative",
+    "உன்னால்": "instrumental", "உன்னிடம்": "locative", "உன்": "genitive",
+    "உனது": "genitive", "உன்னுடைய": "genitive", "உன்னுடன்": "comitative"
+  }},
+  { lemma: "நீங்கள்", person: "second", number: "plural-or-honorific", forms: {
+    "நீங்கள்": "nominative", "உங்களை": "accusative", "உங்களுக்கு": "dative",
+    "உங்களால்": "instrumental", "உங்களிடம்": "locative", "உங்கள்": "genitive",
+    "உங்களுடைய": "genitive", "உங்களுடன்": "comitative"
+  }},
+  { lemma: "அவன்", person: "third", number: "singular", gender: "masculine", forms: {
+    "அவன்": "nominative", "அவனை": "accusative", "அவனுக்கு": "dative",
+    "அவனால்": "instrumental", "அவனிடம்": "locative", "அவனின்": "genitive",
+    "அவனுடைய": "genitive", "அவனுடன்": "comitative", "அவனிடமிருந்து": "ablative"
+  }},
+  { lemma: "அவள்", person: "third", number: "singular", gender: "feminine", forms: {
+    "அவள்": "nominative", "அவளை": "accusative", "அவளுக்கு": "dative",
+    "அவளால்": "instrumental", "அவளிடம்": "locative", "அவளின்": "genitive",
+    "அவளுடைய": "genitive", "அவளுடன்": "comitative", "அவளிடமிருந்து": "ablative"
+  }},
+  { lemma: "அவர்", person: "third", number: "singular-honorific", gender: "honorific", forms: {
+    "அவர்": "nominative", "அவரை": "accusative", "அவருக்கு": "dative",
+    "அவரால்": "instrumental", "அவரிடம்": "locative", "அவரின்": "genitive",
+    "அவருடைய": "genitive", "அவருடன்": "comitative", "அவரிடமிருந்து": "ablative"
+  }},
+  { lemma: "அவர்கள்", person: "third", number: "plural-or-honorific", gender: "human", forms: {
+    "அவர்கள்": "nominative", "அவர்களை": "accusative", "அவர்களுக்கு": "dative",
+    "அவர்களால்": "instrumental", "அவர்களிடம்": "locative", "அவர்களின்": "genitive",
+    "அவர்களுடைய": "genitive", "அவர்களுடன்": "comitative", "அவர்களிடமிருந்து": "ablative"
+  }}
+];
+
+const PRONOUN_FORM_INDEX = new Map();
+for (const paradigm of PRONOUN_PARADIGMS) {
+  for (const [surface, grammaticalCase] of Object.entries(paradigm.forms)) {
+    PRONOUN_FORM_INDEX.set(surface, {
+      lemma: paradigm.lemma,
+      person: paradigm.person,
+      number: paradigm.number,
+      gender: paradigm.gender ?? null,
+      grammaticalCase
+    });
+  }
+}
+
 const FORM_INDEX = new Map();
 for (const [lemma, paradigm] of PARADIGMS) {
   for (const [surface, grammaticalCase] of Object.entries(paradigm.forms)) {
@@ -132,6 +195,18 @@ export function analyseTamilMorphology(surface) {
   }
   const normalized = normalize(surface);
 
+  const pronoun = PRONOUN_FORM_INDEX.get(normalized);
+  if (pronoun) {
+    return {
+      surface: normalized,
+      kind: "pronoun",
+      ...pronoun,
+      confidence: "explicit-pronoun-paradigm",
+      translationAuthorized: false,
+      note: "Pronoun morphology is identified; sentence role and English wording require syntactic context."
+    };
+  }
+
   const exact = FORM_INDEX.get(normalized);
   if (exact) {
     return {
@@ -180,6 +255,17 @@ export function analyseTamilMorphology(surface) {
     confidence: "none",
     translationAuthorized: false
   };
+}
+
+export function getTamilPronounParadigm(lemma) {
+  const paradigm = PRONOUN_PARADIGMS.find(item => item.lemma === normalize(lemma));
+  return paradigm ? {
+    lemma: paradigm.lemma,
+    person: paradigm.person,
+    number: paradigm.number,
+    gender: paradigm.gender ?? null,
+    forms: { ...paradigm.forms }
+  } : null;
 }
 
 export function getTamilNounParadigm(lemma) {
