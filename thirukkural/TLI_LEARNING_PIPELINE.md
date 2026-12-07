@@ -22,7 +22,7 @@ The system must learn reusable lexical, morphological, syntactic and semantic re
 2. PR #9 adds conservative Tamil morphology. It is open and targets PR #8's branch.
 3. PR #10 adds compositional semantic analysis. It is open and targets PR #9's branch. Its semantic output explicitly does not authorise translation.
 4. Existing TLI code is a deterministic lexicon-and-rule prototype, not a trained general translator.
-5. The E002 implementation on `main` is a 100-cell reward/allocation simulation. It has no text/knowledge acquisition API such as `learn(record)`. Do not claim that it already learns Tamil or English. First define a language-learning adapter/contract and decide whether E002 can support it or whether the language learner must be a separate cognitive service using E002 capabilities only where demonstrated.
+5. The E002 implementation on `main` is a 100-cell reward/allocation simulation. It has no text/knowledge acquisition API such as `learn(record)`. Do not claim that it already learns Tamil or English. First define shared BRAIN-OS learning and classification contracts. Language acquisition must remain a capability within the single BRAIN-OS cognitive architecture; do not create a standalone language learner. E002 participation must be earned by an explicit adapter and tests, not assumed from its cell simulation.
 6. E004.1G contains a SQLite graph baseline with nodes, edges, graph membership and nested graphs. It is a useful persistence candidate, but it is not yet proven to contain language knowledge or be wired to TLI.
 7. E004.1P is a separate generic SQLite knowledge-record store; it is not the same schema as the E004.1G graph.
 8. E004.2B classification currently operates in memory. A persistence bridge is required.
