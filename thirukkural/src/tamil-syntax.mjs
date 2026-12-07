@@ -99,13 +99,14 @@ export function parseTamilSentence(input) {
     !["determiner", "adjective", "possessive"].includes(token.category)
   );
   const modifiersByHead = new Map();
+  const nounPhraseHeads = complements.filter(token =>
+    token.category === "noun" && CASE_ROLES.has(tokenCase(token))
+  );
 
   for (const modifier of nounPhraseModifiers) {
-    const head = complements.find(token =>
-      token.position > modifier.position &&
-      token.category === "noun" &&
-      CASE_ROLES.has(tokenCase(token))
-    );
+    // Bind to the nearest following explicit case-marked noun. This prevents
+    // modifiers from leaking across the next noun-phrase boundary.
+    const head = nounPhraseHeads.find(token => token.position > modifier.position);
     if (!head) {
       unresolved.push(`No following recognised case-marked noun phrase head for "${modifier.surface}".`);
       continue;
@@ -153,12 +154,41 @@ export function parseTamilSentence(input) {
     });
   }
 
+  const nounPhrases = [
+    {
+      head: subject.surface,
+      lemma: subject.lemma ?? subject.surface,
+      grammaticalCase: "nominative",
+      startPosition: subject.position,
+      endPosition: subject.position,
+      modifiers: []
+    },
+    ...nounPhraseHeads.map(head => {
+      const attached = modifiersByHead.get(head.surface) ?? [];
+      const positions = [
+        head.position,
+        ...nounPhraseModifiers
+          .filter(modifier => attached.some(item => item.surface === modifier.surface))
+          .map(modifier => modifier.position)
+      ];
+      return {
+        head: head.surface,
+        lemma: head.lemma ?? head.surface,
+        grammaticalCase: tokenCase(head),
+        startPosition: Math.min(...positions),
+        endPosition: head.position,
+        modifiers: attached
+      };
+    })
+  ].sort((a, b) => a.startPosition - b.startPosition);
+
   if (unresolved.length) {
     return {
       status: "partial",
       input,
       tokens,
       roles,
+      nounPhrases,
       dependencies,
       unresolved,
       grammar: "Tamil SOV candidate; roles assigned only where case evidence is explicit.",
@@ -172,8 +202,9 @@ export function parseTamilSentence(input) {
     tokens,
     wordOrder: "SOV",
     roles,
+    nounPhrases,
     dependencies,
-    grammar: "Tamil SOV; explicit subject and case-marked complements linked to the final predicate.",
+    grammar: "Tamil SOV; explicit noun-phrase heads, attached modifiers and case-marked complements linked to the final predicate.",
     confidence: "rule-and-lexicon",
     translationAuthorized: false
   };
