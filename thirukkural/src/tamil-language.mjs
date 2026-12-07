@@ -336,3 +336,28 @@ export function translateTamilSentence(input) {
     message: "Words were recognised, but no validated grammar rule currently covers this sentence structure."
   };
 }
+
+export function handleLanguageRequest(request) {
+  if (!request || typeof request !== "object" || Array.isArray(request)) {
+    throw new TypeError("Language request must be an object");
+  }
+  if (request.task !== "translate") {
+    throw new RangeError("Unsupported task; expected translate");
+  }
+  if (request.source_language !== "ta" || request.target_language !== "en") {
+    throw new RangeError("This engine version supports ta-to-en translation only");
+  }
+  if (typeof request.text !== "string" || !request.text.trim()) {
+    throw new TypeError("Request text must be a non-empty string");
+  }
+  return {
+    task: request.task,
+    source_language: request.source_language,
+    target_language: request.target_language,
+    input: request.text,
+    result: translateTamilSentence(request.text),
+    method: "deterministic-lexicon-and-grammar",
+    model_used: false,
+    engine_version: "0.2.0"
+  };
+}
