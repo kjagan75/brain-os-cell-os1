@@ -29,6 +29,13 @@ test("preserves negation and does not force ambiguous tense", () => {
   assert.equal(result.semanticRepresentation.tense, "past-or-nonpast");
 });
 
+test("retains a recognised temporal adjunct in a complete event frame", () => {
+  const result = understandTamilSentence("நான் இன்று வீட்டிற்கு செல்கிறேன்");
+  assert.equal(result.status, "understood");
+  assert.equal(result.semanticRepresentation.predicate, "go");
+  assert.deepEqual(result.semanticRepresentation.time.map(item => item.lexicalMeaning), ["today"]);
+});
+
 test("unknown classical Kural vocabulary remains unresolved", () => {
   const result = understandTamilSentence("கற்றதனால் ஆய பயனென்கொல் வாலறிவன் நற்றாள் தொழாஅர் எனின்");
   assert.equal(result.status, "partial");
