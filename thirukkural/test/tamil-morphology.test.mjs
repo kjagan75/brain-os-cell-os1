@@ -140,3 +140,31 @@ test("returns a defensive copy of noun paradigm data", () => {
   const second = getTamilNounParadigm("மரம்");
   assert.equal(second.forms["மரம்"], "nominative");
 });
+
+test("recognises explicit demonstrative and interrogative pronoun forms", () => {
+  const cases = [
+    ["இவன்", "இவன்", "demonstrative-pronoun", "nominative"],
+    ["இவனை", "இவன்", "demonstrative-pronoun", "accusative"],
+    ["இவளுக்கு", "இவள்", "demonstrative-pronoun", "dative"],
+    ["இது", "இது", "demonstrative-pronoun", "nominative"],
+    ["இதனால்", "இது", "demonstrative-pronoun", "instrumental"],
+    ["இவற்றில்", "இவை", "demonstrative-pronoun", "locative"],
+    ["யார்", "யார்", "interrogative-pronoun", "nominative"],
+    ["யாருக்கு", "யார்", "interrogative-pronoun", "dative"],
+    ["எதை", "எது", "interrogative-pronoun", "accusative"],
+    ["எவற்றால்", "எவை", "interrogative-pronoun", "instrumental"]
+  ];
+  for (const [surface, lemma, kind, grammaticalCase] of cases) {
+    const result = analyseTamilMorphology(surface);
+    assert.equal(result.kind, kind, surface);
+    assert.equal(result.lemma, lemma, surface);
+    assert.equal(result.grammaticalCase, grammaticalCase, surface);
+    assert.equal(result.confidence, "explicit-reference-pronoun-paradigm", surface);
+    assert.equal(result.translationAuthorized, false, surface);
+  }
+});
+
+test("does not classify demonstrative determiners as pronouns", () => {
+  assert.equal(analyseTamilMorphology("இந்த").kind, "unanalysed");
+  assert.equal(analyseTamilMorphology("அந்த").kind, "unanalysed");
+});
