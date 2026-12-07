@@ -43,8 +43,12 @@ Each layer must expose structured output and tests. Do not silently jump from un
 - Unknown-word handling and reproducible analysis output.
 
 ### TLI-002 — Morphology
-- Productive suffix segmentation and lemma candidates.
-- Noun case, number, pronoun inflection and verb person/number/tense/aspect/mood.
+- [x] Initial conservative morphology module: explicit noun paradigms for மரம், வீடு, புத்தகம் and தமிழ்.
+- [x] Noun case coverage: nominative, accusative, dative, locative, instrumental, genitive and ablative.
+- [x] Candidate-only suffix analysis for unknown nouns and finite verb endings.
+- [x] Integrated detailed morphology into general Tamil token analysis.
+- [ ] Expand reviewed paradigms and test sandhi/stem alternations with native-speaker review.
+- [ ] Add plural, pronoun inflection and broader verb tense/aspect/mood paradigms.
 - Preserve ambiguity; do not strip suffixes when the segmentation is uncertain.
 
 ### TLI-003 — Grammar and parsing
