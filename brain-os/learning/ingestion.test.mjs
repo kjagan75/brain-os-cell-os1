@@ -89,6 +89,17 @@ test("invalid provenance is quarantined and later records continue", async () =>
   assert.match(quarantined[0].reason, /licence/);
 });
 
+test("registered source type and register must match record provenance", async () => {
+  const { pipeline, repository } = setup();
+  const badType = { ...record("ta-wrong-type"), provenance: { ...record("ta-wrong-type").provenance, sourceType: "corpus" } };
+  const badRegister = { ...record("ta-wrong-register"), register: "classical" };
+  const result = await pipeline.ingest({ runId: "run-source-mismatch", sourceId: source.sourceId, records: [badType, badRegister] });
+  assert.equal(result.rejected, 2);
+  const reasons = (await repository.listQuarantine()).map(item => item.reason);
+  assert.ok(reasons.some(reason => /sourceType/.test(reason)));
+  assert.ok(reasons.some(reason => /register/.test(reason)));
+});
+
 test("conflicting record IDs are quarantined instead of overwriting knowledge", async () => {
   const { pipeline, repository, classificationStore } = setup();
   await pipeline.ingest({ runId: "run-first", sourceId: source.sourceId, records: [record("ta-001")] });
