@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { KnowledgeClassification } from "./knowledge-classification.mjs";
-import { AssociativeKnowledgeRetriever } from "./associative-retrieval.mjs";
+import { KnowledgeClassification } from "../src/knowledge-classification.mjs";
+import { AssociativeKnowledgeRetriever } from "../src/associative-retrieval.mjs";
 
 const provenance = {
   sourceType: "external_reference",
