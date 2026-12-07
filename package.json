@@ -49,7 +49,7 @@
     "test:e0042a": "npm --prefix e0042a test",
     "test:e0042b": "npm --prefix e0042b test",
     "test:civ001": "npm --prefix civ001 test",
-    "test:thirukkural": "npm --prefix thirukkural test",
+    "test:thirukkural": "npm install --prefix e0041p --no-audit --no-fund && npm --prefix thirukkural test",
     "test:brain-os-ingestion": "npm install --prefix e0041p --no-audit --no-fund && node --test brain-os/learning/*.test.mjs brain-os/runtime/*.test.mjs",
     "test:e0041p": "npm install --prefix e0041p --no-audit --no-fund && npm --prefix e0041p test"
   }
