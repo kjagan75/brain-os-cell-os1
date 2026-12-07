@@ -262,9 +262,9 @@ function renderPairedPriorityConstruction(analysis) {
   ) return null;
 
   const literalTranslation =
-    "A, first among all letters; the primordial Divine One is first in the world.";
+    "A is first among all letters; the Primordial One is first in the world.";
   const naturalTranslation =
-    "Just as A is the first of all letters, the Primordial One is the first principle of the world.";
+    "Just as the letter A is first among all letters, the Primordial One is first in the world.";
   return {
     status: "candidate",
     translation: naturalTranslation,
