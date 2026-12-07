@@ -63,7 +63,7 @@ test("rejects duplicate locators and sources that do not allow Tamil", () => {
   assert.throws(() => buildTamilAcquisitionRecords({
     entries: [{ locator: "x", text: "தமிழ்" }],
     source: { ...source, languages: ["en"] }, recordedAt
-  }), /allow Tamil/);
+  }), /allow ta/);
 });
 
 test("routes acquired candidates through shared P2 ingestion and E004.2B without self-approval", async () => {
