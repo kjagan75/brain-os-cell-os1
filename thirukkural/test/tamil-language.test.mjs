@@ -117,3 +117,14 @@ test("integrates explicit paradigm morphology into the general Tamil analysis", 
   assert.equal(result.tokens[0].morphologyDetail.grammaticalCase, "dative");
   assert.equal(result.tokens[0].morphologyDetail.translationAuthorized, false);
 });
+
+
+test("integrates inflected pronoun analysis without fabricating an English translation", () => {
+  const result = analyseTamil("என்னை");
+  assert.equal(result.tokens[0].morphologyDetail.kind, "pronoun");
+  assert.equal(result.tokens[0].morphologyDetail.lemma, "நான்");
+  assert.equal(result.tokens[0].morphologyDetail.grammaticalCase, "accusative");
+  assert.equal(result.tokens[0].morphologyDetail.translationAuthorized, false);
+  assert.deepEqual(result.unknownTokens, ["என்னை"]);
+  assert.equal(translateTamilSentence("என்னை").status, "partial");
+});
