@@ -1,0 +1,63 @@
+name: E004.1G Neo4j graph evaluation
+
+on:
+  push:
+    branches: [e004-1g-neo4j-graph-architecture]
+    paths:
+      - "e0041g/**"
+      - "e0041p/**"
+      - "infra/neo4j/**"
+      - ".devcontainer/**"
+      - ".github/workflows/e0041g-neo4j-evaluation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  neo4j-evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      neo4j:
+        image: neo4j:5.26-community
+        env:
+          NEO4J_AUTH: neo4j/brainos-test-password
+        ports:
+          - 7474:7474
+          - 7687:7687
+        options: >-
+          --health-cmd "cypher-shell -u neo4j -p 'brainos-test-password' 'RETURN 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
+          --health-start-period 40s
+    env:
+      NEO4J_URI: bolt://localhost:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: brainos-test-password
+      NEO4J_IMAGE: neo4j:5.26-community
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install graph evaluation dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: e0041g
+      - name: Run graph tests
+        run: npm test
+        working-directory: e0041g
+      - name: Run Neo4j versus SQLite benchmark
+        run: npm run benchmark
+        working-directory: e0041g
+      - name: Upload raw benchmark and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e0041g-neo4j-evidence-${{ github.sha }}
+          path: |
+            e0041g/results/benchmark.json
+            e0041g/results/REPORT.md
+          if-no-files-found: warn
+          retention-days: 90
