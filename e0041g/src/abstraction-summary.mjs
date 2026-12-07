@@ -73,10 +73,13 @@ export async function buildAbstractionSummary(store, graphId, bounds = {}) {
 
   await visit(graphId, 0);
   const truncated = truncation.nodes + truncation.edges + truncation.graphs > 0;
-  const graphRevisions = await Promise.all([...graphIds].sort(compareId).map(async id => {
+  // Neo4j sessions permit only one active transaction at a time. Read
+  // dependency revisions sequentially so a shared adapter session is safe.
+  const graphRevisions = [];
+  for (const id of [...graphIds].sort(compareId)) {
     const graph = id === root.id ? root : await store.getGraph(id);
-    return [id, graph?.revision ?? 0];
-  }));
+    graphRevisions.push([id, graph?.revision ?? 0]);
+  }
   // Hash the sorted revision vector: summing revisions can collide (e.g. [1, 4] and [2, 3]).
   const graphRevision = createHash("sha256").update(JSON.stringify(graphRevisions)).digest("hex");
 
