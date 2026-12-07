@@ -91,3 +91,63 @@ test("returns stable ordering for equal scores", () => {
   const retriever = new AssociativeKnowledgeRetriever({ classification });
   assert.deepEqual(retriever.search("shared").directMatches.map(item => item.record.id), ["a", "z"]);
 });
+
+
+test("directed causes relations are traversed only from cause to effect", () => {
+  const classification = new KnowledgeClassification({
+    records: [
+      record("cause", "Rainfall causes downstream flooding"),
+      record("effect", "River overflow damages homes")
+    ],
+    relations: [relation("r-cause-effect", "cause", "effect", "causes")]
+  });
+  const retriever = new AssociativeKnowledgeRetriever({ classification });
+  const forward = retriever.search("Rainfall");
+  assert.equal(forward.related[0].record.id, "effect");
+  assert.equal(forward.related[0].path[0].traversal, "forward");
+
+  const reverse = retriever.search("overflow");
+  assert.deepEqual(reverse.related, [], "an effect must not imply its cause");
+});
+
+test("associated_with and contradicts are symmetric and report reverse traversal", () => {
+  const classification = new KnowledgeClassification({
+    records: [
+      record("a", "Alpha concept"),
+      record("b", "Beta concept"),
+      record("c", "Gamma concept")
+    ],
+    relations: [
+      relation("r-associated", "a", "b", "associated_with"),
+      relation("r-contradicts", "a", "c", "contradicts")
+    ]
+  });
+  const retriever = new AssociativeKnowledgeRetriever({ classification });
+  const associated = retriever.search("Beta");
+  assert.equal(associated.related[0].record.id, "a");
+  assert.equal(associated.related[0].path[0].traversal, "reverse");
+
+  const contradiction = retriever.search("Gamma");
+  assert.equal(contradiction.related[0].record.id, "a");
+  assert.equal(contradiction.related[0].path[0].traversal, "reverse");
+});
+
+test("directed relation traversal preserves direction across multiple hops", () => {
+  const classification = new KnowledgeClassification({
+    records: [
+      record("cause", "Solar heating"),
+      record("effect", "Air warms"),
+      record("result", "Pressure changes")
+    ],
+    relations: [
+      relation("r1", "cause", "effect", "causes"),
+      relation("r2", "effect", "result", "causes")
+    ]
+  });
+  const retriever = new AssociativeKnowledgeRetriever({ classification });
+  const result = retriever.search("Solar", { maxHops: 2 });
+  assert.deepEqual(result.related.map(item => item.record.id), ["effect", "result"]);
+  assert.deepEqual(result.related[1].path.map(item => item.traversal), ["forward", "forward"]);
+  const reverse = retriever.search("Pressure", { maxHops: 2 });
+  assert.deepEqual(reverse.related, []);
+});
