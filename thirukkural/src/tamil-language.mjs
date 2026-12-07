@@ -222,6 +222,25 @@ export function translateTamilSentence(input) {
     };
   }
 
+  const tokens = analysis.tokens;
+  const verbIndex = tokens.findIndex(token => token.category === "verb");
+  const subject = tokens.slice(0, verbIndex).find(token => token.category === "pronoun");
+  const question = tokens.find(token => token.category === "question");
+  if (question?.surface === "எங்கே" && verbIndex === tokens.length - 1 && subject) {
+    const pronoun = PRONOUNS.get(subject.surface);
+    const verb = VERBS.get(tokens[verbIndex].surface);
+    if (verb.lemma === "செல்") {
+      return {
+        status: "candidate",
+        input,
+        translation: "Where " + pronoun.auxiliary + " " + pronoun.english.toLowerCase() + " going?",
+        grammar: "where-question + subject + present verb",
+        analysis: analysis.tokens,
+        engine: analysis.engine
+      };
+    }
+  }
+
   const poetic = renderPairedPriorityConstruction(analysis);
   if (poetic) return { ...poetic, input, analysis: analysis.tokens, engine: analysis.engine };
 
