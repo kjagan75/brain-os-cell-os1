@@ -22,7 +22,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Execute general Tamil translation examples\n        run: node thirukkural/demo-tamil-translation.mjs\n      - name: Run Thirukkural application tests
+      - name: Execute general Tamil translation examples
+        run: node thirukkural/demo-tamil-translation.mjs
+      - name: Run Thirukkural application tests
         run: npm run test:thirukkural
       - name: Run complete regression suite
         run: npm test
