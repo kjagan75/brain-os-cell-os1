@@ -162,3 +162,15 @@ test("does not let an earlier modifier cross the next noun phrase boundary", () 
     "வீட்டில்"
   );
 });
+
+test("parses an explicitly nominative lexical noun as the subject", () => {
+  const result = parseTamilSentence("மரம் வளர்கிறது");
+  assert.equal(result.status, "parsed");
+  assert.equal(result.roles.subject.surface, "மரம்");
+  assert.equal(result.roles.subject.lemma, "மரம்");
+  assert.equal(result.roles.predicate.surface, "வளர்கிறது");
+  assert.equal(result.nounPhrases[0].grammaticalCase, "nominative");
+  assert.equal(result.dependencies[0].relation, "nsubj");
+  assert.match(result.dependencies[0].evidence, /nominative noun subject/);
+  assert.equal(result.translationAuthorized, false);
+});
