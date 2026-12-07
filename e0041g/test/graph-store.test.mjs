@@ -145,6 +145,7 @@ test("Neo4j edge, membership and graph metadata mutations invalidate ancestors",
   assert.ok((await graph.getGraph(rootId)).revision > rootRevision);
   assert.equal((await cache.get(graph,rootId)).childGraphs.length,0);
 
+  await graph.attachToGraph(rootId,{childGraphId:childId});
   const unchangedRevision = (await graph.getGraph(rootId)).revision;
   assert.equal(await graph.updateEdge({from:a,to:b,kind:"MISSING",weight:2}),false);
   assert.equal((await graph.getGraph(rootId)).revision,unchangedRevision);
@@ -152,6 +153,7 @@ test("Neo4j edge, membership and graph metadata mutations invalidate ancestors",
   assert.equal((await graph.getGraph(rootId)).revision,unchangedRevision);
   assert.equal(cache.stats().staleReads,0);
   assert.notDeepEqual(initial,deleted);
+  await graph.deleteNodes([a,b]);
 });
 
 test("Neo4j cache retries a real concurrent mutation during summary construction", async () => {
@@ -182,4 +184,5 @@ test("Neo4j cache retries a real concurrent mutation during summary construction
   assert.equal(summary.nodes.find(n=>n.id===nodeId).content,"after");
   assert.equal(cache.stats().snapshotRetries,1);
   assert.equal(cache.stats().staleReads,0);
+  await graph.deleteNodes([nodeId]);
 });
