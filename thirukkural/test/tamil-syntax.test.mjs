@@ -51,7 +51,7 @@ test("does not infer an object role from an unverified case candidate", () => {
   assert.deepEqual(result.dependencies, []);
 });
 
-test("requires explicit nominative evidence for a pronoun subject", () => {
+test("accepts a pronoun with explicit nominative morphology", () => {
   const result = parseTamilSentence("நான் புத்தகத்தை படித்தேன்");
   assert.equal(result.status, "parsed");
   assert.equal(result.roles.subject.surface, "நான்");
@@ -74,4 +74,11 @@ test("attaches a demonstrative determiner to its case-marked noun", () => {
     result.dependencies.find(edge => edge.dependent === "இந்த").head,
     "புத்தகத்தை"
   );
+});
+
+test("does not attach a demonstrative without a recognised noun head", () => {
+  const result = parseTamilSentence("நான் இந்த படித்தேன்");
+  assert.equal(result.status, "partial");
+  assert.ok(result.unresolved.some(message => message.includes("noun phrase head")));
+  assert.equal(result.translationAuthorized, false);
 });
