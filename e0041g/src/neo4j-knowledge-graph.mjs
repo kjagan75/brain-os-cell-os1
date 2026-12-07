@@ -103,7 +103,17 @@ export class Neo4jKnowledgeGraph {
     if (typeof id !== "string" || !id.trim() || typeof name !== "string" || !name.trim()) throw new Error("graph id and name are required");
     if (!Number.isInteger(level) || level < 0) throw new Error("graph level must be a non-negative integer");
     const result = await this.#getSession().executeWrite(tx => tx.run(
-      "MERGE (g:Graph {id:$id}) SET g.name=$name, g.level=$level, g.revision=coalesce(g.revision,0) RETURN g.id AS id, g.name AS name, g.level AS level, g.revision AS revision",
+      `MERGE (g:Graph {id:$id})
+       ON CREATE SET g.name=$name, g.level=$level, g.revision=0
+       WITH g, (g.name IS DISTINCT FROM $name OR g.level IS DISTINCT FROM $level) AS changed
+       FOREACH (_ IN CASE WHEN changed THEN [1] ELSE [] END |
+         SET g.name=$name, g.level=$level, g.revision=coalesce(g.revision,0)+1)
+       WITH g, changed
+       OPTIONAL MATCH (ancestor:Graph)-[:CONTAINS*1..]->(g)
+       WITH g, changed, collect(DISTINCT ancestor) AS ancestors
+       FOREACH (a IN CASE WHEN changed THEN ancestors ELSE [] END |
+         SET a.revision=coalesce(a.revision,0)+1)
+       RETURN g.id AS id, g.name AS name, g.level AS level, g.revision AS revision`,
       { id, name, level }
     ));
     return result.records[0].toObject();
@@ -130,6 +140,80 @@ export class Neo4jKnowledgeGraph {
       return attached;
     });
     if (result.records[0].get("attached").toNumber() !== 1) throw new Error("graph or target node not found");
+  }
+
+  async updateEdge({ from, to, kind, weight }) {
+    this.#assertOpen();
+    const edge = validateEdge({ from, to, kind, weight });
+    return this.#getSession().executeWrite(async tx => {
+      const found = await tx.run(
+        "MATCH (:Knowledge {id:$from})-[r:RELATED_TO {kind:$kind}]->(:Knowledge {id:$to}) RETURN r.weight AS weight",
+        { from:edge.from,to:edge.to,kind:edge.kind }
+      );
+      if (!found.records.length) return false;
+      const current = found.records[0].get("weight");
+      if (current === edge.weight) return true;
+      await tx.run(
+        "MATCH (:Knowledge {id:$from})-[r:RELATED_TO {kind:$kind}]->(:Knowledge {id:$to}) SET r.weight=$weight",
+        { from:edge.from,to:edge.to,kind:edge.kind,weight:edge.weight }
+      );
+      await tx.run(`MATCH (a:Knowledge {id:$from})-[:RELATED_TO {kind:$kind}]->(b:Knowledge {id:$to})
+        MATCH (g:Graph)-[:CONTAINS]->(a)
+        WHERE EXISTS { MATCH (g)-[:CONTAINS]->(b) }
+        MATCH (ancestor:Graph)-[:CONTAINS*0..]->(g)
+        WITH DISTINCT ancestor SET ancestor.revision=coalesce(ancestor.revision,0)+1`,
+        { from:edge.from,to:edge.to,kind:edge.kind });
+      return true;
+    });
+  }
+
+  async deleteEdge({ from, to, kind }) {
+    this.#assertOpen();
+    if (typeof from !== "string" || !from || typeof to !== "string" || !to ||
+        typeof kind !== "string" || !kind.trim()) throw new Error("valid edge endpoints and kind are required");
+    return this.#getSession().executeWrite(async tx => {
+      const found = await tx.run(
+        "MATCH (:Knowledge {id:$from})-[r:RELATED_TO {kind:$kind}]->(:Knowledge {id:$to}) RETURN count(r) AS count",
+        { from,to,kind }
+      );
+      if (found.records[0].get("count").toNumber() === 0) return false;
+      const memberships = await tx.run(`MATCH (g:Graph)-[:CONTAINS]->(a:Knowledge {id:$from})
+        WHERE EXISTS { MATCH (g)-[:CONTAINS]->(:Knowledge {id:$to}) }
+        RETURN collect(DISTINCT g.id) AS graphIds`, { from,to });
+      const graphIds = memberships.records[0].get("graphIds");
+      await tx.run("MATCH (:Knowledge {id:$from})-[r:RELATED_TO {kind:$kind}]->(:Knowledge {id:$to}) DELETE r",{from,to,kind});
+      if (graphIds.length) {
+        await tx.run(`UNWIND $graphIds AS graphId
+          MATCH (g:Graph {id:graphId})
+          MATCH (ancestor:Graph)-[:CONTAINS*0..]->(g)
+          WITH DISTINCT ancestor SET ancestor.revision=coalesce(ancestor.revision,0)+1`,{graphIds});
+      }
+      return true;
+    });
+  }
+
+  async detachFromGraph(graphId, { nodeId, childGraphId } = {}) {
+    this.#assertOpen();
+    if (typeof graphId !== "string" || !graphId ||
+        (nodeId && childGraphId) || (!nodeId && !childGraphId)) {
+      throw new Error("provide graphId and exactly one of nodeId or childGraphId");
+    }
+    const label = nodeId ? "Knowledge" : "Graph";
+    const targetId = nodeId ?? childGraphId;
+    return this.#getSession().executeWrite(async tx => {
+      const detached = await tx.run(`MATCH (g:Graph {id:$graphId})-[r:CONTAINS]->(target:${label} {id:$targetId})
+        OPTIONAL MATCH (ancestor:Graph)-[:CONTAINS*1..]->(g)
+        WITH g,r,collect(DISTINCT ancestor.id) AS ancestorIds
+        DELETE r
+        SET g.revision=coalesce(g.revision,0)+1
+        RETURN ancestorIds`,{graphId,targetId});
+      if (!detached.records.length) return false;
+      const ancestorIds = detached.records[0].get("ancestorIds");
+      if (ancestorIds.length) {
+        await tx.run("UNWIND $ids AS id MATCH (a:Graph {id:id}) SET a.revision=coalesce(a.revision,0)+1",{ids:ancestorIds});
+      }
+      return true;
+    });
   }
 
   async getGraph(id) {
