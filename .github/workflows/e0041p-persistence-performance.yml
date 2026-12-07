@@ -1,0 +1,46 @@
+name: E004.1P persistence performance baseline
+on:
+  push:
+    branches: [e004-1p-persistence-performance]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e0041p-persistence-performance
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Record environment
+        run: |
+          mkdir -p evidence/e0041p
+          node --version > evidence/e0041p/environment.txt
+          uname -a >> evidence/e0041p/environment.txt
+          printf 'source_sha=%s\nrun_id=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" >> evidence/e0041p/environment.txt
+      - name: Run baseline benchmark
+        run: node e0041p/bench/run-baseline.mjs | tee evidence/e0041p/baseline.json
+      - name: Generate report
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const b=JSON.parse(fs.readFileSync('evidence/e0041p/baseline.json','utf8'));
+          const rows=b.results.map(r=>'| '+r.records+' | '+r.writeMs.toFixed(1)+' | '+r.writesPerSecond.toFixed(1)+' | '+r.writeLatencyMs.p95.toFixed(3)+' | '+(r.snapshotBytes/1048576).toFixed(2)+' | '+r.reopenMs.toFixed(1)+' | '+r.pointRead100Ms.toFixed(1)+' | '+r.fullScanMs.toFixed(1)+' |').join('\n');
+          const report=['# E004.1P — JSON persistence baseline','','Node: '+b.node+'; platform: '+b.platform+'/'+b.arch,'','| Records | Write ms | Writes/s | p95 write ms | Snapshot MiB | Reopen ms | 100 point reads ms | Full scan ms |','|---:|---:|---:|---:|---:|---:|---:|---:|',rows,'','Exact round-trip and revision checks: '+b.acceptance,'','This measures the existing JSON snapshot implementation only. It is not a production-scale guarantee.'].join('\n');
+          fs.writeFileSync('evidence/e0041p/REPORT.md',report);
+          if(!b.acceptance) process.exit(1);
+          NODE
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e0041p-baseline-${{ github.sha }}
+          path: evidence/e0041p/
+          if-no-files-found: error
+          retention-days: 90
