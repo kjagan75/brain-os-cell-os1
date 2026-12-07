@@ -33,7 +33,7 @@ export class AbstractionSummaryCache {
         this.entries.delete(key);
         this.metrics.expirations += 1;
       } else {
-        const vector = store.getGraphRevisionVector(existing.summary.dependencies.graphIds);
+        const vector = await store.getGraphRevisionVector(existing.summary.dependencies.graphIds);
         if (fingerprint(vector) === existing.summary.graphRevision) {
           this.entries.delete(key);
           this.entries.set(key, existing);
@@ -49,7 +49,7 @@ export class AbstractionSummaryCache {
     // changed a dependency while the summary was being assembled, retry once.
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const summary = await buildAbstractionSummary(store, graphId, bounds);
-      const vector = store.getGraphRevisionVector(summary.dependencies.graphIds);
+      const vector = await store.getGraphRevisionVector(summary.dependencies.graphIds);
       if (fingerprint(vector) !== summary.graphRevision) continue;
       this.entries.set(key, { summary: structuredClone(summary), createdAt: Date.now() });
       while (this.entries.size > this.maxEntries) this.entries.delete(this.entries.keys().next().value);

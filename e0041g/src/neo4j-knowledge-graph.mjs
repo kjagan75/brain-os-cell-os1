@@ -61,10 +61,14 @@ export class Neo4jKnowledgeGraph {
     const session = this.#getSession();
     let transactions = 0;
     for (let i = 0; i < rows.length; i += batchSize) {
-      await session.executeWrite(tx => tx.run(
-        "UNWIND $rows AS row MERGE (n:Knowledge {id: row.id}) SET n.kind=row.kind, n.content=row.content, n.createdAt=row.createdAt, n.metadataJson=row.metadataJson",
-        { rows: rows.slice(i, i + batchSize) }
-      ));
+      const batch = rows.slice(i, i + batchSize);
+      await session.executeWrite(async tx => {
+        await tx.run("UNWIND $rows AS row MERGE (n:Knowledge {id: row.id}) SET n.kind=row.kind, n.content=row.content, n.createdAt=row.createdAt, n.metadataJson=row.metadataJson",{rows:batch});
+        await tx.run(`UNWIND $ids AS id MATCH (g:Graph)-[:CONTAINS]->(:Knowledge {id:id})
+          MATCH (ancestor:Graph)-[:CONTAINS*0..]->(g)
+          WITH DISTINCT ancestor SET ancestor.revision=coalesce(ancestor.revision,0)+1`,
+          {ids:batch.map(row=>row.id)});
+      });
       transactions += 1;
     }
     return { recordsWritten: rows.length, batchSize, transactions };
@@ -78,10 +82,17 @@ export class Neo4jKnowledgeGraph {
     const session = this.#getSession();
     let transactions = 0;
     for (let i = 0; i < rows.length; i += batchSize) {
-      await session.executeWrite(tx => tx.run(
-        "UNWIND $rows AS row MATCH (a:Knowledge {id: row.from}) MATCH (b:Knowledge {id: row.to}) MERGE (a)-[r:RELATED_TO {kind: row.kind}]->(b) SET r.weight=row.weight, r.createdAt=row.createdAt",
-        { rows: rows.slice(i, i + batchSize) }
-      ));
+      const batch = rows.slice(i, i + batchSize);
+      await session.executeWrite(async tx => {
+        await tx.run("UNWIND $rows AS row MATCH (a:Knowledge {id: row.from}) MATCH (b:Knowledge {id: row.to}) MERGE (a)-[r:RELATED_TO {kind: row.kind}]->(b) SET r.weight=row.weight, r.createdAt=row.createdAt",{rows:batch});
+        await tx.run(`UNWIND $pairs AS pair
+          MATCH (g:Graph)-[:CONTAINS]->(a:Knowledge {id:pair.from})
+          MATCH (g)-[:CONTAINS]->(b:Knowledge)
+          MATCH (a)-[r:RELATED_TO {kind:pair.kind}]->(b)
+          MATCH (ancestor:Graph)-[:CONTAINS*0..]->(g)
+          WITH DISTINCT ancestor SET ancestor.revision=coalesce(ancestor.revision,0)+1`,
+          {pairs:batch.map(row=>({from:row.from,to:row.to,kind:row.kind}))});
+      });
       transactions += 1;
     }
     return { recordsWritten: rows.length, batchSize, transactions };
@@ -104,7 +115,20 @@ export class Neo4jKnowledgeGraph {
     const query = nodeId
       ? "MATCH (g:Graph {id:$graphId}), (n:Knowledge {id:$targetId}) MERGE (g)-[:CONTAINS]->(n) ON CREATE SET g.revision=coalesce(g.revision,0)+1 RETURN count(*) AS attached"
       : "MATCH (g:Graph {id:$graphId}), (child:Graph {id:$targetId}) MERGE (g)-[:CONTAINS]->(child) ON CREATE SET g.revision=coalesce(g.revision,0)+1 RETURN count(*) AS attached";
-    const result = await this.#getSession().executeWrite(tx => tx.run(query, { graphId, targetId: nodeId ?? childGraphId }));
+    const result = await this.#getSession().executeWrite(async tx => {
+      if (childGraphId) {
+        const cycle = await tx.run("MATCH (child:Graph {id:$targetId})-[:CONTAINS*0..]->(:Graph {id:$graphId}) RETURN count(*) AS cycles",{graphId,targetId:childGraphId});
+        if (cycle.records[0].get("cycles").toNumber() > 0) throw new Error("graph containment cycle rejected");
+      }
+      const attached = await tx.run(query,{graphId,targetId:nodeId ?? childGraphId});
+      if (attached.records[0].get("attached").toNumber() === 1 && childGraphId) {
+        await tx.run(`MATCH (parent:Graph {id:$graphId})
+          MATCH (ancestor:Graph)-[:CONTAINS*0..]->(parent)
+          WHERE ancestor.id <> $graphId
+          WITH DISTINCT ancestor SET ancestor.revision=coalesce(ancestor.revision,0)+1`,{graphId});
+      }
+      return attached;
+    });
     if (result.records[0].get("attached").toNumber() !== 1) throw new Error("graph or target node not found");
   }
 
@@ -117,6 +141,18 @@ export class Neo4jKnowledgeGraph {
     if (!result.records.length) return null;
     const row = result.records[0];
     return { id:row.get("id"), name:row.get("name"), level:row.get("level"), revision:row.get("revision").toNumber() };
+  }
+
+  async getGraphRevisionVector(graphIds) {
+    this.#assertOpen();
+    if (!Array.isArray(graphIds) || graphIds.some(id => typeof id !== "string" || !id)) throw new Error("graphIds must be an array of non-empty strings");
+    if (!graphIds.length) return [];
+    const ids = [...new Set(graphIds)].sort();
+    const result = await this.#getSession().executeRead(tx => tx.run(
+      "MATCH (g:Graph) WHERE g.id IN $ids RETURN g.id AS id,coalesce(g.revision,0) AS revision ORDER BY id",{ids}
+    ));
+    if (result.records.length !== ids.length) throw new Error("one or more graph dependencies no longer exist");
+    return result.records.map(row=>[row.get("id"),row.get("revision").toNumber()]);
   }
 
   async getGraphContents(id) {
@@ -175,7 +211,12 @@ export class Neo4jKnowledgeGraph {
   async deleteNodes(ids) {
     this.#assertOpen();
     if (!Array.isArray(ids) || ids.some(id => typeof id !== "string" || !id)) throw new Error("ids must be an array of non-empty strings");
-    await this.#getSession().executeWrite(tx => tx.run("MATCH (n:Knowledge) WHERE n.id IN $ids DETACH DELETE n", { ids }));
+    await this.#getSession().executeWrite(async tx => {
+      await tx.run(`UNWIND $ids AS id MATCH (g:Graph)-[:CONTAINS]->(:Knowledge {id:id})
+        MATCH (ancestor:Graph)-[:CONTAINS*0..]->(g)
+        WITH DISTINCT ancestor SET ancestor.revision=coalesce(ancestor.revision,0)+1`,{ids});
+      await tx.run("MATCH (n:Knowledge) WHERE n.id IN $ids DETACH DELETE n",{ids});
+    });
   }
 
   async close() {

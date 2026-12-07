@@ -138,7 +138,13 @@ export class SqliteGraphBaseline {
       nodeTransactions += 1;
     }
     for (const batch of chunks(edgeRows, edgeBatchSize)) {
-      this.db.transaction(rows => { for (const row of rows) insertEdge.run(row); })(batch);
+      this.db.transaction(rows => {
+        for (const row of rows) {
+          if (!this.db.prepare("SELECT 1 FROM nodes WHERE id=?").get(row.from) ||
+              !this.db.prepare("SELECT 1 FROM nodes WHERE id=?").get(row.to)) throw new Error("edge endpoint not found");
+          insertEdge.run(row);
+        }
+      })(batch);
       edgeTransactions += 1;
     }
     return {
@@ -231,7 +237,10 @@ export class SqliteGraphBaseline {
     return this.db.transaction(() => {
       const remove = this.db.prepare("DELETE FROM nodes WHERE id=?");
       let deleted = 0;
-      for (const id of ids) deleted += remove.run(id).changes;
+      for (const id of ids) {
+        this.db.prepare("DELETE FROM edges WHERE from_id=? OR to_id=?").run(id,id);
+        deleted += remove.run(id).changes;
+      }
       return deleted;
     })();
   }
