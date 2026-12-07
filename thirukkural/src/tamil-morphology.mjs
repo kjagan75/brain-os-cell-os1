@@ -117,7 +117,7 @@ export function analyseTamilMorphology(surface) {
       lemma: exact.lemma,
       grammaticalCase: exact.grammaticalCase,
       number: "singular",
-      segmentation: { stem: exact.lemma, suffix: normalized === exact.lemma ? "" : normalized.slice(exact.lemma.length) },
+      segmentation: { surfaceForm: normalized, lemma: exact.lemma, paradigm: exact.paradigm },
       confidence: "explicit-paradigm-entry",
       translationAuthorized: false,
       note: "Morphology identifies a lexical form; English generation still requires syntax and a validated lexical sense."
