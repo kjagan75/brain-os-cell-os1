@@ -92,28 +92,42 @@ export function parseTamilSentence(input) {
     }
   };
 
-  const determiners = dependents.filter(token => token.category === "determiner");
-  const complements = dependents.filter(token => token.category !== "determiner");
+  const nounPhraseModifiers = dependents.filter(token =>
+    ["determiner", "adjective", "possessive"].includes(token.category)
+  );
+  const complements = dependents.filter(token =>
+    !["determiner", "adjective", "possessive"].includes(token.category)
+  );
   const modifiersByHead = new Map();
 
-  for (const determiner of determiners) {
+  for (const modifier of nounPhraseModifiers) {
     const head = complements.find(token =>
-      token.position > determiner.position &&
+      token.position > modifier.position &&
       token.category === "noun" &&
       CASE_ROLES.has(tokenCase(token))
     );
     if (!head) {
-      unresolved.push(`No following recognised case-marked noun phrase head for "${determiner.surface}".`);
+      unresolved.push(`No following recognised case-marked noun phrase head for "${modifier.surface}".`);
       continue;
     }
     const modifiers = modifiersByHead.get(head.surface) ?? [];
-    modifiers.push({ surface: determiner.surface, english: determiner.english });
+    const kind = modifier.category;
+    modifiers.push({
+      surface: modifier.surface,
+      kind,
+      english: modifier.english
+    });
     modifiersByHead.set(head.surface, modifiers);
+    const relation = kind === "determiner"
+      ? "det"
+      : kind === "adjective"
+        ? "amod"
+        : "nmod:poss";
     dependencies.push({
       head: head.surface,
-      dependent: determiner.surface,
-      relation: "det",
-      evidence: "recognised demonstrative determiner immediately associated with a following case-marked noun"
+      dependent: modifier.surface,
+      relation,
+      evidence: `recognised ${kind} attached to a following explicit case-marked noun`
     });
   }
 
