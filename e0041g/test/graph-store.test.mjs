@@ -104,15 +104,20 @@ test.after(async () => {
 test("Neo4j edge, membership and graph metadata mutations invalidate ancestors", async () => {
   const rootId = prefix + "mutation-root";
   const childId = prefix + "mutation-child";
+  const otherGraphId = prefix + "mutation-other-graph";
+  const otherNodeId = prefix + "mutation-other-node";
   const a = prefix + "mutation-a";
   const b = prefix + "mutation-b";
   await graph.addNodes([
     {id:a,kind:"Fact",content:"A",metadata:{}},
-    {id:b,kind:"Fact",content:"B",metadata:{}}
+    {id:b,kind:"Fact",content:"B",metadata:{}},
+    {id:otherNodeId,kind:"Fact",content:"other",metadata:{}}
   ]);
   await graph.addEdges([{from:a,to:b,kind:"SUPPORTS",weight:1}]);
   await graph.createGraph({id:rootId,name:"Mutation Root",level:0});
   await graph.createGraph({id:childId,name:"Mutation Child",level:1});
+  await graph.createGraph({id:otherGraphId,name:"Unrelated Graph",level:0});
+  await graph.attachToGraph(otherGraphId,{nodeId:otherNodeId});
   await graph.attachToGraph(childId,{nodeId:a});
   await graph.attachToGraph(childId,{nodeId:b});
   await graph.attachToGraph(rootId,{childGraphId:childId});
@@ -161,7 +166,13 @@ test("Neo4j edge, membership and graph metadata mutations invalidate ancestors",
   assert.equal((await graph.getGraph(rootId)).revision,unchangedRevision);
   assert.equal(cache.stats().staleReads,0);
   assert.notDeepEqual(initial,deleted);
-  await graph.deleteNodes([a,b]);
+  const stableSummary = await cache.get(graph,rootId);
+  const hitsBeforeUnrelatedMutation = cache.stats().hits;
+  await graph.addNodes([{id:otherNodeId,kind:"Fact",content:"other-updated",metadata:{}}]);
+  const afterUnrelatedMutation = await cache.get(graph,rootId);
+  assert.deepEqual(afterUnrelatedMutation,stableSummary);
+  assert.equal(cache.stats().hits,hitsBeforeUnrelatedMutation+1);
+  await graph.deleteNodes([a,b,otherNodeId]);
 });
 
 test("Neo4j cache retries a real concurrent mutation during summary construction", async () => {
