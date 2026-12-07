@@ -99,3 +99,87 @@ test.after(async () => {
   if (sqliteDir) await rm(sqliteDir,{recursive:true,force:true});
   if (graph) { await graph.deleteNodes(ids); await graph.close(); }
 });
+
+
+test("Neo4j edge, membership and graph metadata mutations invalidate ancestors", async () => {
+  const rootId = prefix + "mutation-root";
+  const childId = prefix + "mutation-child";
+  const a = prefix + "mutation-a";
+  const b = prefix + "mutation-b";
+  await graph.addNodes([
+    {id:a,kind:"Fact",content:"A",metadata:{}},
+    {id:b,kind:"Fact",content:"B",metadata:{}}
+  ]);
+  await graph.addEdges([{from:a,to:b,kind:"SUPPORTS",weight:1}]);
+  await graph.createGraph({id:rootId,name:"Mutation Root",level:0});
+  await graph.createGraph({id:childId,name:"Mutation Child",level:1});
+  await graph.attachToGraph(childId,{nodeId:a});
+  await graph.attachToGraph(childId,{nodeId:b});
+  await graph.attachToGraph(rootId,{childGraphId:childId});
+
+  const cache = new AbstractionSummaryCache();
+  const initial = await cache.get(graph,rootId);
+  let rootRevision = (await graph.getGraph(rootId)).revision;
+  await graph.createGraph({id:childId,name:"Mutation Child Renamed",level:1});
+  assert.ok((await graph.getGraph(rootId)).revision > rootRevision);
+  const renamed = await cache.get(graph,rootId);
+  assert.equal(renamed.childGraphs.find(g=>g.id===childId).name,"Mutation Child Renamed");
+
+  rootRevision = (await graph.getGraph(rootId)).revision;
+  assert.equal(await graph.updateEdge({from:a,to:b,kind:"SUPPORTS",weight:0.25}),true);
+  assert.ok((await graph.getGraph(rootId)).revision > rootRevision);
+  const changed = await cache.get(graph,rootId);
+  assert.equal(changed.edges.find(e=>e.kind==="SUPPORTS").weight,0.25);
+
+  rootRevision = (await graph.getGraph(rootId)).revision;
+  assert.equal(await graph.deleteEdge({from:a,to:b,kind:"SUPPORTS"}),true);
+  assert.ok((await graph.getGraph(rootId)).revision > rootRevision);
+  const deleted = await cache.get(graph,rootId);
+  assert.equal(deleted.edges.some(e=>e.kind==="SUPPORTS"),false);
+
+  rootRevision = (await graph.getGraph(rootId)).revision;
+  assert.equal(await graph.detachFromGraph(childId,{nodeId:b}),true);
+  assert.ok((await graph.getGraph(rootId)).revision > rootRevision);
+  rootRevision = (await graph.getGraph(rootId)).revision;
+  assert.equal(await graph.detachFromGraph(rootId,{childGraphId:childId}),true);
+  assert.ok((await graph.getGraph(rootId)).revision > rootRevision);
+  assert.equal((await cache.get(graph,rootId)).childGraphs.length,0);
+
+  const unchangedRevision = (await graph.getGraph(rootId)).revision;
+  assert.equal(await graph.updateEdge({from:a,to:b,kind:"MISSING",weight:2}),false);
+  assert.equal((await graph.getGraph(rootId)).revision,unchangedRevision);
+  await assert.rejects(() => graph.attachToGraph(childId,{childGraphId:rootId}),/cycle/);
+  assert.equal((await graph.getGraph(rootId)).revision,unchangedRevision);
+  assert.equal(cache.stats().staleReads,0);
+  assert.notDeepEqual(initial,deleted);
+});
+
+test("Neo4j cache retries a real concurrent mutation during summary construction", async () => {
+  const rootId = prefix + "snapshot-root";
+  const childId = prefix + "snapshot-child";
+  const nodeId = prefix + "snapshot-node";
+  await graph.addNodes([{id:nodeId,kind:"Fact",content:"before",metadata:{}}]);
+  await graph.createGraph({id:rootId,name:"Snapshot Root",level:0});
+  await graph.createGraph({id:childId,name:"Snapshot Child",level:1});
+  await graph.attachToGraph(childId,{nodeId});
+  await graph.attachToGraph(rootId,{childGraphId:childId});
+
+  let mutate = true;
+  const concurrentStore = {
+    getGraph: id => graph.getGraph(id),
+    getGraphRevisionVector: ids => graph.getGraphRevisionVector(ids),
+    async getGraphContents(id) {
+      const contents = await graph.getGraphContents(id);
+      if (id === childId && mutate) {
+        mutate = false;
+        await graph.addNodes([{id:nodeId,kind:"Fact",content:"after",metadata:{}}]);
+      }
+      return contents;
+    }
+  };
+  const cache = new AbstractionSummaryCache({maxBuildAttempts:3});
+  const summary = await cache.get(concurrentStore,rootId);
+  assert.equal(summary.nodes.find(n=>n.id===nodeId).content,"after");
+  assert.equal(cache.stats().snapshotRetries,1);
+  assert.equal(cache.stats().staleReads,0);
+});
