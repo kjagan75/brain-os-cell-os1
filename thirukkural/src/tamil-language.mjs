@@ -127,7 +127,7 @@ export function analyseTamil(input) {
 
 export function translateTamilSentence(input) {
   const analysis = analyseTamil(input);
-  const { tokens, verbIndex, unknownTokens } = analysis;
+  const tokens = analysis.tokens.map(item => item.surface);\n  const verbIndex = tokens.findIndex(token => VERBS.has(token));\n  const { unknownTokens } = analysis;
 
   if (unknownTokens.length) {
     return {
