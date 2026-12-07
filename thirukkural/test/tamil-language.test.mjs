@@ -50,3 +50,24 @@ test("supports a known past-tense verb", () => {
   assert.equal(result.status, "candidate");
   assert.match(result.translation, /went/);
 });
+
+test("composes Thirukkural 1 from lexical roles and a reusable poetic rule", () => {
+  const result = translateTamilSentence("அகர முதல எழுத்தெல்லாம் ஆதி பகவன் முதற்றே உலகு.");
+  assert.equal(result.status, "candidate");
+  assert.equal(result.analysis.length, 7);
+  assert.equal(result.semanticRepresentation.relation, "priority");
+  assert.equal(result.semanticRepresentation.discourseRelation, "analogy");
+  assert.equal(result.naturalTranslation,
+    "Just as A is the first of all letters, the Primordial One is the first principle of the world.");
+});
+
+test("does not mistake the Kural-specific grammar for universal Tamil grammar", () => {
+  const result = translateTamilSentence("அகர முதல உலகு");
+  assert.equal(result.status, "analysis-only");
+});
+
+test("keeps an unknown classical Tamil word explicit", () => {
+  const result = translateTamilSentence("அகர அறியாதசொல் உலகு");
+  assert.equal(result.status, "partial");
+  assert.deepEqual(result.unknownTokens, ["அறியாதசொல்"]);
+});
