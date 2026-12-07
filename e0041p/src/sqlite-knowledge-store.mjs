@@ -244,6 +244,58 @@ export class SqliteKnowledgeStore {
     return structuredClone(relation);
   }
 
+  reviewRelation(id, decision = {}) {
+    const operation = this.#writeQueue.then(() => this.#reviewRelation(id, decision));
+    this.#writeQueue = operation.catch(() => {});
+    return operation;
+  }
+
+  async #reviewRelation(id, decision) {
+    this.#assertOpen();
+    nonEmpty(id, "relation id");
+    if (!decision || typeof decision !== "object" || Array.isArray(decision)) {
+      throw new Error("relation review decision is required");
+    }
+    if (!["validated", "rejected"].includes(decision.status)) {
+      throw new Error("review status must be validated or rejected");
+    }
+    if (!decision.provenance || !["direct_observation", "user_input", "experiment", "external_reference"].includes(decision.provenance.sourceType)) {
+      throw new Error("review provenance must come from an observation, user input, experiment or external reference");
+    }
+    if (!Array.isArray(decision.evidenceRefs) || decision.evidenceRefs.length === 0) {
+      throw new Error("relation review requires at least one evidence reference");
+    }
+
+    const transaction = this.#db.transaction(() => {
+      const row = this.#db.prepare("SELECT * FROM knowledge_relations WHERE relation_id=?").get(id);
+      if (!row) throw new Error("knowledge relation not found: " + id);
+      if (row.status !== "proposed") throw new Error("only proposed relations can be reviewed");
+      const current = decodeRelation(row);
+      const reviewed = normaliseRelation({
+        ...current,
+        status: decision.status,
+        confidence: decision.confidence,
+        provenance: decision.provenance,
+        evidenceRefs: decision.evidenceRefs
+      });
+      const result = this.#db.prepare(`
+        UPDATE knowledge_relations
+        SET status=?, confidence=?, provenance_json=?, evidence_refs_json=?
+        WHERE relation_id=? AND status='proposed'
+      `).run(
+        reviewed.status,
+        reviewed.confidence,
+        JSON.stringify(reviewed.provenance),
+        JSON.stringify(reviewed.evidenceRefs),
+        id
+      );
+      if (result.changes !== 1) throw new Error("relation was reviewed concurrently");
+      this.#db.prepare("UPDATE store_meta SET value=CAST(value AS INTEGER)+1 WHERE key='revision'").run();
+      return reviewed;
+    });
+    return structuredClone(transaction());
+  }
+
   getRelation(id) {
     this.#assertOpen();
     return decodeRelation(this.#db.prepare("SELECT * FROM knowledge_relations WHERE relation_id=?").get(id));
