@@ -59,7 +59,7 @@ export class BrainOsSourceRegistry {
   }
 
   list() {
-    return [...this.#sources.values()].sort((a, b) => a.sourceId.localeCompare(b.sourceId)).map(structuredClone);
+    return [...this.#sources.values()].sort((a, b) => a.sourceId.localeCompare(b.sourceId)).map(item => structuredClone(item));
   }
 }
 
@@ -88,7 +88,7 @@ export class InMemoryIngestionRepository {
     this.#records.set(record.recordId, structuredClone(record));
   }
   async quarantine(item) { this.#quarantine.push(structuredClone(item)); }
-  async listRecords() { return [...this.#records.values()].map(structuredClone); }
+  async listRecords() { return [...this.#records.values()].map(item => structuredClone(item)); }
   async listQuarantine() { return structuredClone(this.#quarantine); }
 }
 
