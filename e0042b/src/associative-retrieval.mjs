@@ -1,4 +1,5 @@
 const TOKEN_PATTERN = /[\p{L}\p{M}\p{N}]+/gu;
+const SYMMETRIC_RELATIONS = new Set(["associated_with", "contradicts"]);
 
 function tokens(value) {
   return [...new Set((String(value).normalize("NFKC").toLocaleLowerCase().match(TOKEN_PATTERN) ?? []))];
