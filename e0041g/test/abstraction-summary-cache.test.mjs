@@ -74,3 +74,56 @@ test("failed SQLite mutation rolls back without advancing graph revisions", asyn
     assert.equal(store.getGraph("g").revision,revision);
   } finally { store.close(); await rm(dir,{recursive:true,force:true}); }
 });
+
+
+test("SQLite edge update/delete, graph metadata and nested detach invalidate dependent summaries", async () => {
+  const dir = await mkdtemp(join(tmpdir(),"brainos-full-mutations-"));
+  const store = await new SqliteGraphBaseline(join(dir,"graph.sqlite")).open();
+  const cache = new AbstractionSummaryCache();
+  try {
+    store.write(
+      ["a","b","x"].map(id=>({id,kind:"Fact",content:id})),
+      [{from:"a",to:"b",kind:"SUPPORTS",weight:1}]
+    );
+    for (const [id,name,level] of [["root","Root",0],["child","Child",1],["grand","Grand",2],["other","Other",0]]) {
+      store.createGraph({id,name,level});
+    }
+    store.attachNodeToGraph("grand","a");
+    store.attachNodeToGraph("grand","b");
+    store.attachChildGraph("child","grand");
+    store.attachChildGraph("root","child");
+    store.attachNodeToGraph("other","x");
+
+    const initial = await cache.get(store,"root");
+    const unrelated = await cache.get(store,"other");
+    const rootRevision = store.getGraph("root").revision;
+    assert.equal(store.updateEdge({from:"a",to:"b",kind:"SUPPORTS",weight:0.25}),true);
+    assert.ok(store.getGraph("root").revision > rootRevision);
+    const changed = await cache.get(store,"root");
+    assert.equal(changed.edges.find(e=>e.kind==="SUPPORTS").weight,0.25);
+    assert.equal(cache.stats().staleReads,0);
+
+    const beforeMetadata = store.getGraph("root").revision;
+    assert.equal(store.updateGraph({id:"child",name:"Child v2",level:1}),true);
+    assert.ok(store.getGraph("root").revision > beforeMetadata);
+    const renamed = await cache.get(store,"root");
+    assert.equal(renamed.childGraphs.find(g=>g.id==="child").name,"Child v2");
+
+    assert.equal(store.deleteEdge({from:"a",to:"b",kind:"SUPPORTS"}),true);
+    const deleted = await cache.get(store,"root");
+    assert.equal(deleted.edges.some(e=>e.kind==="SUPPORTS"),false);
+
+    const beforeDetach = store.getGraph("root").revision;
+    assert.equal(store.detachNodeFromGraph("grand","b"),true);
+    assert.ok(store.getGraph("root").revision > beforeDetach);
+    const beforeChildDetach = store.getGraph("root").revision;
+    assert.equal(store.detachChildGraph("child","grand"),true);
+    assert.ok(store.getGraph("root").revision > beforeChildDetach);
+
+    const unrelatedAgain = await cache.get(store,"other");
+    assert.deepEqual(unrelatedAgain,unrelated);
+    assert.equal(cache.stats().staleReads,0);
+    assert.ok(cache.stats().invalidations >= 4);
+    assert.notDeepEqual(initial,deleted);
+  } finally { store.close(); await rm(dir,{recursive:true,force:true}); }
+});
