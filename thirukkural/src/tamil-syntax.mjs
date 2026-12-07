@@ -51,8 +51,8 @@ export function parseTamilSentence(input) {
   const predicate = verbTokens[0];
   const argumentsBeforeVerb = tokens.slice(0, -1);
   const subjects = argumentsBeforeVerb.filter(token =>
-    ["pronoun", "noun"].includes(token.category) &&
-    NOMINATIVE.has(tokenCase(token))
+    token.category === "pronoun" ||
+    (token.category === "noun" && NOMINATIVE.has(tokenCase(token)))
   );
 
   if (subjects.length !== 1) {
