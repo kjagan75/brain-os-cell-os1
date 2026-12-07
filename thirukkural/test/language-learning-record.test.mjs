@@ -159,6 +159,29 @@ test("returns validation errors for malformed alignment language tags", () => {
   assert.equal(validateAlignmentRecord(invalid).valid, false);
 });
 
+test("canonicalises alignment language tags consistently across both sides", () => {
+  const mixedCase = {
+    ...alignedPair,
+    sourceLanguage: "TA",
+    targetLanguage: "EN-us",
+    source: { ...alignedPair.source, language: "ta" },
+    target: { ...alignedPair.target, language: "en-US" }
+  };
+  const result = normaliseAlignmentRecord(mixedCase);
+  assert.equal(result.sourceLanguage, "ta");
+  assert.equal(result.source.language, "ta");
+  assert.equal(result.targetLanguage, "en-US");
+  assert.equal(result.target.language, "en-US");
+});
+
+test("rejects malformed provenance timestamps", () => {
+  const invalid = {
+    ...tamilWord,
+    provenance: { ...provenance, recordedAt: "2026-99-99T25:61:00Z" }
+  };
+  assert.equal(validateLanguageRecord(invalid).valid, false);
+});
+
 test("rejects alignment spans beyond Unicode code-point length", () => {
   const invalid = {
     ...alignedPair,
