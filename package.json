@@ -51,6 +51,6 @@
     "test:civ001": "npm --prefix civ001 test",
     "test:thirukkural": "npm --prefix thirukkural test",
     "test:brain-os-ingestion": "node --test brain-os/learning/*.test.mjs",
-    "test:e0041p": "npm --prefix e0041p test"
+    "test:e0041p": "npm --prefix e0041p ci --no-audit --no-fund && npm --prefix e0041p test"
   }
 }
