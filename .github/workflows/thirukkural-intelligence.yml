@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install shared SQLite persistence dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
       - name: Execute general Tamil translation examples
         run: node thirukkural/demo-tamil-translation.mjs
       - name: Run baseline Kural 1 through general engine
