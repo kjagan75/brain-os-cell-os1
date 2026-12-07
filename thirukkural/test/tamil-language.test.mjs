@@ -110,3 +110,10 @@ test("rejects unsupported language directions instead of guessing", () => {
     task: "translate", source_language: "ta", target_language: "fr", text: "வணக்கம்"
   }), /supports ta-to-en/);
 });
+
+test("integrates explicit paradigm morphology into the general Tamil analysis", () => {
+  const result = analyseTamil("மரத்திற்கு");
+  assert.equal(result.tokens[0].morphologyDetail.lemma, "மரம்");
+  assert.equal(result.tokens[0].morphologyDetail.grammaticalCase, "dative");
+  assert.equal(result.tokens[0].morphologyDetail.translationAuthorized, false);
+});
