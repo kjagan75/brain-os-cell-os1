@@ -102,7 +102,7 @@ export function parseTamilSentence(input) {
   }];
 
   const roles = {
-    subject: { surface: subject.surface, lemma: subject.lemma ?? subject.surface, ...subjectFeatures },
+    subject: { surface: subject.surface, lemma: subject.lemma ?? subject.surface, ...subjectFeatures, modifiers: [] },
     directObjects: [],
     dativeComplements: [],
     locativeComplements: [],
@@ -129,9 +129,12 @@ export function parseTamilSentence(input) {
     !["determiner", "adjective", "possessive"].includes(token.category)
   );
   const modifiersByHead = new Map();
-  const nounPhraseHeads = complements.filter(token =>
-    token.category === "noun" && CASE_ROLES.has(tokenCase(token))
-  );
+  const nounPhraseHeads = [
+    subject,
+    ...complements.filter(token =>
+      token.category === "noun" && CASE_ROLES.has(tokenCase(token))
+    )
+  ];
 
   for (const modifier of nounPhraseModifiers) {
     // Bind to the nearest following explicit case-marked noun. This prevents
@@ -158,9 +161,13 @@ export function parseTamilSentence(input) {
       head: head.surface,
       dependent: modifier.surface,
       relation,
-      evidence: `recognised ${kind} attached to a following explicit case-marked noun`
+      evidence: head === subject
+        ? `recognised ${kind} attached to the explicit nominative subject`
+        : `recognised ${kind} attached to a following explicit case-marked noun`
     });
   }
+
+  roles.subject.modifiers = modifiersByHead.get(subject.surface) ?? [];
 
   for (const token of complements) {
     const grammaticalCase = tokenCase(token);
@@ -191,9 +198,9 @@ export function parseTamilSentence(input) {
       grammaticalCase: "nominative",
       startPosition: subject.position,
       endPosition: subject.position,
-      modifiers: []
+      modifiers: modifiersByHead.get(subject.surface) ?? []
     },
-    ...nounPhraseHeads.map(head => {
+    ...nounPhraseHeads.filter(head => head !== subject).map(head => {
       const attached = modifiersByHead.get(head.surface) ?? [];
       const positions = [
         head.position,
