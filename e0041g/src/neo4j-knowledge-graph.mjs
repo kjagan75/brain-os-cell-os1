@@ -105,7 +105,7 @@ export class Neo4jKnowledgeGraph {
     const result = await this.#getSession().executeWrite(tx => tx.run(
       `MERGE (g:Graph {id:$id})
        ON CREATE SET g.name=$name, g.level=$level, g.revision=0
-       WITH g, (g.name IS DISTINCT FROM $name OR g.level IS DISTINCT FROM $level) AS changed
+       WITH g, (coalesce(g.name, '') <> $name OR coalesce(g.level, -1) <> $level) AS changed
        FOREACH (_ IN CASE WHEN changed THEN [1] ELSE [] END |
          SET g.name=$name, g.level=$level, g.revision=coalesce(g.revision,0)+1)
        WITH g, changed
