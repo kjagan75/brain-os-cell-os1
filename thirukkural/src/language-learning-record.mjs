@@ -90,7 +90,7 @@ function validateAlignedSide(side, expectedLanguage, prefix, errors) {
     return;
   }
   if (!nonEmpty(side.recordId)) errors.push(`${prefix}.recordId is required`);
-  if (side.language !== expectedLanguage) errors.push(`${prefix}.language must be '${expectedLanguage}'`);
+  if (!validLanguageTag(side.language) || Intl.getCanonicalLocales(side.language)[0] !== Intl.getCanonicalLocales(expectedLanguage)[0]) errors.push(`${prefix}.language must match ${expectedLanguage}`);
   if (!nonEmpty(side.text)) errors.push(`${prefix}.text is required`);
   if (!isObject(side.span) ||
       !Number.isInteger(side.span.start) ||
@@ -110,7 +110,10 @@ export function validateAlignmentRecord(input) {
   if (!nonEmpty(input.alignmentId)) errors.push("alignmentId is required");
   if (!validLanguageTag(input.sourceLanguage)) errors.push("sourceLanguage must be a valid BCP-47 language tag");
   if (!validLanguageTag(input.targetLanguage)) errors.push("targetLanguage must be a valid BCP-47 language tag");
-  if (input.sourceLanguage === input.targetLanguage) errors.push("sourceLanguage and targetLanguage must differ");
+  if (validLanguageTag(input.sourceLanguage) && validLanguageTag(input.targetLanguage) &&
+      Intl.getCanonicalLocales(input.sourceLanguage)[0] === Intl.getCanonicalLocales(input.targetLanguage)[0]) {
+    errors.push("sourceLanguage and targetLanguage must differ");
+  }
   if (!ALIGNMENT_TYPES.has(input.relationType)) errors.push("relationType is invalid");
   if (!nonEmpty(input.context)) errors.push("context is required");
   if (!REVIEW_STATES.has(input.reviewStatus)) errors.push("reviewStatus is invalid");
@@ -131,6 +134,8 @@ export function normaliseAlignmentRecord(input) {
   const copy = structuredClone(input);
   copy.sourceLanguage = Intl.getCanonicalLocales(copy.sourceLanguage)[0];
   copy.targetLanguage = Intl.getCanonicalLocales(copy.targetLanguage)[0];
+  copy.source.language = copy.sourceLanguage;
+  copy.target.language = copy.targetLanguage;
   return copy;
 }
 
