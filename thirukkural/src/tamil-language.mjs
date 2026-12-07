@@ -23,6 +23,7 @@ const LEXICON = new Map([
   ["சிறிய", { lemma: "சிறிய", category: "adjective", english: "small" }],
   ["பழைய", { lemma: "பழைய", category: "adjective", english: "old" }],
   ["ராமனுடைய", { lemma: "ராமன்", category: "possessive", english: "Raman's", case: "genitive" }],
+  ["மரம்", { lemma: "மரம்", category: "noun", english: "a tree" }],
   ["புத்தகம்", { lemma: "புத்தகம்", category: "noun", english: "a book" }],
   ["புத்தகத்தை", { lemma: "புத்தகம்", category: "noun", english: "a book", case: "accusative" }],
   ["தண்ணீர்", { lemma: "தண்ணீர்", category: "noun", english: "water" }],
@@ -61,6 +62,7 @@ const LEXICON = new Map([
 ]);
 
 const VERBS = new Map([
+  ["வளர்கிறது", { lemma: "வளர்", base: "grow", ing: "growing", past: "grew", tense: "present", person: "third", number: "singular", gender: "neuter" }],
   ["செல்கிறேன்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "first" }],
   ["செல்கிறாய்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "second" }],
   ["செல்கிறான்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "third" }],
