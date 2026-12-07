@@ -1,5 +1,7 @@
 name: E004.1 persistent knowledge store
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [e004-1-persistent-knowledge-store]
   workflow_dispatch:
