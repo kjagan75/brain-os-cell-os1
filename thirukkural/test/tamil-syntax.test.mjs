@@ -174,3 +174,29 @@ test("parses an explicitly nominative lexical noun as the subject", () => {
   assert.match(result.dependencies[0].evidence, /nominative noun subject/);
   assert.equal(result.translationAuthorized, false);
 });
+
+test("checks explicit third-person singular neuter subject–predicate agreement", () => {
+  const result = parseTamilSentence("மரம் வளர்கிறது");
+  assert.equal(result.status, "parsed");
+  assert.equal(result.agreement.status, "matched");
+  assert.deepEqual(result.agreement.checks.map(item => item.feature), [
+    "person", "number", "gender"
+  ]);
+  assert.equal(result.roles.subject.gender, "neuter");
+  assert.equal(result.roles.predicate.gender, "neuter");
+});
+
+test("flags an explicit gender disagreement without inventing a translation", () => {
+  const result = parseTamilSentence("மரம் வளர்கிறான்");
+  assert.equal(result.status, "partial");
+  assert.equal(result.agreement.status, "mismatch");
+  assert.ok(result.unresolved.some(item => item.includes("agreement")));
+  assert.equal(result.translationAuthorized, false);
+});
+
+test("checks matching masculine pronoun and predicate features", () => {
+  const result = parseTamilSentence("அவன் வளர்கிறான்");
+  assert.equal(result.status, "parsed");
+  assert.equal(result.agreement.status, "matched");
+  assert.equal(result.roles.subject.gender, "masculine");
+});
