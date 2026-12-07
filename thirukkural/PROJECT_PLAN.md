@@ -3,7 +3,7 @@
 **Status:** Prototype under active development  
 **Parent:** BRAIN-OS application capability; not a separate intelligence core  
 **Runtime:** Node.js 20+, CPU-first, no mandatory LLM  
-**Current branch:** app-thirukkural-intelligence
+**Current development branch:** tli-002-morphology (PR #9; not merged)
 
 ## Objective
 
@@ -43,14 +43,33 @@ Each layer must expose structured output and tests. Do not silently jump from un
 - Unknown-word handling and reproducible analysis output.
 
 ### TLI-002 — Morphology
-- Productive suffix segmentation and lemma candidates.
-- Noun case, number, pronoun inflection and verb person/number/tense/aspect/mood.
+- [x] Initial conservative morphology module: explicit noun paradigms for மரம், வீடு, புத்தகம் and தமிழ்.
+- [x] Noun case coverage: nominative, accusative, dative, locative, instrumental, genitive and ablative.
+- [x] Candidate-only suffix analysis for unknown nouns and finite verb endings.
+- [x] Integrated detailed morphology into general Tamil token analysis.
+- [x] Add reviewed plural case paradigms for மரம், வீடு and புத்தகம்.
+- [ ] Expand reviewed singular/plural paradigms and test sandhi/stem alternations with native-speaker review.
+- [x] Add explicit first-, second- and third-person pronoun inflection paradigms with case features.
+- [x] Add explicit demonstrative and interrogative pronoun form recognition (இவன்/இவள்/இது/இவை; யார்/எது/எவை), without treating இந்த/அந்த determiners as pronouns.
+- [x] Add explicit singular and plural/honorific reflexive-form candidates (தான்/தாம் paradigms); retain syntax-dependent ambiguity with emphatic use.
+- [x] Add conservative candidate recognition for selected future endings and additional past-person endings; lemma and meaning remain unresolved.
+- [ ] Expand reviewed verb paradigms, aspect/auxiliary constructions, negation and mood; validate against held-out native-reviewed sentences.
 - Preserve ambiguity; do not strip suffixes when the segmentation is uncertain.
 
 ### TLI-003 — Grammar and parsing
-- Tamil SOV syntax, modifiers, noun phrases, verb phrases and clause boundaries.
-- Agreement and common word-order variation.
-- Questions, negation, auxiliaries, postpositions and compound sentences.
+- [x] First-pass Tamil SOV parser with explicit nominative subject and case-marked complements.
+- [x] Attach இந்த/அந்த demonstrative determiners to a following recognised case-marked noun head.
+- [x] Attach a small reviewed adjective set to a following explicit noun head.
+- [x] Attach an explicitly lexicon-listed genitive possessor to a following explicit noun head.
+- [x] Build explicit noun-phrase records with head, case, token span and attached modifiers.
+- [x] Keep modifiers within their nearest following noun-phrase head; parse multiple case-marked noun phrases in one SOV clause.
+- Expand reviewed adjective/genitive noun phrase coverage beyond the initial forms; add verb phrases and clause boundaries.
+- [x] Accept an explicitly inflected nominative lexical noun as a clause subject, not only a pronoun.
+- [x] Check explicitly represented subject–predicate person, number and gender features; report mismatches as partial parses rather than silently accepting them.
+- [x] Attach reviewed determiners, adjectives and possessive modifiers to explicit nominative subject noun phrases as well as case-marked complements.
+- Agreement and common word-order variation beyond the small reviewed agreement set.
+- [x] Parse a small explicitly reviewed set of finite negative verb forms; preserve the tense ambiguity of -வில்லை forms instead of forcing a single English tense.
+- Questions, auxiliary constructions, postpositions and compound sentences.
 
 ### TLI-004 — Compositional semantics
 - Predicate/argument structures, semantic roles, time, modality, negation and discourse relations.

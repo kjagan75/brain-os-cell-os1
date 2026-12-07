@@ -1,3 +1,5 @@
+import { analyseTamilMorphology } from "./tamil-morphology.mjs";
+
 // BRAIN-OS Tamil language layer.
 // Deterministic, data-driven lexical and grammar prototype; not a trained model.
 
@@ -5,8 +7,8 @@ const PRONOUNS = new Map([
   ["நான்", { english: "I", auxiliary: "am", person: "first", number: "singular" }],
   ["நீ", { english: "you", auxiliary: "are", person: "second", number: "singular" }],
   ["நீங்கள்", { english: "you", auxiliary: "are", person: "second", number: "plural" }],
-  ["அவன்", { english: "he", auxiliary: "is", person: "third", number: "singular" }],
-  ["அவள்", { english: "she", auxiliary: "is", person: "third", number: "singular" }],
+  ["அவன்", { english: "he", auxiliary: "is", person: "third", number: "singular", gender: "masculine" }],
+  ["அவள்", { english: "she", auxiliary: "is", person: "third", number: "singular", gender: "feminine" }],
   ["அவர்", { english: "they", auxiliary: "are", person: "third", number: "plural" }],
   ["நாம்", { english: "we", auxiliary: "are", person: "first", number: "plural" }],
   ["நாங்கள்", { english: "we", auxiliary: "are", person: "first", number: "plural" }],
@@ -14,6 +16,14 @@ const PRONOUNS = new Map([
 ]);
 
 const LEXICON = new Map([
+  ["இந்த", { lemma: "இந்த", category: "determiner", english: "this" }],
+  ["அந்த", { lemma: "அந்த", category: "determiner", english: "that" }],
+  ["புதிய", { lemma: "புதிய", category: "adjective", english: "new" }],
+  ["பெரிய", { lemma: "பெரிய", category: "adjective", english: "big" }],
+  ["சிறிய", { lemma: "சிறிய", category: "adjective", english: "small" }],
+  ["பழைய", { lemma: "பழைய", category: "adjective", english: "old" }],
+  ["ராமனுடைய", { lemma: "ராமன்", category: "possessive", english: "Raman's", case: "genitive" }],
+  ["மரம்", { lemma: "மரம்", category: "noun", english: "a tree", person: "third", number: "singular", gender: "neuter" }],
   ["புத்தகம்", { lemma: "புத்தகம்", category: "noun", english: "a book" }],
   ["புத்தகத்தை", { lemma: "புத்தகம்", category: "noun", english: "a book", case: "accusative" }],
   ["தண்ணீர்", { lemma: "தண்ணீர்", category: "noun", english: "water" }],
@@ -52,6 +62,12 @@ const LEXICON = new Map([
 ]);
 
 const VERBS = new Map([
+  ["படிக்கவில்லை", { lemma: "படி", base: "read", ing: "reading", past: "read", tense: "past-or-nonpast", polarity: "negative", person: "first", number: "singular" }],
+  ["செல்லவில்லை", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "past-or-nonpast", polarity: "negative", person: "third", number: "singular" }],
+  ["வளரவில்லை", { lemma: "வளர்", base: "grow", ing: "growing", past: "grew", tense: "past-or-nonpast", polarity: "negative", person: "third", number: "singular", gender: "neuter" }],
+  ["வளர்கிறது", { lemma: "வளர்", base: "grow", ing: "growing", past: "grew", tense: "present", person: "third", number: "singular", gender: "neuter" }],
+  ["வளர்கிறான்", { lemma: "வளர்", base: "grow", ing: "growing", past: "grew", tense: "present", person: "third", number: "singular", gender: "masculine" }],
+  ["வளர்கிறாள்", { lemma: "வளர்", base: "grow", ing: "growing", past: "grew", tense: "present", person: "third", number: "singular", gender: "feminine" }],
   ["செல்கிறேன்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "first" }],
   ["செல்கிறாய்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "second" }],
   ["செல்கிறான்", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "present", person: "third" }],
@@ -198,7 +214,8 @@ export function analyseTamil(input) {
   const analysed = tokens.map((surface, index) => ({
     position: index + 1,
     surface,
-    ...classifyToken(surface)
+    ...classifyToken(surface),
+    morphologyDetail: analyseTamilMorphology(surface)
   }));
   return {
     input,
