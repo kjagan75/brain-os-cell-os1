@@ -41,6 +41,12 @@ test("Neo4j graph supports nodes, relationships, bounded traversal and graph-of-
   await graph.attachToGraph(prefix + "global", { childGraphId: prefix + "domain" });
   sqlite.attachNodeToGraph(prefix + "domain",ids[0]);
   sqlite.attachChildGraph(prefix + "global",prefix + "domain");
+  const sqliteRevisionBeforeDuplicate = sqlite.getGraph(prefix+"global").revision;
+  const neoRevisionBeforeDuplicate = (await graph.getGraph(prefix+"global")).revision;
+  sqlite.attachChildGraph(prefix+"global",prefix+"domain");
+  await graph.attachToGraph(prefix+"global",{childGraphId:prefix+"domain"});
+  assert.equal(sqlite.getGraph(prefix+"global").revision,sqliteRevisionBeforeDuplicate);
+  assert.equal((await graph.getGraph(prefix+"global")).revision,neoRevisionBeforeDuplicate);
 
   const sqliteSummary = await buildAbstractionSummary(sqlite,prefix+"global");
   const neoSummary = await buildAbstractionSummary(graph,prefix+"global");

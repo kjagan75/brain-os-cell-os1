@@ -113,15 +113,15 @@ export class Neo4jKnowledgeGraph {
     this.#assertOpen();
     if ((nodeId && childGraphId) || (!nodeId && !childGraphId)) throw new Error("provide exactly one of nodeId or childGraphId");
     const query = nodeId
-      ? "MATCH (g:Graph {id:$graphId}), (n:Knowledge {id:$targetId}) MERGE (g)-[:CONTAINS]->(n) ON CREATE SET g.revision=coalesce(g.revision,0)+1 RETURN count(*) AS attached"
-      : "MATCH (g:Graph {id:$graphId}), (child:Graph {id:$targetId}) MERGE (g)-[:CONTAINS]->(child) ON CREATE SET g.revision=coalesce(g.revision,0)+1 RETURN count(*) AS attached";
+      ? "MATCH (g:Graph {id:$graphId}), (n:Knowledge {id:$targetId}) MERGE (g)-[r:CONTAINS]->(n) ON CREATE SET g.revision=coalesce(g.revision,0)+1, r._revisionCreated=true WITH g,r,coalesce(r._revisionCreated,false) AS created SET r._revisionCreated=false RETURN count(*) AS attached,max(CASE WHEN created THEN 1 ELSE 0 END) AS created"
+      : "MATCH (g:Graph {id:$graphId}), (child:Graph {id:$targetId}) MERGE (g)-[r:CONTAINS]->(child) ON CREATE SET g.revision=coalesce(g.revision,0)+1, r._revisionCreated=true WITH g,r,coalesce(r._revisionCreated,false) AS created SET r._revisionCreated=false RETURN count(*) AS attached,max(CASE WHEN created THEN 1 ELSE 0 END) AS created";
     const result = await this.#getSession().executeWrite(async tx => {
       if (childGraphId) {
         const cycle = await tx.run("MATCH (child:Graph {id:$targetId})-[:CONTAINS*0..]->(:Graph {id:$graphId}) RETURN count(*) AS cycles",{graphId,targetId:childGraphId});
         if (cycle.records[0].get("cycles").toNumber() > 0) throw new Error("graph containment cycle rejected");
       }
       const attached = await tx.run(query,{graphId,targetId:nodeId ?? childGraphId});
-      if (attached.records[0].get("attached").toNumber() === 1) {
+      if (attached.records[0].get("created").toNumber() === 1) {
         await tx.run(`MATCH (parent:Graph {id:$graphId})
           MATCH (ancestor:Graph)-[:CONTAINS*0..]->(parent)
           WHERE ancestor.id <> $graphId
