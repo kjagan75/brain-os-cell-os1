@@ -9,7 +9,7 @@ test("Neo4j node and edge writes report the same batch transaction counts as SQL
     async run() { return { records: [] }; },
     async executeWrite(work) {
       return work({ run: async (query, params) => {
-        calls.push({ query, rows: params.rows.length });
+        if (params.rows) calls.push({ query, rows: params.rows.length });
         return { records: [] };
       }});
     },
