@@ -121,6 +121,29 @@ const PRONOUN_PARADIGMS = [
   }}
 ];
 
+// Reflexive forms are explicit surface entries. தான்/தாம் can also be emphatic
+// particles; the morphology label is therefore a candidate pending sentence syntax.
+const REFLEXIVE_PRONOUN_PARADIGMS = [
+  { lemma: "தான்", number: "singular", forms: {
+    "தான்": "nominative", "தன்னை": "accusative", "தனக்கு": "dative",
+    "தன்னால்": "instrumental", "தன்னிடம்": "locative", "தனது": "genitive",
+    "தன்னுடைய": "genitive", "தன்னுடன்": "comitative", "தன்னிலிருந்து": "ablative"
+  }},
+  { lemma: "தாம்", number: "plural-or-honorific", forms: {
+    "தாம்": "nominative", "தம்மை": "accusative", "தமக்கு": "dative",
+    "தம்மால்": "instrumental", "தம்மிடம்": "locative", "தமது": "genitive",
+    "தம்முடைய": "genitive", "தம்முடன்": "comitative", "தம்மிடமிருந்து": "ablative"
+  }}
+];
+const REFLEXIVE_PRONOUN_FORM_INDEX = new Map();
+for (const paradigm of REFLEXIVE_PRONOUN_PARADIGMS) {
+  for (const [surface, grammaticalCase] of Object.entries(paradigm.forms)) {
+    REFLEXIVE_PRONOUN_FORM_INDEX.set(surface, {
+      lemma: paradigm.lemma, number: paradigm.number, grammaticalCase
+    });
+  }
+}
+
 // Explicit demonstrative and interrogative pronoun forms. Determiners such as
 // இந்த/அந்த are deliberately excluded because they normally modify a noun.
 const REFERENCE_PRONOUN_PARADIGMS = [
@@ -229,6 +252,16 @@ export function analyseTamilMorphology(surface) {
     throw new TypeError("Tamil surface form must be a non-empty string");
   }
   const normalized = normalize(surface);
+
+  const reflexivePronoun = REFLEXIVE_PRONOUN_FORM_INDEX.get(normalized);
+  if (reflexivePronoun) {
+    return {
+      surface: normalized, kind: "reflexive-pronoun-candidate", ...reflexivePronoun,
+      confidence: "explicit-reflexive-form",
+      translationAuthorized: false,
+      note: "The form may be reflexive or emphatic; sentence syntax is required to determine its function and English wording."
+    };
+  }
 
   const referencePronoun = REFERENCE_PRONOUN_FORM_INDEX.get(normalized);
   if (referencePronoun) {
