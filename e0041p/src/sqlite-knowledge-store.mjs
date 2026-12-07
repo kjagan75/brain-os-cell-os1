@@ -66,18 +66,6 @@ function normaliseRelation(input) {
   };
 }
 
-async function enableWalMode(db, { attempts = 8, initialDelayMs = 10 } = {}) {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      await enableWalMode(db);
-      return;
-    } catch (error) {
-      if (error.code !== "SQLITE_BUSY" || attempt >= attempts) throw error;
-      await new Promise(resolve => setTimeout(resolve, initialDelayMs * (2 ** attempt)));
-    }
-  }
-}
-
 function decode(row) {
   return row ? {
     id: row.id,
