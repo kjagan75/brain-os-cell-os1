@@ -58,7 +58,7 @@ test("ingestion sends claims to shared E004 classification and reports accepted 
 
 test("batch checkpoints resume without reprocessing committed records", async () => {
   const { pipeline, classificationStore, repository } = setup();
-  const records = [record("ta-001"), record("ta-002"), record("en-003", "tree")];
+  const records = [record("ta-001"), record("ta-002"), { ...record("en-003", "tree"), language: "en" }];
   const first = await pipeline.ingest({ runId: "run-resume", sourceId: source.sourceId, records, batchSize: 2 });
   assert.equal(first.status, "paused");
   assert.equal(first.cursor, 2);
