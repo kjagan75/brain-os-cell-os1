@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyseTamil, translateTamilSentence } from "../src/tamil-language.mjs";
+import { analyseTamil, analyseMorphology, translateTamilSentence } from "../src/tamil-language.mjs";
 
 test("recognises Tamil words and grammatical categories", () => {
   const result = analyseTamil("நான் புத்தகம் படிக்கிறேன்");
@@ -70,4 +70,25 @@ test("keeps an unknown classical Tamil word explicit", () => {
   const result = translateTamilSentence("அகர அறியாதசொல் உலகு");
   assert.equal(result.status, "partial");
   assert.deepEqual(result.unknownTokens, ["அறியாதசொல்"]);
+});
+
+test("analyses known Tamil noun case morphology", () => {
+  const result = analyseMorphology("வீட்டிற்கு");
+  assert.equal(result.kind, "noun");
+  assert.equal(result.grammaticalCase, "dative");
+});
+
+test("identifies suffix patterns without inventing unknown word meanings", () => {
+  const result = analyseTamil("மரத்திற்கு");
+  assert.equal(result.unknownTokens[0], "மரத்திற்கு");
+  assert.equal(result.tokens[0].morphology.kind, "noun-inflection-candidate");
+  assert.equal(result.tokens[0].morphology.grammaticalCase, "dative");
+  assert.match(result.tokens[0].morphology.warning, /not a verified lemma/);
+});
+
+test("extracts person and tense from a recognised finite verb", () => {
+  const result = analyseMorphology("செல்கிறேன்");
+  assert.equal(result.kind, "finite-verb");
+  assert.equal(result.tense, "present");
+  assert.equal(result.person, "first");
 });
