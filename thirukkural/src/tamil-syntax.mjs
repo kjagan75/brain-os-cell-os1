@@ -51,7 +51,7 @@ export function parseTamilSentence(input) {
   const predicate = verbTokens[0];
   const argumentsBeforeVerb = tokens.slice(0, -1);
   const subjects = argumentsBeforeVerb.filter(token =>
-    token.category === "pronoun" &&
+    ["pronoun", "noun"].includes(token.category) &&
     NOMINATIVE.has(tokenCase(token))
   );
 
@@ -61,7 +61,7 @@ export function parseTamilSentence(input) {
       input,
       tokens,
       dependencies: [],
-      unresolved: ["Exactly one explicit nominative pronoun subject is required in this parser version."],
+      unresolved: ["Exactly one explicitly nominative pronoun or noun subject is required in this parser version."],
       translationAuthorized: false
     };
   }
@@ -73,7 +73,7 @@ export function parseTamilSentence(input) {
     head: predicate.surface,
     dependent: subject.surface,
     relation: "nsubj",
-    evidence: "recognised pronoun in subject position"
+    evidence: `recognised nominative ${subject.category} subject`
   }];
 
   const roles = {
