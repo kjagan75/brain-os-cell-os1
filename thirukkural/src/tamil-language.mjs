@@ -166,12 +166,14 @@ export function translateTamilSentence(input) {
   const phrases = remaining.map(token => WORDS.get(token));
 
   if (questionWord === "எங்கே" && verb.stem === "going") {
+    const subjectEnglish = PRONOUNS.get(subject).english;
+    const auxiliary = PRONOUNS.get(subject).auxiliary;
     return {
       status: "candidate",
       input,
-      translation: "Where " + verbPhrase(verb, subject) + "?",
+      translation: "Where " + auxiliary + " " + subjectEnglish.toLowerCase() + " going?",
       analysis: analysis.tokens,
-      grammar: "question + subject + present verb"
+      grammar: "where + auxiliary + subject + verb"
     };
   }
 
@@ -186,7 +188,7 @@ export function translateTamilSentence(input) {
 
   const subjectEnglish = PRONOUNS.get(subject).english;
   const predicate = verbPhrase(verb, subject);
-  const translation = [subjectEnglish, ...phrases, predicate].join(" ")
+  const translation = [subjectEnglish, predicate, ...phrases].join(" ")
     .replace(/\\s+/gu, " ");
 
   return {
