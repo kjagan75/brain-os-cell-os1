@@ -8,7 +8,7 @@
 
 Build a grounded Tamil-to-English understanding and explanation application for all 1,330 Thirukkural couplets. It must preserve the Tamil source, separate lexical gloss from translation and interpretation, represent ambiguity, and attach provenance to every externally sourced claim.
 
-This is an application-level validation of BRAIN-OS language, semantic representation, knowledge retrieval, reasoning, generation and metacognition. It is not evidence of AGI by itself.
+This is an application-level validation of BRAIN-OS language, semantic representation, knowledge retrieval, reasoning, generation and metacognition. General Tamil capability is the reusable foundation; Thirukkural is a specialised classical-Tamil application. It is not evidence of AGI by itself.
 
 ## User-facing output contract
 
@@ -55,7 +55,7 @@ The application must work with external model adapters disabled. A language mode
 - Require provenance and review status.
 - Add deterministic validation and tests, including negative tests for missing evidence and mixed-up epistemic layers.
 
-### TKI-002 — Corpus ingestion and integrity
+### TLI-002 — General Tamil grammar and morphology\n- Add productive noun case and verb inflection analysis, agreement, tense/aspect/mood and common derivational patterns.\n- Add sentence parsing and English word-order generation.\n- Expand test coverage with native-speaker-verified examples and counterexamples.\n\n### TKI-002 — Corpus ingestion and integrity
 - Select and document a source edition and rights basis.
 - Import all 1,330 Kurals without altering source text.
 - Verify count, numbering, chapter/section structure, duplicate IDs, missing verses and source checksums.
