@@ -44,7 +44,7 @@ test("summary is deterministic across insertion order and includes nested depend
   assert.deepEqual(a, b);
   assert.deepEqual(a.dependencies.graphIds, ["child", "grandchild", "root"]);
   assert.deepEqual(a.dependencies.nodeIds, ["a", "b", "c", "d"]);
-  assert.equal(a.graphRevision, 9);
+  assert.match(a.graphRevision, /^[a-f0-9]{64}$/);
   assert.equal(a.truncated, false);
 });
 
@@ -72,4 +72,17 @@ test("summary rejects missing graphs, invalid bounds and invalid adapter", async
   await assert.rejects(() => buildAbstractionSummary(fixtureStore(), "absent"), /graph not found/);
   await assert.rejects(() => buildAbstractionSummary(fixtureStore(), "root", { maxNodes: 0 }), /maxNodes/);
   await assert.rejects(() => buildAbstractionSummary({}, "root"), /store must implement/);
+});
+
+
+test("revision fingerprint distinguishes different per-graph revision vectors with equal sums", async () => {
+  const first = fixtureStore();
+  const second = fixtureStore();
+  const original = first.getGraph;
+  first.getGraph = async id => { const graph = await original(id); return graph && ({ ...graph, revision: ({ root: 1, child: 4, grandchild: 4 })[id] }); };
+  const originalSecond = second.getGraph;
+  second.getGraph = async id => { const graph = await originalSecond(id); return graph && ({ ...graph, revision: ({ root: 2, child: 3, grandchild: 4 })[id] }); };
+  const a = await buildAbstractionSummary(first, "root");
+  const b = await buildAbstractionSummary(second, "root");
+  assert.notEqual(a.graphRevision, b.graphRevision);
 });
