@@ -50,3 +50,11 @@ test("does not infer an object role from an unverified case candidate", () => {
   assert.equal(result.tokens[1].morphologyDetail.kind, "noun-inflection-candidate");
   assert.deepEqual(result.dependencies, []);
 });
+
+test("requires explicit nominative evidence for a pronoun subject", () => {
+  const result = parseTamilSentence("நான் புத்தகத்தை படித்தேன்");
+  assert.equal(result.status, "parsed");
+  assert.equal(result.roles.subject.surface, "நான்");
+  assert.equal(result.roles.subject.lemma, "நான்");
+  assert.equal(result.translationAuthorized, false);
+});
