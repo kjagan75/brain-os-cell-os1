@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { buildTamilAcquisitionRecords, runTamilAcquisition } from "../src/brain-os-language-acquisition.mjs";
 import { BrainOsSourceRegistry, InMemoryIngestionRepository } from "../../brain-os/learning/ingestion.mjs";
+import { SqliteIngestionRepository } from "../../e0041p/src/sqlite-ingestion-repository.mjs";
+import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
+import { KnowledgeClassification } from "../../e0042b/src/knowledge-classification.mjs";
 
 const source = {
   sourceId: "fixture:tamil-acquisition",
@@ -87,4 +93,49 @@ test("requires explicit reproducible provenance timestamp", () => {
   assert.throws(() => buildTamilAcquisitionRecords({
     entries: [{ locator: "sentence-005", text: "தமிழ்" }], source
   }), /recordedAt/);
+});
+
+
+test("Tamil acquisition resumes after restart and persists candidates in the shared E004.1P SQLite store", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-p4-2-sqlite-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const filePath = join(directory, "brain-os.sqlite");
+  const entries = [{ locator: "restart-sentence-001", text: "நான் இன்று பள்ளிக்கு செல்கிறேன்" }];
+  const runId = "run:tamil-sqlite-restart-001";
+
+  const firstRepository = await new SqliteIngestionRepository({ filePath }).open();
+  const firstClassification = new KnowledgeClassification();
+  const first = await runTamilAcquisition({
+    entries, source, recordedAt, runId,
+    sourceRegistry: new BrainOsSourceRegistry(),
+    repository: firstRepository,
+    classificationStore: firstClassification,
+    batchSize: 1
+  });
+  assert.ok(first.records.length > 1, "fixture must span multiple ingestion batches");
+  assert.equal(first.run.status, "paused");
+  assert.equal(first.run.accepted, 1);
+  await firstRepository.close();
+
+  const restartedRepository = await new SqliteIngestionRepository({ filePath }).open();
+  const restartedClassification = new KnowledgeClassification();
+  const resumed = await runTamilAcquisition({
+    entries, source, recordedAt, runId,
+    sourceRegistry: new BrainOsSourceRegistry(),
+    repository: restartedRepository,
+    classificationStore: restartedClassification,
+    batchSize: 25
+  });
+  assert.equal(resumed.run.status, "completed");
+  assert.equal(resumed.run.accepted, first.records.length);
+  const accepted = await restartedRepository.listRecords();
+  assert.equal(accepted.length, first.records.length);
+  assert.ok(accepted.every(item => item.knowledgeRecords.every(record => record.status === "hypothesis")));
+  assert.ok(accepted.flatMap(item => item.knowledgeIds).every(id => restartedClassification.getRecord(id)));
+
+  const sharedStore = await new SqliteKnowledgeStore({ filePath }).open();
+  assert.equal(sharedStore.count, first.records.length * 2);
+  assert.equal(sharedStore.revision, first.records.length * 2);
+  await sharedStore.close();
+  await restartedRepository.close();
 });
