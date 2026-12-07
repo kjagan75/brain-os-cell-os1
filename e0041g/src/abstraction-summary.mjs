@@ -15,13 +15,27 @@ function validateBounds(bounds) {
 const compareId = (a, b) => String(a).localeCompare(String(b));
 const edgeId = edge => `${edge.from}|${edge.kind}|${edge.to}`;
 const clone = value => JSON.parse(JSON.stringify(value));
+const revisionFingerprint = vector => createHash("sha256").update(JSON.stringify(vector)).digest("hex");
+
+async function readRevisionVector(store, ids) {
+  const ordered = [...ids].sort(compareId);
+  if (typeof store.getGraphRevisionVector === "function") {
+    return store.getGraphRevisionVector(ordered);
+  }
+  const vector = [];
+  // Keep reads sequential: Neo4j adapter uses a single session.
+  for (const id of ordered) {
+    const graph = await store.getGraph(id);
+    if (!graph) throw new Error(`graph dependency disappeared during summary construction: ${id}`);
+    vector.push([id, graph.revision ?? 0]);
+  }
+  return vector;
+}
 
 /**
- * Build a deterministic graph summary using a backend-neutral adapter contract:
- *   getGraph(graphId) -> { id, name, level, revision }
- *   getGraphContents(graphId) -> { nodes: [], edges: [], childGraphs: [] }
- *
- * The adapter is responsible for returning a transactionally consistent snapshot.
+ * Build a deterministic graph summary using a backend-neutral adapter contract.
+ * Each graph revision is captured immediately before its contents are read.
+ * A final revision-vector comparison rejects mixed-version snapshots.
  */
 export async function buildAbstractionSummary(store, graphId, bounds = {}) {
   if (!store || typeof store.getGraph !== "function" || typeof store.getGraphContents !== "function") {
@@ -36,6 +50,7 @@ export async function buildAbstractionSummary(store, graphId, bounds = {}) {
   const edges = new Map();
   const childGraphs = new Map();
   const graphIds = new Set();
+  const revisionsBefore = new Map();
   const visiting = new Set();
   const visited = new Set();
   const truncation = { nodes: 0, edges: 0, graphs: 0 };
@@ -50,6 +65,11 @@ export async function buildAbstractionSummary(store, graphId, bounds = {}) {
     visiting.add(currentId);
     visited.add(currentId);
     graphIds.add(currentId);
+
+    const graph = currentId === root.id ? root : await store.getGraph(currentId);
+    if (!graph) throw new Error(`graph not found: ${currentId}`);
+    revisionsBefore.set(currentId, graph.revision ?? 0);
+
     const contents = await store.getGraphContents(currentId);
     const orderedNodes = [...(contents.nodes ?? [])].sort((a, b) => compareId(a.id, b.id));
     for (const node of orderedNodes) {
@@ -72,16 +92,17 @@ export async function buildAbstractionSummary(store, graphId, bounds = {}) {
   }
 
   await visit(graphId, 0);
-  const truncated = truncation.nodes + truncation.edges + truncation.graphs > 0;
-  // Neo4j sessions permit only one active transaction at a time. Read
-  // dependency revisions sequentially so a shared adapter session is safe.
-  const graphRevisions = [];
-  for (const id of [...graphIds].sort(compareId)) {
-    const graph = id === root.id ? root : await store.getGraph(id);
-    graphRevisions.push([id, graph?.revision ?? 0]);
+  const orderedGraphIds = [...graphIds].sort(compareId);
+  const beforeVector = orderedGraphIds.map(id => [id, revisionsBefore.get(id)]);
+  const afterVector = await readRevisionVector(store, orderedGraphIds);
+  if (JSON.stringify(beforeVector) !== JSON.stringify(afterVector)) {
+    const error = new Error("graph changed during summary construction; refusing an inconsistent snapshot");
+    error.code = "GRAPH_CHANGED_DURING_SUMMARY";
+    throw error;
   }
-  // Hash the sorted revision vector: summing revisions can collide (e.g. [1, 4] and [2, 3]).
-  const graphRevision = createHash("sha256").update(JSON.stringify(graphRevisions)).digest("hex");
+
+  const truncated = truncation.nodes + truncation.edges + truncation.graphs > 0;
+  const graphRevision = revisionFingerprint(beforeVector);
 
   return {
     schemaVersion: 1,
@@ -94,7 +115,7 @@ export async function buildAbstractionSummary(store, graphId, bounds = {}) {
     dependencies: {
       nodeIds: [...nodes.keys()].sort(compareId),
       edgeIds: [...edges.keys()].sort(compareId),
-      graphIds: [...graphIds].sort(compareId)
+      graphIds: orderedGraphIds
     },
     truncated,
     truncation
