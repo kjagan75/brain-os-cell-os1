@@ -150,3 +150,11 @@ test("rejects malformed BCP-47 tags and requires provenance timestamp", () => {
     provenance: { ...provenance, recordedAt: undefined }
   }).valid, false);
 });
+
+test("rejects alignment spans beyond Unicode code-point length", () => {
+  const invalid = {
+    ...alignedPair,
+    source: { ...alignedPair.source, span: { start: 0, end: 99 } }
+  };
+  assert.equal(validateAlignmentRecord(invalid).valid, false);
+});
