@@ -1,3 +1,5 @@
+import { analyseTamilMorphology } from "./tamil-morphology.mjs";
+
 // BRAIN-OS Tamil language layer.
 // Deterministic, data-driven lexical and grammar prototype; not a trained model.
 
@@ -198,7 +200,8 @@ export function analyseTamil(input) {
   const analysed = tokens.map((surface, index) => ({
     position: index + 1,
     surface,
-    ...classifyToken(surface)
+    ...classifyToken(surface),
+    morphologyDetail: analyseTamilMorphology(surface)
   }));
   return {
     input,
