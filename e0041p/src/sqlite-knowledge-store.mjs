@@ -2,6 +2,7 @@ import Database from "better-sqlite3";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
+import { enableWalMode } from "./sqlite-pragmas.mjs";
 
 const VERSION = 2;
 const RELATION_TYPES = new Set([
@@ -118,7 +119,7 @@ export class SqliteKnowledgeStore {
     const db = new Database(this.#filePath);
     try {
       db.pragma("busy_timeout = " + this.#busyTimeoutMs);
-      db.pragma("journal_mode = WAL");
+      await enableWalMode(db);
       db.pragma("synchronous = FULL");
       db.pragma("foreign_keys = ON");
       db.exec(`
