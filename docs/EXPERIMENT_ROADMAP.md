@@ -14,8 +14,8 @@
 ## Status at roadmap creation
 
 - **E002.18 — Selective Experiment Acquisition:** code and unit tests passed in Node.js experiments run #216 at commit `ea0f4f40852b69df67d8eebb08ad88d06255b720`. The evidence pipeline reruns its tests and 25-seed benchmark in three environments and stores a 90-day artifact. Scientific acceptance review remains separate from a green CI result.
-- **E003 — Independent Learning:** E003.1 through E003.5 accepted on separate experiment branches; E003 validation is complete. E004 remains not started.
-- **E004 — Knowledge Retention and Memory:** not started.
+- **E003 — Independent Learning:** E003.1 through E003.5 accepted on separate experiment branches; E003 validation is complete.
+- **E004 — Knowledge Retention and Memory:** E004.1 local persistent store is complete and accepted. E004.1G graph-backend comparison is active on `e004-1g-fair-comparison`; fair adapter/benchmark work is complete, while abstraction-summary and cache correctness gates remain outstanding. E004.2 activation work has not started.
 - **E005 — Knowledge Improvement:** not started.
 - **E006 — Collective Intelligence:** not started.
 - **E007 — Autonomous Agent OS:** not started.
@@ -84,7 +84,7 @@ Indicative estimates, not delivery commitments; actual effort depends on results
 
 ## Current gate
 
-E003.1–E003.5 have passed their pre-registered synthetic acceptance checks. Do not start E004 until the user explicitly approves. E003 acceptance does not establish open-ended intelligence, durable memory, or real-world task capability.
+E003.1–E003.5 have passed their pre-registered synthetic acceptance checks. The earlier instruction not to start E004 is a historical note and is superseded: E004 work has been approved and started. E004.1 is accepted; E004.1G remains in progress with abstraction-summary/cache validation outstanding. Do not start E004.2 until those gates are complete and reviewed. E003 acceptance does not establish open-ended intelligence, durable memory, or real-world task capability.
 
 
 ## E003.2 — Hypothesis-driven experimentation (complete and accepted)
@@ -140,3 +140,96 @@ E003.1–E003.5 have passed their pre-registered synthetic acceptance checks. Do
 **Resources:** Benchmark runtime 603.93 ms; peak Node RSS 88.48 MiB; heap 23.21 MiB. Synthetic benchmark only.
 
 **Limitations:** The candidate grammar is bounded and supplied in advance. This tests held-out hidden configurations, not open-ended theory invention, durable memory across process restarts, general intelligence or real-world migration capability.
+
+
+# E004 — Knowledge Retention and Memory
+
+**Goal:** Preserve learned information across process restarts, classify knowledge, retain supporting evidence, retrieve relevant knowledge and revise or invalidate outdated information.
+
+| Stage | Objective | Planning estimate |
+|---|---|---:|
+| E004.1 | Persistent Knowledge Store | 4–6 hours |
+| E004.2 | Knowledge Classification | 4–6 hours |
+| E004.3 | Evidence and Provenance | 4–8 hours |
+| E004.4 | Retrieval and Updating | 6–10 hours |
+| E004.5 | Memory Validation | 6–10 hours |
+
+Total planning estimate: 24–40 engineering hours. These are estimates, not measured runtimes. Each stage requires explicit review of its tests, benchmark and evidence before acceptance.
+
+## E004.1 — Persistent Knowledge Store (complete and accepted)
+
+**Design:** Node.js 20 built-in modules; versioned JSON snapshot; SHA-256 integrity digest; temp-file write, fsync and rename; serialized concurrent writes within one process; stable IDs; monotonic revision; fail-closed handling for malformed, corrupted or unsupported stores.
+
+**Results:** 100/100 records restored exactly in a fresh store instance; revision 100; reload and verify 1.15 ms; write and persist 109.24 ms; total benchmark 110.90 ms; peak Node RSS 45.30 MiB; heap 4.60 MiB. Seven unit tests passed, including concurrent writes, checksum tampering, invalid data and restart persistence. Workflow #47592239226 passed; evidence artifact 15963396452; source commit `2042a5f7521f421007237115ad903c0d70c3daab`.
+
+**Limitations:** Local single-process JSON snapshot prototype; no multi-process locking, distributed replication, semantic retrieval, classification or provenance yet. Does not guarantee survival of all hardware/power failure scenarios.
+
+
+## E004.1G — Graph-first knowledge architecture evaluation
+
+**Status:** Technical feasibility complete; backend-selection decision inconclusive.
+
+**Branch:** `e004-1g-neo4j-graph-architecture`.
+
+**Purpose:** Evaluate Neo4j Community Edition as a graph-native persistence candidate against the E004.1P SQLite baseline. The prototype includes a Node.js Neo4j adapter, logical Graph nodes with nested `CONTAINS` relationships, bounded multi-hop retrieval, Codespaces configuration and a GitHub Actions Neo4j service.
+
+**CI evidence:** Workflow #47627437132 passed; artifact 15978387195. Exact counts verified at 1,000 nodes / 3,000 relationships and 10,000 nodes / 30,000 relationships.
+
+**Initial results:** On a GitHub-hosted Linux runner, Neo4j 10k graph writes took 3,867 ms versus SQLite 119 ms; three-hop traversal p50 was 2.990 ms versus 0.147 ms; point-read p50 was 1.601 ms versus 0.039 ms. These are prototype measurements, not production SLAs.
+
+**Important limitation:** Neo4j uses batched Bolt transactions and a separate service container; SQLite uses a single embedded transaction and in-process reads. The benchmark is not transaction-equivalent and includes transport/session overhead. It does not yet test dense cross-domain graphs, deep traversal, abstraction generation, cache hit rates or invalidation.
+
+**Decision:** Keep SQLite as the measured fast embedded baseline and Neo4j as a viable graph-native candidate. Do not select or promote a primary backend solely from this first benchmark. A fair-comparison follow-up should use equivalent transaction batching, reusable Neo4j sessions, warm-up/repeated trials, deeper/dense graph workloads and abstraction/cache tests. Await user approval before starting that follow-up or E004.2.
+
+**Detailed report:** `e0041g/E0041G_RESULTS.md`.
+
+
+## Long-term architecture direction — model-independent, scalable BRAIN-OS
+
+The existing E002–E008 experiment numbering and acceptance criteria remain canonical. This section adds architectural direction; it does not renumber existing milestones or authorise skipping current gates.
+
+### Immediate engineering priority
+- Complete the outstanding E004.1G abstraction-summary construction, dependency tracking, cache invalidation, stale-read tests, CI integration and final evidence review.
+- E004.2 activation-engine implementation follows only after E004.1G closure and review.
+- Continue the existing E004–E008 sequence: knowledge retention, knowledge improvement, collective intelligence, autonomous agent integration and real-world validation.
+- The E004.1G branch remains separate; no merge to `main` without explicit approval.
+
+### Cross-cutting design requirements
+- BRAIN-OS is an application-neutral intelligence core, not a humanoid-only or LLM-dependent system.
+- GenAI is a native, model-independent capability. Begin with symbolic, grammar-based, procedural, search-based and program-synthesis methods; optional learned models can extend quality and modality coverage.
+- Keep the cognitive core useful with external LLM/foundation-model adapters disabled.
+- Use TypeScript/Node.js for typed orchestration and Python for scientific experiments and specialist model work.
+- Design CPU-first for standard-machine prototypes; accelerators are optional for heavier learned models. Do not imply that standard hardware can train frontier-scale models.
+- Humanoid robotics, software agents, scientific research and personal assistants are separate applications of the shared core.
+
+### Stretch architecture: Quick BRAIN, Cluster Intelligence and the Intelligence Grid
+
+These are provisional post-E008 workstreams, not numbered E009+ commitments. They must be designed against measured needs after the current roadmap has matured.
+
+| Workstream | Scope | Acceptance evidence |
+|---|---|---|
+| Quick BRAIN | Small local cognitive instance for mobile and constrained devices; offline operation, bounded memory/reasoning, optional peer sync | Offline task suite, capability disclosure, battery/RAM/thermal profiling, privacy and sync correctness |
+| Cluster foundation | Multiple BRAIN-OS processes/nodes with capability registry, task graph, scheduler and typed communication | Reproducible multi-process tests, task lineage, resource accounting and comparison with single-node baseline |
+| Autonomous nodes | Each node retains bounded local reasoning, memory and task autonomy; may challenge or decline assignments | Network partition, invalid assignment, independent verification and recovery tests |
+| Master coordination | One active coordinator decomposes goals, assigns work, reconciles evidence and monitors progress | Task completion, duplicate suppression, conflict handling and coordinator-failure tests |
+| Master failover | Standby/quorum-based recovery with epochs/fencing to prevent split-brain | Fault injection, failover timing, no conflicting coordinators and no lost committed results |
+| Distributed knowledge | Selective, versioned, provenance-bearing knowledge synchronisation | Conflict resolution, privacy controls, integrity and stale-data tests |
+| Intelligence grid | Heterogeneous phones, desktops and servers contribute according to capability and available resources | Measurable improvement over single-node and naive parallel execution, including network and energy costs |
+
+**Cluster operating rule:** the master is a coordinator, not the only intelligence. Nodes are autonomous within explicit task and safety boundaries. A node continues safe local work when disconnected, but must not assume cluster-wide authority. Shared knowledge is synchronised selectively; private local memory is not replicated by default.
+
+**Scale rule:** Quick BRAIN, full BRAIN-OS and cluster nodes share versioned concepts and contracts, not necessarily identical binaries or model sizes. The mobile profile may use smaller algorithms/models and defer work it cannot safely or efficiently complete.
+
+**Safety rule:** authenticate nodes, encrypt communications, apply least privilege and resource quotas, sandbox execution, preserve audit trails and require human approval for consequential actions. A coordinator cannot override local safety policies.
+
+### Provisional sequencing after E008
+
+1. Model-independent generative capability experiments.
+2. Predictive world model and causal simulation experiments.
+3. Resource-bounded Quick BRAIN proof of concept on one mobile/edge target.
+4. Local multi-process cluster prototype on one computer.
+5. Multi-machine autonomous-node prototype with network partitions and coordinator failure tests.
+6. Selective distributed knowledge synchronisation.
+7. Heterogeneous intelligence-grid experiments across mobile, desktop and server profiles.
+
+The sequence is indicative. Do not begin distributed deployment before single-node task, memory, safety and evaluation contracts are stable. Do not claim AGI from cluster scale or successful coordination alone.
