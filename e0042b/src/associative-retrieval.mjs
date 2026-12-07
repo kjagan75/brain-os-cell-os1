@@ -1,4 +1,4 @@
-const TOKEN_PATTERN = /[\p{L}\p{N}]+/gu;
+const TOKEN_PATTERN = /[\p{L}\p{M}\p{N}]+/gu;
 
 function tokens(value) {
   return [...new Set((String(value).normalize("NFKC").toLocaleLowerCase().match(TOKEN_PATTERN) ?? []))];
@@ -18,7 +18,6 @@ function scoreRecord(record, queryTokens) {
   const tagTokens = new Set((record.tags ?? []).flatMap(tokens));
   const matchedContent = queryTokens.filter(token => contentTokens.has(token));
   const matchedTags = queryTokens.filter(token => tagTokens.has(token));
-  // Transparent lexical score: content matches are worth 1; tag matches add 0.5.
   const score = matchedContent.length + matchedTags.length * 0.5;
   return { score, matchedContent, matchedTags };
 }
@@ -65,11 +64,7 @@ export class AssociativeKnowledgeRetriever {
     const related = [];
     if (includeRelated && maxHops > 0) {
       const visited = new Set(directMatches.map(item => item.record.id));
-      let frontier = directMatches.map(item => ({
-        id: item.record.id,
-        path: [],
-        hop: 0
-      }));
+      let frontier = directMatches.map(item => ({ id: item.record.id, path: [], hop: 0 }));
 
       while (frontier.length && frontier[0].hop < maxHops) {
         const next = [];
@@ -112,10 +107,7 @@ export class AssociativeKnowledgeRetriever {
         matchedTagTokens: item.matchedTags
       })),
       related: related.slice(0, limit),
-      counts: {
-        directMatches: directMatches.length,
-        related: Math.min(related.length, limit)
-      }
+      counts: { directMatches: directMatches.length, related: Math.min(related.length, limit) }
     };
   }
 }
