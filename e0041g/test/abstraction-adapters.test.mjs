@@ -25,6 +25,7 @@ test("SQLite implements the graph abstraction snapshot contract", async () => {
     store.createGraph({ id:"child",name:"Child",level:1 });
     store.attachNodeToGraph("root","a");
     store.attachNodeToGraph("root","b");
+    store.attachNodeToGraph("child","b");
     store.attachNodeToGraph("child","c");
     store.attachChildGraph("root","child");
 
