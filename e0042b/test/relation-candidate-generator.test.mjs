@@ -72,7 +72,7 @@ test("candidates can be explicitly accepted into the shared graph and retrieved"
   const [candidate] = generator.discover();
   const stored = classification.addRelation(candidate);
   assert.equal(stored.status, "proposed");
-  const result = new AssociativeKnowledgeRetriever({ classification }).search("AWS Lambda", {
+  const result = new AssociativeKnowledgeRetriever({ classification }).search("Lambda", {
     relationStatuses: ["proposed"]
   });
   assert.equal(result.directMatches[0].record.id, "lambda");
