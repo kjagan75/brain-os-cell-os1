@@ -1,9 +1,9 @@
-# BRAIN-OS — Humanoid Robotics Architecture and Roadmap
+# BRAIN-OS — Humanoid Robotics Application Architecture and Roadmap
 
 **Status:** Proposed target architecture; implementation has not yet demonstrated humanoid-robot capability.  
 **Date:** 2026-12-06  
 **Repository branch:** `e004-1g-fair-comparison`  
-**Purpose:** Evolve BRAIN-OS from a general intelligence prototype into the cognitive system for a future humanoid robot.
+**Purpose:** Specify humanoid robotics as one application of the application-neutral BRAIN-OS intelligence core. This document does not define or constrain the master BRAIN-OS architecture; see [BRAIN_OS_AGI_ARCHITECTURE.md](BRAIN_OS_AGI_ARCHITECTURE.md) for the general cognitive, generative, Quick BRAIN and cluster architecture.
 
 ## 1. Vision and design principle
 
