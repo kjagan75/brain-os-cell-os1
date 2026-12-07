@@ -103,7 +103,7 @@ export class BrainOsIngestionPipeline {
     for (const method of ["getRun", "saveRun", "getRecord", "saveRecord", "quarantine"]) {
       if (typeof repository?.[method] !== "function") throw new TypeError(`repository.${method} is required`);
     }
-    if (typeof classificationStore?.addRecord !== "function") throw new TypeError("shared classificationStore.addRecord is required");
+    if (typeof classificationStore?.addRecord !== "function" || typeof classificationStore?.getRecord !== "function") throw new TypeError("shared classificationStore.addRecord and getRecord are required");
     if (typeof adaptRecord !== "function") throw new TypeError("capability adaptRecord function is required");
     this.sourceRegistry = sourceRegistry;
     this.repository = repository;
@@ -120,6 +120,17 @@ export class BrainOsIngestionPipeline {
     }
     const source = this.sourceRegistry.get(sourceId);
     if (!source) throw new Error(`unregistered source: ${sourceId}`);
+
+    // Rehydrate accepted E004 knowledge from the durable shared repository after restart.
+    if (typeof this.repository.listRecords === "function") {
+      for (const accepted of await this.repository.listRecords()) {
+        for (const knowledgeRecord of accepted.knowledgeRecords ?? []) {
+          if (!this.classificationStore.getRecord(knowledgeRecord.id)) {
+            this.classificationStore.addRecord(knowledgeRecord);
+          }
+        }
+      }
+    }
 
     const inputFingerprint = contentFingerprint(records);
     let run = await this.repository.getRun(runId);
@@ -166,7 +177,8 @@ export class BrainOsIngestionPipeline {
             }
             await this.repository.saveRecord({
               recordId: input.recordId, fingerprint, sourceId, language: input.language,
-              acceptedAt: new Date().toISOString(), knowledgeIds: added.map(item => item.id)
+              acceptedAt: new Date().toISOString(), knowledgeIds: added.map(item => item.id),
+              knowledgeRecords: structuredClone(added)
             });
             run.accepted += 1;
           } catch (error) {
