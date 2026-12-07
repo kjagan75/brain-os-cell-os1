@@ -24,6 +24,23 @@ export class SqliteGraphBaseline {
       );
       CREATE INDEX IF NOT EXISTS edges_from ON edges(from_id);
       CREATE INDEX IF NOT EXISTS nodes_kind ON nodes(kind);
+      CREATE TABLE IF NOT EXISTS graphs(
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, level INTEGER NOT NULL,
+        revision INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TABLE IF NOT EXISTS graph_nodes(
+        graph_id TEXT NOT NULL REFERENCES graphs(id) ON DELETE CASCADE,
+        node_id TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+        PRIMARY KEY(graph_id,node_id)
+      );
+      CREATE INDEX IF NOT EXISTS graph_nodes_node ON graph_nodes(node_id);
+      CREATE TABLE IF NOT EXISTS graph_children(
+        parent_graph_id TEXT NOT NULL REFERENCES graphs(id) ON DELETE CASCADE,
+        child_graph_id TEXT NOT NULL REFERENCES graphs(id) ON DELETE CASCADE,
+        PRIMARY KEY(parent_graph_id,child_graph_id),
+        CHECK(parent_graph_id <> child_graph_id)
+      );
+      CREATE INDEX IF NOT EXISTS graph_children_child ON graph_children(child_graph_id);
     `);
     return this;
   }
@@ -59,6 +76,51 @@ export class SqliteGraphBaseline {
       nodeBatchSize, edgeBatchSize, nodeTransactions, edgeTransactions,
       totalTransactions: nodeTransactions + edgeTransactions
     };
+  }
+  createGraph({ id, name, level = 0 }) {
+    if (!this.db) throw new Error("SQLite graph is not open");
+    if (typeof id !== "string" || !id.trim() || typeof name !== "string" || !name.trim()) throw new Error("graph id and name are required");
+    if (!Number.isInteger(level) || level < 0) throw new Error("graph level must be a non-negative integer");
+    this.db.prepare("INSERT INTO graphs(id,name,level,revision) VALUES(?,?,?,0)").run(id,name,level);
+    return this.getGraph(id);
+  }
+  attachNodeToGraph(graphId, nodeId) {
+    if (!this.db) throw new Error("SQLite graph is not open");
+    return this.db.transaction(() => {
+      const result = this.db.prepare("INSERT OR IGNORE INTO graph_nodes(graph_id,node_id) VALUES(?,?)").run(graphId,nodeId);
+      if (result.changes) this.db.prepare("UPDATE graphs SET revision=revision+1 WHERE id=?").run(graphId);
+      if (!this.db.prepare("SELECT 1 FROM graphs WHERE id=?").get(graphId) || !this.db.prepare("SELECT 1 FROM nodes WHERE id=?").get(nodeId)) throw new Error("graph or target node not found");
+      return result.changes === 1;
+    })();
+  }
+  attachChildGraph(parentId, childId) {
+    if (!this.db) throw new Error("SQLite graph is not open");
+    return this.db.transaction(() => {
+      const result = this.db.prepare("INSERT OR IGNORE INTO graph_children(parent_graph_id,child_graph_id) VALUES(?,?)").run(parentId,childId);
+      if (!this.db.prepare("SELECT 1 FROM graphs WHERE id=?").get(parentId) || !this.db.prepare("SELECT 1 FROM graphs WHERE id=?").get(childId)) throw new Error("parent or child graph not found");
+      if (result.changes) this.db.prepare("UPDATE graphs SET revision=revision+1 WHERE id=?").run(parentId);
+      return result.changes === 1;
+    })();
+  }
+  getGraph(id) {
+    if (!this.db) throw new Error("SQLite graph is not open");
+    const row = this.db.prepare("SELECT id,name,level,revision FROM graphs WHERE id=?").get(id);
+    return row ?? null;
+  }
+  getGraphContents(id) {
+    if (!this.db) throw new Error("SQLite graph is not open");
+    return this.db.transaction(() => {
+      if (!this.db.prepare("SELECT 1 FROM graphs WHERE id=?").get(id)) throw new Error("graph not found: " + id);
+      const nodes = this.db.prepare(`SELECT n.id,n.kind,n.content,n.created_at AS createdAt,n.metadata_json AS metadataJson
+        FROM graph_nodes gn JOIN nodes n ON n.id=gn.node_id WHERE gn.graph_id=? ORDER BY n.id`).all(id)
+        .map(n => ({ id:n.id,kind:n.kind,content:n.content,createdAt:n.createdAt,metadata:JSON.parse(n.metadataJson) }));
+      const edges = this.db.prepare(`SELECT e.from_id AS "from",e.to_id AS "to",e.kind,e.weight,e.created_at AS createdAt
+        FROM edges e JOIN graph_nodes a ON a.node_id=e.from_id AND a.graph_id=?
+        JOIN graph_nodes b ON b.node_id=e.to_id AND b.graph_id=? ORDER BY e.from_id,e.kind,e.to_id`).all(id,id);
+      const childGraphs = this.db.prepare(`SELECT g.id,g.name,g.level FROM graph_children c
+        JOIN graphs g ON g.id=c.child_graph_id WHERE c.parent_graph_id=? ORDER BY g.id`).all(id);
+      return { nodes, edges, childGraphs };
+    })();
   }
   getNode(id) {
     if (!this.db) throw new Error("SQLite graph is not open");
