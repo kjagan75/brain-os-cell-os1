@@ -100,6 +100,87 @@ function tokenize(input) {
     .filter(Boolean);
 }
 
+const NOUN_SUFFIX_RULES = [
+  { suffix: "இருந்து", grammaticalCase: "ablative" },
+  { suffix: "உடன்", grammaticalCase: "comitative" },
+  { suffix: "இற்கு", grammaticalCase: "dative" },
+  { suffix: "க்கு", grammaticalCase: "dative" },
+  { suffix: "இல்", grammaticalCase: "locative" },
+  { suffix: "ஆல்", grammaticalCase: "instrumental" },
+  { suffix: "ஐ", grammaticalCase: "accusative" },
+  { suffix: "இன்", grammaticalCase: "genitive" }
+];
+
+const VERB_ENDING_RULES = [
+  { suffix: "க்கிறார்கள்", tense: "present", person: "third", number: "plural" },
+  { suffix: "கிறார்கள்", tense: "present", person: "third", number: "plural" },
+  { suffix: "க்கிறீர்கள்", tense: "present", person: "second", number: "plural" },
+  { suffix: "கிறீர்கள்", tense: "present", person: "second", number: "plural" },
+  { suffix: "க்கிறோம்", tense: "present", person: "first", number: "plural" },
+  { suffix: "கிறோம்", tense: "present", person: "first", number: "plural" },
+  { suffix: "க்கிறேன்", tense: "present", person: "first", number: "singular" },
+  { suffix: "கிறேன்", tense: "present", person: "first", number: "singular" },
+  { suffix: "க்கிறாய்", tense: "present", person: "second", number: "singular" },
+  { suffix: "கிறாய்", tense: "present", person: "second", number: "singular" },
+  { suffix: "க்கிறான்", tense: "present", person: "third", number: "singular" },
+  { suffix: "கிறான்", tense: "present", person: "third", number: "singular" },
+  { suffix: "க்கிறாள்", tense: "present", person: "third", number: "singular" },
+  { suffix: "கிறாள்", tense: "present", person: "third", number: "singular" },
+  { suffix: "த்தேன்", tense: "past", person: "first", number: "singular" },
+  { suffix: "ந்தேன்", tense: "past", person: "first", number: "singular" },
+  { suffix: "த்தான்", tense: "past", person: "third", number: "singular" },
+  { suffix: "ந்தான்", tense: "past", person: "third", number: "singular" }
+];
+
+export function analyseMorphology(surface) {
+  const normalized = normalizeTamil(surface);
+  if (PRONOUNS.has(normalized)) {
+    const pronoun = PRONOUNS.get(normalized);
+    return { kind: "pronoun", person: pronoun.person, number: pronoun.number, confidence: "lexical-entry" };
+  }
+  if (VERBS.has(normalized)) {
+    const verb = VERBS.get(normalized);
+    return {
+      kind: "finite-verb",
+      lemma: verb.lemma,
+      tense: verb.tense,
+      person: verb.person,
+      confidence: "lexical-entry"
+    };
+  }
+  const known = LEXICON.get(normalized);
+  if (known) {
+    return {
+      kind: known.category,
+      lemma: known.lemma,
+      grammaticalCase: known.case ?? null,
+      register: known.register ?? "modern",
+      confidence: "lexical-entry"
+    };
+  }
+  const verbEnding = VERB_ENDING_RULES.find(rule => normalized.endsWith(rule.suffix));
+  if (verbEnding && normalized.length > verbEnding.suffix.length) {
+    return {
+      kind: "finite-verb",
+      ...verbEnding,
+      rootCandidate: normalized.slice(0, -verbEnding.suffix.length),
+      confidence: "suffix-pattern-only",
+      warning: "Verb root and meaning are not established; translation is not authorised."
+    };
+  }
+  const nounSuffix = NOUN_SUFFIX_RULES.find(rule => normalized.endsWith(rule.suffix));
+  if (nounSuffix && normalized.length > nounSuffix.suffix.length) {
+    return {
+      kind: "noun-inflection-candidate",
+      grammaticalCase: nounSuffix.grammaticalCase,
+      rootCandidate: normalized.slice(0, -nounSuffix.suffix.length),
+      confidence: "suffix-pattern-only",
+      warning: "Tamil stem alternations may apply; root candidate is not a verified lemma."
+    };
+  }
+  return { kind: "unanalysed", confidence: "none" };
+}
+
 function classifyToken(surface) {
   if (PRONOUNS.has(surface)) return { ...PRONOUNS.get(surface), category: "pronoun" };
   if (LEXICON.has(surface)) return { ...LEXICON.get(surface) };
