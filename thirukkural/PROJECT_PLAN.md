@@ -47,8 +47,9 @@ Each layer must expose structured output and tests. Do not silently jump from un
 - [x] Noun case coverage: nominative, accusative, dative, locative, instrumental, genitive and ablative.
 - [x] Candidate-only suffix analysis for unknown nouns and finite verb endings.
 - [x] Integrated detailed morphology into general Tamil token analysis.
-- [ ] Expand reviewed paradigms and test sandhi/stem alternations with native-speaker review.
-- [ ] Add plural, pronoun inflection and broader verb tense/aspect/mood paradigms.
+- [x] Add reviewed plural case paradigms for மரம், வீடு and புத்தகம்.
+- [ ] Expand reviewed singular/plural paradigms and test sandhi/stem alternations with native-speaker review.
+- [ ] Add pronoun inflection and broader verb tense/aspect/mood paradigms.
 - Preserve ambiguity; do not strip suffixes when the segmentation is uncertain.
 
 ### TLI-003 — Grammar and parsing
