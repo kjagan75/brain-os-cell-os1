@@ -104,8 +104,48 @@ export class Neo4jKnowledgeGraph {
     const query = nodeId
       ? "MATCH (g:Graph {id:$graphId}), (n:Knowledge {id:$targetId}) MERGE (g)-[:CONTAINS]->(n) RETURN count(*) AS attached"
       : "MATCH (g:Graph {id:$graphId}), (child:Graph {id:$targetId}) MERGE (g)-[:CONTAINS]->(child) RETURN count(*) AS attached";
-    const result = await this.#getSession().executeWrite(tx => tx.run(query, { graphId, targetId: nodeId ?? childGraphId }));
+    const result = await this.#getSession().executeWrite(tx => tx.run(
+      query.replace("RETURN count(*) AS attached", "SET g.revision=coalesce(g.revision,0)+1 RETURN count(*) AS attached"),
+      { graphId, targetId: nodeId ?? childGraphId }
+    ));
     if (result.records[0].get("attached").toNumber() !== 1) throw new Error("graph or target node not found");
+  }
+
+  async getGraph(id) {
+    this.#assertOpen();
+    const result = await this.#getSession().executeRead(tx => tx.run(
+      "MATCH (g:Graph {id:$id}) RETURN g.id AS id,g.name AS name,g.level AS level,coalesce(g.revision,0) AS revision",
+      { id }
+    ));
+    if (!result.records.length) return null;
+    const row = result.records[0];
+    return { id:row.get("id"), name:row.get("name"), level:row.get("level"), revision:row.get("revision").toNumber() };
+  }
+
+  async getGraphContents(id) {
+    this.#assertOpen();
+    return this.#getSession().executeRead(async tx => {
+      const graphResult = await tx.run("MATCH (g:Graph {id:$id}) RETURN g.id AS id", { id });
+      if (!graphResult.records.length) throw new Error("graph not found: " + id);
+      const nodesResult = await tx.run(
+        "MATCH (:Graph {id:$id})-[:CONTAINS]->(n:Knowledge) RETURN n.id AS id,n.kind AS kind,n.content AS content,n.createdAt AS createdAt,n.metadataJson AS metadataJson ORDER BY id",
+        { id }
+      );
+      const nodeIds = nodesResult.records.map(r => r.get("id"));
+      const edgesResult = await tx.run(
+        "MATCH (:Graph {id:$id})-[:CONTAINS]->(a:Knowledge)-[r:RELATED_TO]->(b:Knowledge)<-[:CONTAINS]-(:Graph {id:$id}) RETURN a.id AS from,b.id AS to,r.kind AS kind,r.weight AS weight,r.createdAt AS createdAt ORDER BY from,kind,to",
+        { id }
+      );
+      const childrenResult = await tx.run(
+        "MATCH (:Graph {id:$id})-[:CONTAINS]->(child:Graph) RETURN child.id AS id,child.name AS name,child.level AS level ORDER BY id",
+        { id }
+      );
+      return {
+        nodes: nodesResult.records.map(r => ({ id:r.get("id"),kind:r.get("kind"),content:r.get("content"),createdAt:r.get("createdAt"),metadata:JSON.parse(r.get("metadataJson") ?? "{}") })),
+        edges: edgesResult.records.map(r => ({ from:r.get("from"),to:r.get("to"),kind:r.get("kind"),weight:r.get("weight"),createdAt:r.get("createdAt") })),
+        childGraphs: childrenResult.records.map(r => ({ id:r.get("id"),name:r.get("name"),level:r.get("level") }))
+      };
+    });
   }
 
   async getNode(id) {
