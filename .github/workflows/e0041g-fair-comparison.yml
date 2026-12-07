@@ -76,5 +76,7 @@ jobs:
           path: |
             e0041g/results/benchmark.json
             e0041g/results/REPORT.md
+            e0041g/results/summary-cache-benchmark.json
+            e0041g/results/SUMMARY_CACHE_REPORT.md
           if-no-files-found: error
           retention-days: 90
