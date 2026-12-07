@@ -3,17 +3,29 @@
 Last maintained: 2026-12-06
 
 ## Purpose
-This file is the restart point for a new ChatGPT conversation or a human reviewer. Read it before taking action. The GitHub repository is the source of truth for code, workflow history and evidence.
+This file is the restart point for a new ChatGPT conversation or a human reviewer. The GitHub repository is the source of truth for code, workflow history and evidence.
 
 ## Active experiment
-- **Current status:** E003 — Independent Learning is COMPLETE AND ACCEPTED through E003.5.
+- **Current status:** E004.1G — Neo4j graph architecture technical feasibility COMPLETE; backend-selection decision INCONCLUSIVE.
 - **Repository:** https://github.com/kjagan75/brain-os-cell-os1
-- **Latest validation branch:** `e003-5-independent-validation`.
-- **Latest source commit:** `a5df826d829add29732ac67cc68a58ca64d68a08`; documentation acceptance commits follow it on the same branch.
-- **Latest workflow:** #47591684288 — completed/success.
-- **Evidence artifact:** 15963340672 (retained to 2027-03-06).
-- **Next stage:** E004 — Knowledge Retention and Memory. NOT STARTED. Wait for explicit user approval before creating or running it.
+- **Branch:** `e004-1g-neo4j-graph-architecture`.
+- **Base:** E004.1P SQLite candidate branch head `9e612f173e32c52021108281e28506b6808cc352`.
+- **Reviewed source commit:** `b25f60aa6a417df22cc6ccfc618d253dd5e30d3e`; later documentation-only commits record the results.
+- **Workflow:** https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47627437132 — completed/success.
+- **Evidence artifact:** `15978387195`, retained to 2027-03-06.
+- **Results:** Neo4j functional tests passed; exact 1k/3k and 10k/30k node/relationship counts verified. SQLite was faster in this first benchmark, but transaction batching and query topology were not equivalent. See `e0041g/E0041G_RESULTS.md`.
+- **Next decision:** User approval required before a follow-up fair-comparison benchmark or E004.2.
 - **No merge to main.**
+
+## Rules for continuing
+1. Fetch the latest branch files and GitHub Actions runs; do not rely on stale run IDs or assumptions in this handover.
+2. Identify the latest source-test run and matching evidence-pipeline run by commit SHA.
+3. If running, report what is still in progress; do not launch duplicate runs.
+4. If failed, inspect the failed job logs and propose the smallest safe correction with exact file/step details.
+5. Preserve prior experiment evidence as immutable. Keep source commit, configuration, raw benchmark and report.
+6. Stop after three unsuccessful repair attempts or whenever a scientific/design decision is needed. Report the blocker instead of guessing.
+7. Do not start E004.2 or any later stage without explicit user approval.
+8. Do not merge any experiment branch to `main` unless the user explicitly requests it.
 
 ## E003.1 experiment design\n- Five actions with independently generated and shuffled hidden reward means per seed.\n- Learner receives only an observation function; hidden mapping remains inside evaluator.\n- 120 training observations; 20 held-out observations per action; 50 paired seeds (18029–18078).\n- Controls: constant prior predictor (0.5), random action selection, fixed action-0 scripted lookup.\n- Primary metric: held-out prediction MSE. Acceptance: at least 10% relative MSE improvement and paired 95% normal-approximation CI upper bound below zero.\n- Log each knowledge gap, hypotheses, experiment, prediction, observation and belief update.\n\n## E002.18 benchmark design
 - 100 independent cells; 360 decision epochs.
@@ -35,13 +47,13 @@ This file is the restart point for a new ChatGPT conversation or a human reviewe
 2. Identify the latest source-test run and matching evidence-pipeline run by commit SHA.
 3. If running, report what is still in progress; do not launch duplicate runs.
 4. If failed, inspect the failed job logs and propose the smallest safe correction with exact file/step details.
-5. E003.1–E003.5 are accepted. Do not start E004, change thresholds or alter scientific criteria without explicit user approval.
+5. E003.1–E003.5 and E004.1 are accepted. Do not start E004.2, change thresholds or alter scientific criteria without explicit user approval.
 6. Stop after three unsuccessful repair attempts or whenever a scientific/design decision is needed.
 7. Keep prior experiment evidence immutable. Preserve commit SHA, configuration, seeds, raw benchmark and report.
 8. Do not claim completion from green CI alone. Scientific acceptance requires review of measured results against the pre-registered criteria.
 
 ## Next action
-E003.5 has been reviewed and accepted against its pre-registered criteria. Summarize E003 completion if requested. Await explicit user approval before starting E004. Do not merge any experiment branch to `main` unless the user explicitly requests it.
+E003.5 and E004.1 have been reviewed and accepted against their pre-registered criteria. Await explicit user approval before starting E004.2. Do not merge any experiment branch to `main` unless the user explicitly requests it.
 
 
 ## Current stage — E003.2
@@ -107,3 +119,14 @@ E003.5 has been reviewed and accepted against its pre-registered criteria. Summa
 - **Resources:** runtime 603.93 ms; peak Node RSS 88.48 MiB; heap 23.21 MiB. Synthetic benchmark only.
 - **Limitations:** bounded, supplied candidate grammar; held-out hidden configurations only. No claim of open-ended theory invention, persistent cross-process memory, general intelligence or real-world migration capability.
 - **No merge to main. E004 is not started; wait for explicit user approval.**
+
+
+## E004.1 acceptance record
+- **Status:** COMPLETE AND ACCEPTED on branch `e004-1-persistent-knowledge-store`.
+- **Source commit:** `2042a5f7521f421007237115ad903c0d70c3daab`.
+- **Workflow:** #47592239226 — completed/success; seven tests passed.
+- **Evidence artifact:** 15963396452 (retained to 2027-03-06).
+- **Results:** 100/100 records persisted and restored exactly; revision 100. Write and persist 109.24 ms; reload and verify 1.15 ms; total benchmark 110.90 ms; peak Node RSS 45.30 MiB; heap 4.60 MiB.
+- **Validation:** restart persistence, monotonic revisions, duplicate and invalid input rejection, checksum tamper detection, fail-closed invalid JSON/schema, defensive read copies, deterministic ordering and 25 concurrent writes with no lost records.
+- **Limitations:** local single-process JSON snapshot; no multi-process locking, distributed replication, semantic retrieval, classification or provenance yet.
+- **No merge to main. E004.2 requires explicit user approval.**
