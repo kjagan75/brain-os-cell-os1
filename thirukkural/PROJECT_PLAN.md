@@ -51,11 +51,15 @@ Each layer must expose structured output and tests. Do not silently jump from un
 - [ ] Expand reviewed singular/plural paradigms and test sandhi/stem alternations with native-speaker review.
 - [x] Add explicit first-, second- and third-person pronoun inflection paradigms with case features.
 - [x] Add explicit demonstrative and interrogative pronoun form recognition (இவன்/இவள்/இது/இவை; யார்/எது/எவை), without treating இந்த/அந்த determiners as pronouns.
-- [x] Add explicit singular and plural/honorific reflexive-form candidates (தான்/தாம் paradigms); retain syntax-dependent ambiguity with emphatic use.\n- [x] Add conservative candidate recognition for selected future endings and additional past-person endings; lemma and meaning remain unresolved.\n- [ ] Expand reviewed verb paradigms, aspect/auxiliary constructions, negation and mood; validate against held-out native-reviewed sentences.
+- [x] Add explicit singular and plural/honorific reflexive-form candidates (தான்/தாம் paradigms); retain syntax-dependent ambiguity with emphatic use.
+- [x] Add conservative candidate recognition for selected future endings and additional past-person endings; lemma and meaning remain unresolved.
+- [ ] Expand reviewed verb paradigms, aspect/auxiliary constructions, negation and mood; validate against held-out native-reviewed sentences.
 - Preserve ambiguity; do not strip suffixes when the segmentation is uncertain.
 
 ### TLI-003 — Grammar and parsing
-- [x] First-pass Tamil SOV parser with explicit nominative subject and case-marked complements.\n- [x] Attach இந்த/அந்த demonstrative determiners to a following recognised case-marked noun head.\n- Tamil SOV syntax, adjective/genitive noun phrases, verb phrases and clause boundaries.
+- [x] First-pass Tamil SOV parser with explicit nominative subject and case-marked complements.
+- [x] Attach இந்த/அந்த demonstrative determiners to a following recognised case-marked noun head.
+- Tamil SOV syntax, adjective/genitive noun phrases, verb phrases and clause boundaries.
 - Agreement and common word-order variation.
 - Questions, negation, auxiliaries, postpositions and compound sentences.
 
