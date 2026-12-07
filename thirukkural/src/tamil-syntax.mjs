@@ -130,7 +130,7 @@ export function parseTamilSentence(input) {
   );
   const modifiersByHead = new Map();
   const nounPhraseHeads = [
-    subject,
+    ...(subject.category === "noun" ? [subject] : []),
     ...complements.filter(token =>
       token.category === "noun" && CASE_ROLES.has(tokenCase(token))
     )
