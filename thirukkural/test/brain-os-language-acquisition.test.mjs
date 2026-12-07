@@ -22,7 +22,7 @@ test("acquires only recognised Tamil tokens and retains unknown words as unresol
   assert.ok(result.records.length > 0);
   assert.ok(result.records.every(record => record.reviewStatus === "candidate"));
   assert.ok(result.records.every(record => record.provenance.licence === "CC0-1.0"));
-  assert.ok(result.diagnostics[0].unknownTokens.includes("அறியாதசொல்"));
+  assert.ok(result.diagnostics.some(item => item.status === "analysed" && item.unknownTokens.includes("அறியாதசொல்")));
   assert.ok(result.diagnostics.some(item => item.token === "அறியாதசொல்" && item.status === "unresolved"));
 });
 
