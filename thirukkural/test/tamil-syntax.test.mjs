@@ -264,3 +264,11 @@ test("keeps explicitly listed negative predicates distinct from positive forms",
   assert.equal(negative.translationAuthorized, false);
   assert.equal(positive.translationAuthorized, false);
 });
+
+
+test("does not generalise finite negation beyond explicitly listed forms", () => {
+  const result = parseTamilSentence("நான் புத்தகத்தை படிக்கமாட்டேன்");
+  assert.equal(result.status, "partial");
+  assert.deepEqual(result.unknownTokens, ["படிக்கமாட்டேன்"]);
+  assert.equal(result.translationAuthorized, false);
+});
