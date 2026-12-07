@@ -233,3 +233,12 @@ These are provisional post-E008 workstreams, not numbered E009+ commitments. The
 7. Heterogeneous intelligence-grid experiments across mobile, desktop and server profiles.
 
 The sequence is indicative. Do not begin distributed deployment before single-node task, memory, safety and evaluation contracts are stable. Do not claim AGI from cluster scale or successful coordination alone.
+
+
+## Current status update — 2026-12-07
+
+This update supersedes earlier status statements above where they conflict:
+- **E004.1G:** closed. Final validation workflow #47812196616 passed at `db28628e798176dbac1ae3a6cf0f014cc7892410`; both adapters passed 24 tests, benchmark and validation gate passed, stale summary reads were zero. SQLite is the recommended local prototype default; Neo4j remains an alternative.
+- **E004.2A:** started on branch `e004-2a-neuron-synapse-state`. It defines a deterministic, backend-neutral neuron/synapse activation model and synchronous wave semantics. Initial implementation and seven tests are committed; the first CI run found two overly strict floating-point assertions. Those assertions have been changed to use a 1e-12 tolerance. The corrected run has not yet been verified, so E004.2A is **in progress, not accepted**.
+- **E004.2 Knowledge Classification:** remains a distinct roadmap objective. E004.2A is the activation-engine foundation called out by the E004.1G contract; it does not by itself complete or replace knowledge classification. The sequencing and naming of later E004.2 sub-stages must preserve both objectives.
+- No merge to `main` has been performed.
