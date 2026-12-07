@@ -1,0 +1,120 @@
+name: E004.1G fair comparison tests
+
+on:
+  push:
+    branches:
+      - merge-approved-e004-foundation-to-main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  adapter-tests:
+    runs-on: ubuntu-latest
+    services:
+      neo4j:
+        image: neo4j:5.26-community
+        env:
+          NEO4J_AUTH: neo4j/brainos-test-password
+        ports:
+          - 7687:7687
+        options: >-
+          --health-cmd "cypher-shell -u neo4j -p brainos-test-password 'RETURN 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NEO4J_PASSWORD: brainos-test-password
+      NEO4J_URI: bolt://localhost:7687
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install E004.1G dependencies
+        run: npm install --prefix e0041g --no-audit --no-fund
+      - name: Run E004.1G adapter and transaction tests
+        run: npm --prefix e0041g test
+
+  benchmark:
+    runs-on: ubuntu-latest
+    services:
+      neo4j:
+        image: neo4j:5.26-community
+        env:
+          NEO4J_AUTH: neo4j/brainos-test-password
+        ports:
+          - 7687:7687
+        options: >-
+          --health-cmd "cypher-shell -u neo4j -p brainos-test-password 'RETURN 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NEO4J_PASSWORD: brainos-test-password
+      NEO4J_URI: bolt://localhost:7687
+      BENCH_REPETITIONS: 5
+      BENCH_SIZES: 1000,10000
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install E004.1G dependencies
+        run: npm install --prefix e0041g --no-audit --no-fund
+      - name: Run controlled graph benchmark
+        run: npm --prefix e0041g run benchmark
+      - name: Retain raw benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e0041g-fair-benchmark
+          path: |
+            e0041g/results/benchmark.json
+            e0041g/results/REPORT.md
+            e0041g/results/summary-cache-benchmark.json
+            e0041g/results/SUMMARY_CACHE_REPORT.md
+          if-no-files-found: error
+          retention-days: 90
+
+  validation-gate:
+    name: E004.1G validation gate
+    if: always()
+    needs:
+      - adapter-tests
+      - benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - name: Produce machine-readable validation result
+        env:
+          ADAPTER_RESULT: ${{ needs.adapter-tests.result }}
+          BENCHMARK_RESULT: ${{ needs.benchmark.result }}
+          VALIDATED_SHA: ${{ github.sha }}
+        run: |
+          mkdir -p validation
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from 'node:fs';
+          const result = {
+            milestone: 'E004.1G',
+            commit: process.env.VALIDATED_SHA,
+            adapterTests: process.env.ADAPTER_RESULT,
+            backendBenchmark: process.env.BENCHMARK_RESULT,
+            passed: process.env.ADAPTER_RESULT === 'success' && process.env.BENCHMARK_RESULT === 'success',
+            completedAt: new Date().toISOString()
+          };
+          writeFileSync('validation/E004.1G-validation.json', JSON.stringify(result, null, 2) + '\n');
+          console.log(JSON.stringify(result, null, 2));
+          if (!result.passed) process.exitCode = 1;
+          NODE
+      - name: Publish validation gate result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e0041g-validation-gate
+          path: validation/E004.1G-validation.json
+          if-no-files-found: error
+          retention-days: 90

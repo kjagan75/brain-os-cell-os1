@@ -1,0 +1,11 @@
+{
+  "name": "brain-os-e0041p-persistence",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "better-sqlite3": "11.10.0"
+  }
+}
