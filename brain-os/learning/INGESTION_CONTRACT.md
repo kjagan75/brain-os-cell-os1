@@ -18,9 +18,14 @@ The orchestrator owns source registration, run identity, deterministic fingerpri
 
 ## Persistence and transaction boundary
 
-The `InMemoryIngestionRepository` is a test adapter only. It demonstrates the repository contract but does not survive process restart. Production resumability requires a durable implementation of `getRun`, `saveRun`, `getRecord`, `saveRecord` and `quarantine`, with atomic writes and a transaction/outbox boundary spanning accepted-record markers and E004 classification. That durable adapter is deliberately deferred to the shared E004.1G SQLite integration milestone; this P2 slice must not pretend in-memory checkpoints are restart-safe.
+Two repository adapters are provided:
 
-E004.2B currently has no transaction or rollback API. If classification insertion partially succeeds, the pipeline quarantines the record; deterministic knowledge IDs make the partial state inspectable, but automatic rollback is not claimed. A later shared classification/persistence transaction adapter must close this gap before production ingestion.
+- `InMemoryIngestionRepository` is a test adapter and does not survive process restart.
+- `SqliteIngestionRepository` stores run checkpoints, accepted-record markers and quarantine entries in the same SQLite database as the E004.1P shared `knowledge_records` table. Accepted-record markers and their E004.2B knowledge rows are committed in one SQLite transaction. On restart, the pipeline restores accepted knowledge rows into the shared E004.2B classification interface before resuming the checkpoint.
+
+The durable adapter therefore supports restart-safe ingestion progress and restoration of accepted E004 knowledge. It does not create a private language graph or a second knowledge store. The existing E004.1P `SqliteKnowledgeStore` can read the same persisted knowledge rows.
+
+E004.2B itself remains an in-memory classification interface and has no transaction/rollback API. The SQLite repository makes the durable knowledge write and accepted marker atomic, then the pipeline updates the in-memory classification view. A process crash before that view is updated is recovered by hydration on the next run. This does not yet provide distributed multi-writer coordination for two simultaneous ingestion runs using the same record IDs; that remains a separate concurrency test and hardening task.
 
 ## Safety and evidence rules
 
@@ -32,6 +37,6 @@ E004.2B currently has no transaction or rollback API. If classification insertio
 
 ## Scope of this increment
 
-Implemented: shared core orchestration contract, source registry, deterministic fingerprinting, bounded batch checkpoints, in-process resume, duplicate/conflict handling, provenance checks, quarantine, and adapter hand-off to E004.2B.
+Implemented: shared core orchestration contract, source registry, deterministic fingerprinting, bounded batch checkpoints, in-process and SQLite-backed restart resume, duplicate/conflict handling, provenance checks, durable quarantine, atomic persistence of accepted-record markers with shared E004 knowledge rows, restoration into E004.2B, and capability adapter hand-off.
 
-Not yet implemented: durable restart-safe checkpoints, external source downloaders, SQLite graph writes, transactional rollback, E002 text acquisition adapter, bilingual concept alignment, or translation composition. These remain later milestones and must be integrated into the single BRAIN-OS lifecycle.
+Not yet implemented: external source downloaders, distributed multi-writer ingestion coordination, E002 text acquisition adapter, bilingual concept alignment, autonomous general translation, or translation composition. These remain later milestones and must be integrated into the single BRAIN-OS lifecycle.
