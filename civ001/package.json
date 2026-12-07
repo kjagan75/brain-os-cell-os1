@@ -1,0 +1,12 @@
+{
+  "name": "brain-os-civ001",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "validate": "node src/integrated-validation.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

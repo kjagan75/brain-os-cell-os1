@@ -27,7 +27,7 @@
 
 **Acceptance:** In an environment with an initially unknown relationship, cells independently discover it; held-out prediction performance exceeds a pre-registered non-learning baseline across paired seeds. Include controls for random choice and scripted lookup. Log hypotheses, experiment choices, observations and belief updates.
 
-## E003.1 — Independent Knowledge Discovery (active)\n\n**Question:** Can an agent with no access to the hidden reward mapping independently form hypotheses, identify knowledge gaps, choose experiments, observe outcomes and update beliefs, then predict held-out outcomes better than a non-learning prior?\n\n**Design:** Five hidden actions; per-seed shuffled reward mapping; 120 training observations; 20 held-out observations per action; 50 paired seeds. Controls include a constant prior predictor, random action selection and fixed action-0 scripted lookup. The learner logs hypotheses, knowledge gaps, experiment choices, predictions, observations and belief updates.\n\n**Pre-registered acceptance:** At least 10% lower mean held-out prediction MSE than the prior baseline, with the paired 95% normal-approximation confidence interval for the MSE difference entirely below zero; all 50 seeds complete; tests and evidence artifact pass.\n\n**Limitations:** Synthetic stationary environment; uncertainty bonus is a heuristic, not a calibrated posterior. Does not demonstrate general intelligence, persistence, or collective learning.\n\n## E004 — Knowledge Retention and Memory
+## E003.1 — Independent Knowledge Discovery (complete and accepted; evidence reviewed 2026-12-07)\n\n**Question:** Can an agent with no access to the hidden reward mapping independently form hypotheses, identify knowledge gaps, choose experiments, observe outcomes and update beliefs, then predict held-out outcomes better than a non-learning prior?\n\n**Design:** Five hidden actions; per-seed shuffled reward mapping; 120 training observations; 20 held-out observations per action; 50 paired seeds. Controls include a constant prior predictor, random action selection and fixed action-0 scripted lookup. The learner logs hypotheses, knowledge gaps, experiment choices, predictions, observations and belief updates.\n\n**Pre-registered acceptance:** At least 10% lower mean held-out prediction MSE than the prior baseline, with the paired 95% normal-approximation confidence interval for the MSE difference entirely below zero; all 50 seeds complete; tests and evidence artifact pass.\n\n**Limitations:** Synthetic stationary environment; uncertainty bonus is a heuristic, not a calibrated posterior. Does not demonstrate general intelligence, persistence, or collective learning.\n\n## E004 — Knowledge Retention and Memory
 
 **Goal:** Durable, structured memory separates observations, validated knowledge, hypotheses, confidence, provenance and expiry.
 
@@ -246,3 +246,32 @@ The sequence is indicative. Do not begin distributed deployment before single-no
 **Acceptance:** reject invalid classifications and provenance; require evidence for validated/refuted claims and validated relations; preserve confidence independently of status; reject duplicate IDs and missing relation endpoints; deterministic ordering; defensive copies; pass dedicated tests and root regression CI.
 
 **Limitations:** Explicit classification only. Passing this stage will demonstrate structured representation and validation, not autonomous understanding or AGI.
+
+
+## CIV-001 — Integrated Cognitive Validation (cross-milestone workstream)
+
+**Status:** implementation and CI validation in progress on branch `civ-001-integrated-cognitive-validation`.
+
+CIV-001 preserves the canonical milestone numbering. In particular, **E004.3 remains Evidence and Provenance**; CIV-001 is not a replacement or renumbering of E004.3.
+
+**E003 evidence audit:** E003.1–E003.5 workflow runs and evidence artifacts were retrieved and reviewed on 2026-12-07. All five jobs completed successfully and each retained a benchmark report, checkpoint and trace. Results remain limited to the pre-registered synthetic environments and bounded hypothesis families.
+
+**Integrated scope:** E001/E002/E003 prerequisite evidence; E004.1 persistence across process restart; E004.1P SQLite validation; E004.1G graph adapter/benchmark validation; E004.2A deterministic activation; E004.2B typed knowledge classification and evidence-gated retrieval.
+
+**Scenario:** a bounded engineering-knowledge task. A goal activates a separate attention-routing network through a hypothesis and observation to a validated, evidence-backed knowledge item. The semantic relation registry is kept distinct from activation synapses. A structured knowledge snapshot is persisted and reconstructed after process restart.
+
+**Acceptance:** prerequisite manifest complete; persistent snapshot round-trip; classification/provenance/evidence preserved; deterministic activation; grounded retrieval excludes hypotheses and unsupported claims; dedicated tests and full root regression pass; reproducible evidence report retained.
+
+**Limitations:** E001–E003 are not rerun or fused into one algorithm by CIV-001. The first integration test uses E004.1 JSON persistence and the in-memory classification registry; E004.1G and E004.1P remain separate prerequisite validation gates, not a live graph-database integration. This is a bounded integration test, not AGI.
+
+**Next gate:** after CIV-001 passes and is reviewed, proceed to the separate purpose-built Node.js/TypeScript Lambda-style insurance-booking application experiment, then assess a behavior-preserving ECS/Fargate migration.
+
+
+**E003.1 result — complete and accepted:** 50 paired seeds. Prior held-out MSE 0.048102; learner held-out MSE 0.008559; relative improvement 82.21%; paired 95% CI for the MSE difference [-0.043835, -0.035253]. Learned best-action accuracy 98.00%, random-choice accuracy 26.00%, scripted lookup 22.00%. Workflow #47588950438; evidence artifact 15961802402; source commit `dc6b30b4cc011279ac8087c1034c17087f28ebc8`. Synthetic stationary environment only.
+
+
+## E004.1G.2 — Summary/cache closure update (2026-12-07)
+
+The previously listed abstraction-summary and cache-correctness gates are now closed. Final validation source commit: `db28628e798176dbac1ae3a6cf0f014cc7892410`; workflow #47812196616 passed adapter/transaction tests, fair graph-backend benchmark, and the E004.1G validation gate. Evidence artifact: `16056412105` (includes `SUMMARY_CACHE_REPORT.md` and raw `summary-cache-benchmark.json`).
+
+Five measured summary-cache trials on 250 nodes and 249 edges verified canonical SQLite/Neo4j summary equality before and after mutation, with zero stale reads in both backends. SQLite median cold-build/warm-hit was 4.777/0.763 ms; Neo4j was 36.577/2.104 ms. These are prototype measurements on a GitHub-hosted runner, not production SLAs. The earlier "Remaining closure gates" list is historical and superseded by this completion evidence.

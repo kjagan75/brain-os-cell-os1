@@ -1,0 +1,57 @@
+name: CIV-001 Integrated Cognitive Validation
+on:
+  push:
+    branches: [civ-001-integrated-cognitive-validation]
+    paths:
+      - "civ001/**"
+      - "e0041/**"
+      - "e0042a/**"
+      - "e0042b/**"
+      - "package.json"
+      - ".github/workflows/civ001-integrated-validation.yml"
+  pull_request:
+    paths:
+      - "civ001/**"
+      - "e0041/**"
+      - "e0042a/**"
+      - "e0042b/**"
+      - "package.json"
+      - ".github/workflows/civ001-integrated-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run CIV-001 integration tests
+        working-directory: civ001
+        run: npm test
+      - name: Produce deterministic CIV-001 report
+        run: |
+          mkdir -p evidence/civ001
+          node --input-type=module > evidence/civ001/REPORT.json <<'NODE'
+          import { mkdtemp, rm } from "node:fs/promises";
+          import { tmpdir } from "node:os";
+          import { join } from "node:path";
+          import { runIntegratedValidation } from "./civ001/src/integrated-validation.mjs";
+          const directory = await mkdtemp(join(tmpdir(), "brain-os-civ001-"));
+          try {
+            const report = await runIntegratedValidation({ filePath: join(directory, "knowledge.json") });
+            process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+          } finally {
+            await rm(directory, { recursive: true, force: true });
+          }
+          NODE
+      - name: Retain CIV-001 evidence report
+        uses: actions/upload-artifact@v4
+        with:
+          name: civ001-evidence
+          path: evidence/civ001/REPORT.json
+          retention-days: 90
+      - name: Run complete root regression suite
+        run: npm test

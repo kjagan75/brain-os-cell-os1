@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "scope": "E001 through E004 cognitive foundation",
+  "note": "Workflow and artifact references are an auditable prerequisite manifest. CIV-001 CI does not fetch or independently re-verify remote GitHub artifacts.",
+  "stages": [
+    {
+      "stage": "E001",
+      "status": "passed",
+      "evidenceType": "workflow",
+      "workflowRun": "47825769849",
+      "url": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47825769849"
+    },
+    {
+      "stage": "E002",
+      "status": "passed",
+      "evidenceType": "workflow",
+      "workflowRun": "47825769849",
+      "url": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47825769849",
+      "coverage": "E002 base simulation and E002.1 through E002.18 tests and benchmark steps"
+    },
+    {
+      "stage": "E003.1",
+      "status": "passed",
+      "evidenceType": "workflow-artifact",
+      "workflowRun": "47588950438",
+      "artifact": "15961802402",
+      "sourceCommit": "dc6b30b4cc011279ac8087c1034c17087f28ebc8",
+      "url": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47588950438"
+    },
+    {
+      "stage": "E003.2",
+      "status": "passed",
+      "evidenceType": "workflow-artifact",
+      "workflowRun": "47589413020",
+      "artifact": "15961318492",
+      "url": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47589413020"
+    },
+    {
+      "stage": "E003.3",
+      "status": "passed",
+      "evidenceType": "workflow-artifact",
+      "workflowRun": "47590017357",
+      "artifact": "15961943318",
+      "url": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47590017357"
+    },
+    {
+      "stage": "E003.4",
+      "status": "passed",
+      "evidenceType": "workflow-artifact",
+      "workflowRun": "47591131251",
+      "artifact": "15962219384",
+      "sourceCommit": "e3304f186948996318ca3dfcfd49216f0d17bf2c",
+      "url": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47591131251"
+    },
+    {
+      "stage": "E003.5",
+      "status": "passed",
+      "evidenceType": "workflow-artifact",
+      "workflowRun": "47591684288",
+      "artifact": "15963340672",
+      "sourceCommit": "a5df826d829add29732ac67cc68a58ca64d68a08",
+      "url": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47591684288"
+    },
+    {
+      "stage": "E004.1",
+      "status": "passed",
+      "evidenceType": "workflow-artifact",
+      "workflowRun": "47592239226",
+      "artifact": "15963396452",
+      "url": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47592239226"
+    },
+    {
+      "stage": "E004.1P",
+      "status": "passed",
+      "evidenceType": "workflow",
+      "workflowRun": "47825770150",
+      "url": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47825770150"
+    },
+    {
+      "stage": "E004.1G",
+      "status": "passed",
+      "evidenceType": "workflow-artifact",
+      "workflowRun": "47812196616",
+      "artifact": "16056412105",
+      "validationArtifact": "16056094527",
+      "url": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47812196616",
+      "coverage": "Adapter/transaction tests, fair graph-backend comparison, abstraction-summary construction and dependency-aware cache tests/benchmark. Five summary-cache trials reported zero stale reads; SQLite/Neo4j summaries matched before and after mutation.",
+      "sourceCommit": "db28628e798176dbac1ae3a6cf0f014cc7892410"
+    },
+    {
+      "stage": "E004.2A",
+      "status": "passed",
+      "evidenceType": "merged-commit",
+      "commit": "9d4d9ade5e8c3f4e667db180f6eaf655119d0eef",
+      "url": "https://github.com/kjagan75/brain-os-cell-os1/commit/9d4d9ade5e8c3f4e667db180f6eaf655119d0eef"
+    },
+    {
+      "stage": "E004.2B",
+      "status": "ci-passed-review-pending",
+      "evidenceType": "workflow",
+      "workflowRun": "47825769590",
+      "pullRequest": "6",
+      "url": "https://github.com/kjagan75/brain-os-cell-os1/pull/6"
+    }
+  ]
+}
