@@ -141,6 +141,8 @@ export class BrainOsIngestionPipeline {
       try {
         if (!isObject(input) || !nonEmpty(input.recordId)) throw new TypeError("recordId is required");
         if (input.provenance?.sourceId !== sourceId) throw new TypeError("record provenance sourceId does not match ingestion source");
+        if (input.provenance?.sourceType !== source.sourceType) throw new TypeError("record provenance sourceType does not match registered source");
+        if (input.register !== source.register) throw new TypeError("record register does not match registered source");
         if (input.provenance?.licence !== source.licence) throw new TypeError("record provenance licence does not match registered source");
         if (source.languages && !source.languages.includes(Intl.getCanonicalLocales(input.language)[0])) {
           throw new TypeError(`language ${input.language} is not registered for this source`);
