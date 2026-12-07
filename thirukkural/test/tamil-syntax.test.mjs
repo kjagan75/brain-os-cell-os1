@@ -82,3 +82,45 @@ test("does not attach a demonstrative without a recognised noun head", () => {
   assert.ok(result.unresolved.some(message => message.includes("noun phrase head")));
   assert.equal(result.translationAuthorized, false);
 });
+
+test("attaches a recognised adjective to a following case-marked noun", () => {
+  const result = parseTamilSentence("நான் புதிய புத்தகத்தை படித்தேன்");
+  assert.equal(result.status, "parsed");
+  assert.deepEqual(result.roles.directObjects[0].modifiers, [
+    { surface: "புதிய", kind: "adjective", english: "new" }
+  ]);
+  assert.equal(
+    result.dependencies.find(edge => edge.dependent === "புதிய").relation,
+    "amod"
+  );
+  assert.equal(
+    result.dependencies.find(edge => edge.dependent === "புதிய").head,
+    "புத்தகத்தை"
+  );
+});
+
+test("attaches an explicit genitive possessor to its following noun", () => {
+  const result = parseTamilSentence("நான் ராமனுடைய புத்தகத்தை படித்தேன்");
+  assert.equal(result.status, "parsed");
+  assert.deepEqual(result.roles.directObjects[0].modifiers, [
+    { surface: "ராமனுடைய", kind: "possessive", english: "Raman's" }
+  ]);
+  assert.equal(
+    result.dependencies.find(edge => edge.dependent === "ராமனுடைய").relation,
+    "nmod:poss"
+  );
+  assert.equal(
+    result.dependencies.find(edge => edge.dependent === "ராமனுடைய").head,
+    "புத்தகத்தை"
+  );
+});
+
+test("combines determiner, adjective and genitive modifier in a noun phrase", () => {
+  const result = parseTamilSentence("நான் அந்த புதிய ராமனுடைய புத்தகத்தை படித்தேன்");
+  assert.equal(result.status, "parsed");
+  assert.deepEqual(
+    result.roles.directObjects[0].modifiers.map(item => item.kind),
+    ["determiner", "adjective", "possessive"]
+  );
+  assert.equal(result.translationAuthorized, false);
+});
