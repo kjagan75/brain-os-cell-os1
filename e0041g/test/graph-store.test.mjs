@@ -138,6 +138,12 @@ test("Neo4j edge, membership and graph metadata mutations invalidate ancestors",
   assert.equal(deleted.edges.some(e=>e.kind==="SUPPORTS"),false);
 
   rootRevision = (await graph.getGraph(rootId)).revision;
+  await graph.deleteNodes([a]);
+  assert.ok((await graph.getGraph(rootId)).revision > rootRevision);
+  const withoutNode = await cache.get(graph,rootId);
+  assert.equal(withoutNode.nodes.some(n=>n.id===a),false);
+
+  rootRevision = (await graph.getGraph(rootId)).revision;
   assert.equal(await graph.detachFromGraph(childId,{nodeId:b}),true);
   assert.ok((await graph.getGraph(rootId)).revision > rootRevision);
   rootRevision = (await graph.getGraph(rootId)).revision;
