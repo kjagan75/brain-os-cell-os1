@@ -96,7 +96,7 @@ function validateAlignedSide(side, expectedLanguage, prefix, errors) {
       !Number.isInteger(side.span.start) ||
       !Number.isInteger(side.span.end) ||
       side.span.start < 0 ||
-      side.span.end <= side.span.start) {
+      side.span.end <= side.span.start ||\n      (nonEmpty(side.text) && side.span.end > Array.from(side.text).length)) {
     errors.push(`${prefix}.span must have integer start/end offsets with end > start`);
   }
 }
