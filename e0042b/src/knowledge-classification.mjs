@@ -110,6 +110,33 @@ export class KnowledgeClassification {
     return clone(relation);
   }
 
+  reviewRelation(id, decision = {}) {
+    const current = this.#relations.get(id);
+    if (!current) throw new Error("knowledge relation not found: " + id);
+    if (current.status !== "proposed") throw new Error("only proposed relations can be reviewed");
+    if (!decision || typeof decision !== "object" || Array.isArray(decision)) {
+      throw new Error("relation review decision is required");
+    }
+    if (!["validated", "rejected"].includes(decision.status)) {
+      throw new Error("review status must be validated or rejected");
+    }
+    if (!["direct_observation", "user_input", "experiment", "external_reference"].includes(decision.provenance?.sourceType)) {
+      throw new Error("review provenance must come from an observation, user input, experiment or external reference");
+    }
+    if (!Array.isArray(decision.evidenceRefs) || decision.evidenceRefs.length === 0) {
+      throw new Error("relation review requires at least one evidence reference");
+    }
+    const reviewed = normalizeKnowledgeRelation({
+      ...current,
+      status: decision.status,
+      confidence: decision.confidence,
+      provenance: decision.provenance,
+      evidenceRefs: decision.evidenceRefs
+    });
+    this.#relations.set(id, reviewed);
+    return clone(reviewed);
+  }
+
   getRecord(id) {
     const record = this.#records.get(id);
     return record ? clone(record) : null;
