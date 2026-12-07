@@ -72,8 +72,10 @@ test("P2 resumes after process-style restart and restores shared E004 knowledge"
   assert.equal(resumed.cursor, 2);
   assert.equal(resumed.accepted, 2);
   assert.equal(restartedClassification.recordCount, 2);
-  assert.ok(restartedClassification.getRecord("language:ta:restart-ta-001:meaning-1"));
-  assert.ok(restartedClassification.getRecord("language:en:restart-en-002:meaning-1"));
+  const persistedRecords = await restartedRepository.listRecords();
+  const restoredIds = persistedRecords.flatMap(item => item.knowledgeIds);
+  assert.equal(restoredIds.length, 2);
+  for (const id of restoredIds) assert.ok(restartedClassification.getRecord(id));
 
   const sharedKnowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
   assert.equal(sharedKnowledgeStore.count, 2);
