@@ -89,3 +89,32 @@ Use deterministic fixtures, at least one warm-up and at least five measured repe
 
 ## Relationship to E004.2
 Only after this gate and the remaining E004.1G review are complete should E004.2A begin. E004.2A will define neuron/synapse state and the deterministic wave contract; it must consume a backend-neutral graph interface and must not depend directly on Neo4j-specific APIs.
+
+
+## Snapshot consistency requirements (E004.1G closure addition)
+A summary build must not combine graph contents from different committed revisions.
+
+1. Capture each graph's revision immediately before reading that graph's contents.
+2. After all bounded graph contents have been collected, read the complete sorted revision vector again.
+3. Accept the summary only when the before and after vectors are identical.
+4. On mismatch, discard the candidate and retry a bounded number of times; after the retry budget is exhausted, fail closed and do not cache or return the candidate.
+5. The cache's post-build revision check remains as a second validation boundary.
+6. Cache hits validate the complete dependency revision vector before returning the cached value. A read concurrent with a later commit may linearize at its successful validation point; a read started after a committed mutation must observe the new revision.
+
+The Neo4j adapter uses one shared session, so operations on that session must remain sequential. Snapshot validation must not use overlapping transactions on the same session.
+
+## Mutation API parity additions
+Both comparison adapters must expose equivalent operations for:
+- updating and deleting a typed relationship;
+- detaching a knowledge node from a graph;
+- detaching a child graph from its parent;
+- updating graph name/level metadata.
+
+Each successful mutation must advance revisions for the directly affected graph and all containing ancestors in the same durable transaction. No-op or failed mutations must not advance revisions. For relationship mutations, only graphs containing both endpoints are dependencies. For graph metadata updates, the graph and its containing ancestors are dependencies.
+
+## Required concurrency and rollback evidence
+- Force a mutation after a graph's contents have been read but before its revision is revalidated; prove the candidate is rejected and a fresh candidate is returned.
+- Run the same scenario through the real Neo4j adapter and through the SQLite adapter.
+- Verify relationship update/delete, node detach, child-graph detach and graph metadata changes against both adapters.
+- Verify cycle rejection and invalid/missing mutation targets do not publish revision changes.
+- Preserve the existing failed-transaction rollback checks and stale-read count of zero.
