@@ -37,7 +37,7 @@ export function parseTamilSentence(input) {
   }
 
   const verbTokens = tokens.filter(token => token.category === "verb");
-  if (verbTokens.length !== 1 || tokens.at(-1)?.category !== "verb) {
+  if (verbTokens.length !== 1 || tokens.at(-1)?.category !== "verb" {
     return {
       status: "analysis-only",
       input,
