@@ -90,7 +90,11 @@ function validateAlignedSide(side, expectedLanguage, prefix, errors) {
     return;
   }
   if (!nonEmpty(side.recordId)) errors.push(`${prefix}.recordId is required`);
-  if (!validLanguageTag(side.language) || Intl.getCanonicalLocales(side.language)[0] !== Intl.getCanonicalLocales(expectedLanguage)[0]) errors.push(`${prefix}.language must match ${expectedLanguage}`);
+  const expectedCanonical = validLanguageTag(expectedLanguage) ? Intl.getCanonicalLocales(expectedLanguage)[0] : null;
+  if (!validLanguageTag(side.language) || expectedCanonical === null ||
+      Intl.getCanonicalLocales(side.language)[0] !== expectedCanonical) {
+    errors.push(`${prefix}.language must match ${expectedLanguage}`);
+  }
   if (!nonEmpty(side.text)) errors.push(`${prefix}.text is required`);
   if (!isObject(side.span) ||
       !Number.isInteger(side.span.start) ||
