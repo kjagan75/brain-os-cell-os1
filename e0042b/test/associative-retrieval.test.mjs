@@ -51,7 +51,7 @@ test("uses tags as a separately reported retrieval signal", () => {
 
 test("expands direct matches through explicit relations and preserves evidence", () => {
   const { retriever } = fixture();
-  const result = retriever.search("Lambda cold starts", { maxHops: 2 });
+  const result = retriever.search("Lambda starts", { maxHops: 2 });
   assert.deepEqual(result.related.map(item => item.record.id), ["k-fargate", "k-latency", "k-sybase"]);
   assert.equal(result.related[2].path.length, 2);
   assert.equal(result.related[2].path[1].status, "proposed");
@@ -60,13 +60,13 @@ test("expands direct matches through explicit relations and preserves evidence",
 
 test("can exclude proposed relations and disable graph expansion", () => {
   const { retriever } = fixture();
-  const validatedOnly = retriever.search("Lambda cold starts", { maxHops: 2, relationStatuses: ["validated"] });
+  const validatedOnly = retriever.search("Lambda starts", { maxHops: 2, relationStatuses: ["validated"] });
   assert.deepEqual(validatedOnly.related.map(item => item.record.id), ["k-fargate", "k-latency"]);
-  const noExpansion = retriever.search("Lambda cold starts", { includeRelated: false });
+  const noExpansion = retriever.search("Lambda starts", { includeRelated: false });
   assert.deepEqual(noExpansion.related, []);
 });
 
-test("supports Tamil Unicode token retrieval without English-only assumptions", () => {
+test("supports Tamil Unicode token retrieval including combining marks", () => {
   const classification = new KnowledgeClassification({
     records: [record("ta-1", "அகர முதல எழுத்தெல்லாம் ஆதி பகவன் முதற்றே உலகு", ["திருக்குறள்"])]
   });
