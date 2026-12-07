@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseTamilSentence } from "../src/tamil-syntax.mjs";
+
+test("parses a subject, accusative object and past predicate", () => {
+  const result = parseTamilSentence("நான் புத்தகத்தை படித்தேன்");
+  assert.equal(result.status, "parsed");
+  assert.equal(result.wordOrder, "SOV");
+  assert.equal(result.roles.subject.surface, "நான்");
+  assert.deepEqual(result.roles.directObjects.map(item => item.surface), ["புத்தகத்தை"]);
+  assert.equal(result.roles.predicate.surface, "படித்தேன்");
+  assert.equal(result.roles.predicate.lemma, "படி");
+  assert.equal(result.roles.predicate.tense, "past");
+  assert.deepEqual(result.dependencies.map(edge => edge.relation), ["nsubj", "direct-object"]);
+  assert.equal(result.translationAuthorized, false);
+});
+
+test("parses a dative complement without overclaiming its semantic role", () => {
+  const result = parseTamilSentence("நான் வீட்டிற்கு செல்கிறேன்");
+  assert.equal(result.status, "parsed");
+  assert.equal(result.roles.dativeComplements[0].surface, "வீட்டிற்கு");
+  assert.equal(result.dependencies[1].relation, "dative-complement");
+});
+
+test("parses a present-tense subject-object-predicate sentence", () => {
+  const result = parseTamilSentence("அவன் புத்தகத்தை படிக்கிறான்");
+  assert.equal(result.status, "parsed");
+  assert.equal(result.roles.subject.surface, "அவன்");
+  assert.equal(result.roles.directObjects[0].surface, "புத்தகத்தை");
+  assert.equal(result.roles.predicate.tense, "present");
+});
+
+test("returns partial output for unknown vocabulary", () => {
+  const result = parseTamilSentence("நான் விண்கலம் படித்தேன்");
+  assert.equal(result.status, "partial");
+  assert.deepEqual(result.unknownTokens, ["விண்கலம்"]);
+  assert.equal(result.translationAuthorized, false);
+});
+
+test("does not force a parse when the predicate is not final", () => {
+  const result = parseTamilSentence("நான் படித்தேன் புத்தகத்தை");
+  assert.equal(result.status, "analysis-only");
+  assert.match(result.unresolved[0], /final predicate/);
+});
+
+test("does not infer an object role from an unverified case candidate", () => {
+  const result = parseTamilSentence("நான் மாணவர்களுக்கு படித்தேன்");
+  assert.equal(result.status, "partial");
+  assert.match(result.unresolved.join(" "), /மாணவர்களுக்கு/);
+});
