@@ -14,8 +14,8 @@
 ## Status at roadmap creation
 
 - **E002.18 — Selective Experiment Acquisition:** code and unit tests passed in Node.js experiments run #216 at commit `ea0f4f40852b69df67d8eebb08ad88d06255b720`. The evidence pipeline reruns its tests and 25-seed benchmark in three environments and stores a 90-day artifact. Scientific acceptance review remains separate from a green CI result.
-- **E003 — Independent Learning:** E003.1 through E003.5 accepted on separate experiment branches; E003 validation is complete. E004 remains not started.
-- **E004 — Knowledge Retention and Memory:** not started.
+- **E003 — Independent Learning:** E003.1 through E003.5 accepted on separate experiment branches; E003 validation is complete.
+- **E004 — Knowledge Retention and Memory:** E004.1 local persistent store is complete and accepted. E004.1G graph-backend comparison is active on `e004-1g-fair-comparison`; fair adapter/benchmark work is complete, while abstraction-summary and cache correctness gates remain outstanding. E004.2 activation work has not started.
 - **E005 — Knowledge Improvement:** not started.
 - **E006 — Collective Intelligence:** not started.
 - **E007 — Autonomous Agent OS:** not started.
@@ -84,7 +84,7 @@ Indicative estimates, not delivery commitments; actual effort depends on results
 
 ## Current gate
 
-E003.1–E003.5 have passed their pre-registered synthetic acceptance checks. Do not start E004 until the user explicitly approves. E003 acceptance does not establish open-ended intelligence, durable memory, or real-world task capability.
+E003.1–E003.5 have passed their pre-registered synthetic acceptance checks. The earlier instruction not to start E004 is a historical note and is superseded: E004 work has been approved and started. E004.1 is accepted; E004.1G remains in progress with abstraction-summary/cache validation outstanding. Do not start E004.2 until those gates are complete and reviewed. E003 acceptance does not establish open-ended intelligence, durable memory, or real-world task capability.
 
 
 ## E003.2 — Hypothesis-driven experimentation (complete and accepted)
