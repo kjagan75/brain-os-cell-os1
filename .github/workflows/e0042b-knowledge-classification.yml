@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install shared SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
       - name: Run E004.2B unit tests
         working-directory: e0042b
         run: npm test
