@@ -6,7 +6,7 @@ import { dirname } from "node:path";
 const VERSION = 2;
 const RELATION_TYPES = new Set([
   "supports", "contradicts", "derived_from", "part_of", "instance_of",
-  "causes", "precedes", "associated_with", "requires", "achieves"
+  "causes", "precedes", "associated_with", "requires", "achieves", "translates_to"
 ]);
 const RELATION_STATUSES = new Set(["proposed", "validated", "rejected"]);
 const SOURCE_TYPES = new Set([
@@ -69,7 +69,7 @@ function normaliseRelation(input) {
 async function enableWalMode(db, { attempts = 8, initialDelayMs = 10 } = {}) {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      await enableWalMode(db);
+      db.pragma("journal_mode = WAL");
       return;
     } catch (error) {
       if (error.code !== "SQLITE_BUSY" || attempt >= attempts) throw error;
