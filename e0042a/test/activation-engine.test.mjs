@@ -22,7 +22,7 @@ test("excitatory propagation is synchronous: a wave cannot cascade through a new
   assert.deepEqual(first.firedAtStart, ["a"]);
   assert.deepEqual(first.firedAtEnd, ["a", "b"]);
   const second = engine.step();
-  assert.equal(second.neurons.find(n => n.id === "c").activation, 0.64);
+  assert.ok(Math.abs(second.neurons.find(n => n.id === "c").activation - 0.64) < 1e-12);
   assert.deepEqual(second.firedAtStart, ["a", "b"]);
 });
 
@@ -32,7 +32,7 @@ test("inhibitory synapse suppresses target activation", () => {
     synapses: [{ id: "inhibit", from: "source", to: "target", kind: "inhibitory", weight: 0.7 }]
   });
   const result = engine.step();
-  assert.equal(result.neurons.find(n => n.id === "target").activation, 0.1);
+  assert.ok(Math.abs(result.neurons.find(n => n.id === "target").activation - 0.1) < 1e-12);
   assert.deepEqual(result.firedAtEnd, ["source"]);
 });
 
