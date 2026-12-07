@@ -64,7 +64,7 @@ test("attaches a demonstrative determiner to its case-marked noun", () => {
   assert.equal(result.status, "parsed");
   assert.equal(result.roles.directObjects[0].surface, "புத்தகத்தை");
   assert.deepEqual(result.roles.directObjects[0].modifiers, [
-    { surface: "இந்த", english: "this" }
+    { surface: "இந்த", kind: "determiner", english: "this" }
   ]);
   assert.equal(
     result.dependencies.find(edge => edge.dependent === "இந்த").relation,
