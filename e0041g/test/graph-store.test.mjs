@@ -69,6 +69,31 @@ test("Neo4j graph supports nodes, relationships, bounded traversal and graph-of-
   });
 });
 
+
+test("summary revision reads are sequential for single-session adapters", async () => {
+  let active = 0;
+  let maxActive = 0;
+  const graphs = new Map([
+    ["root",{id:"root",name:"root",level:0,revision:1}],
+    ["child",{id:"child",name:"child",level:1,revision:2}]
+  ]);
+  const store = {
+    async getGraph(id) {
+      active += 1;
+      maxActive = Math.max(maxActive,active);
+      await new Promise(resolve=>setTimeout(resolve,5));
+      active -= 1;
+      return graphs.get(id) ?? null;
+    },
+    async getGraphContents(id) {
+      return {nodes:[],edges:[],childGraphs:id==="root"?[{id:"child",name:"child",level:1}]:[]};
+    }
+  };
+  const summary = await buildAbstractionSummary(store,"root");
+  assert.deepEqual(summary.dependencies.graphIds,["child","root"]);
+  assert.equal(maxActive,1,"graph revision reads must not overlap on a single-session adapter");
+});
+
 test.after(async () => {
   if (sqlite) sqlite.close();
   if (sqliteDir) await rm(sqliteDir,{recursive:true,force:true});
