@@ -1,6 +1,10 @@
 # BRAIN-OS / CELL-OS
 
-Twenty reproducible Node.js experiments studying adaptive collective behaviour.
+An incremental research project exploring adaptive collectives, independent learning, persistent knowledge and a future general-purpose, model-independent intelligence architecture. The current repository contains reproducible experiments; it does not claim AGI.
+
+- [General BRAIN-OS architecture](architecture/BRAIN_OS_AGI_ARCHITECTURE.md) — cognitive core, model-independent GenAI, Quick BRAIN, autonomous cluster intelligence and application interfaces.
+- [Experiment roadmap](docs/EXPERIMENT_ROADMAP.md) — canonical E002–E008 sequence and provisional long-term workstreams.
+- [Humanoid robotics application architecture](architecture/HUMANOID_BRAIN_OS_ARCHITECTURE.md) — one application of the general core, not the definition of BRAIN-OS.
 
 - **E001 — Baseline:** 100 identical agents, no learning or communication.
 - **E002 — Adaptive collective:** initial learning and communication prototype; retained for comparison.
