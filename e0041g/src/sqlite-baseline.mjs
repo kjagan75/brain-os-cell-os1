@@ -160,6 +160,22 @@ export class SqliteGraphBaseline {
     this.db.prepare("INSERT INTO graphs(id,name,level,revision) VALUES(?,?,?,0)").run(id,name,level);
     return this.getGraph(id);
   }
+  updateGraph({ id, name, level }) {
+    if (!this.db) throw new Error("SQLite graph is not open");
+    if (typeof id !== "string" || !id.trim() || typeof name !== "string" || !name.trim()) throw new Error("graph id and name are required");
+    if (!Number.isInteger(level) || level < 0) throw new Error("graph level must be a non-negative integer");
+    return this.db.transaction(() => {
+      const current = this.getGraph(id);
+      if (!current) return false;
+      if (current.name === name && current.level === level) return true;
+      this.db.prepare("UPDATE graphs SET name=?,level=?,revision=revision+1 WHERE id=?").run(name,level,id);
+      this.db.prepare(`WITH RECURSIVE ancestors(id) AS (
+        SELECT parent_graph_id FROM graph_children WHERE child_graph_id=?
+        UNION SELECT c.parent_graph_id FROM graph_children c JOIN ancestors a ON c.child_graph_id=a.id
+      ) UPDATE graphs SET revision=revision+1 WHERE id IN (SELECT id FROM ancestors)`).run(id);
+      return true;
+    })();
+  }
   attachNodeToGraph(graphId, nodeId) {
     if (!this.db) throw new Error("SQLite graph is not open");
     return this.db.transaction(() => {
