@@ -58,8 +58,8 @@ Each layer must expose structured output and tests. Do not silently jump from un
 
 ### TLI-003 — Grammar and parsing
 - [x] First-pass Tamil SOV parser with explicit nominative subject and case-marked complements.
-- [x] Attach இந்த/அந்த demonstrative determiners to a following recognised case-marked noun head.
-- Tamil SOV syntax, adjective/genitive noun phrases, verb phrases and clause boundaries.
+- [x] Attach இந்த/அந்த demonstrative determiners to a following recognised case-marked noun head.\n- [x] Attach a small reviewed adjective set to a following explicit noun head.\n- [x] Attach an explicitly lexicon-listed genitive possessor to a following explicit noun head.
+- Expand adjective/genitive noun phrase coverage beyond the initial reviewed forms; add noun-phrase boundaries, verb phrases and clause boundaries.
 - Agreement and common word-order variation.
 - Questions, negation, auxiliaries, postpositions and compound sentences.
 
