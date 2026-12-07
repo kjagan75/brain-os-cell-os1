@@ -60,7 +60,7 @@ test("semantic relations survive close and reopen with evidence and provenance",
   assert.deepEqual(reopened.getRelationsFor("concept-latency"), [expected]);
 
   const classification = classificationFromStore(reopened);
-  const result = new AssociativeKnowledgeRetriever({ classification }).search("Lambda cold");
+  const result = new AssociativeKnowledgeRetriever({ classification }).search("AWS Lambda");
   assert.equal(result.directMatches[0].record.id, "concept-lambda");
   assert.equal(result.related[0].record.id, "concept-latency");
   assert.equal(result.related[0].path[0].id, expected.id);
