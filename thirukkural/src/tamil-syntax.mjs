@@ -68,7 +68,32 @@ export function parseTamilSentence(input) {
 
   const subject = subjects[0];
   const dependents = argumentsBeforeVerb.filter(token => token !== subject);
+  const subjectFeatures = {
+    person: subject.person ?? subject.morphologyDetail?.person ?? null,
+    number: subject.number ?? subject.morphologyDetail?.number ?? null,
+    gender: subject.gender ?? subject.morphologyDetail?.gender ?? null
+  };
+  const predicateFeatures = {
+    person: predicate.person ?? predicate.morphology?.person ?? null,
+    number: predicate.number ?? predicate.morphology?.number ?? null,
+    gender: predicate.gender ?? predicate.morphology?.gender ?? null
+  };
+  const agreementChecks = [];
+  for (const feature of ["person", "number", "gender"]) {
+    if (subjectFeatures[feature] && predicateFeatures[feature]) {
+      agreementChecks.push({
+        feature,
+        subject: subjectFeatures[feature],
+        predicate: predicateFeatures[feature],
+        status: subjectFeatures[feature] === predicateFeatures[feature] ? "matched" : "mismatch"
+      });
+    }
+  }
+  const agreementMismatch = agreementChecks.some(check => check.status === "mismatch");
   const unresolved = [];
+  if (agreementMismatch) {
+    unresolved.push("Explicit subject–predicate agreement features do not match.");
+  }
   const dependencies = [{
     head: predicate.surface,
     dependent: subject.surface,
@@ -77,7 +102,7 @@ export function parseTamilSentence(input) {
   }];
 
   const roles = {
-    subject: { surface: subject.surface, lemma: subject.lemma ?? subject.surface },
+    subject: { surface: subject.surface, lemma: subject.lemma ?? subject.surface, ...subjectFeatures },
     directObjects: [],
     dativeComplements: [],
     locativeComplements: [],
@@ -88,7 +113,12 @@ export function parseTamilSentence(input) {
       lemma: predicate.lemma,
       tense: predicate.tense,
       person: predicate.person,
-      number: predicate.number ?? null
+      number: predicate.number ?? null,
+      gender: predicate.gender ?? null
+    },
+    agreement: {
+      status: agreementMismatch ? "mismatch" : agreementChecks.length ? "matched" : "not-evaluated",
+      checks: agreementChecks
     }
   };
 
@@ -192,6 +222,7 @@ export function parseTamilSentence(input) {
       dependencies,
       unresolved,
       grammar: "Tamil SOV candidate; roles assigned only where case evidence is explicit.",
+      agreement: roles.agreement,
       translationAuthorized: false
     };
   }
@@ -205,6 +236,7 @@ export function parseTamilSentence(input) {
     nounPhrases,
     dependencies,
     grammar: "Tamil SOV; explicit noun-phrase heads, attached modifiers and case-marked complements linked to the final predicate.",
+    agreement: roles.agreement,
     confidence: "rule-and-lexicon",
     translationAuthorized: false
   };
