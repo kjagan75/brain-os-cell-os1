@@ -102,12 +102,9 @@ export class Neo4jKnowledgeGraph {
     this.#assertOpen();
     if ((nodeId && childGraphId) || (!nodeId && !childGraphId)) throw new Error("provide exactly one of nodeId or childGraphId");
     const query = nodeId
-      ? "MATCH (g:Graph {id:$graphId}), (n:Knowledge {id:$targetId}) MERGE (g)-[:CONTAINS]->(n) RETURN count(*) AS attached"
-      : "MATCH (g:Graph {id:$graphId}), (child:Graph {id:$targetId}) MERGE (g)-[:CONTAINS]->(child) RETURN count(*) AS attached";
-    const result = await this.#getSession().executeWrite(tx => tx.run(
-      query.replace("RETURN count(*) AS attached", "SET g.revision=coalesce(g.revision,0)+1 RETURN count(*) AS attached"),
-      { graphId, targetId: nodeId ?? childGraphId }
-    ));
+      ? "MATCH (g:Graph {id:$graphId}), (n:Knowledge {id:$targetId}) MERGE (g)-[:CONTAINS]->(n) ON CREATE SET g.revision=coalesce(g.revision,0)+1 RETURN count(*) AS attached"
+      : "MATCH (g:Graph {id:$graphId}), (child:Graph {id:$targetId}) MERGE (g)-[:CONTAINS]->(child) ON CREATE SET g.revision=coalesce(g.revision,0)+1 RETURN count(*) AS attached";
+    const result = await this.#getSession().executeWrite(tx => tx.run(query, { graphId, targetId: nodeId ?? childGraphId }));
     if (result.records[0].get("attached").toNumber() !== 1) throw new Error("graph or target node not found");
   }
 
