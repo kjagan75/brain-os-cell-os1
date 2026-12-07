@@ -62,6 +62,9 @@ const LEXICON = new Map([
 ]);
 
 const VERBS = new Map([
+  ["படிக்கவில்லை", { lemma: "படி", base: "read", ing: "reading", past: "read", tense: "past-or-nonpast", polarity: "negative", person: "first", number: "singular" }],
+  ["செல்லவில்லை", { lemma: "செல்", base: "go", ing: "going", past: "went", tense: "past-or-nonpast", polarity: "negative", person: "third", number: "singular" }],
+  ["வளரவில்லை", { lemma: "வளர்", base: "grow", ing: "growing", past: "grew", tense: "past-or-nonpast", polarity: "negative", person: "third", number: "singular", gender: "neuter" }],
   ["வளர்கிறது", { lemma: "வளர்", base: "grow", ing: "growing", past: "grew", tense: "present", person: "third", number: "singular", gender: "neuter" }],
   ["வளர்கிறான்", { lemma: "வளர்", base: "grow", ing: "growing", past: "grew", tense: "present", person: "third", number: "singular", gender: "masculine" }],
   ["வளர்கிறாள்", { lemma: "வளர்", base: "grow", ing: "growing", past: "grew", tense: "present", person: "third", number: "singular", gender: "feminine" }],
