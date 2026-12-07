@@ -3,7 +3,7 @@
 **Status:** Prototype under active development  
 **Parent:** BRAIN-OS application capability; not a separate intelligence core  
 **Runtime:** Node.js 20+, CPU-first, no mandatory LLM  
-**Current branch:** app-thirukkural-intelligence
+**Current development branch:** tli-002-morphology (PR #9; not merged)
 
 ## Objective
 
