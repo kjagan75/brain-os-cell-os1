@@ -49,7 +49,8 @@ Each layer must expose structured output and tests. Do not silently jump from un
 - [x] Integrated detailed morphology into general Tamil token analysis.
 - [x] Add reviewed plural case paradigms for மரம், வீடு and புத்தகம்.
 - [ ] Expand reviewed singular/plural paradigms and test sandhi/stem alternations with native-speaker review.
-- [ ] Add pronoun inflection and broader verb tense/aspect/mood paradigms.
+- [x] Add explicit first-, second- and third-person pronoun inflection paradigms with case features.
+- [ ] Expand pronoun coverage (demonstrative, interrogative and reflexive forms) and broader verb tense/aspect/mood paradigms.
 - Preserve ambiguity; do not strip suffixes when the segmentation is uncertain.
 
 ### TLI-003 — Grammar and parsing
