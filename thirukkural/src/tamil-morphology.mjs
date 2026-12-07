@@ -53,10 +53,33 @@ const PARADIGMS = new Map([
   }]
 ]);
 
+// Reviewed plural forms with stem-specific alternations; these are not inferred by suffix stripping.
+const PLURAL_PARADIGMS = new Map([
+  ["மரம்", { lemma: "மரம்", forms: {
+    "மரங்கள்": "nominative", "மரங்களை": "accusative", "மரங்களுக்கு": "dative",
+    "மரங்களில்": "locative", "மரங்களால்": "instrumental", "மரங்களின்": "genitive",
+    "மரங்களிலிருந்து": "ablative"
+  }}],
+  ["வீடு", { lemma: "வீடு", forms: {
+    "வீடுகள்": "nominative", "வீடுகளை": "accusative", "வீடுகளுக்கு": "dative",
+    "வீடுகளில்": "locative", "வீடுகளால்": "instrumental", "வீடுகளின்": "genitive",
+    "வீடுகளிலிருந்து": "ablative"
+  }}],
+  ["புத்தகம்", { lemma: "புத்தகம்", forms: {
+    "புத்தகங்கள்": "nominative", "புத்தகங்களை": "accusative", "புத்தகங்களுக்கு": "dative",
+    "புத்தகங்களில்": "locative", "புத்தகங்களால்": "instrumental", "புத்தகங்களின்": "genitive",
+    "புத்தகங்களிலிருந்து": "ablative"
+  }}]
+]);
 const FORM_INDEX = new Map();
 for (const [lemma, paradigm] of PARADIGMS) {
   for (const [surface, grammaticalCase] of Object.entries(paradigm.forms)) {
-    FORM_INDEX.set(surface, { lemma, grammaticalCase, paradigm: "explicit-noun-paradigm" });
+    FORM_INDEX.set(surface, { lemma, grammaticalCase, number: "singular", paradigm: "explicit-noun-paradigm" });
+  }
+}
+for (const [lemma, paradigm] of PLURAL_PARADIGMS) {
+  for (const [surface, grammaticalCase] of Object.entries(paradigm.forms)) {
+    FORM_INDEX.set(surface, { lemma, grammaticalCase, number: "plural", paradigm: "explicit-plural-paradigm" });
   }
 }
 
@@ -116,8 +139,8 @@ export function analyseTamilMorphology(surface) {
       kind: "noun",
       lemma: exact.lemma,
       grammaticalCase: exact.grammaticalCase,
-      number: "singular",
-      segmentation: { surfaceForm: normalized, lemma: exact.lemma, paradigm: exact.paradigm },
+      number: exact.number,
+      segmentation: { surfaceForm: normalized, lemma: exact.lemma, paradigm: exact.paradigm, number: exact.number },
       confidence: "explicit-paradigm-entry",
       translationAuthorized: false,
       note: "Morphology identifies a lexical form; English generation still requires syntax and a validated lexical sense."
@@ -161,5 +184,11 @@ export function analyseTamilMorphology(surface) {
 
 export function getTamilNounParadigm(lemma) {
   const paradigm = PARADIGMS.get(normalize(lemma));
-  return paradigm ? { lemma: paradigm.lemma, forms: { ...paradigm.forms } } : null;
+  if (!paradigm) return null;
+  const plural = PLURAL_PARADIGMS.get(normalize(lemma));
+  return {
+    lemma: paradigm.lemma,
+    forms: { ...paradigm.forms },
+    pluralForms: plural ? { ...plural.forms } : {}
+  };
 }
