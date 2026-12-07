@@ -121,7 +121,7 @@ export class Neo4jKnowledgeGraph {
         if (cycle.records[0].get("cycles").toNumber() > 0) throw new Error("graph containment cycle rejected");
       }
       const attached = await tx.run(query,{graphId,targetId:nodeId ?? childGraphId});
-      if (attached.records[0].get("attached").toNumber() === 1 && childGraphId) {
+      if (attached.records[0].get("attached").toNumber() === 1) {
         await tx.run(`MATCH (parent:Graph {id:$graphId})
           MATCH (ancestor:Graph)-[:CONTAINS*0..]->(parent)
           WHERE ancestor.id <> $graphId

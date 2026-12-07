@@ -227,6 +227,11 @@ export class SqliteGraphBaseline {
       return true;
     })();
   }
+  updateEdge({ from, to, kind, weight }) {
+    if (!this.db) throw new Error("SQLite graph is not open");
+    if (typeof weight !== "number" || !Number.isFinite(weight)) throw new Error("edge.weight must be finite");
+    return this.db.prepare("UPDATE edges SET weight=? WHERE from_id=? AND to_id=? AND kind=?").run(weight,from,to,kind).changes === 1;
+  }
   deleteEdge({ from, to, kind }) {
     if (!this.db) throw new Error("SQLite graph is not open");
     return this.db.prepare("DELETE FROM edges WHERE from_id=? AND to_id=? AND kind=?").run(from,to,kind).changes === 1;
@@ -256,7 +261,8 @@ export class SqliteGraphBaseline {
     if (!this.db) throw new Error("SQLite graph is not open");
     if (!Array.isArray(graphIds) || graphIds.some(id => typeof id !== "string" || !id)) throw new Error("graphIds must be an array of non-empty strings");
     if (!graphIds.length) return [];
-    const rows = this.db.prepare(`SELECT id,revision FROM graphs WHERE id IN (${graphIds.map(() => "?").join(",")}) ORDER BY id`).all(...[...new Set(graphIds)]);
+    const ids = [...new Set(graphIds)].sort();
+    const rows = this.db.prepare(`SELECT id,revision FROM graphs WHERE id IN (${ids.map(() => "?").join(",")}) ORDER BY id`).all(...ids);
     if (rows.length !== new Set(graphIds).size) throw new Error("one or more graph dependencies no longer exist");
     return rows.map(row => [row.id,row.revision]);
   }
