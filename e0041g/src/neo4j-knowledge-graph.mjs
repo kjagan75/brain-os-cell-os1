@@ -84,6 +84,13 @@ export class Neo4jKnowledgeGraph {
     for (let i = 0; i < rows.length; i += batchSize) {
       const batch = rows.slice(i, i + batchSize);
       await session.executeWrite(async tx => {
+        const endpointCheck = await tx.run(`UNWIND $ids AS id
+          OPTIONAL MATCH (n:Knowledge {id:id})
+          WITH id,n WHERE n IS NULL
+          RETURN collect(id) AS missing`,
+          {ids:[...new Set(batch.flatMap(row=>[row.from,row.to]))]});
+        const missing = endpointCheck.records[0].get("missing");
+        if (missing.length) throw new Error("edge endpoint not found: " + missing.join(", "));
         await tx.run("UNWIND $rows AS row MATCH (a:Knowledge {id: row.from}) MATCH (b:Knowledge {id: row.to}) MERGE (a)-[r:RELATED_TO {kind: row.kind}]->(b) SET r.weight=row.weight, r.createdAt=row.createdAt",{rows:batch});
         await tx.run(`UNWIND $pairs AS pair
           MATCH (g:Graph)-[:CONTAINS]->(a:Knowledge {id:pair.from})
