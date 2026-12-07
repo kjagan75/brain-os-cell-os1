@@ -103,7 +103,7 @@ function tokenize(input) {
 const NOUN_SUFFIX_RULES = [
   { suffix: "இருந்து", grammaticalCase: "ablative" },
   { suffix: "உடன்", grammaticalCase: "comitative" },
-  { suffix: "இற்கு", grammaticalCase: "dative" },
+  { suffix: "இற்கு", grammaticalCase: "dative" },\n  { suffix: "ற்கு", grammaticalCase: "dative" },
   { suffix: "க்கு", grammaticalCase: "dative" },
   { suffix: "இல்", grammaticalCase: "locative" },
   { suffix: "ஆல்", grammaticalCase: "instrumental" },
