@@ -106,7 +106,7 @@ jobs:
             passed: process.env.ADAPTER_RESULT === 'success' && process.env.BENCHMARK_RESULT === 'success',
             completedAt: new Date().toISOString()
           };
-          writeFileSync('validation/E004.1G-validation.json', JSON.stringify(result, null, 2) + '\\n');
+          writeFileSync('validation/E004.1G-validation.json', JSON.stringify(result, null, 2) + '\n');
           console.log(JSON.stringify(result, null, 2));
           if (!result.passed) process.exitCode = 1;
           NODE
