@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
+import { enableWalMode } from "./sqlite-pragmas.mjs";
 
 const clone = value => structuredClone(value);
 const parse = value => JSON.parse(value);
@@ -53,7 +54,7 @@ export class SqliteIngestionRepository {
     const db = new Database(this.#filePath);
     try {
       db.pragma("busy_timeout = " + this.#busyTimeoutMs);
-      db.pragma("journal_mode = WAL");
+      await enableWalMode(db);
       db.pragma("synchronous = FULL");
       db.pragma("foreign_keys = ON");
       db.exec(`

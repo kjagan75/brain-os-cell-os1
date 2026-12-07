@@ -131,3 +131,81 @@ test("schema version 1 database upgrades to relation schema version 2", async t 
   assert.equal(check.prepare("SELECT value FROM store_meta WHERE key='schema_version'").pluck().get(), "2");
   check.close();
 });
+
+const reviewProvenance = {
+  sourceType: "user_input",
+  sourceRef: "review:operator-001",
+  recordedAt: "2026-12-07T18:10:00.000Z"
+};
+const reviewDecision = {
+  status: "validated",
+  confidence: 0.96,
+  provenance: reviewProvenance,
+  evidenceRefs: ["review:evidence-1", "review:evidence-2"]
+};
+
+test("relation review persists decision and evidence across restart and enables validated retrieval", async t => {
+  const filePath = await database(t);
+  const store = await new SqliteKnowledgeStore({ filePath }).open();
+  await store.addMany([
+    knowledge("lambda", "AWS Lambda cold starts"),
+    knowledge("fargate", "ECS Fargate containers")
+  ]);
+  const candidate = relation("reviewable", "lambda", "fargate", "proposed");
+  await store.addRelation(candidate);
+  assert.equal(store.revision, 3);
+
+  const reviewed = await store.reviewRelation(candidate.id, reviewDecision);
+  assert.equal(reviewed.status, "validated");
+  assert.equal(reviewed.confidence, 0.96);
+  assert.deepEqual(reviewed.provenance, reviewProvenance);
+  assert.deepEqual(reviewed.evidenceRefs, reviewDecision.evidenceRefs);
+  assert.equal(store.revision, 4);
+  await store.close();
+
+  const reopened = await new SqliteKnowledgeStore({ filePath }).open();
+  assert.deepEqual(reopened.getRelation(candidate.id), reviewed);
+  const classification = classificationFromStore(reopened);
+  const result = new AssociativeKnowledgeRetriever({ classification }).search("Lambda", {
+    relationStatuses: ["validated"]
+  });
+  assert.equal(result.directMatches[0].record.id, "lambda");
+  assert.equal(result.related[0].record.id, "fargate");
+  assert.equal(result.related[0].path[0].status, "validated");
+  await reopened.close();
+});
+
+test("relation review requires independent evidence and non-inferred provenance", async t => {
+  const store = await new SqliteKnowledgeStore({ filePath: await database(t) }).open();
+  await store.addMany([knowledge("a", "A"), knowledge("b", "B")]);
+  await store.addRelation(relation("reviewable", "a", "b", "proposed"));
+  await assert.rejects(store.reviewRelation("reviewable", {
+    ...reviewDecision, evidenceRefs: []
+  }), /at least one evidence reference/);
+  await assert.rejects(store.reviewRelation("reviewable", {
+    ...reviewDecision,
+    provenance: { ...reviewProvenance, sourceType: "system_inference" }
+  }), /review provenance/);
+  assert.equal(store.getRelation("reviewable").status, "proposed");
+  assert.equal(store.revision, 3);
+  await store.close();
+});
+
+test("only proposed relations can be reviewed and concurrent review is serialized", async t => {
+  const store = await new SqliteKnowledgeStore({ filePath: await database(t) }).open();
+  await store.addMany([knowledge("a", "A"), knowledge("b", "B")]);
+  await store.addRelation(relation("reviewable", "a", "b", "proposed"));
+  const decisions = await Promise.allSettled([
+    store.reviewRelation("reviewable", reviewDecision),
+    store.reviewRelation("reviewable", {
+      ...reviewDecision,
+      status: "rejected",
+      provenance: { ...reviewProvenance, sourceRef: "review:operator-002" }
+    })
+  ]);
+  assert.equal(decisions.filter(item => item.status === "fulfilled").length, 1);
+  assert.equal(decisions.filter(item => item.status === "rejected").length, 1);
+  assert.ok(["validated", "rejected"].includes(store.getRelation("reviewable").status));
+  await assert.rejects(store.reviewRelation("reviewable", reviewDecision), /only proposed/);
+  await store.close();
+});
