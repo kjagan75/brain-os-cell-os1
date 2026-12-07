@@ -24,7 +24,7 @@ test("interprets an explicit dative as destination for a motion predicate", () =
 
 test("preserves negation and does not force ambiguous tense", () => {
   const result = understandTamilSentence("மரம் வளரவில்லை");
-  assert.equal(result.status, "partial");
+  assert.equal(result.status, "understood");
   assert.equal(result.semanticRepresentation.polarity, "negative");
   assert.equal(result.semanticRepresentation.tense, "past-or-nonpast");
 });
