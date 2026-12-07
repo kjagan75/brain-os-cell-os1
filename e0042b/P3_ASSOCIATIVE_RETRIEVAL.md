@@ -14,6 +14,8 @@ P3 adds the first retrieval capability over the shared E004.2B knowledge classif
 
 Default ranking assigns 1 point per matching content token and 0.5 points per matching tag token. Equal scores are ordered by stable record ID. Relation expansion is bounded to five hops and supports explicit inclusion of proposed or validated relations. Rejected relations are never traversed.
 
+Tokenisation retains Unicode letters, combining marks and numbers, so Tamil pulli marks are not discarded during matching.
+
 ## What this demonstrates
 - Shared E004.2B knowledge can be retrieved from a query without creating a domain-specific engine.
 - Tamil and English Unicode tokens can be matched using the same retrieval path.
