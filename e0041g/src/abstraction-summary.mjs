@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 const DEFAULT_BOUNDS = Object.freeze({ maxGraphDepth: 3, maxNodes: 500, maxEdges: 1500 });
 
 function validateBounds(bounds) {
@@ -75,7 +77,8 @@ export async function buildAbstractionSummary(store, graphId, bounds = {}) {
     const graph = id === root.id ? root : await store.getGraph(id);
     return [id, graph?.revision ?? 0];
   }));
-  const graphRevision = graphRevisions.reduce((sum, [, revision]) => sum + Number(revision || 0), 0);
+  // Hash the sorted revision vector: summing revisions can collide (e.g. [1, 4] and [2, 3]).
+  const graphRevision = createHash("sha256").update(JSON.stringify(graphRevisions)).digest("hex");
 
   return {
     schemaVersion: 1,
