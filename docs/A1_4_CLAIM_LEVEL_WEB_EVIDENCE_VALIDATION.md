@@ -47,7 +47,7 @@ A validated result includes exact claim evidence references and spans. A hypothe
 
 ## Validation cases
 
-Tests cover independent lineages, syndicated duplicates, stale and future-dated evidence, missing claim spans and hashes, source authentication, content integrity, claim relevance, contradictory evidence, evaluator failure, low confidence and resolver failure. CI run #162 passed all 153 BRAIN-OS learning/local-provider tests (153 passed, 0 failed), followed by successful live World Bank and CSO/World Bank regression demonstrations.
+Tests cover independent lineages, syndicated duplicates, stale and future-dated evidence, missing claim spans and hashes, source authentication, content integrity, claim relevance, contradictory evidence, evaluator failure, low confidence and resolver failure. CI run #171 passed all 154 BRAIN-OS learning/local-provider tests (154 passed, 0 failed), followed by successful live World Bank and CSO/World Bank regression demonstrations. The suite includes an end-to-end fixture proving the A1.4 validator can be injected directly into the A1.3 shared research capability.
 
 ## Limitations
 
