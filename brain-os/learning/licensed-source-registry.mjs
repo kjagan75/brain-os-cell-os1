@@ -99,8 +99,9 @@ export class BrainOsLicensedSourceRegistry {
     const source = this.#manifest.sources.find(item => item.sourceId === sourceId);
     if (!source) throw new Error(`unknown source: ${sourceId}`);
     if (source.admissionStatus === "excluded") throw new Error(`source is excluded by policy: ${sourceId}`);
-    if (!snapshot || !nonEmpty(snapshot.revision) || !SHA256.test(snapshot.archiveSha256 ?? "")) {
-      throw new TypeError("snapshot requires a revision and a 64-character SHA-256 archive checksum");
+    const snapshotDigest = snapshot?.snapshotSha256 ?? snapshot?.archiveSha256;
+    if (!snapshot || !nonEmpty(snapshot.revision) || !SHA256.test(snapshotDigest ?? "")) {
+      throw new TypeError("snapshot requires a revision and a 64-character SHA-256 content checksum");
     }
     if (source.acquisition.kind === "git-archive" && snapshot.revision !== source.acquisition.revision) {
       throw new Error("snapshot revision does not match the manifest's pinned Git commit");
@@ -126,7 +127,7 @@ export class BrainOsLicensedSourceRegistry {
          snapshot.thirdPartyContentReview?.excludedUnclearedItems !== true)) {
       throw new Error("third-party content review must confirm that uncleared items are excluded");
     }
-    const stored = structuredClone(snapshot);
+    const stored = { ...structuredClone(snapshot), snapshotSha256: snapshotDigest };
     this.#snapshots.set(sourceId, stored);
     return structuredClone(stored);
   }
@@ -138,7 +139,7 @@ export class BrainOsLicensedSourceRegistry {
     if (source.admissionStatus !== "candidate") errors.push("source is not admitted as a candidate");
     const snapshot = this.#snapshots.get(sourceId);
     if (!snapshot) errors.push("no verified immutable source snapshot is registered");
-    if (snapshot && !SHA256.test(snapshot.archiveSha256 ?? "")) errors.push("snapshot checksum is invalid");
+    if (snapshot && !SHA256.test(snapshot.snapshotSha256 ?? snapshot.archiveSha256 ?? "")) errors.push("snapshot checksum is invalid");
     if (source.thirdPartyContentReviewRequired &&
         (snapshot?.thirdPartyContentReview?.completed !== true ||
          snapshot?.thirdPartyContentReview?.excludedUnclearedItems !== true)) {
@@ -156,7 +157,7 @@ export class BrainOsLicensedSourceRegistry {
       ...source,
       uri: source.uri,
       sourceRevision: this.#snapshots.get(sourceId).revision,
-      archiveSha256: this.#snapshots.get(sourceId).archiveSha256
+      snapshotSha256: this.#snapshots.get(sourceId).snapshotSha256 ?? this.#snapshots.get(sourceId).archiveSha256
     };
   }
 
