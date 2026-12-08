@@ -92,8 +92,9 @@ This is a capability of the existing BRAIN-OS cognitive architecture. It is not 
 ## P4 — Shared evidence review and validation (in progress)
 
 The first common evidence gate is implemented in `brain-os/learning/evidence-validation.mjs`.
-It is domain-neutral and is intended to be supplied as the existing acquisition
-coordinator's `validateCandidate` callback. It does not create another database,
+It is domain-neutral and is wired into `createQwenBrainOsRuntime` through the
+optional `evidenceValidation` configuration (or can be supplied as the existing
+`validateCandidate` callback). It does not create another database,
 language engine, or reasoning engine.
 
 Promotion from hypothesis to validated requires all of the following:
