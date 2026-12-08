@@ -159,3 +159,125 @@ test("high evaluator score cannot inflate weak source evidence", async () => {
   assert.equal(result.status, "hypothesis");
   assert.equal(result.confidence, 0.62);
 });
+
+test("provider request identifiers cannot be recycled as independent evidence", async () => {
+  const validate = createEvidenceValidationPolicy({
+    resolveEvidence: async () => [
+      { sourceRef: "provider-request:ollama-req-77", sourceType: "external_reference" }
+    ],
+    verifyEvidence: async () => ({ verified: true, supports: true, confidence: 1 }),
+    evaluateCandidate: async () => ({ status: "pass", confidence: 1 })
+  });
+  const result = await validate({
+    query: "question",
+    candidate: { ...candidate, providerRequestId: "ollama-req-77" }
+  });
+  assert.equal(result.status, "hypothesis");
+  assert.deepEqual(result.evidenceRefs, []);
+  assert.equal(result.review.rejectedEvidence[0].reason, "not_independent");
+});
+
+test("duplicate source references count only once toward independent source threshold", async () => {
+  const validate = createEvidenceValidationPolicy({
+    minIndependentSources: 2,
+    resolveEvidence: async () => [
+      { sourceRef: "reference:primary", sourceType: "external_reference" },
+      { sourceRef: "REFERENCE:PRIMARY", sourceType: "external_reference" }
+    ],
+    verifyEvidence: async () => ({ verified: true, supports: true, confidence: 0.99 }),
+    evaluateCandidate: async () => ({ status: "pass", confidence: 0.99 })
+  });
+  const result = await validate({ query: "question", candidate });
+  assert.equal(result.status, "hypothesis");
+  assert.equal(result.review.verifiedEvidenceCount, 1);
+  assert.equal(result.review.rejectedEvidence[0].reason, "duplicate_source");
+  assert.ok(result.review.reasons.includes("insufficient_independent_sources"));
+});
+
+test("configurable minimum independent sources is enforced", async () => {
+  const validate = createEvidenceValidationPolicy({
+    minIndependentSources: 2,
+    resolveEvidence: async () => [
+      { sourceRef: "reference:one", sourceType: "external_reference" },
+      { sourceRef: "experiment:two", sourceType: "experiment" }
+    ],
+    verifyEvidence: async () => ({ verified: true, supports: true, confidence: 0.91 }),
+    evaluateCandidate: async ({ evidence }) => ({ status: "pass", confidence: evidence.length ? 0.92 : 0 })
+  });
+  const result = await validate({ query: "question", candidate });
+  assert.equal(result.status, "validated");
+  assert.equal(result.review.verifiedEvidenceCount, 2);
+});
+
+test("evidence overflow fails closed instead of silently truncating sources", async () => {
+  const validate = createEvidenceValidationPolicy({
+    maxEvidenceItems: 2,
+    resolveEvidence: async () => [
+      { sourceRef: "reference:one", sourceType: "external_reference" },
+      { sourceRef: "reference:two", sourceType: "external_reference" },
+      { sourceRef: "reference:three", sourceType: "external_reference" }
+    ],
+    verifyEvidence: async () => ({ verified: true, supports: true, confidence: 0.99 }),
+    evaluateCandidate: async () => ({ status: "pass", confidence: 0.99 })
+  });
+  const result = await validate({ query: "question", candidate });
+  assert.equal(result.status, "hypothesis");
+  assert.equal(result.review.verifiedEvidenceCount, 0);
+  assert.ok(result.review.reasons.includes("evidence_limit_exceeded"));
+});
+
+test("unsupported, malformed and system-inference evidence cannot be promoted", async () => {
+  const validate = createEvidenceValidationPolicy({
+    resolveEvidence: async () => [
+      null,
+      { sourceRef: "source:system", sourceType: "system_inference" },
+      { sourceRef: "source:unknown", sourceType: "untrusted_model" }
+    ],
+    verifyEvidence: async () => ({ verified: true, supports: true, confidence: 1 }),
+    evaluateCandidate: async () => ({ status: "pass", confidence: 1 })
+  });
+  const result = await validate({ query: "question", candidate });
+  assert.equal(result.status, "hypothesis");
+  assert.deepEqual(result.evidenceRefs, []);
+  assert.deepEqual(result.review.rejectedEvidence.map(item => item.reason), [
+    "malformed_evidence", "system_inference_is_not_independent", "unsupported_source_type"
+  ]);
+});
+
+test("evidence verifier receives the original query for relevance checking", async () => {
+  let receivedQuery;
+  const validate = createEvidenceValidationPolicy({
+    resolveEvidence: async () => [{ sourceRef: "reference:query", sourceType: "external_reference" }],
+    verifyEvidence: async (item, value, context) => {
+      receivedQuery = context.query;
+      return { verified: true, supports: true, confidence: 0.9 };
+    },
+    evaluateCandidate: async () => ({ status: "pass", confidence: 0.9 })
+  });
+  const result = await validate({ query: "specific factual question", candidate });
+  assert.equal(receivedQuery, "specific factual question");
+  assert.equal(result.status, "validated");
+});
+
+test("evidence resolver failures fail closed", async () => {
+  const validate = createEvidenceValidationPolicy({
+    resolveEvidence: async () => { throw new Error("source registry unavailable"); },
+    verifyEvidence: async () => ({ verified: true, supports: true, confidence: 1 }),
+    evaluateCandidate: async () => ({ status: "pass", confidence: 1 })
+  });
+  const result = await validate({ query: "question", candidate });
+  assert.equal(result.status, "hypothesis");
+  assert.deepEqual(result.evidenceRefs, []);
+  assert.ok(result.review.reasons.includes("no_independent_supporting_evidence"));
+  assert.ok(result.review.reasons.includes("independent_evidence_resolution_failed"));
+  assert.equal(result.review.resolverError, "source registry unavailable");
+});
+
+test("evidence policy rejects unsafe source and batch limits", () => {
+  assert.throws(() => createEvidenceValidationPolicy({
+    resolveEvidence: async () => [], verifyEvidence: async () => ({}), minIndependentSources: 0
+  }), /minIndependentSources/);
+  assert.throws(() => createEvidenceValidationPolicy({
+    resolveEvidence: async () => [], verifyEvidence: async () => ({}), maxEvidenceItems: 101
+  }), /maxEvidenceItems/);
+});
