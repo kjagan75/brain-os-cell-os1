@@ -1,6 +1,9 @@
 name: BRAIN-OS local Qwen workspace validation
 
 on:
+  push:
+    branches:
+      - "a1-1-real-evidence-learning"
   pull_request:
     paths:
       - ".devcontainer/**"
