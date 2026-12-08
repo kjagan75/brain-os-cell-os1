@@ -8,7 +8,7 @@ try {
   runtime = createQwenBrainOsRuntime({ filePath });
 } catch (error) {
   process.stderr.write(`BRAIN-OS chat cannot start: ${error.message}\n`);
-  process.stderr.write("Set QWEN_API_KEY, QWEN_BASE_URL and QWEN_MODEL in your local environment. Never commit credentials.\n");
+  process.stderr.write("Check the local BRAIN-OS database configuration. Ollama is contacted only when BRAIN-OS has a knowledge miss.\n");
   process.exitCode = 1;
 }
 
