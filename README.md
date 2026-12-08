@@ -3,7 +3,10 @@
 An incremental research project exploring adaptive collectives, independent learning, persistent knowledge and a future general-purpose, model-independent intelligence architecture. The current repository contains reproducible experiments; it does not claim AGI.
 
 - [General BRAIN-OS architecture](architecture/BRAIN_OS_AGI_ARCHITECTURE.md) — cognitive core, model-independent GenAI, Quick BRAIN, autonomous cluster intelligence and application interfaces.
-- [Experiment roadmap](docs/EXPERIMENT_ROADMAP.md) — canonical E002–E008 sequence and provisional long-term workstreams.
+- [BRAIN-OS Master Plan](docs/BRAIN_OS_MASTER_PLAN.md) — canonical long-term vision, architecture rules, milestones, applications and continuity policy.
+- [Experiment roadmap](docs/EXPERIMENT_ROADMAP.md) — verified experiment status, evidence and active gates.
+- [E005 Knowledge Improvement](e005/E005_PLAN.md) — active knowledge-revision experiment and sprint plan.
+- [E005.1 Benchmark](e005/E005_1_BENCHMARK_PLAN.md) — deterministic scenarios, baselines, metrics and leakage controls.
 - [E004.2B knowledge classification](e0042b/E0042B_PLAN.md) — explicit knowledge types, epistemic status, provenance, evidence and semantic relationships.
 - [CIV-001 integrated cognitive validation](civ001/CIV001_PLAN.md) — cross-milestone validation across the E001–E004 foundations.
 - [Thirukkural Intelligence](thirukkural/PROJECT_PLAN.md) — Tamil-to-English understanding, layered explanation, interpretation and provenance.
