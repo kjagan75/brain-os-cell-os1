@@ -117,6 +117,23 @@ low confidence. These tests validate the policy mechanics, not the truth of
 any particular Thirukkural translation. Translation-specific authoritative
 reference fixtures and independent comparison are the next P4 activity.
 
+
+### P4 reference benchmark: Thirukkural Kurals 1–10
+
+A versioned pilot reference set now lives at
+`thirukkural/references/kural-1-10-reference.json`. It includes the Tamil
+couplets and two separately attributed English renderings: G. U. Pope's 1886
+verse translation and the Drew–Lazarus prose rendering, with source URLs and
+edition metadata. The Tamil text is attributed to the Central Institute of
+Classical Tamil digital-library edition.
+
+These are comparison references, not an instruction to treat one English
+rendering as the only correct meaning. The dataset tests provenance and
+coverage; it does not automatically certify Qwen output. Candidate translations
+must be compared against the references and reviewed for meaning, key concepts,
+negation, agency and imagery. An exact string match is not a suitable general
+translation-quality metric.
+
 ## Explicit non-goals for this first stage
 
 - Bulk dictionary or corpus crawling.
