@@ -17,6 +17,7 @@ export function createBrainOsChatApplication({
   provider = null,
   providerOptions,
   validateCandidate,
+  nativeCapabilities = {},
   applicationId = "chat",
   resolveTrustedIdentity = null,
   requireTrustedIdentity = false,
@@ -31,6 +32,7 @@ export function createBrainOsChatApplication({
   const cognitiveRuntime = createCognitiveOrchestrator({
     memory: sharedMemory,
     provider: qwen,
+    nativeCapabilities,
     ...(validateCandidate ? { validateCandidate } : {}),
     resolveTrustedIdentity,
     requireTrustedIdentity,
@@ -38,23 +40,24 @@ export function createBrainOsChatApplication({
     createId
   });
 
-  function makeRequest(query, requestId = createId()) {
+  function makeRequest(query, requestId = createId(), taskType = "answer-question", allowExternalAcquisition = qwen !== null, extraInput = {}) {
     if (!nonEmpty(query)) throw new TypeError("query must be a non-empty string");
+    const isResearch = taskType === "research-web";
     return {
       schemaVersion: 1,
       requestId,
       applicationId,
       actor: { principalId, partitionId },
-      task: { type: "answer-question", input: { query: query.trim() } },
+      task: { type: taskType, input: { query: query.trim(), ...extraInput } },
       policy: {
-        allowExternalAcquisition: qwen !== null,
-        allowKnowledgeRetention: qwen !== null,
+        allowExternalAcquisition: isResearch ? allowExternalAcquisition : qwen !== null,
+        allowKnowledgeRetention: isResearch ? false : qwen !== null,
         requireEvidenceForPromotion: true,
         allowedActions: []
       },
       providerPolicy: {
-        mode: qwen ? "allowed" : "disabled",
-        preferredProviders: qwen ? [nonEmpty(qwen.providerId) ? qwen.providerId : "qwen-local"] : []
+        mode: isResearch || !qwen ? "disabled" : "allowed",
+        preferredProviders: isResearch || !qwen ? [] : [nonEmpty(qwen.providerId) ? qwen.providerId : "qwen-local"]
       }
     };
   }
@@ -62,6 +65,25 @@ export function createBrainOsChatApplication({
   return {
     async answer(query, options = {}) {
       const request = makeRequest(query, options.requestId);
+      const execution = await cognitiveRuntime.execute(request, { signal: options.signal });
+      return { request, ...execution };
+    },
+
+    async research(query, options = {}) {
+      if (options.candidateClaim !== undefined &&
+          (!nonEmpty(options.candidateClaim) || options.candidateClaim.length > 16_384)) {
+        throw new TypeError("candidateClaim must be non-empty text of at most 16384 characters");
+      }
+      const extraInput = options.candidateClaim === undefined
+        ? {}
+        : { candidateClaim: options.candidateClaim.trim() };
+      const request = makeRequest(
+        query,
+        options.requestId,
+        "research-web",
+        options.allowExternalAcquisition !== false,
+        extraInput
+      );
       const execution = await cognitiveRuntime.execute(request, { signal: options.signal });
       return { request, ...execution };
     },

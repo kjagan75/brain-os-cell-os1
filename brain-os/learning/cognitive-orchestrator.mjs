@@ -8,6 +8,7 @@ const queryFor = task => typeof task.input === "string" && nonEmpty(task.input)
     ? task.input.query.trim()
     : JSON.stringify(task.input);
 const messageOf = error => error instanceof Error ? error.message : String(error);
+const TRACE_OUTCOMES = new Set(["started", "completed", "skipped", "blocked", "failed"]);
 
 /** One application-neutral lifecycle over the existing shared BRAIN-OS ports. */
 export function createCognitiveOrchestrator({
@@ -95,7 +96,8 @@ export function createCognitiveOrchestrator({
         return finish({ status: "failed", epistemicStatus: "not_applicable", source: "none", output: null, evidenceRefs: [], limitations: ["Shared memory retrieval failed"] }, refs);
       }
 
-      if (local?.sufficient === true && nonEmpty(local.answer) && local.epistemicStatus === "validated") {
+      const exactValidatedMemoryHit = local?.sufficient === true && nonEmpty(local.answer) && local.epistemicStatus === "validated";
+      if (exactValidatedMemoryHit && request.task.type !== "research-web") {
         addEvent("decision", "completed", "Reused an exact evidence-validated shared-memory answer");
         return finish({
           status: "completed", epistemicStatus: "validated", source: "shared_memory",
@@ -103,13 +105,33 @@ export function createCognitiveOrchestrator({
           evidenceRefs: local.evidenceRefs ?? [], limitations: []
         }, refs);
       }
-      addEvent("shared-memory-retrieval", "skipped", "No exact validated answer was available");
+      if (exactValidatedMemoryHit && request.task.type === "research-web") {
+        addEvent("shared-memory-retrieval", "completed", "Existing knowledge found; research task requires fresh external sources");
+      } else {
+        addEvent("shared-memory-retrieval", "skipped", "No exact validated answer was available");
+      }
 
       const nativeHandler = nativeCapabilities[request.task.type];
       if (nativeHandler) {
         try {
           const start = Date.now();
-          const native = await nativeHandler({ request, query, memory: local ?? null, signal });
+          const native = await nativeHandler({
+            request,
+            query,
+            memory: local ?? null,
+            signal,
+            recordEvent: (stage, outcome, summary, durationMs) => {
+              if (!nonEmpty(stage) || !TRACE_OUTCOMES.has(outcome)) {
+                throw new TypeError("native trace event is invalid");
+              }
+              addEvent(
+                stage.slice(0, 80),
+                outcome,
+                typeof summary === "string" ? summary.slice(0, 240) : undefined,
+                durationMs
+              );
+            }
+          });
           addEvent("native-capability", native ? "completed" : "skipped", native ? "Native capability handled the task" : "Native capability declined the task", Date.now() - start);
           if (native !== null && native !== undefined) {
             return finish({

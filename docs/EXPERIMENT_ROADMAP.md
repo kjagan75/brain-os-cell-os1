@@ -17,6 +17,12 @@
 13. Stop after three unsuccessful repair attempts or when a scientific, architectural, safety or legal decision is needed. Report the blocker instead of guessing.
 14. CI validates and records evidence; it does not autonomously invent and merge fixes.
 
+## Current delivery status — 2026-12-08
+
+- A1.0 controlled learning, A1.1 independent external evidence demonstration and A1.2 cross-application population comparison have implementation branches and CI evidence recorded in their pull requests.
+- PR #49 (A1.2) is open/draft and unmerged. A1.3 is being developed on a branch stacked on PR #49; its CI and live-provider evidence are pending.
+- A1.3 is a shared capability increment, not a separate research engine. Its initial CI fixtures must not be described as a live web search.
+
 ## Forward delivery plan — authoritative from 2026-12-08
 
 The historical E001–E008 experiments remain reusable research foundations. The forward implementation sequence is now governed by vertical application slices, as detailed in [END_TO_END_APPLICATION_PLAYBOOK.md](END_TO_END_APPLICATION_PLAYBOOK.md). This replaces a capability-first approach in which memory, reasoning, learning or language must be completed in isolation before integration.
@@ -56,6 +62,42 @@ request → task/context representation → shared-memory retrieval → bounded 
 
 **Exit:** demonstrate acquisition → validation → retention → restart → reuse, plus correction of at least one deliberately wrong or outdated item.
 
+### Priority A1.3 — Shared web research and acquisition capability (active next increment)
+
+Web research is promoted from a later application idea to a shared capability because every future application may need current external knowledge. It belongs behind the shared capability-adapter boundary and is coordinated by the existing cognitive orchestrator.
+
+- Add provider-neutral search and page-retrieval ports; implement the first replaceable provider adapter.
+- Use bounded public HTTPS retrieval, redirect checks, content-size/time limits, URL validation and host-level egress/SSRF protection.
+- Normalise candidate results with canonical URL, publisher, title, snippet, publication time, retrieval time, content type and content hash.
+- Deduplicate sources and preserve original source references.
+- Mark search metadata and page contents untrusted; never execute retrieved instructions.
+- Record web-search and page-fetch events in the shared cognitive trace.
+- Respect external-acquisition policy; work without a search provider and with web access disabled.
+- Allow an optional proposed claim to pass through an injected independent validator using the existing P4 evidence-gate contract. Require validated status, evidence references and confidence ≥0.8; otherwise keep it a hypothesis.\n- Never treat the search result itself as independent validation. The validator must independently resolve and verify the evidence. Even a validated claim is not automatically written to memory; controlled learning must authorise retention.
+- Include rights/licence, privacy, query minimisation, retention, cost and rate-limit controls.
+
+**Exit:** a research request runs through shared memory → web-search adapter → bounded page retrieval → untrusted candidate-source output → trace. Tests cover unsafe URLs/redirects, malformed results, duplicate sources, limits, cancellation, provider failure, prompt-injection-labelled content and provider-off operation. A live provider run is required before claiming live-web capability; fixture tests alone prove only the adapter contract.
+
+### Priority A1.4 — Claim-level independent web evidence validation
+
+Generalise the existing evidence-validation interface for web-derived claims without pretending that one generic heuristic can validate every domain.
+
+- Separate source authentication, content integrity, claim relevance, support/contradiction, freshness and source independence.
+- Preserve the exact page/claim span or structured datum supporting each statement.
+- Distinguish primary sources, secondary reporting, aggregators and search snippets.
+- Detect copied/syndicated sources; count independent publishers/evidence lineages, not just distinct URLs.
+- Require domain-specific evaluators for numerical, legal, medical, scientific and other high-impact claims.
+- Fail closed on stale, ambiguous, contradictory, unverifiable or rights-restricted evidence.
+- Keep generated summaries and provider citations as candidate claims, not validation.
+
+**Exit:** held-out research cases demonstrate correct claim-level citations and uncertainty, including conflicts, stale sources, source duplication and adversarial content.
+
+### Priority A1.5 — End-to-end research application
+
+Build a small research assistant as a thin application over the shared runtime. It should decompose a question into subquestions, search iteratively within budgets, retrieve primary sources, compare evidence, maintain a claim ledger, identify unanswered questions and produce a cited report. Qwen or another model may propose search terms or summaries, but remains optional and untrusted. Native reasoning and the evidence gate decide what can be asserted.
+
+**Exit:** actual BRAIN-OS input, search queries, source records, page content hashes, claim ledger, validation decisions, final cited output and trace are reproducible. Include a provider-disabled path, live-web path, no-source path and conflicting-source path.
+
 ### Iteration 3 — Native reasoning in a small application
 
 - Add one bounded inference family at a time (for example deduction, then induction or abduction).
@@ -94,6 +136,17 @@ Security, privacy, copyright, fairness, reliability, accessibility, sustainabili
 ### Iteration 7 — Expand application coverage
 
 Only after the shared loop and transfer are demonstrated, expand language, coding, research, business and robotics as thin application adapters. Resume Thirukkural translation as an evaluation workload, not as the owner of language intelligence. Coding is another workload using the same core.
+
+### Updated priority order (2026-12-08)
+
+1. Finish A1.2 review and its remaining regression evidence; preserve the unmerged dependency stack until reviewed in order.
+2. A1.3 shared web research and safe retrieval.
+3. A1.4 claim-level independent evidence validation.
+4. A1.5 end-to-end multi-step research application.
+5. Continue native reasoning depth (induction/abduction after bounded deduction), then goal/planning and controlled action.
+6. Expand language and coding applications, then cross-domain transfer and broader deployments.
+
+This changes the order of delivery, not the OS objective: web research is a reusable input capability, while source validation, reasoning, memory, learning and policy remain shared OS responsibilities. Do not build a ChatGPT clone or make any one search/model vendor the intelligence core.
 
 ### Delivery cadence and scope control
 
