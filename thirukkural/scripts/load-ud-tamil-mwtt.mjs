@@ -128,6 +128,16 @@ export async function loadTamilMwttCorpus({
     await repository.close();
   }
 
+  const unresolvedObservations = finalResult.diagnostics.filter(item => item.status === "unresolved").length +
+    finalResult.diagnostics.reduce((sum, item) => sum + (item.unknownTokens?.length ?? 0), 0);
+  if (finalResult.run.status !== "completed" || finalResult.run.rejected !== 0 ||
+      finalResult.run.total !== tokenCount || unresolvedObservations !== 0) {
+    throw new Error("Tamil MWTT ingestion acceptance failed: " + JSON.stringify({
+      status: finalResult.run.status, total: finalResult.run.total, tokenCount,
+      rejected: finalResult.run.rejected, unresolvedObservations
+    }));
+  }
+
   return {
     sourceId: descriptor.sourceId,
     sourceRevision: revision,
@@ -140,7 +150,7 @@ export async function loadTamilMwttCorpus({
       acceptedRecords: finalResult.run.accepted,
       duplicateRecords: finalResult.run.duplicates,
       rejectedRecords: finalResult.run.rejected,
-      unresolvedObservations: finalResult.diagnostics.filter(item => item.status === "unresolved").length
+      unresolvedObservations
     },
     database: filePath
   };
