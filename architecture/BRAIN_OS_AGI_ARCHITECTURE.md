@@ -1,8 +1,8 @@
 # BRAIN-OS — General Intelligence Architecture
 
 **Status:** Proposed target architecture; not a claim of achieved AGI.  
-**Date:** 2026-12-07  
-**Branch:** `e004-1g-fair-comparison`  
+**Date:** 2026-12-08  
+**Revision:** End-to-end incremental delivery model  
 **Scope:** General-purpose intelligence core, optional generative capabilities, scalable deployments, and application interfaces.
 
 ## 1. Vision
