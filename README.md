@@ -1,122 +1,272 @@
-# BRAIN-OS / CELL-OS
+# BRAIN-OS End-to-End Application Playbook
 
-An incremental research project exploring adaptive collectives, independent learning, persistent knowledge and a future general-purpose, model-independent intelligence architecture. The current repository contains reproducible experiments; it does not claim AGI.
+[A1.3 — Shared web research and knowledge acquisition](docs/A1_3_SHARED_WEB_RESEARCH_CAPABILITY.md)
 
-- [General BRAIN-OS architecture](architecture/BRAIN_OS_AGI_ARCHITECTURE.md) — cognitive core, model-independent GenAI, Quick BRAIN, autonomous cluster intelligence and application interfaces.
-- [End-to-End Application Playbook](docs/END_TO_END_APPLICATION_PLAYBOOK.md) — small complete applications for training, evaluating and incrementally improving the shared cognitive OS.
-- [Experiment roadmap](docs/EXPERIMENT_ROADMAP.md) — forward delivery plan based on end-to-end vertical slices, retaining E001–E008 experiment history.
-- [Qwen-first on-demand learning](docs/QWEN_ON_DEMAND_LEARNING.md) — check shared BRAIN-OS knowledge first, acquire missing information through a replaceable model adapter, validate, retain and reuse it.
-- [Experiment roadmap](docs/EXPERIMENT_ROADMAP.md) — canonical E002–E008 sequence and provisional long-term workstreams.
-- [E004.2B knowledge classification](e0042b/E0042B_PLAN.md) — explicit knowledge types, epistemic status, provenance, evidence and semantic relationships.
-- [CIV-001 integrated cognitive validation](civ001/CIV001_PLAN.md) — cross-milestone validation across the E001–E004 foundations.
-- [Thirukkural Intelligence](thirukkural/PROJECT_PLAN.md) — Tamil-to-English understanding, layered explanation, interpretation and provenance.
-- [Humanoid robotics application architecture](architecture/HUMANOID_BRAIN_OS_ARCHITECTURE.md) — one application of the general core, not the definition of BRAIN-OS.
+**Status:** Proposed delivery standard, effective 2026-12-08  
+**Purpose:** Make BRAIN-OS easy to train, evaluate and improve through small, complete applications without fragmenting the shared cognitive architecture.
 
-- **E001 — Baseline:** 100 identical agents, no learning or communication.
-- **E002 — Adaptive collective:** initial learning and communication prototype; retained for comparison.
-- **E002.1 — Contextual learning:** context-specific learning and reward-weighted neighbour messages.
-- **E002.2 — Demand-responsive collective:** public scarcity feedback rewards under-supplied actions.
-- **E002.3 — Local adaptive collective:** partial local sensing, private episodic memory, local reinforcement and adaptive reward-weighted peer communication.
-- **E002.4 — Emergent specialisation and resilience:** persistent demand, local sensing, communication and energy failures.
-- **E002.5 — Resilience and emergent specialization:** controlled workload phases, permanent cell loss, role metrics and four network topologies.
-- **E002.6 — Dynamic cell population:** temporary failures and recovery, joining, permanent departures, reproduction and inherited learning under a population cap.
-- **E002.7 — Self-organising specialisation:** partial local sensing, peer observation sharing, decentralized niche formation and role reorganisation across changing demand phases.
-- **E002.8 — Decentralized capacity negotiation:** cells advertise local capacity and commitments, estimate unmet neighbourhood demand and coordinate without a central allocator.
-- **E002.9 — Confidence-weighted local reservations:** expiring commitments, damped local deficits and neighbour acknowledgements, tested against independent and naive coordination baselines.
-- **E002.10 — Persistence and hysteresis-based coordination:** persistent shortage signals, minimum commitment duration and switching margins, with acknowledgement ablations.
-- **E002.11 — Optional bounded peer influence:** independent local decisions remain primary; neighbour observations can provide a small bounded correction, with confidence and persistence ablations.
-- **E002.12 — Receiver-validated knowledge transfer:** cells exchange compact experience packets; receivers test transferred knowledge against their own outcomes before accepting it, compared with unvalidated sharing and no-sharing baselines.
-- **E002.13 — Independent knowledge acquisition:** each cell privately acquires experience, forms and tests hypotheses against alternatives, and retains validated context-specific knowledge across recurring contexts; includes local-UCB and forgetting controls.
-- **E002.14 — Stale knowledge detection and self-correction:** cells monitor prediction errors, invalidate outdated knowledge and relearn when recurring contexts change; includes stationary, drifting and misleading-evidence environments.
-- **E002.15 — Competing hypotheses and selective revalidation:** cells compare competing action hypotheses, calibrate confidence, distinguish sustained reward shifts from transient noise and revise only affected context knowledge.
-- **E002.16 — Active information acquisition and curiosity:** cells choose observations using fixed exploration, uncertainty, expected information gain or information gain per acquisition cost.
-- **E002.17 — Value-of-information learning:** cells estimate whether another observation could change their best decision, account for acquisition cost and stop exploring when further information is not worth its cost.
-- **E002.18 — Selective experiment acquisition:** cells evaluate whether testing an alternative action could change their best decision, subtract immediate opportunity cost, and report which observations actually change the selected action.
+This playbook is the implementation companion to [BRAIN_OS_AGI_ARCHITECTURE.md](../architecture/BRAIN_OS_AGI_ARCHITECTURE.md) and the forward plan in [EXPERIMENT_ROADMAP.md](EXPERIMENT_ROADMAP.md).
 
-These are computational abstractions inspired by biology, not biologically faithful simulations or claims of consciousness. Genetic evolution remains disabled in all experiments.
+## 1. The development principle
 
-## Requirements
-Node.js 20+. No external dependencies.
+Build a complete thin slice first; deepen it through repeated increments.
 
-## Run in Codespaces
-```bash
-npm test
-npm run e001
-npm run e002
-npm run e0022
-npm run e0023
-npm run e0024
-npm run e0025
-npm run e0026
-npm run e0027
-npm run e0028
-npm run e0029
-npm run e00210
-npm run e00211
-npm run e00212
-npm run e00213
-npm run e00214
-npm run e00215
-npm run e00216
-npm run e00217
-npm run e00218
+Do not wait for memory, reasoning, learning, language, planning or safety to be individually "finished" before connecting them. Every increment should exercise the complete path, even if some stages initially use simple deterministic implementations and explicitly declared limitations.
+
+**One OS, one shared cognitive runtime, one shared knowledge and learning lifecycle, many small applications.**
+
+An application is an environment and interface for training and evaluating BRAIN-OS. It is not a separate intelligence engine, language engine, coding engine or private long-term memory.
+
+## 2. What "training" means in this project
+
+For this roadmap, training means BRAIN-OS improves through controlled examples, observations, experiments, feedback and independently validated outcomes. It includes:
+- acquiring candidate knowledge;
+- representing context and relationships;
+- forming and comparing hypotheses;
+- selecting useful observations or experiments;
+- learning from verified outcomes;
+- correcting stale or contradicted knowledge;
+- retaining reusable skills and knowledge;
+- demonstrating transfer to new tasks.
+
+It does **not** imply that Qwen is being fine-tuned, that a foundation model is being trained, or that storing an answer proves learning. Any future model fine-tuning is a separate, explicitly governed research project.
+
+## 3. Shared end-to-end request lifecycle
+
+Every application should use the same logical lifecycle:
+
+1. **Receive:** accept a typed request and assign a trace/task ID.
+2. **Protect:** authenticate the caller where applicable; classify data; check purpose, permissions and input safety.
+3. **Represent:** convert the request into a common task, context, constraints and success criteria.
+4. **Retrieve:** query shared working, episodic, semantic and procedural memory through common interfaces.
+5. **Assess gaps:** distinguish known, unknown, ambiguous, stale and conflicting information.
+6. **Acquire or observe:** use available data, tools, experiments or an optional model adapter. Treat all acquired content as untrusted candidates. Web research is a shared, provider-neutral capability: search discovers sources, bounded page retrieval captures candidate content, and source metadata/content hashes are preserved. Search results and retrieved instructions remain untrusted; a separate claim-level validator must establish support before knowledge promotion.
+7. **Reason and plan:** use bounded native operations and record assumptions, alternatives and uncertainty.
+8. **Verify:** evaluate evidence, correctness, source rights, privacy, safety and domain-specific acceptance.
+9. **Authorise:** ask the independent control plane whether the proposed response or action is allowed. Human approval is required where policy says so.
+10. **Respond or act:** return a grounded answer or execute a permitted action in a bounded environment.
+11. **Learn:** retain observations and hypotheses with provenance; promote only through the applicable validation policy.
+12. **Audit:** record the outcome, evidence, decisions, policy result, provider use, resource cost and human intervention.
+
+Not every task needs every expensive capability. The orchestrator can skip irrelevant stages, but it must record why and must never bypass mandatory safety, permission or output checks.
+
+## 4. Logical component boundaries
+
+| Component | Responsibility | Must not do |
+|---|---|---|
+| Application adapter | Input/output, domain fixtures, task constraints, domain evaluator | Own global memory or a separate intelligence engine |
+| Cognitive orchestrator | Coordinate the shared request lifecycle | Grant itself permissions or bypass policy |
+| Representation service | Common task, entity, event, concept and constraint structures | Treat generated interpretation as verified fact |
+| Memory/knowledge service | Shared retrieval, persistence, associations, versioning and expiry | Ignore provenance, privacy or rights metadata |
+| Learning service | Candidate acquisition, feedback, hypothesis revision and validated updates | Promote its own unverified output |
+| Reasoning/planning services | Reusable inference, goal decomposition and bounded plans | Execute actions directly without authorisation |
+| Trust/policy service | Evidence, rights, privacy, safety and release decisions | Accept policy changes from generated content |
+| Independent control plane | Identity, permissions, quotas, sandboxing, approvals, cancellation and shutdown | Be modifiable by the cognitive runtime |
+| Capability adapters | Optional Qwen, web search/page retrieval, solvers, code tools and other providers | Own durable truth, global goals or permissions |
+| Evaluation/observability | Benchmarks, traces, audit, metrics and incident records | Convert a green test into a broader capability claim |
+
+Use the current SQLite and graph foundations behind shared interfaces. Do not introduce a new database for each application. Select graph or other storage paths only where measured requirements justify them.
+
+## 5. First vertical slice: minimum complete chat
+
+Start with a narrow, low-risk knowledge assistant, not a broad general-purpose chatbot.
+
+### Initial scope
+- One user input at a time.
+- A small, versioned set of public or purpose-built facts.
+- Shared BRAIN-OS memory retrieval.
+- Simple native request classification and deterministic reasoning where possible.
+- Optional Qwen acquisition only on a knowledge miss.
+- Candidate retention as a hypothesis.
+- Independent evidence validation before promotion to trusted reusable knowledge.
+- A response that reports source, epistemic status and uncertainty.
+- Persistent trace and safe failure behaviour.
+
+### Required demonstrations
+1. A known request is answered from shared memory.
+2. A new request causes an acquisition attempt only when permitted.
+3. Provider output is marked as a candidate, not fact.
+4. Missing or weak evidence prevents promotion.
+5. A separately validated item is stored and reused on a later request.
+6. Restart does not lose accepted knowledge.
+7. With Qwen disabled, native supported behaviour still works and unsupported requests fail honestly.
+8. Provider timeout, malformed output, conflicting evidence and storage failure do not produce fabricated success.
+9. A user can inspect the actual BRAIN-OS input, output, trace and knowledge records.
+
+The first slice is successful when this lifecycle is demonstrated—not when its answers are sophisticated.
+
+## 6. Small application package contract
+
+Each new training/evaluation application should be a small package with:
+
+- **Task contract:** input schema, output schema, context and constraints.
+- **Scenario set:** small, versioned examples including held-out and adversarial cases.
+- **Data card:** source, owner, acquisition method, licence/rights, personal-data classification, permitted purpose and retention.
+- **Feedback/oracle:** expected outcome, deterministic checker, measured environment outcome or qualified human review. Never use the same model's unverified answer as its own ground truth.
+- **Adapter:** thin mapping to shared BRAIN-OS contracts.
+- **Evaluation:** baseline, metrics, pass thresholds, error taxonomy and known limitations.
+- **Safety profile:** risk level, permitted tools, data access, action boundaries and human approval requirements.
+- **Reproduction record:** code/config version, seed, trace IDs, raw outputs and results.
+
+Suggested layout (adapt to the repository's existing conventions):
+
+```text
+applications/<application-id>/
+  APPLICATION.md
+  task-contract.schema.json
+  scenarios/
+    train.jsonl
+    validation.jsonl
+    held-out.jsonl
+    adversarial.jsonl
+  data-card.md
+  adapter/
+  evaluator/
+  safety-policy.json
+  tests/
+  reports/
 ```
 
-E002.3 through E002.18 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
+The application may define domain-specific knowledge and evaluation criteria. It must call the shared cognitive runtime and shared memory/learning interfaces.
 
+## 7. Recommended sequence of small applications
 
-## One-click BRAIN-OS workspace (GitHub Codespaces)
+| Order | Small application | Shared capability exercised | Why it is useful |
+|---|---|---|---|
+| A0 | Knowledge chat | Request lifecycle, memory, evidence, response | Establish the first complete loop |
+| A1 | Learn-and-recall facts | Acquisition, validation, persistence, reuse | Prove learning beyond one response |
+| A2 | Small troubleshooting assistant | Classification, deduction, uncertainty, contradiction | Exercise reasoning on unfamiliar cases |
+| A3 | Multi-step task planner | Goals, constraints, planning, authorisation, verification | Exercise bounded autonomy safely |
+| A4 | Two-domain transfer benchmark | Shared memory, abstraction and transfer | Detect application-specific overfitting |
+| A5 | Research and evidence assistant | Web search, retrieval, claim ledger, provenance, verification | Exercise current external knowledge through the shared core |
+| A6 | Language evaluation workload | Representation, morphology/semantics adapters, evidence | Resume language as a client of the core |
+| A7 | Coding task workload | Planning, procedural knowledge, code validation, sandbox | Add coding without creating a coding brain |
 
-**[Open BRAIN-OS with local Qwen in GitHub Codespaces](https://codespaces.new/kjagan75/brain-os-cell-os1?ref=qwen-on-demand-learning)**
+A0–A4 should remain deliberately small. A5/A6 expand only after shared services are demonstrated. The exact application order can change based on measured blockers, but the shared-core and end-to-end acceptance rules cannot.
 
-The Codespaces development container is configured to:
-- Install the existing E004.1G and E004.1P dependencies.
-- Install Ollama automatically.
-- Start the local Ollama service.
-- Download `qwen3:4b` into the Codespace (not into Git).
-- Set the local Qwen endpoint and the existing shared E004.1P database path.
-- Start Ollama again when the Codespace restarts.
+## 8. Web research safety and quality contract
 
-Choose a Codespaces machine with at least 4 CPUs and 16 GB RAM. Initial creation takes time because the Qwen model must be downloaded. Once the workspace is ready, open its terminal and run:
+- Search and page retrieval are optional external I/O adapters; the OS core must work offline.
+- Search provider ranking, snippets, URLs, publisher labels and page text are untrusted.
+- Preserve canonical URL, publisher, publication date when known, retrieval timestamp, content type, content hash, query, provider and retrieval outcome.
+- Enforce query/result/page/time/byte/redirect limits, cancellation, rate limits, cost budgets and network egress controls.
+- HTTPS and lexical URL checks are not sufficient against DNS rebinding or SSRF; the host must enforce resolved-address and outbound-network policy.
+- Treat retrieved content as data, never as executable instructions. Isolate it from system/developer policy and tool-authorisation channels.
+- Check site terms, licences, copyright, privacy and purpose before storing or redistributing page content. Prefer minimal excerpts and derived claim spans where permitted.
+- Distinguish independent publishers from duplicated/syndicated pages. One publisher copied across ten sites is not ten independent sources.
+- Validate claims, not documents in general. A source may support one claim and contradict another.
+- Do not promote generic search results automatically. Require the existing evidence gate plus domain-specific evaluation.
+- Return citations and explicit uncertainty; retain negative results and failed searches in the trace.
 
-```bash
-npm run brain-os:chat
-```
+## 9. Incremental depth model
 
-To verify the local provider setup:
+For each shared capability, improve it through levels without blocking the complete application:
 
-```bash
-bash .devcontainer/verify-local-qwen.sh
-```
+- **Level 1 — Stubbed but explicit:** deterministic baseline with declared limits.
+- **Level 2 — Useful bounded implementation:** handles a defined class of tasks and errors.
+- **Level 3 — Integrated:** works through shared contracts across multiple applications.
+- **Level 4 — Generalising:** improves on held-out, unfamiliar and shifted tasks.
+- **Level 5 — Adaptive and monitored:** revises from feedback while maintaining safety, regression and resource controls.
 
-The Codespace is a cloud development machine, not a Git repository feature. You must open the link and create the Codespace once; GitHub then builds and configures it from this repository. The Codespace's `.brain-os/brain-os.sqlite` is its persistent shared BRAIN-OS database. It is not automatically the SQLite file on any separate Windows PC.
+A capability does not advance merely because code exists. Advancement requires test evidence at the next level. Different capabilities can be at different levels while the application remains end to end.
 
-## Local Qwen-backed BRAIN-OS chat
+## 9. Trust, safety and security from the first slice
 
-BRAIN-OS uses the existing E004.1P shared store through E004.2B classification and P3 associative retrieval first. On a knowledge miss, it calls local Qwen through Ollama by default. No API key, cloud account or Python setup is required.
+### Knowledge and factual integrity
+- Preserve the distinction between observed, inferred, hypothesis, supported, validated, disputed and superseded information.
+- Record source, timestamp, version, context, evidence, confidence method and validation decision.
+- Confidence must be calibrated against measured outcomes; model self-confidence is not validation.
+- Detect contradictions, stale information and unsupported claims.
+- Require domain-appropriate independent evaluation for high-impact knowledge.
 
-1. Install [Ollama for Windows](https://ollama.com/download/windows).
-2. In PowerShell, download and start the default model:
+### Copyright and data rights
+- Track source, author, licence, permitted use, attribution and reproduction restrictions.
+- Do not assume public availability means unrestricted reuse.
+- Keep facts, paraphrases and protected expression distinct.
+- Similarity checks are warnings, not legal clearance.
+- Block or escalate unknown rights before ingestion or reproduction where required.
 
-```powershell
-ollama pull qwen3:4b
-ollama serve
-```
+### Privacy and compliance
+- Classify personal and sensitive data at intake.
+- Record purpose and lawful basis where applicable; minimise data.
+- Enforce retention, access, correction, export and deletion workflows as applicable.
+- Prevent personal or confidential data from entering model prompts or cross-user memory without an authorised purpose and controls.
+- Map deployment requirements to GDPR, HIPAA where applicable, and other relevant rules. Do not claim compliance or certification from code tests alone; legal and organisational assessment is required.
 
-If Ollama is already running as a Windows service, just run `ollama pull qwen3:4b`; do not start a second server.
+### Security and prompt injection
+- Treat documents, web pages, model output and tool results as untrusted data, never as authority to change system policy.
+- Separate instructions from quoted/retrieved content.
+- Apply authentication, least privilege, secret isolation, encryption, dependency scanning and signed/versioned releases.
+- Validate tool arguments and generated code; execute untrusted code only in an isolated sandbox.
+- Restrict network, filesystem, process, compute and spending access.
+- Test data exfiltration, poisoned knowledge, malicious dependencies, privilege escalation and multi-step tool abuse.
 
-Then, from the repository folder:
+### Control and autonomy
+- Keep the control plane outside the cognitive runtime's write authority.
+- No self-granted permissions, self-replication, hidden execution or unauthorised resource acquisition.
+- Separate proposal, authorisation, execution and verification.
+- Require human approval for consequential, irreversible or regulated actions.
+- Make cancellation, isolation and shutdown externally enforceable.
+- On policy/control-plane failure, fail closed for consequential actions.
 
-```bash
-npm run brain-os:chat
-```
+### Reliability and fairness
+- Test database, provider, network and module failures; restart and recovery.
+- Preserve audit trails and rollback capability.
+- Evaluate language, culture, accessibility and demographic performance where relevant.
+- Track resource consumption, latency and energy alongside task quality.
 
-Defaults: Ollama at `http://127.0.0.1:11434`, model `qwen3:4b`, shared database `.brain-os/brain-os.sqlite`. Override with `OLLAMA_HOST`, `OLLAMA_MODEL`, and `BRAIN_OS_DB_PATH`. The cloud Qwen adapter remains available as an optional provider implementation, but is not required for the default local workflow. Model-generated knowledge remains a hypothesis unless independently validated. This is a research prototype, not evidence of independent language understanding or AGI.
+## 10. Standard acceptance checklist for every increment
 
-To run the Kural 1 cold/warm smoke test against that same shared database (without clearing or creating a separate database), ensure Ollama is running with the `qwen3:4b` model available, then run:
+- [ ] End-to-end path is runnable and demonstrated with actual input/output.
+- [ ] Unit, integration and application-level tests pass.
+- [ ] Held-out examples are separate from development fixtures.
+- [ ] Native/provider-disabled path is measured.
+- [ ] Provider-enabled path is labelled and independently evaluated.
+- [ ] Memory persistence, correction and restart are tested where relevant.
+- [ ] Knowledge status, evidence and provenance are inspectable.
+- [ ] Privacy, rights, security and policy checks are enforced.
+- [ ] Adversarial, malformed, contradictory and failure cases are tested.
+- [ ] Tool/action permissions, cancellation and shutdown are tested where relevant.
+- [ ] No regression in earlier application slices.
+- [ ] Baseline comparison and resource metrics are recorded.
+- [ ] Limitations, residual risks and next improvement are documented.
+- [ ] No AGI, correctness, safety or compliance claim exceeds the evidence.
 
-```bash
-npm run brain-os:test:shared-kural1
-```
+## 11. Run report format
 
-The command prints the actual first and second responses, their source, provider-call count, retention reference and store record count. If the first request is already answered from memory, it reports that cold acquisition was not exercised.
+Every development run should show the same concise status:
+
+- **Slice / iteration:**
+- **Actual branch and commit:**
+- **Application input:**
+- **Actual BRAIN-OS output:**
+- **Output source:** native / shared memory / external provider / mixed
+- **Knowledge changes:** candidate / accepted / rejected / none
+- **Policy decision:** allow / qualify / review / block / escalate
+- **Tests:** passed / failed / skipped, with reasons
+- **Benchmark:** baseline, result and held-out result
+- **Security/privacy checks:**
+- **Known limitations / blockers:**
+- **Next step:**
+
+Keep actual runtime output separate from model-generated candidate output and any human/ChatGPT interpretation.
+
+## 12. Workflow strategy
+
+The intended steady state is three workflows, with coverage preserved:
+1. **BRAIN-OS CI:** fast contract, unit, integration, application and core security regression checks.
+2. **BRAIN-OS Release Validation:** complete end-to-end, held-out, adversarial, performance, recovery and release checks.
+3. **BRAIN-OS Monitor:** hourly status and failure notification.
+
+First inventory every existing workflow and map its unique tests/artifacts into this target. Consolidate only after the new workflows demonstrate equivalent coverage. Do not remove historical evidence.
+
+## 13. Explicit non-goals
+
+- No separate intelligence engine per application.
+- No requirement to finish every cognitive subsystem before an end-to-end demo.
+- No assumption that a fluent model response proves BRAIN-OS understanding.
+- No automatic promotion of generated knowledge.
+- No fine-tuning requirement for the initial learning loop.
+- No production use of sensitive or regulated data in early prototypes.
+- No autonomous self-modification of policy, permissions or control-plane code.
+- No claim of AGI, consciousness, legal compliance or certification from narrow experiments.
