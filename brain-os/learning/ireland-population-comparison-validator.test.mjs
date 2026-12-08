@@ -74,8 +74,8 @@ const candidate = (csoCensusCount = CSO_VALUE, worldBankMidyearEstimate = WB_VAL
 test("CSO JSON-stat extraction selects the national 2022 population and rejects ambiguous dimensions", () => {
   assert.equal(extractCso2022IrelandPopulation(csoFixture()), CSO_VALUE);
   const ambiguous = csoFixture();
-  ambiguous.dimension.GEOGRAPHY.category.index = { State: 0, Dublin: 1 };
-  ambiguous.dimension.GEOGRAPHY.category.label = { State: "Region", Dublin: "Region" };
+  ambiguous.dimension.GEOGRAPHY.category.index = { RegionA: 0, RegionB: 1 };
+  ambiguous.dimension.GEOGRAPHY.category.label = { RegionA: "Region", RegionB: "Region" };
   assert.throws(() => extractCso2022IrelandPopulation(ambiguous), /cannot be safely resolved/);
 });
 
@@ -127,7 +127,7 @@ test("shared runtime promotes a two-source population comparison and reuses it a
     });
     assert.equal(learned.status, "promoted");
     assert.equal(learned.evidenceRefs.length, 2);
-    assert.match(learned.answer, /census-night/i);
+    assert.match(learned.answer, /Census Night/i);
     assert.match(learned.answer, /midyear estimate/i);
     assert.match(learned.answer, /63,697/);
 
