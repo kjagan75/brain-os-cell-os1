@@ -41,7 +41,9 @@
       "licenceDeclaration": "CC BY-SA 4.0; verify current edition rights metadata for each dump",
       "admissionStatus": "candidate",
       "acquisition": {
-        "kind": "mediawiki-dump",
+        "kind": "mediawiki-api-snapshot",
+        "pageBatchSize": 50,
+        "snapshotMethod": "MediaWiki Action API allpages with immutable page revision IDs",
         "apiUrl": "https://ta.wiktionary.org/w/api.php?action=query&meta=siteinfo&siprop=rightsinfo&format=json",
         "dumpIndexUrl": "https://dumps.wikimedia.org/tawiktionary/",
         "expectedLicenseIds": [
