@@ -1,6 +1,9 @@
 name: BRAIN-OS local Qwen workspace validation
 
 on:
+  push:
+    branches:
+      - "a1-1-real-evidence-learning"
   pull_request:
     paths:
       - ".devcontainer/**"
@@ -31,3 +34,5 @@ jobs:
         run: npm install --prefix e0041p --no-audit --no-fund
       - name: Run BRAIN-OS learning and local provider tests
         run: npm run test:brain-os-ingestion
+      - name: Run live World Bank evidence learning demonstration
+        run: npm run brain-os:demo:a11

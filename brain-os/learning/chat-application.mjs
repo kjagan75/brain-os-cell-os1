@@ -52,7 +52,7 @@ export function createBrainOsChatApplication({
       },
       providerPolicy: {
         mode: qwen ? "allowed" : "disabled",
-        preferredProviders: qwen ? ["qwen-local"] : []
+        preferredProviders: qwen ? [nonEmpty(qwen.providerId) ? qwen.providerId : "qwen-local"] : []
       }
     };
   }
@@ -120,10 +120,13 @@ export function createBrainOsChatApplication({
      * Feedback is used only to locate the original task and is never supplied
      * as evidence to the independent candidate validator.
      */
-    async learnFromFeedback({ feedbackRef, candidateText } = {}) {
+    async learnFromFeedback({ feedbackRef, candidateText, candidateAnswer } = {}) {
       if (!nonEmpty(feedbackRef)) throw new TypeError("feedbackRef is required");
       if (!nonEmpty(candidateText) || candidateText.length > 16_384) {
         throw new TypeError("candidateText must be non-empty and at most 16384 characters");
+      }
+      if (candidateAnswer !== undefined && (!nonEmpty(candidateAnswer) || candidateAnswer.length > 16_384)) {
+        throw new TypeError("candidateAnswer must be non-empty and at most 16384 characters when supplied");
       }
       if (typeof sharedMemory.getById !== "function" || typeof sharedMemory.findFeedbackRevision !== "function") {
         throw new Error("memory adapter does not support scoped feedback learning");
@@ -193,13 +196,17 @@ export function createBrainOsChatApplication({
       const confidence = Number.isFinite(review?.confidence)
         ? Math.max(0, Math.min(1, review.confidence))
         : 0;
-      const validated = review?.status === "validated" && evidenceRefs.length > 0 && confidence >= 0.8;
+      const canonicalAnswer = nonEmpty(review?.canonicalAnswer) ? review.canonicalAnswer.trim() : candidateText.trim();
+      const requestedAnswer = candidateAnswer === undefined ? canonicalAnswer : candidateAnswer.trim();
+      const answerMatchesValidation = requestedAnswer === canonicalAnswer;
+      const validated = review?.status === "validated" && evidenceRefs.length > 0 && confidence >= 0.8 && answerMatchesValidation;
+      const answerToRetain = validated ? canonicalAnswer : requestedAnswer;
       const taskContext = { taskType: "answer-question", expectedOutput: null, contextRef: null };
       const retained = await sharedMemory.retainInBrainOs({
         id: createId(),
-        content: JSON.stringify({ query: observation.query, answer: candidate.text, taskContext }),
+        content: JSON.stringify({ query: observation.query, answer: answerToRetain, taskContext }),
         query: observation.query,
-        answer: candidate.text,
+        answer: answerToRetain,
         taskContext,
         scope,
         kind: "concept",
@@ -222,6 +229,7 @@ export function createBrainOsChatApplication({
       });
       return {
         status: validated ? "promoted" : "hypothesis",
+        answer: answerToRetain,
         epistemicStatus: validated ? "validated" : "hypothesis",
         knowledgeRef: retained.knowledgeRef,
         evidenceRefs: validated ? evidenceRefs : [],
