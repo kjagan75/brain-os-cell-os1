@@ -7,6 +7,12 @@ on:
       - "brain-os/learning/source-registry.test.mjs"
       - "brain-os/learning/ingestion.mjs"
       - "thirukkural/language-sources/**"
+      - "thirukkural/src/brain-os-language-acquisition-core.mjs"
+      - "thirukkural/src/ud-conllu-parser.mjs"
+      - "thirukkural/scripts/load-ud-tamil-mwtt.mjs"
+      - "thirukkural/test/ud-conllu-parser.test.mjs"
+      - "e0041p/src/sqlite-ingestion-repository.mjs"
+      - "e0041p/src/sqlite-knowledge-store.mjs"
   pull_request:
     paths:
       - "brain-os/learning/licensed-source-registry.mjs"
@@ -26,3 +32,9 @@ jobs:
           node-version: 20
       - name: Validate licensed source registry and manifest
         run: node --test brain-os/learning/source-registry.test.mjs
+      - name: Install shared SQLite persistence dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Test CoNLL-U parser
+        run: node --test thirukkural/test/ud-conllu-parser.test.mjs
+      - name: Download and ingest pinned Tamil MWTT through shared BRAIN-OS
+        run: node thirukkural/scripts/load-ud-tamil-mwtt.mjs --db /tmp/brain-os-language.sqlite
