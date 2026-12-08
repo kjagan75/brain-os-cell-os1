@@ -80,9 +80,10 @@ export function createWebClaimValidationPolicy({
     throw new RangeError("minimumConfidence must be between 0.8 and 1");
   }
 
-  return async function validateWebClaim({ query, claim } = {}) {
+  return async function validateWebClaim({ query, claim, candidate } = {}) {
+    const proposedClaim = claim ?? candidate;
     if (!nonEmpty(query)) throw new TypeError("query is required");
-    if (!claim || typeof claim !== "object" || Array.isArray(claim) || !nonEmpty(claim.text)) {
+    if (!claim || typeof claim !== "object" || Array.isArray(claim) || !nonEmpty(proposedClaim?.text)) {
       throw new TypeError("claim.text is required");
     }
     const nowMs = parseTimestamp(now());
@@ -91,7 +92,7 @@ export function createWebClaimValidationPolicy({
     let resolved;
     let resolverError = null;
     try {
-      resolved = await resolveEvidence({ query, claim });
+      resolved = await resolveEvidence({ query, claim: proposedClaim, candidate: proposedClaim });
     } catch (error) {
       resolverError = error instanceof Error ? error.message : String(error);
       resolved = null;
@@ -134,7 +135,7 @@ export function createWebClaimValidationPolicy({
 
         let verdict;
         try {
-          verdict = await verifyEvidence(item, claim, { query });
+          verdict = await verifyEvidence(item, proposedClaim, { query });
         } catch (error) {
           rejected.push({
             sourceRef: item.sourceRef,
@@ -199,7 +200,7 @@ export function createWebClaimValidationPolicy({
       }),
       evaluateCandidate: async () => {
         try {
-          evaluation = await evaluateClaim({ query, claim, evidence: supporters });
+          evaluation = await evaluateClaim({ query, claim: proposedClaim, evidence: supporters });
           return evaluation;
         } catch (error) {
           evaluation = {
@@ -213,7 +214,7 @@ export function createWebClaimValidationPolicy({
       minIndependentSources,
       maxEvidenceItems
     });
-    const sharedGateResult = await sharedEvidenceGate({ query, candidate: { text: claim.text } });
+    const sharedGateResult = await sharedEvidenceGate({ query, candidate: { text: proposedClaim.text } });
     const independentCount = new Set(supporters.map(item => item.independenceKey.toLocaleLowerCase())).size;
     const confidence = sharedGateResult.confidence;
     const passed = !overflow && contradictions.length === 0 && sharedGateResult.status === "validated";
