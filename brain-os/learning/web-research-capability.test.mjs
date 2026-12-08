@@ -191,3 +191,29 @@ test("chat research can explicitly disable web acquisition", async () => {
   assert.equal(run.result.status, "uncertain");
   assert.equal(run.result.epistemicStatus, "hypothesis");
 });
+
+test("explicit research bypasses a cached answer and searches for fresh external sources", async () => {
+  const memory = {
+    calls: 0,
+    async retrieveFromBrainOs() {
+      this.calls++;
+      return { sufficient: true, answer: "Old cached population", epistemicStatus: "validated", evidenceRefs: ["old-source"] };
+    },
+    async retainInBrainOs() { throw new Error("research candidates must not be retained"); }
+  };
+  let searches = 0;
+  const app = createBrainOsChatApplication({
+    memory,
+    nativeCapabilities: {
+      "research-web": createWebResearchCapability({
+        searchProvider: { search: async () => { searches++; return { results: [{ title: "Current source", url: "https://www.cso.ie/current" }] }; } }
+      })
+    }
+  });
+  const result = await app.research("Current population statistics Ireland");
+  assert.equal(memory.calls, 1);
+  assert.equal(searches, 1);
+  assert.equal(result.result.source, "native");
+  assert.notEqual(result.result.output.answer, "Old cached population");
+  assert.equal(result.result.output.sources.length, 1);
+});
