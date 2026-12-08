@@ -27,7 +27,12 @@
         "revisionPolicy": "pin YYYYMMDD dump directory and retain the exact downloaded archive"
       },
       "attributionRequired": true,
-      "shareAlikeRequired": true
+      "shareAlikeRequired": true,
+      "attribution": {
+        "attributionModel": "Wiktionary contributors",
+        "requirements": "Preserve the page title, permanent revision URL, contributor attribution and CC BY-SA 4.0 licence notice; identify structured extraction as a modification.",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
     },
     {
       "sourceId": "wiktionary:ta",
@@ -52,7 +57,12 @@
         "revisionPolicy": "pin YYYYMMDD dump directory and retain the exact downloaded archive"
       },
       "attributionRequired": true,
-      "shareAlikeRequired": true
+      "shareAlikeRequired": true,
+      "attribution": {
+        "attributionModel": "Wiktionary contributors",
+        "requirements": "Preserve the page title, permanent revision URL, contributor attribution and CC BY-SA 4.0 licence notice; identify structured extraction as a modification.",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
     },
     {
       "sourceId": "ud:en-ewt",
@@ -79,7 +89,14 @@
       "attributionRequired": true,
       "shareAlikeRequired": true,
       "thirdPartyContentReviewRequired": true,
-      "thirdPartyContentPolicy": "Do not assume the underlying web text is covered by the annotation licence; exclude individual text material unless its rights are independently cleared."
+      "thirdPartyContentPolicy": "Do not assume the underlying web text is covered by the annotation licence; exclude individual text material unless its rights are independently cleared.",
+      "attribution": {
+        "title": "Universal Dependencies English Web Treebank",
+        "repositoryUrl": "https://github.com/UniversalDependencies/UD_English-EWT",
+        "revision": "491be069d36e378f67c29f183699eea88308ea42",
+        "requirements": "Attribute the treebank annotations and database rights; exclude underlying third-party web text unless separately cleared.",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
     },
     {
       "sourceId": "ud:ta-mwtt",
@@ -105,7 +122,18 @@
       },
       "attributionRequired": true,
       "shareAlikeRequired": true,
-      "sourceNotes": "The pinned README records permission from Thomas Lehmann to use sentences from A Grammar of Modern Tamil; retain that acknowledgement and verify the exact release notices."
+      "sourceNotes": "The pinned README records permission from Thomas Lehmann to use sentences from A Grammar of Modern Tamil; retain that acknowledgement and verify the exact release notices.",
+      "attribution": {
+        "title": "Universal Dependencies Tamil Modern Written Tamil Treebank",
+        "repositoryUrl": "https://github.com/UniversalDependencies/UD_Tamil-MWTT",
+        "revision": "77650b3f37c4b88d8fab3e3873460ced43524f0d",
+        "acknowledgements": [
+          "University of Hyderabad, India: Krishnamurthy, Parameswari and Keerthana",
+          "National Language Processing Centre, University of Moratuwa, Sri Lanka: Sarveswaran K",
+          "Thomas Lehmann, Germany: permission to use sentences from A Grammar of Modern Tamil"
+        ],
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
     },
     {
       "sourceId": "ud:ta-ttb",
