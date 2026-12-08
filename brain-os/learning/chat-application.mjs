@@ -196,7 +196,7 @@ export function createBrainOsChatApplication({
       const taskContext = { taskType: "answer-question", expectedOutput: null, contextRef: null };
       const retained = await sharedMemory.retainInBrainOs({
         id: createId(),
-        content: JSON.stringify({ query: observation.query, answer: candidate.text }),
+        content: JSON.stringify({ query: observation.query, answer: candidate.text, taskContext }),
         query: observation.query,
         answer: candidate.text,
         taskContext,
