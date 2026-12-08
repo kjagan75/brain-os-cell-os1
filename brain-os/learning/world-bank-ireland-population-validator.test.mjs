@@ -132,7 +132,6 @@ test("A1.1 completes feedback, real-source validation and SQLite restart through
     async generate() {
       providerCalls++;
       return {
-        provider: "a11-test-provider",
         model: "initial-wrong-answer",
         text: "Ireland's population in 2022 was 5,149,139."
       };
