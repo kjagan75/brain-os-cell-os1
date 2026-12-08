@@ -89,7 +89,7 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
           : "codepoints:" + span.start + "-" + span.end;
       const evidenceRef = source.sourceId + "#" + entry.locator + ":" + spanRef;
       const identity = contentFingerprint({
-        language: languageTag, sourceId: source.sourceId, locator: entry.locator,
+        recordSchemaVersion: 2, language: languageTag, sourceId: source.sourceId, locator: entry.locator,
         position: token.position ?? records.length + 1, surface: token.surface
       }).slice(0, 20);
       const suppliedClaims = Array.isArray(token.claims) && token.claims.length > 0
