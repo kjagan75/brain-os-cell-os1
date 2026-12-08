@@ -63,6 +63,32 @@ npm run e00218
 E002.3 through E002.18 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
 
 
+## One-click BRAIN-OS workspace (GitHub Codespaces)
+
+**[Open BRAIN-OS with local Qwen in GitHub Codespaces](https://codespaces.new/kjagan75/brain-os-cell-os1?ref=qwen-on-demand-learning)**
+
+The Codespaces development container is configured to:
+- Install the existing E004.1G and E004.1P dependencies.
+- Install Ollama automatically.
+- Start the local Ollama service.
+- Download `qwen3:4b` into the Codespace (not into Git).
+- Set the local Qwen endpoint and the existing shared E004.1P database path.
+- Start Ollama again when the Codespace restarts.
+
+Choose a Codespaces machine with at least 4 CPUs and 16 GB RAM. Initial creation takes time because the Qwen model must be downloaded. Once the workspace is ready, open its terminal and run:
+
+```bash
+npm run brain-os:chat
+```
+
+To verify the local provider setup:
+
+```bash
+bash .devcontainer/verify-local-qwen.sh
+```
+
+The Codespace is a cloud development machine, not a Git repository feature. You must open the link and create the Codespace once; GitHub then builds and configures it from this repository. The Codespace's `.brain-os/brain-os.sqlite` is its persistent shared BRAIN-OS database. It is not automatically the SQLite file on any separate Windows PC.
+
 ## Local Qwen-backed BRAIN-OS chat
 
 BRAIN-OS uses the existing E004.1P shared store through E004.2B classification and P3 associative retrieval first. On a knowledge miss, it calls local Qwen through Ollama by default. No API key, cloud account or Python setup is required.
