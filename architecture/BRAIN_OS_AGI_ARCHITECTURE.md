@@ -171,28 +171,81 @@ Applications use the shared cognitive core through explicit adapters. Examples i
 
 Humanoid robotics is one application. Its real-time motor control, balance, actuator limits and emergency stop remain in an independent safety-critical controller. The detailed robotics design is in [HUMANOID_BRAIN_OS_ARCHITECTURE.md](HUMANOID_BRAIN_OS_ARCHITECTURE.md).
 
-## 8. Roadmap relationship and stretch goals
+## 8. Delivery strategy — end-to-end vertical slices
 
-The canonical experiment sequence in [EXPERIMENT_ROADMAP.md](../docs/EXPERIMENT_ROADMAP.md) remains authoritative for E002–E008. Do not renumber or bypass existing experiments to accommodate long-term ambitions.
+The architecture is implemented through small, complete application slices rather than by finishing one cognitive subsystem in isolation. The logical architecture remains broad and stable; implementation depth grows through repeated end-to-end increments.
 
-Immediate priority remains closing E004.1G abstraction-summary and cache correctness gates. E004.2 activation work follows only after those gates are complete and reviewed. Existing E005–E008 stages continue to cover knowledge improvement, collective intelligence, autonomous agent integration and real-world validation.
+**Delivery rule:** every increment must run from an application input through the shared BRAIN-OS cognitive lifecycle to a verified output, with memory, evaluation, safety and observability included. A small working capability is preferable to a deep subsystem that is not integrated.
 
-The following are **provisional post-E008 capability workstreams**, not approved numbered milestones or claims of implementation:
+The canonical forward delivery plan is [the End-to-End Application Playbook](../docs/END_TO_END_APPLICATION_PLAYBOOK.md). It governs sequencing from this revision onward. Existing E001–E008 experiments remain valid research records and reusable evidence; they are not discarded or blindly treated as a mandatory serial implementation sequence.
 
-| Workstream | Intended outcome | Key evidence required |
-|---|---|---|
-| Model-independent generation | Useful structured/text/code/planning generation without an LLM | Quality, correctness, constraint and reproducibility tests with all LLM adapters disabled |
-| Predictive world model | State prediction, causal hypotheses and counterfactual evaluation | Held-out prediction, intervention and model-revision tests |
-| Multimodal capability | Grounded perception and generation across selected modalities | Cross-modal grounding, robustness and provenance tests |
-| Quick BRAIN | Resource-bounded local instances | Offline task suite, memory/battery/thermal profiling, privacy and sync tests |
-| Cluster foundation | Task graph, node registry, scheduler and typed RPC | Single-machine multi-process tests, deterministic replay and resource accounting |
-| Autonomous cluster nodes | Local autonomy under delegated authority | Network partition, coordinator loss, malicious/invalid task and recovery tests |
-| Master resilience | Standby or quorum coordinator failover | Failover, split-brain prevention, task deduplication and recovery evidence |
-| Distributed knowledge | Versioned, selective knowledge exchange | Conflict resolution, provenance, privacy and zero-corruption tests |
-| Intelligence grid | Dynamic cooperation across heterogeneous devices/clusters | Demonstrated improvement over single-node and naive parallel baselines |
+### Vertical-slice sequence
 
-These workstreams must be prioritised after the current core milestones and sized from measured results. They are stretch goals; no dates or AGI achievement are implied.
+1. **Minimum complete chat slice:** user request → task representation → shared-memory retrieval → bounded native reasoning / optional provider acquisition → trust and safety checks → response → trace and persistence.
+2. **Learning slice:** acquire a missing item, retain it as a hypothesis, evaluate independent evidence, accept or reject it, then demonstrate reuse after restart.
+3. **Reasoning slice:** solve a small unfamiliar task with explicit premises, inference steps, uncertainty and counterexample handling.
+4. **Planning/action slice:** decompose a bounded goal, propose actions, enforce permissions, execute only in a sandbox, verify results and recover from failure.
+5. **Transfer slice:** reuse the same cognitive contracts and learned capabilities in at least two small applications with different data and task structures.
+6. **Application slices:** expand language, coding, research and other applications only as clients of the same shared core.
+
+Every slice is intentionally small. It may use simple or incomplete implementations of some capabilities, but must expose those limits honestly and keep the complete path testable.
+
+### Shared architecture boundaries
+
+- **Application adapters** define domain inputs, outputs, fixtures and evaluation criteria. They do not own a separate intelligence engine, durable memory or global learning policy.
+- **Cognitive runtime** coordinates understanding, retrieval, reasoning, learning, planning and evaluation through versioned contracts.
+- **Shared memory and knowledge** serve every application, with explicit context, provenance, epistemic status, rights and privacy metadata.
+- **Trust and safety enforcement** validates evidence, rights, privacy, security, risk and permitted actions independently of generated content.
+- **Independent control plane** enforces identity, permissions, budgets, sandbox boundaries, approval and shutdown. The cognitive runtime cannot grant itself authority or modify this plane.
+- **Capability providers** such as Qwen remain replaceable and optional. Their outputs are candidates, not truth.
+- **Observability and evaluation** capture request-to-result traces, retrieved evidence, provider use, decisions, policy outcomes, resource cost and actual test results.
+
+### Cross-cutting safety and quality
+
+Minimum trust controls are present in the first end-to-end slice, not postponed until the system becomes autonomous. Controls deepen with capability: data minimisation and classification, provenance, evidence-gated knowledge promotion, rights tracking, privacy lifecycle, least privilege, sandboxing, action authorisation, auditability, adversarial tests and human review for consequential use.
+
+GDPR, HIPAA and other standards are treated as scoped requirements to map and assess for each deployment. A feature or passing test does not by itself establish legal compliance or certification.
+
+### Deployment profiles
+
+Quick BRAIN, full single-machine BRAIN-OS and distributed clusters remain deployment profiles of the same logical architecture. They are not separate products or separate intelligence engines. Do not expand to mobile or cluster autonomy until the single-machine vertical slices have demonstrated stable contracts, learning, security and recovery.
 
 ## 9. Definition of progress
 
 Progress is demonstrated through increasingly unfamiliar, reproducible tasks, not by architecture diagrams or output fluency alone. Report capability boundaries, baselines, failures, resource cost, uncertainty and human intervention. Do not claim AGI, consciousness, robust autonomy or safe physical control without independent evidence appropriate to each claim.
+
+
+## 10. Incremental application training and evaluation
+
+A small application is a controlled environment for exercising and improving the shared OS. It is not a miniature standalone AI engine.
+
+Each application package defines:
+- a narrow task contract and representative user inputs;
+- a small, versioned dataset or scenario set with source and rights metadata;
+- expected outcomes, evaluation rules or an explicitly qualified human-review process;
+- feedback signals and error categories;
+- safety constraints and permitted tools;
+- cold-start, warm-reuse, restart, provider-disabled and adversarial tests.
+
+The application calls shared BRAIN-OS services. It must not create private durable intelligence or application-specific learning logic that duplicates the core. Learning is recorded in shared memory with domain/context tags and must be tested for transfer and for harmful cross-domain leakage.
+
+The term **training** in this roadmap means controlled learning from examples, observations, feedback and validated outcomes. It does not imply fine-tuning Qwen or training a foundation model. Fine-tuning, if ever considered, is a separate governed research activity and cannot replace the shared cognitive learning loop.
+
+## 11. Definition of a complete increment
+
+An increment is complete only when all applicable checks pass:
+
+1. A runnable end-to-end application path exists.
+2. Unit, integration and end-to-end tests pass.
+3. The actual request, response, trace and evidence can be inspected.
+4. Shared-memory persistence and restart behaviour are tested where relevant.
+5. External-model-enabled and provider-disabled behaviour are both measured.
+6. Unsupported knowledge remains uncertain; evidence and provenance are traceable.
+7. Privacy, rights, security and action permissions are enforced at the relevant boundaries.
+8. Failure, timeout, malformed input, conflicting evidence and adversarial input have tests.
+9. Regression tests show that earlier slices still work.
+10. A benchmark reports quality, latency, resource use, failure rate and human intervention.
+11. Known limitations and next improvements are documented.
+12. No claim exceeds the evidence produced by the increment.
+
+A green unit-test suite alone is not an end-to-end acceptance result. A fluent response is not evidence of learning, reasoning or correctness.
