@@ -13,7 +13,7 @@
         "en"
       ],
       "register": "mixed",
-      "licenceDeclaration": "CC BY-SA 4.0; verify current edition rights metadata for each dump",
+      "licenceDeclaration": "CC BY-SA 4.0; verify current MediaWiki rights metadata for each page snapshot.",
       "admissionStatus": "candidate",
       "acquisition": {
         "kind": "mediawiki-api-snapshot",
@@ -42,7 +42,7 @@
         "ta"
       ],
       "register": "mixed",
-      "licenceDeclaration": "CC BY-SA 4.0; verify current edition rights metadata for each dump",
+      "licenceDeclaration": "CC BY-SA 4.0; verify current MediaWiki rights metadata for each page snapshot.",
       "admissionStatus": "candidate",
       "acquisition": {
         "kind": "mediawiki-api-snapshot",
