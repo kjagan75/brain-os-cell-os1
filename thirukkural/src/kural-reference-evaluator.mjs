@@ -10,13 +10,13 @@ function locateKural(query) {
 
 function translationSection(candidateText) {
   const text = String(candidateText ?? "").trim();
-  const labelled = text.match(/(?:^|\\n)\\s*translation\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*explanation\\s*:|$)/i);
+  const labelled = text.match(/(?:^|\n)\s*translation\s*:\s*([\s\S]*?)(?=\n\s*explanation\s*:|$)/i);
   if (labelled) return labelled[1].trim();
 
   // A plain unsectioned candidate is itself the translation. If an
   // Explanation section exists, require an explicit Translation label.
   // This keeps explanation-only text from rescuing an inaccurate translation.
-  if (/(?:^|\\n)\\s*explanation\\s*:/i.test(text)) return "";
+  if (/(?:^|\n)\s*explanation\s*:/i.test(text)) return "";
   return text;
 }
 function containsPhrase(text, phrase) {
