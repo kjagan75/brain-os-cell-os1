@@ -148,6 +148,7 @@ export function createBrainOsChatApplication({
       try { observation = JSON.parse(feedbackRow.content); }
       catch { throw new Error("feedback observation is malformed"); }
       if (observation?.taskContext?.taskType !== "chat-feedback" ||
+          !FEEDBACK.has(observation.rating) ||
           !nonEmpty(observation.requestId) || !nonEmpty(observation.query)) {
         throw new Error("record is not a valid chat feedback observation");
       }
