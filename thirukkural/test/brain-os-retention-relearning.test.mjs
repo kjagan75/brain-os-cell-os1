@@ -30,7 +30,7 @@ async function withStore(run) {
     ]);
     await run({ filePath, store });
   } finally {
-    if (store) await store.close();
+    if (store) { try { await store.close(); } catch { /* test may close it to simulate a process restart */ } }
     await rm(directory, { recursive: true, force: true });
   }
 }
