@@ -69,7 +69,7 @@ function normaliseRelation(input) {
 async function enableWalMode(db, { attempts = 8, initialDelayMs = 10 } = {}) {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      db.pragma("journal_mode = WAL");
+      await enableWalMode(db);
       return;
     } catch (error) {
       if (error.code !== "SQLITE_BUSY" || attempt >= attempts) throw error;
