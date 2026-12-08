@@ -9,7 +9,7 @@ import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mj
 const source = {
   sourceId: "tamil-dictionary:curated-test",
   name: "Curated Tamil lexical source",
-  sourceType: "external_reference",
+  sourceType: "dictionary",
   licence: "CC-BY-4.0",
   uri: "https://example.org/tamil-dictionary",
   register: "standard",
