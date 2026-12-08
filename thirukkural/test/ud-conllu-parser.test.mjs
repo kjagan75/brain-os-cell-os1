@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseConllu } from "../src/ud-conllu-parser.mjs";
+import { buildLanguageAcquisitionRecords } from "../src/brain-os-language-acquisition-core.mjs";
 
 const sample = [
   "# sent_id = 1",
@@ -41,4 +42,29 @@ test("skips multiword ranges and empty nodes while retaining ordinary tokens", (
 
 test("rejects malformed CoNLL-U rows rather than silently ingesting them", () => {
   assert.throws(() => parseConllu("# sent_id = 3\n1\ttoo-few\tcolumns"), /column count/);
+});
+
+test("shared language acquisition accepts evidence-backed morphology claims without invented glosses", () => {
+  const result = buildLanguageAcquisitionRecords({
+    entries: [{ locator: "https://example.test/tamil.conllu#L1-L1", text: "வந்தான்" }],
+    source: {
+      sourceId: "ud:ta-fixture", sourceType: "corpus", licence: "CC-BY-SA-4.0",
+      register: "modern-written", languages: ["ta"]
+    },
+    recordedAt: "2026-12-08T00:00:00.000Z",
+    language: "ta",
+    analyse: () => ({
+      tokens: [{
+        surface: "வந்தான்", lemma: "வா", category: "VERB",
+        claims: [
+          { type: "lemma", value: "வா" },
+          { type: "morphology", value: { Tense: "Past", Person: "3" } },
+          { type: "syntax", value: { head: 0, dependency: "root" } }
+        ]
+      }]
+    })
+  });
+  assert.equal(result.records.length, 1);
+  assert.deepEqual(result.records[0].claims.map(claim => claim.type), ["lemma", "morphology", "syntax"]);
+  assert.ok(result.records[0].claims.every(claim => claim.evidenceRefs.length === 1));
 });
