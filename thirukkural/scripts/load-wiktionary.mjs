@@ -16,7 +16,8 @@ try {
   if (requireSenses && result.sensesProcessedThisRun === 0) {
     throw new Error("No supported Wiktionary senses were extracted in this batch");
   }
-  if (result.rejectedRecordsTotal > 0 || !result.allClaimsRemainHypotheses) {
+  if (result.rejectedRecordsTotal > 0 || !result.allClaimsRemainHypotheses ||
+      (result.sensesProcessedThisRun > 0 && (!result.attributionPreserved || !result.licenceEvidencePreserved))) {
     throw new Error("Wiktionary ingestion integrity check failed");
   }
   process.stdout.write(JSON.stringify(result, null, 2) + "\n");
