@@ -83,7 +83,8 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
         // Model hypotheses stay stored for review but are not sufficient answers.
         const exact = rows.find(row => {
           const payload = decodeContent(row.content);
-          return nonEmpty(payload.query) &&
+          return byId.has(row.id) &&
+            nonEmpty(payload.query) &&
             normalizeText(payload.query) === normalizedQuery &&
             stableJson(payload.taskContext ?? null) === stableJson(taskContext ?? null) &&
             nonEmpty(payload.answer) &&
@@ -140,6 +141,7 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
     async retainInBrainOs(candidate) {
       return withStore(async store => {
         const record = normalizeKnowledgeRecord(candidate);
+        const taskContext = candidate.taskContext ?? null;
         const stored = await store.add({
           id: record.id,
           content: record.content,
@@ -150,7 +152,7 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
             tags: record.tags,
             provenance: record.provenance,
             evidenceRefs: record.evidenceRefs,
-            taskContext: record.taskContext ?? null
+            taskContext
           }
         });
         return {
