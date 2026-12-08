@@ -1,6 +1,7 @@
 # BRAIN-OS End-to-End Application Playbook
 
 [A1.3 — Shared web research and knowledge acquisition](docs/A1_3_SHARED_WEB_RESEARCH_CAPABILITY.md)
+[A1.4 — Claim-level independent web evidence validation](docs/A1_4_CLAIM_LEVEL_WEB_EVIDENCE_VALIDATION.md)
 
 **Status:** Proposed delivery standard, effective 2026-12-08  
 **Purpose:** Make BRAIN-OS easy to train, evaluate and improve through small, complete applications without fragmenting the shared cognitive architecture.
