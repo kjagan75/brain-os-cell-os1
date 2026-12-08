@@ -1,4 +1,4 @@
-export function scoreEpisode({ predictions, observations, evaluation }) {
+export function scoreEpisode({ predictions, observations, evaluation, revisions = [] }) {
   if (!Array.isArray(predictions) || !Array.isArray(observations) || !Array.isArray(evaluation?.truth)) {
     throw new Error("predictions, observations and evaluator truth are required");
   }
@@ -21,7 +21,6 @@ export function scoreEpisode({ predictions, observations, evaluation }) {
   }
 
   const changes = new Set(evaluation.changePoints ?? []);
-  const revisions = arguments[0].revisions ?? [];
   const validRevisions = revisions.filter(revision => {
     const truth = evaluation.truth[revision.index];
     return truth && ((revision.after >= 0.5) === (truth.probability >= 0.5));
