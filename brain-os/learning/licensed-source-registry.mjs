@@ -59,13 +59,14 @@ export class BrainOsLicensedSourceRegistry {
         source.acquisition.expectedLicenseIds.length === 0) {
       throw new TypeError(`invalid language source manifest entry: ${source?.sourceId ?? "unknown"}`);
     }
-    if (source.acquisition.kind === "git-archive") {
+    if (source.admissionStatus === "candidate" && source.acquisition.kind === "git-archive") {
       if (!GIT_SHA.test(source.acquisition.revision ?? "") ||
           !HTTPS(source.acquisition.archiveUrl) ||
           !HTTPS(source.acquisition.licenseEvidenceUrl)) {
         throw new TypeError(`git source requires a full commit SHA and HTTPS archive/licence URLs: ${source.sourceId}`);
       }
-    } else if (!HTTPS(source.acquisition.apiUrl) || !HTTPS(source.acquisition.dumpIndexUrl)) {
+    } else if (source.admissionStatus === "candidate" && source.acquisition.kind === "mediawiki-dump" &&
+        (!HTTPS(source.acquisition.apiUrl) || !HTTPS(source.acquisition.dumpIndexUrl))) {
       throw new TypeError(`MediaWiki source requires HTTPS API and dump index URLs: ${source.sourceId}`);
     }
   }
@@ -121,8 +122,9 @@ export class BrainOsLicensedSourceRegistry {
       throw new Error("attribution and share-alike handling must be explicitly confirmed");
     }
     if (source.thirdPartyContentReviewRequired &&
-        snapshot.thirdPartyContentReview?.completed !== true) {
-      throw new Error("third-party content review is required before this source can be ingested");
+        (snapshot.thirdPartyContentReview?.completed !== true ||
+         snapshot.thirdPartyContentReview?.excludedUnclearedItems !== true)) {
+      throw new Error("third-party content review must confirm that uncleared items are excluded");
     }
     const stored = structuredClone(snapshot);
     this.#snapshots.set(sourceId, stored);
@@ -137,7 +139,9 @@ export class BrainOsLicensedSourceRegistry {
     const snapshot = this.#snapshots.get(sourceId);
     if (!snapshot) errors.push("no verified immutable source snapshot is registered");
     if (snapshot && !SHA256.test(snapshot.archiveSha256 ?? "")) errors.push("snapshot checksum is invalid");
-    if (source.thirdPartyContentReviewRequired && snapshot?.thirdPartyContentReview?.completed !== true) {
+    if (source.thirdPartyContentReviewRequired &&
+        (snapshot?.thirdPartyContentReview?.completed !== true ||
+         snapshot?.thirdPartyContentReview?.excludedUnclearedItems !== true)) {
       errors.push("third-party content review is incomplete");
     }
     return { allowed: errors.length === 0, errors };
