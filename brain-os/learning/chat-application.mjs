@@ -70,7 +70,20 @@ export function createBrainOsChatApplication({
     },
 
     async research(query, options = {}) {
-      if (options.candidateClaim !== undefined && (!nonEmpty(options.candidateClaim) || options.candidateClaim.length > 16_384)) {\n        throw new TypeError("candidateClaim must be non-empty text of at most 16384 characters");\n      }\n      const extraInput = options.candidateClaim === undefined ? {} : { candidateClaim: options.candidateClaim.trim() };\n      const request = makeRequest(query, options.requestId, "research-web", options.allowExternalAcquisition !== false, extraInput);
+      if (options.candidateClaim !== undefined &&
+          (!nonEmpty(options.candidateClaim) || options.candidateClaim.length > 16_384)) {
+        throw new TypeError("candidateClaim must be non-empty text of at most 16384 characters");
+      }
+      const extraInput = options.candidateClaim === undefined
+        ? {}
+        : { candidateClaim: options.candidateClaim.trim() };
+      const request = makeRequest(
+        query,
+        options.requestId,
+        "research-web",
+        options.allowExternalAcquisition !== false,
+        extraInput
+      );
       const execution = await cognitiveRuntime.execute(request, { signal: options.signal });
       return { request, ...execution };
     },
