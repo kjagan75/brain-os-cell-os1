@@ -93,7 +93,7 @@ try {
     initialRuntimeResult: initial.result,
     feedbackObservation: {
       knowledgeRef: feedback.knowledgeRef,
-      rating: "incorrect",
+      rating: "incomplete",
       epistemicStatus: "hypothesis",
       evidenceRefs: []
     },
