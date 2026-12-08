@@ -3,6 +3,7 @@ import { AssociativeKnowledgeRetriever } from "../../e0042b/src/associative-retr
 
 const nonEmpty = value => typeof value === "string" && value.trim().length > 0;
 const normalizeText = value => String(value).normalize("NFKC").trim().toLocaleLowerCase();
+const stableJson = value => JSON.stringify(value, (_key, item) => item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
 
 function decodeContent(content) {
   try {
@@ -63,7 +64,7 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
   }
 
   return {
-    async retrieveFromBrainOs({ query } = {}) {
+    async retrieveFromBrainOs({ query, taskContext = null } = {}) {
       if (!nonEmpty(query)) throw new TypeError("query is required");
       return withStore(async store => {
         const { rows, classification, byId } = await hydrate(store);
@@ -77,14 +78,16 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
         });
 
         const normalizedQuery = normalizeText(query);
-        const exact = result.directMatches.find(match => {
-          const row = byId.get(match.record.id);
-          if (!row) return false;
+        // Check exact identity across the complete store, not only P3 top-k.
+        // Similar lexical overlap must never substitute a different input's answer.
+        // Model hypotheses stay stored for review but are not sufficient answers.
+        const exact = rows.find(row => {
           const payload = decodeContent(row.content);
           return nonEmpty(payload.query) &&
             normalizeText(payload.query) === normalizedQuery &&
+            stableJson(payload.taskContext ?? null) === stableJson(taskContext ?? null) &&
             nonEmpty(payload.answer) &&
-            ["hypothesis", "validated"].includes(row.metadata?.status);
+            row.metadata?.status === "validated";
         });
 
         if (exact) {
@@ -101,10 +104,13 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
           };
         }
 
-        const contextRecords = [
+        // Independent translation inputs must not share retrieved examples:
+        // overlapping Tamil phrases can cause an LLM to copy a neighbour's answer.
+        const allowRelatedContext = taskContext?.allowRelatedContext !== false;
+        const contextRecords = (allowRelatedContext ? [
           ...result.directMatches.map(match => ({ record: match.record, score: match.score, hop: 0 })),
           ...result.related.map(match => ({ record: match.record, score: null, hop: match.hop }))
-        ].slice(0, 8).map(match => {
+        ] : []).slice(0, 8).map(match => {
           const row = byId.get(match.record.id);
           return {
             id: match.record.id,
@@ -143,7 +149,8 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
             confidence: record.confidence,
             tags: record.tags,
             provenance: record.provenance,
-            evidenceRefs: record.evidenceRefs
+            evidenceRefs: record.evidenceRefs,
+            taskContext: record.taskContext ?? null
           }
         });
         return {
