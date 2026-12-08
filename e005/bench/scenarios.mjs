@@ -23,6 +23,7 @@ function probabilityFor(scenario, index, context) {
   if (scenario === "reliable-contradiction") return index < 30 ? 0.9 : 0.1;
   if (scenario === "distribution-shift") return index < 30 ? 0.9 : 0.65;
   if (scenario === "transient-noise" && index >= 20 && index < 25) return 0.1;
+  if (scenario === "misleading-dependent-evidence" && index >= 30 && index < 45) return 0.1;
   if (scenario === "context-definition-mismatch") return context === "region-b" ? 0.1 : 0.9;
   return 0.9;
 }
