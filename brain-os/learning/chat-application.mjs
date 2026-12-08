@@ -40,7 +40,7 @@ export function createBrainOsChatApplication({
     createId
   });
 
-  function makeRequest(query, requestId = createId(), taskType = "answer-question", allowExternalAcquisition = qwen !== null) {
+  function makeRequest(query, requestId = createId(), taskType = "answer-question", allowExternalAcquisition = qwen !== null, extraInput = {}) {
     if (!nonEmpty(query)) throw new TypeError("query must be a non-empty string");
     const isResearch = taskType === "research-web";
     return {
@@ -48,7 +48,7 @@ export function createBrainOsChatApplication({
       requestId,
       applicationId,
       actor: { principalId, partitionId },
-      task: { type: taskType, input: { query: query.trim() } },
+      task: { type: taskType, input: { query: query.trim(), ...extraInput } },
       policy: {
         allowExternalAcquisition: isResearch ? allowExternalAcquisition : qwen !== null,
         allowKnowledgeRetention: isResearch ? false : qwen !== null,
@@ -70,7 +70,7 @@ export function createBrainOsChatApplication({
     },
 
     async research(query, options = {}) {
-      const request = makeRequest(query, options.requestId, "research-web", options.allowExternalAcquisition !== false);
+      if (options.candidateClaim !== undefined && (!nonEmpty(options.candidateClaim) || options.candidateClaim.length > 16_384)) {\n        throw new TypeError("candidateClaim must be non-empty text of at most 16384 characters");\n      }\n      const extraInput = options.candidateClaim === undefined ? {} : { candidateClaim: options.candidateClaim.trim() };\n      const request = makeRequest(query, options.requestId, "research-web", options.allowExternalAcquisition !== false, extraInput);
       const execution = await cognitiveRuntime.execute(request, { signal: options.signal });
       return { request, ...execution };
     },
