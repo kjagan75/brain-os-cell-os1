@@ -19,6 +19,7 @@ function page(title, revisionId, timestamp, definition, translation) {
     revisions: [{
       revid: revisionId,
       timestamp,
+      user: "ExampleContributor",
       slots: {
         main: {
           content: [
@@ -100,6 +101,8 @@ test("loads resumable Wiktionary page batches into shared SQLite with revision a
     );
     const payloads = records.map(record => JSON.parse(record.content));
     assert.ok(payloads.some(payload => payload.provenance.attribution?.attributionModel === "Wiktionary contributors"));
+    assert.ok(payloads.some(payload => payload.provenance.attribution?.lastEditor === "ExampleContributor"));
+    assert.ok(payloads.some(payload => payload.provenance.attribution?.permanentRevisionUrl?.includes("oldid=100")));
     assert.ok(payloads.some(payload => payload.claim.type === "sense-definition" && payload.claim.value === "A quality of being good."));
     assert.ok(payloads.some(payload => payload.claim.type === "translation-equivalent" && payload.claim.value.targetLemma === "உண்மை"));
   } finally {
