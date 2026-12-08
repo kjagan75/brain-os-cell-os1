@@ -269,6 +269,8 @@ test("evidence resolver failures fail closed", async () => {
   assert.equal(result.status, "hypothesis");
   assert.deepEqual(result.evidenceRefs, []);
   assert.ok(result.review.reasons.includes("no_independent_supporting_evidence"));
+  assert.ok(result.review.reasons.includes("independent_evidence_resolution_failed"));
+  assert.equal(result.review.resolverError, "source registry unavailable");
 });
 
 test("evidence policy rejects unsafe source and batch limits", () => {
