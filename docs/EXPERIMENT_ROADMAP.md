@@ -19,9 +19,11 @@
 
 ## Current delivery status — 2026-12-08
 
-- A1.0 controlled learning, A1.1 independent external evidence demonstration and A1.2 cross-application population comparison have implementation branches and CI evidence recorded in their pull requests.
-- PR #49 (A1.2) is open/draft and unmerged. A1.3 is being developed on a branch stacked on PR #49; its CI and live-provider evidence are pending.
-- A1.3 is a shared capability increment, not a separate research engine. Its initial CI fixtures must not be described as a live web search.
+- A1.0 controlled learning, A1.1 independent external evidence learning and A1.2 cross-application population comparison have implementation branches and CI evidence recorded in their pull requests.
+- A1.3 shared web research is implemented on PR #50. Its deterministic integration suite and CI passed; the user has deferred the manual live Brave API test, so live Brave operation is not yet user-verified.
+- A1.4 claim-level independent web evidence validation is implemented on PR #51, stacked on PR #50. CI run #153 passed, including the complete BRAIN-OS learning/local-provider test suite and the live World Bank and CSO/World Bank demonstrations.
+- PRs #47–#51 remain open/draft and unmerged. Preserve the dependency order; A1.4 must not be merged ahead of A1.3 and its predecessors.
+- A1.3 and A1.4 are shared capabilities behind the existing cognitive orchestrator and P4 evidence gate, not separate research engines or memories.
 
 ## Forward delivery plan — authoritative from 2026-12-08
 
@@ -62,7 +64,7 @@ request → task/context representation → shared-memory retrieval → bounded 
 
 **Exit:** demonstrate acquisition → validation → retention → restart → reuse, plus correction of at least one deliberately wrong or outdated item.
 
-### Priority A1.3 — Shared web research and acquisition capability (active next increment)
+### Priority A1.3 — Shared web research and acquisition capability (implemented; live Brave check deferred)
 
 Web research is promoted from a later application idea to a shared capability because every future application may need current external knowledge. It belongs behind the shared capability-adapter boundary and is coordinated by the existing cognitive orchestrator.
 
@@ -76,9 +78,9 @@ Web research is promoted from a later application idea to a shared capability be
 - Allow an optional proposed claim to pass through an injected independent validator using the existing P4 evidence-gate contract. Require validated status, evidence references and confidence ≥0.8; otherwise keep it a hypothesis.\n- Never treat the search result itself as independent validation. The validator must independently resolve and verify the evidence. Even a validated claim is not automatically written to memory; controlled learning must authorise retention.
 - Include rights/licence, privacy, query minimisation, retention, cost and rate-limit controls.
 
-**Exit:** a research request runs through shared memory → web-search adapter → bounded page retrieval → untrusted candidate-source output → trace. Tests cover unsafe URLs/redirects, malformed results, duplicate sources, limits, cancellation, provider failure, prompt-injection-labelled content and provider-off operation. A live provider run is required before claiming live-web capability; fixture tests alone prove only the adapter contract.
+**Implementation evidence:** PR #50 adds the shared orchestrator capability, provider-neutral search/fetch ports, Brave adapter, bounded retrieval and trace events. CI uses deterministic fixtures and does not prove a live Brave API request. The manual Brave test is intentionally deferred until the user runs it. The adapter must remain optional and replaceable.
 
-### Priority A1.4 — Claim-level independent web evidence validation
+### Priority A1.4 — Claim-level independent web evidence validation (implemented; PR #51 CI passed)
 
 Generalise the existing evidence-validation interface for web-derived claims without pretending that one generic heuristic can validate every domain.
 
@@ -90,7 +92,7 @@ Generalise the existing evidence-validation interface for web-derived claims wit
 - Fail closed on stale, ambiguous, contradictory, unverifiable or rights-restricted evidence.
 - Keep generated summaries and provider citations as candidate claims, not validation.
 
-**Exit:** held-out research cases demonstrate correct claim-level citations and uncertainty, including conflicts, stale sources, source duplication and adversarial content.
+**Implementation evidence:** PR #51 adds claim-span, publisher identity, source-lineage/independence, content-hash and freshness contracts. The independent verifier must authenticate sources, verify integrity and relevance, and distinguish support from contradiction. Syndicated lineages, stale/future evidence and credible contradictions fail closed. Final acceptance is routed through the existing shared P4 evidence gate; no memory promotion occurs here. CI run #153 passed the learning suite and existing live-data regressions. Held-out research evaluation and domain-specific validators remain future work.
 
 ### Priority A1.5 — End-to-end research application
 
@@ -139,10 +141,10 @@ Only after the shared loop and transfer are demonstrated, expand language, codin
 
 ### Updated priority order (2026-12-08)
 
-1. Finish A1.2 review and its remaining regression evidence; preserve the unmerged dependency stack until reviewed in order.
-2. A1.3 shared web research and safe retrieval.
-3. A1.4 claim-level independent evidence validation.
-4. A1.5 end-to-end multi-step research application.
+1. Review and merge the existing dependency stack in order, beginning with A1.0–A1.2; do not merge dependent PRs out of order.
+2. Complete the deferred manual live Brave check for A1.3 when the user is ready.
+3. Review and merge A1.3 PR #50, then A1.4 PR #51 in dependency order.
+4. A1.5 end-to-end multi-step research application with a claim ledger and reproducible trace.
 5. Continue native reasoning depth (induction/abduction after bounded deduction), then goal/planning and controlled action.
 6. Expand language and coding applications, then cross-domain transfer and broader deployments.
 
