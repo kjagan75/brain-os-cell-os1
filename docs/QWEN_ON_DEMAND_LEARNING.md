@@ -36,7 +36,8 @@ This is a capability of the existing BRAIN-OS cognitive architecture. It is not 
 
 - Start with a Qwen provider adapter behind the BRAIN-OS capability interface.
 - Keep provider base URL, model identifier, API key and timeout configurable; do not hardcode credentials or couple the core to a single endpoint.
-- Prefer a hosted Qwen-compatible endpoint for the first Git-workspace milestone so model installation and local hardware are not blockers. Add a local inference endpoint as a configuration option later.
+- **Default local provider:** Ollama on the user's Windows machine, using `http://127.0.0.1:11434` and `qwen3:4b`. No API key or cloud account is required. The model is downloaded separately with `ollama pull qwen3:4b`.
+- Keep the existing hosted Qwen-compatible adapter as an optional alternative, not a prerequisite. The provider interface remains replaceable.
 - Candidate initial model: Qwen4. The open-weight checkpoint `Qwen/Qwen4-35B-A3B` became available on 2026-12-04. QwenCloud documents Qwen4 API support with OpenAI/Anthropic compatibility. The hosted API model identifier must be copied from the provider's current model catalogue; do not assume the Hugging Face checkpoint name is also the API model ID. Model choice remains configuration, not an architectural dependency.
 - Do not fine-tune or train Qwen in this first stage. Initially use inference + BRAIN-OS retrieval/validation/retention. Later model training, adapters or alternative providers are separate evidence-based decisions.
 
@@ -47,7 +48,8 @@ This is a capability of the existing BRAIN-OS cognitive architecture. It is not 
 - Preserve the existing branch and PR as historical work; do not merge it into the new path.
 - Record the current main branch and existing tests before implementation.
 
-### Q1 — Provider contract and Qwen adapter
+### Q1 — Provider contract and Qwen adapters
+- Implement a local Ollama adapter as the default provider and retain the hosted Qwen-compatible adapter as an optional alternative.
 - Define a typed, provider-neutral request/response contract.
 - Implement Qwen adapter with configuration, timeout, error mapping, redaction and deterministic mock tests.
 - No direct Qwen calls from application/UI code or knowledge-store code.
