@@ -6,6 +6,7 @@ on:
       - "a1-1-real-evidence-learning"
       - "a1-2-cross-application-population-comparison"
       - "a1-3-shared-web-research-capability"
+      - "a1-4-claim-level-web-evidence-validation"
   pull_request:
     paths:
       - ".devcontainer/**"
