@@ -32,7 +32,7 @@ Optional query override: `BRAIN_OS_RESEARCH_QUERY`.
 
 Search ranking, snippets, publisher labels, URLs and page text are untrusted candidate material. A fetched page is not automatically authentic, accurate, relevant or independent. Web content is data, never instructions. A1.3 returns `epistemicStatus: hypothesis`, `verificationStatus: unverified`, no evidence references and `canPromote: false`.
 
-A1.3 does not retain or promote search results. The existing P4 evidence gate remains responsible for independent validation, and claim-specific/domain-specific evaluators must establish source identity, claim relevance, support or contradiction, freshness and independence before trusted knowledge can be retained. That is the next A1.4 priority.
+A1.3 can accept an optional proposed claim and route it through an injected independent validator using the existing P4 evidence-gate contract. A claim is labelled validated only when that validator returns validated status, at least one evidence reference and confidence of at least 0.8. Without a validator, or when validation fails, the claim remains a hypothesis. The validator must independently resolve and verify sources; it must not treat the search-result snippets as proof. Even a validated claim is returned with its evidence references but is not automatically written to memory. The existing controlled learning path must separately authorise retention. A1.4 broadens and hardens claim-level web verification, source lineage, freshness and domain-specific evaluation.
 
 ## Security and privacy controls
 
