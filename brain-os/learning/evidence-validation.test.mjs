@@ -137,6 +137,8 @@ test("Qwen BRAIN-OS runtime accepts the common P4 evidence policy configuration"
   });
   const result = await runtime.answer({ query: "runtime evidence test" });
   assert.equal(result.epistemicStatus, "validated");
+  assert.equal(result.validationReview.outcome, "evidence_validated");
   assert.equal(rows.length, 1);
   assert.equal(rows[0].metadata.status, "validated");
+  assert.equal(rows[0].metadata.validationReview.outcome, "evidence_validated");
 });
