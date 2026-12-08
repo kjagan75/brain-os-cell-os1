@@ -207,7 +207,7 @@ test("end-to-end deduction uses scoped E004.1P SQLite, E004.2B and P3 through th
       providerPolicy: { mode: "disabled", preferredProviders: [] }
     });
     assert.equal(result.source, "native");
-    assert.equal(result.output.answer, "supported");
+    assert.equal(result.output.answer, "supported", JSON.stringify({ result, trace }));
     assert.equal(result.epistemicStatus, "inferred");
     assert.deepEqual(result.evidenceRefs, ["source:access-policy", "source:employee-record"]);
     assert.equal(providerCalls, 0);
