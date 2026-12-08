@@ -145,3 +145,14 @@ test("does not allow excluded or unknown sources to enter P2", () => {
   assert.equal(sources.checkIngestion("missing-source").allowed, false);
   assert.equal(sources.checkIngestion("tamil-virtual-academy").allowed, false);
 });
+
+test("carries source attribution and licence evidence into the shared P2 descriptor", () => {
+  const sources = registry();
+  const snapshot = validGitSnapshot();
+  sources.recordSnapshot("ud:ta-mwtt", { ...snapshot, snapshotSha256: snapshot.archiveSha256 });
+  const descriptor = sources.toP2Descriptor("ud:ta-mwtt");
+  assert.equal(descriptor.attribution.title, "Universal Dependencies Tamil Modern Written Tamil Treebank");
+  assert.ok(descriptor.attribution.acknowledgements.some(item => item.includes("Thomas Lehmann")));
+  assert.equal(descriptor.licenceEvidenceUri, snapshot.licenseEvidence.evidenceUri);
+  assert.equal(descriptor.shareAlikeRequired, true);
+});
