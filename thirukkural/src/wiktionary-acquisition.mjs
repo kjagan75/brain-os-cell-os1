@@ -154,6 +154,7 @@ export async function loadWiktionaryBatch({
   };
 
   let processedThisRun = 0;
+  let sensesProcessedThisRun = 0;
   let lastSnapshotSha256 = null;
   let lastBatchPages = 0;
   try {
@@ -259,6 +260,7 @@ export async function loadWiktionaryBatch({
 
       checkpoint.pagesProcessed += pages.length;
       checkpoint.sensesProcessed += entries.length;
+      sensesProcessedThisRun += entries.length;
       checkpoint.acceptedRecords += batchResult?.accepted ?? 0;
       checkpoint.duplicateRecords += batchResult?.duplicates ?? 0;
       checkpoint.rejectedRecords += batchResult?.rejected ?? 0;
@@ -302,7 +304,7 @@ export async function loadWiktionaryBatch({
     licence: "CC-BY-SA-4.0",
     pagesProcessedThisRun: processedThisRun,
     totalPagesProcessed: checkpoint.pagesProcessed,
-    sensesProcessedThisRun: checkpoint.sensesProcessed,
+    sensesProcessedThisRun,
     acceptedRecordsTotal: checkpoint.acceptedRecords,
     duplicateRecordsTotal: checkpoint.duplicateRecords,
     rejectedRecordsTotal: checkpoint.rejectedRecords,
