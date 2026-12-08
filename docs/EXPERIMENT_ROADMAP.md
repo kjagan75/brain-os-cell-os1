@@ -1,15 +1,121 @@
 # BRAIN-OS / CELL-OS experiment roadmap
 
-## Operating rules
+## Operating rules — end-to-end incremental delivery
 
-1. One experiment is active at a time.
-2. A stage is complete only when its tests, benchmark, acceptance checks and evidence artifact pass.
-3. Never lower a threshold or skip a failed test to obtain a green run.
-4. Preserve source commit, configuration, seeds, raw benchmark output and summary for every completed stage.
-5. Keep prior experiment results immutable; fixes are new commits and reruns.
-6. Stop after three unsuccessful repair attempts or when a change needs a scientific/design decision. Report the blocker instead of guessing.
-7. No production deployment, external service calls, destructive actions or use of employer-confidential code.
-8. The CI pipeline validates and records evidence. It does not autonomously invent code fixes; code changes remain reviewable commits.
+1. Build small vertical slices: every increment must exercise a complete application path through the shared BRAIN-OS core.
+2. Keep one primary end-to-end slice active. Supporting work may proceed in parallel only when contracts are stable and integration ownership is clear.
+3. Improve breadth before deep specialisation: establish a working loop, then deepen individual capabilities through measurable iterations.
+4. Every application is a thin adapter and evaluation environment; no separate language, coding, translation or domain intelligence engine.
+5. Keep shared memory, learning, reasoning, provenance, trust and safety policies common across applications.
+6. Treat external model output as an untrusted candidate. It cannot validate itself, change policy or grant permissions.
+7. Minimum privacy, security, rights, audit and human-control safeguards are required from the first slice; expand controls as risk and autonomy increase.
+8. Preserve source commit, configuration, test inputs, traces, raw metrics and evidence for each accepted increment.
+9. Never lower thresholds or skip failed tests to obtain a green run. Record failures and uncertainty.
+10. A test or benchmark proves only the capability it measures. Do not infer general intelligence or compliance from narrow success.
+11. No production deployment, destructive action, employer-confidential data or consequential autonomous action without explicit approval and appropriate controls.
+12. Keep prior accepted results reproducible. Fixes are new commits and reruns; do not silently rewrite experiment history.
+13. Stop after three unsuccessful repair attempts or when a scientific, architectural, safety or legal decision is needed. Report the blocker instead of guessing.
+14. CI validates and records evidence; it does not autonomously invent and merge fixes.
+
+## Forward delivery plan — authoritative from 2026-12-08
+
+The historical E001–E008 experiments remain reusable research foundations. The forward implementation sequence is now governed by vertical application slices, as detailed in [END_TO_END_APPLICATION_PLAYBOOK.md](END_TO_END_APPLICATION_PLAYBOOK.md). This replaces a capability-first approach in which memory, reasoning, learning or language must be completed in isolation before integration.
+
+### Iteration 0 — Baseline and integration map
+
+- Reconcile the current main branch, open PRs, experiment evidence and actual module consumers.
+- Preserve PR #34 as open/draft until separately reviewed; do not assume green workflows mean the application is cognitively complete.
+- Map existing E001–E004 and Qwen acquisition code to shared runtime contracts.
+- Identify duplicate, disconnected and historical modules.
+- Establish one repeatable developer command for the end-to-end test suite and a machine-readable run report.
+
+**Exit:** a verified module map, current branch/PR status, known gaps and an agreed first vertical slice.
+
+### Iteration 1 — Minimum complete BRAIN-OS chat
+
+Build the smallest usable end-to-end application:
+
+request → task/context representation → shared-memory retrieval → bounded native processing → optional provider acquisition on a miss → evidence/trust/safety decision → response → trace and persistence.
+
+- Start with a narrow, low-risk knowledge task and a small dataset.
+- Use the existing shared E004.1P knowledge path where appropriate; do not add another application database.
+- Qwen remains optional and replaceable.
+- Clearly label observed, inferred, hypothesis, supported and validated information.
+- Include basic privacy classification, source provenance, permission checks, audit events and safe failure behaviour.
+
+**Exit:** actual cold and warm request traces, persistence across restart, provider-on/provider-off results, and tests for missing knowledge and provider failure.
+
+### Iteration 2 — End-to-end learning from feedback
+
+- Capture outcomes and explicit feedback.
+- Diagnose errors by capability: representation, retrieval, knowledge gap, reasoning, evidence, policy or application adapter.
+- Retain candidate knowledge as hypotheses.
+- Promote only through independent, domain-appropriate validation.
+- Reuse accepted learning on a later request and measure whether it improves results.
+- Detect contradictions, stale knowledge and harmful cross-context reuse.
+
+**Exit:** demonstrate acquisition → validation → retention → restart → reuse, plus correction of at least one deliberately wrong or outdated item.
+
+### Iteration 3 — Native reasoning in a small application
+
+- Add one bounded inference family at a time (for example deduction, then induction or abduction).
+- Preserve premises, inference steps, assumptions, counterexamples and uncertainty.
+- Run the same task with external models disabled.
+- Use unfamiliar and adversarial examples, not just fixtures used during development.
+
+**Exit:** measured performance above simple baselines on held-out tasks, with traceable reasoning and no unsupported promotion.
+
+### Iteration 4 — Goal and planning slice
+
+- Represent goals, constraints, subtasks, dependencies and completion criteria.
+- Plan through shared memory and reasoning.
+- Propose actions separately from authorising and executing them.
+- Execute only in a sandbox with time, resource, network and filesystem limits.
+- Verify outcomes and recover safely from failures.
+- Require human approval for consequential or irreversible actions.
+
+**Exit:** complete a small multi-step task end to end with bounded autonomy, auditable decisions, cancellation and safe shutdown.
+
+### Iteration 5 — Cross-application transfer
+
+- Introduce a second small application with different data and task structure.
+- Reuse the same cognitive contracts, memory, reasoning, learning and trust services.
+- Test useful transfer and detect negative transfer or context contamination.
+- Do not create a second intelligence engine to make the application work.
+
+**Exit:** demonstrate that a validated shared capability improves both applications, with independent application-specific evaluation.
+
+### Iteration 6 — Progressive depth and hardening
+
+Deepen one shared capability at a time—memory/graph retrieval, attention, uncertainty, reasoning, world modelling, planning, self-monitoring and resource scheduling—while rerunning all end-to-end applications after each change.
+
+Security, privacy, copyright, fairness, reliability, accessibility, sustainability and regulatory mapping are continuous acceptance dimensions, not a final phase.
+
+### Iteration 7 — Expand application coverage
+
+Only after the shared loop and transfer are demonstrated, expand language, coding, research, business and robotics as thin application adapters. Resume Thirukkural translation as an evaluation workload, not as the owner of language intelligence. Coding is another workload using the same core.
+
+### Delivery cadence and scope control
+
+- Prefer small reviewable changes that can be demonstrated in a single iteration.
+- Each iteration should deliver one end-to-end improvement, not a large subsystem rewrite.
+- Parallelise independent tests, documentation and adapters only after their shared contracts are stable.
+- Keep a visible status list: done, in progress, blocked, evidence and next action.
+- Do not start another application merely because the current one can produce a plausible answer; require its full acceptance evidence.
+
+### CI and workflow target
+
+The long-term target is exactly three consolidated GitHub Actions workflows, preserving existing validation coverage:
+
+1. **BRAIN-OS CI:** fast integrated checks for architecture contracts, cognitive runtime, learning/memory, application slices, security/privacy guards and regression tests.
+2. **BRAIN-OS Release Validation:** full integration, adversarial, regression, performance, portability and release-readiness evidence.
+3. **BRAIN-OS Monitor:** hourly status checks, stale/failed-run detection and notifications.
+
+Do not delete or consolidate existing workflows until their tests and evidence are mapped into the three target workflows and equivalent coverage is verified. Workflow consolidation is a separate reviewed change, not a prerequisite for the first vertical slice.
+
+## Status at roadmap creation — historical snapshot
+
+The detailed status below records the earlier roadmap baseline. It is retained for experiment history and must not be used as the current implementation status. Use the current branch, pull requests, workflow runs and evidence artifacts when reporting live progress.
 
 ## Status at roadmap creation
 
@@ -82,9 +188,13 @@ Indicative estimates, not delivery commitments; actual effort depends on results
 | Integration, audit and final report | 1 day |
 | **Total** | **11–19 engineering days** |
 
-## Current gate
+## Current gate — forward delivery
 
-E003.1–E003.5 have passed their pre-registered synthetic acceptance checks. The earlier instruction not to start E004 is a historical note and is superseded: E004 work has been approved and started. E004.1 is accepted; E004.1G remains in progress with abstraction-summary/cache validation outstanding. Do not start E004.2 until those gates are complete and reviewed. E003 acceptance does not establish open-ended intelligence, durable memory, or real-world task capability.
+The next implementation gate is Iteration 0 followed by Iteration 1 in the forward delivery plan above. The existing E001–E004 foundations and experiments are inputs to this work, not a reason to continue building isolated subsystems.
+
+At the time this plan was revised, PR #34 (`qwen-on-demand-learning`) was open, draft and unmerged at head `1d14a59670409215c8137fba351e586d38397562`. Its earlier validation runs passed, but those runs do not establish end-to-end cognitive capability or translation correctness. Re-check the current head and checks before any merge decision.
+
+E003 results remain bounded synthetic learning evidence. E004.1/1P/1G, E004.2A/2B and CIV-001 must be mapped to actual runtime consumers before claiming they form a unified cognitive OS. CIV-001 is a bounded integration scenario, not the first complete user-facing application.
 
 
 ## E003.2 — Hypothesis-driven experimentation (complete and accepted)
@@ -189,10 +299,8 @@ Total planning estimate: 24–40 engineering hours. These are estimates, not mea
 The existing E002–E008 experiment numbering and acceptance criteria remain canonical. This section adds architectural direction; it does not renumber existing milestones or authorise skipping current gates.
 
 ### Immediate engineering priority
-- Complete the outstanding E004.1G abstraction-summary construction, dependency tracking, cache invalidation, stale-read tests, CI integration and final evidence review.
-- E004.2 activation-engine implementation follows only after E004.1G closure and review.
-- Continue the existing E004–E008 sequence: knowledge retention, knowledge improvement, collective intelligence, autonomous agent integration and real-world validation.
-- The E004.1G branch remains separate; no merge to `main` without explicit approval.
+
+Use the vertical-slice sequence in the Forward delivery plan above. First reconcile the active PR and current repository state; then make the smallest complete chat path work through the existing shared memory, learning and evidence mechanisms. Do not restart completed experiments or deepen an isolated subsystem unless the end-to-end slice identifies a measured need.
 
 ### Cross-cutting design requirements
 - BRAIN-OS is an application-neutral intelligence core, not a humanoid-only or LLM-dependent system.
