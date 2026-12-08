@@ -126,9 +126,10 @@ test("Qwen BRAIN-OS runtime accepts the common P4 evidence policy configuration"
     },
     close: async () => {}
   };
+  let providerCalls = 0;
   const runtime = createQwenBrainOsRuntime({
     openStore: async () => store,
-    provider: { generate: async () => candidate },
+    provider: { generate: async () => { providerCalls += 1; return candidate; } },
     evidenceValidation: {
       resolveEvidence: async () => [{ sourceRef: "reference:runtime", sourceType: "external_reference" }],
       verifyEvidence: async () => ({ verified: true, supports: true, confidence: 0.93 }),
@@ -141,4 +142,9 @@ test("Qwen BRAIN-OS runtime accepts the common P4 evidence policy configuration"
   assert.equal(rows.length, 1);
   assert.equal(rows[0].metadata.status, "validated");
   assert.equal(rows[0].metadata.validationReview.outcome, "evidence_validated");
+  const second = await runtime.answer({ query: "runtime evidence test" });
+  assert.equal(second.source, "brain_os");
+  assert.equal(second.providerCalls, 0);
+  assert.equal(second.validationReview.outcome, "evidence_validated");
+  assert.equal(providerCalls, 1);
 });
