@@ -69,6 +69,20 @@ test("A1.0 learns a validated correction and reuses the latest version after SQL
     assert.equal(providerCalls, 1);
     assert.equal(validationCalls, 2);
 
+    console.log("[A1.0 ACTUAL BRAIN-OS RUNTIME]", JSON.stringify({
+      validatorMode: "deterministic test double; not real-world source verification",
+      request: first.request,
+      initialResult: first.result,
+      feedbackObservation: {
+        knowledgeRef: feedback.knowledgeRef,
+        status: "hypothesis",
+        provenance: "user_input"
+      },
+      learningResult: learned,
+      requestAfterRestart: afterRestart.request,
+      resultAfterRestart: afterRestart.result
+    }, null, 2));
+
     const duplicate = await secondApp.learnFromFeedback({
       feedbackRef: feedback.knowledgeRef,
       candidateText: "A second attempted correction."
