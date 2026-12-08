@@ -33,7 +33,7 @@ Verified current project state for this plan:
 - E004.2A activation substrate and E004.2B knowledge classification are merged.
 - CIV-001 integrated cognitive validation and the Thirukkural application foundation are merged.
 - A1.3 shared web research (#50) and A1.4 claim-level evidence validation (#51) remain open stacked draft PRs. Deterministic fixture validation has been reported; live Brave-provider operation still awaits user testing.
-- E005 design and append-only revision ADR are merged via plan-only PR #52. Runtime E005 implementation has not yet been accepted.
+- E005 design and append-only revision ADR are merged via plan-only PR #52. Sprint S1 implementation is open in draft PR #53; dedicated benchmark tests and benchmark command passed in CI workflow #48174983489, while full repository regression checks remain in progress. Runtime E005 implementation has not yet been accepted.
 - A1.5 is deferred. Live web access is optional and is not an E005 prerequisite.
 
 See [Experiment Roadmap](EXPERIMENT_ROADMAP.md) and [E005 plan](../e005/E005_PLAN.md) for the detailed evidence and current gates.
