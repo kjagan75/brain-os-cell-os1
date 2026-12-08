@@ -4,6 +4,13 @@ import { AssociativeKnowledgeRetriever } from "../../e0042b/src/associative-retr
 const nonEmpty = value => typeof value === "string" && value.trim().length > 0;
 const normalizeText = value => String(value).normalize("NFKC").trim().toLocaleLowerCase();
 const stableJson = value => JSON.stringify(value, (_key, item) => item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
+const normalizeScope = scope => {
+  if (scope === undefined || scope === null) return null;
+  if (!scope || typeof scope !== "object" || Array.isArray(scope)) throw new TypeError("scope must be an object");
+  for (const key of ["applicationId", "principalId", "partitionId"]) if (!nonEmpty(scope[key])) throw new TypeError("scope." + key + " must be a non-empty string");
+  return { applicationId: scope.applicationId.trim(), principalId: scope.principalId.trim(), partitionId: scope.partitionId.trim() };
+};
+const sameScope = (left, right) => left && left.applicationId === right.applicationId && left.principalId === right.principalId && left.partitionId === right.partitionId;
 
 function decodeContent(content) {
   try {
@@ -38,8 +45,10 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
     }
   }
 
-  async function hydrate(store) {
-    const rows = store.list();
+  async function hydrate(store, scope = null) {
+    const allRows = store.list();
+    const rows = scope ? allRows.filter(row => sameScope(row.metadata?.cognitiveScope, scope)) : allRows;
+    const visibleIds = new Set(rows.map(row => row.id));
     const classification = new KnowledgeClassification();
     const byId = new Map();
 
@@ -57,6 +66,7 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
     }
 
     for (const relation of (typeof store.listRelations === "function" ? store.listRelations() : [])) {
+      if (!visibleIds.has(relation.from) || !visibleIds.has(relation.to)) continue;
       try { classification.addRelation(relation); }
       catch { /* Preserve but do not traverse invalid/unhydratable legacy relations. */ }
     }
@@ -64,10 +74,11 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
   }
 
   return {
-    async retrieveFromBrainOs({ query, taskContext = null } = {}) {
+    async retrieveFromBrainOs({ query, taskContext = null, scope: rawScope } = {}) {
       if (!nonEmpty(query)) throw new TypeError("query is required");
+      const scope = normalizeScope(rawScope);
       return withStore(async store => {
-        const { rows, classification, byId } = await hydrate(store);
+        const { rows, classification, byId } = await hydrate(store, scope);
         const retriever = new AssociativeKnowledgeRetriever({ classification });
         const result = retriever.search(query, {
           limit: 8,
@@ -154,7 +165,8 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
             provenance: record.provenance,
             evidenceRefs: record.evidenceRefs,
             validationReview: candidate.validationReview ?? null,
-            taskContext
+            taskContext,
+            ...(scope ? { cognitiveScope: scope } : {})
           }
         });
         return {
