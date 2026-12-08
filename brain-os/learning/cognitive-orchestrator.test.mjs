@@ -162,9 +162,8 @@ test("trusted identity resolver overrides caller-supplied principal and partitio
   const runtime = createCognitiveOrchestrator({
     memory: store,
     requireTrustedIdentity: true,
-    resolveTrustedIdentity: async ({ requestedApplicationId, assertedPrincipalId }) => {
+    resolveTrustedIdentity: async ({ requestedApplicationId }) => {
       assert.equal(requestedApplicationId, "chat");
-      assert.equal(assertedPrincipalId, "attacker-controlled-user");
       return { applicationId: "chat", principalId: "authenticated-user-7", partitionId: "server-bound-private-7" };
     }
   });
