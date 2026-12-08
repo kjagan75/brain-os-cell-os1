@@ -20,7 +20,7 @@ const provider = {
     return {
       provider: "a11-demo-provider",
       model: "deterministic-initial-answer",
-      text: "Ireland's population in 2022 was 5,149,139."
+      text: "Ireland's 2022 census count was 5,149,139."
     };
   }
 };
@@ -43,8 +43,8 @@ try {
   const feedback = await firstApp.recordFeedback({
     request: initial.request,
     result: initial.result,
-    rating: "incorrect",
-    comment: "Please check the World Bank's population series rather than the census count."
+    rating: "incomplete",
+    comment: "Please use the World Bank midyear estimate rather than the census count."
   });
 
   // This read supplies a proposed value. learnFromFeedback then independently
