@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createQwenCognitiveProvider } from "./qwen-cognitive-provider.mjs";
 import { createCognitiveOrchestrator } from "./cognitive-orchestrator.mjs";
+import { createEvidenceValidationPolicy } from "./evidence-validation.mjs";
 
 const request = (overrides = {}) => ({
   schemaVersion: 1,
@@ -136,15 +137,25 @@ test("independent evidence validator can promote a Qwen candidate through the sh
       provider: "qwen-local", model: "qwen3:4b", text: "Dublin is the capital of Ireland."
     }) }
   });
+  const validateCandidate = createEvidenceValidationPolicy({
+    resolveEvidence: async () => [{
+      sourceRef: "independent:irish-government-reference",
+      sourceType: "external_reference"
+    }],
+    verifyEvidence: async item => ({
+      verified: item.sourceRef === "independent:irish-government-reference",
+      supports: true,
+      confidence: 0.94
+    }),
+    evaluateCandidate: async ({ candidate, evidence }) => ({
+      status: candidate.text.includes("Dublin") && evidence.length === 1 ? "pass" : "fail",
+      confidence: 0.93
+    })
+  });
   const runtime = createCognitiveOrchestrator({
     memory: store,
     provider: adapter,
-    validateCandidate: async ({ candidate }) => ({
-      status: candidate.text.includes("Dublin") ? "validated" : "hypothesis",
-      confidence: 0.93,
-      evidenceRefs: ["independent:irish-government-reference"],
-      review: { outcome: "independent-check-passed" }
-    })
+    validateCandidate
   });
   const { result, trace } = await runtime.execute(request());
   assert.equal(result.source, "provider");
