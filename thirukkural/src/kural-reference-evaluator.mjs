@@ -32,7 +32,12 @@ export function evaluateKuralAgainstReference({ query, candidate } = {}) {
       confidence: 0,
       contradiction: false,
       error: "A labelled Translation section is required for reference evaluation",
-      details: { kural: reference.number, matchedConcepts: 0, requiredConcepts: reference.concepts.length }
+      details: {
+        kural: reference.number,
+        matchedConcepts: 0,
+        requiredConcepts: reference.concepts.length,
+        missingConceptGroups: reference.concepts
+      }
     };
   }
 
