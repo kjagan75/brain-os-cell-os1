@@ -30,6 +30,7 @@ on:
       - "thirukkural/test/ud-conllu-parser.test.mjs"
       - "thirukkural/src/wiktionary-entry-parser.mjs"
       - "thirukkural/test/wiktionary-entry-parser.test.mjs"
+      - "thirukkural/test/wiktionary-acquisition.test.mjs"
       - "thirukkural/src/wiktionary-acquisition.mjs"
       - "thirukkural/scripts/load-wiktionary.mjs"
       - "e0041p/src/sqlite-ingestion-repository.mjs"
