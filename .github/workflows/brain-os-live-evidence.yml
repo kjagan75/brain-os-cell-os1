@@ -1,0 +1,28 @@
+name: BRAIN-OS live evidence validation
+
+on:
+  pull_request:
+    paths:
+      - "brain-os/learning/**"
+      - "scripts/a11-world-bank-learning-demo.mjs"
+      - "package.json"
+      - ".github/workflows/brain-os-live-evidence.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-world-bank-evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install shared E004.1P SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run BRAIN-OS cognitive learning tests
+        run: npm run test:brain-os-ingestion
+      - name: Run live World Bank evidence learning demonstration
+        run: npm run brain-os:demo:a11
