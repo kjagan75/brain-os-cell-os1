@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "a1-1-real-evidence-learning"
+      - "a1-2-cross-application-population-comparison"
   pull_request:
     paths:
       - ".devcontainer/**"
