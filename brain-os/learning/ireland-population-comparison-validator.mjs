@@ -30,7 +30,10 @@ function selectDimensionCoordinate(id, dimension, size) {
   if (/geo|region|area|location/i.test(id) || values.some(entry => /^state$/i.test(entry.label.trim()))) {
     return values.find(entry => /(^|\W)(state|ireland|republic of ireland|ireland, state)(\W|$)/.test(entry.text))?.index ?? null;
   }
-  if (/stat|measure|indicator/i.test(id)) {
+  if (values.some(entry => /^both sexes$/i.test(entry.label.trim()))) {
+    return values.find(entry => /^both sexes$/i.test(entry.label.trim()))?.index ?? null;
+  }
+  if (/stat|measure|indicator/i.test(id) || values.some(entry => /population/i.test(entry.label))) {
     return values.find(entry => /population/.test(entry.text) && !/percentage|change|density/.test(entry.text))?.index ?? null;
   }
   if (size === 1) return 0;
