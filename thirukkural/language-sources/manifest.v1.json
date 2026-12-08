@@ -116,7 +116,7 @@
       "admissionStatus": "excluded",
       "acquisition": {
         "kind": "git-archive",
-        "revision": "0000000000000000000000000000000000000000",
+        "revision": "not-pinned-excluded",
         "archiveUrl": "https://github.com/UniversalDependencies/UD_Tamil-TTB",
         "licenseEvidenceUrl": "https://github.com/UniversalDependencies/UD_Tamil-TTB",
         "expectedLicenseIds": [
