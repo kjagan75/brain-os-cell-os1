@@ -3,6 +3,7 @@
 An incremental research project exploring adaptive collectives, independent learning, persistent knowledge and a future general-purpose, model-independent intelligence architecture. The current repository contains reproducible experiments; it does not claim AGI.
 
 - [General BRAIN-OS architecture](architecture/BRAIN_OS_AGI_ARCHITECTURE.md) — cognitive core, model-independent GenAI, Quick BRAIN, autonomous cluster intelligence and application interfaces.
+- [Qwen-first on-demand learning](docs/QWEN_ON_DEMAND_LEARNING.md) — check shared BRAIN-OS knowledge first, acquire missing information through a replaceable model adapter, validate, retain and reuse it.
 - [Experiment roadmap](docs/EXPERIMENT_ROADMAP.md) — canonical E002–E008 sequence and provisional long-term workstreams.
 - [E004.2B knowledge classification](e0042b/E0042B_PLAN.md) — explicit knowledge types, epistemic status, provenance, evidence and semantic relationships.
 - [CIV-001 integrated cognitive validation](civ001/CIV001_PLAN.md) — cross-milestone validation across the E001–E004 foundations.
@@ -60,3 +61,16 @@ npm run e00218
 ```
 
 E002.3 through E002.18 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
+
+
+## Qwen-backed BRAIN-OS chat (initial workspace prototype)
+
+The chat runtime checks the existing E004.1P store through E004.2B classification and P3 associative retrieval before calling Qwen. New model responses are retained as hypotheses unless independently validated.
+
+Configure `QWEN_API_KEY`, `QWEN_BASE_URL`, and `QWEN_MODEL` locally (never commit credentials), then run:
+
+```bash
+npm run brain-os:chat
+```
+
+The default database path is `.brain-os/brain-os.sqlite`; override it with `BRAIN_OS_DB_PATH`. This initial chat is a research prototype, not evidence of independent language understanding or AGI.
