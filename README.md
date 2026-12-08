@@ -3,6 +3,8 @@
 An incremental research project exploring adaptive collectives, independent learning, persistent knowledge and a future general-purpose, model-independent intelligence architecture. The current repository contains reproducible experiments; it does not claim AGI.
 
 - [General BRAIN-OS architecture](architecture/BRAIN_OS_AGI_ARCHITECTURE.md) — cognitive core, model-independent GenAI, Quick BRAIN, autonomous cluster intelligence and application interfaces.
+- [End-to-End Application Playbook](docs/END_TO_END_APPLICATION_PLAYBOOK.md) — small complete applications for training, evaluating and incrementally improving the shared cognitive OS.
+- [Experiment roadmap](docs/EXPERIMENT_ROADMAP.md) — forward delivery plan based on end-to-end vertical slices, retaining E001–E008 experiment history.
 - [Qwen-first on-demand learning](docs/QWEN_ON_DEMAND_LEARNING.md) — check shared BRAIN-OS knowledge first, acquire missing information through a replaceable model adapter, validate, retain and reuse it.
 - [Experiment roadmap](docs/EXPERIMENT_ROADMAP.md) — canonical E002–E008 sequence and provisional long-term workstreams.
 - [E004.2B knowledge classification](e0042b/E0042B_PLAN.md) — explicit knowledge types, epistemic status, provenance, evidence and semantic relationships.
