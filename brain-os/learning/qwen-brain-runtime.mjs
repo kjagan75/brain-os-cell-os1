@@ -3,9 +3,8 @@ import { createOllamaQwenProvider } from "./ollama-qwen-provider.mjs";
 import { createSqliteBrainOsKnowledgeAccess } from "./sqlite-knowledge-access.mjs";
 
 /**
- * Compose the shared BRAIN-OS retrieval/retention path with Qwen as its first
- * replaceable external provider. Provider configuration is deliberately lazy:
- * an existing BRAIN-OS memory hit must work even when Qwen credentials are absent.
+ * Compose shared BRAIN-OS memory with local Qwen through Ollama by default.
+ * Provider creation is lazy so memory hits work even if Ollama is not running.
  */
 export function createQwenBrainOsRuntime({
   filePath,
