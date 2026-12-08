@@ -100,8 +100,8 @@ test("feedback and proposed correction remain hypotheses without an independent 
 
     const restarted = createBrainOsChatApplication({ filePath, principalId: "learner-2", partitionId: "private-2" });
     const repeated = await restarted.answer("A question with no trusted answer");
-    assert.equal(repeated.status, "uncertain");
-    assert.equal(repeated.result?.source, undefined);
+    assert.equal(repeated.result.status, "uncertain");
+    assert.equal(repeated.result.source, "none");
   });
 });
 
