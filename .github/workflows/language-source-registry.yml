@@ -27,6 +27,10 @@ on:
       - "thirukkural/src/ud-conllu-parser.mjs"
       - "thirukkural/scripts/load-ud-tamil-mwtt.mjs"
       - "thirukkural/test/ud-conllu-parser.test.mjs"
+      - "thirukkural/src/wiktionary-entry-parser.mjs"
+      - "thirukkural/test/wiktionary-entry-parser.test.mjs"
+      - "thirukkural/src/wiktionary-acquisition.mjs"
+      - "thirukkural/scripts/load-wiktionary.mjs"
       - "e0041p/src/sqlite-ingestion-repository.mjs"
       - "e0041p/src/sqlite-knowledge-store.mjs"
   workflow_dispatch:
