@@ -38,7 +38,7 @@ export function createBrainOsChatApplication({
     createId
   });
 
-  function makeRequest(query, requestId = createId()) {
+  function makeRequest(query, requestId = createId(), taskType = "answer-question", allowExternalAcquisition = qwen !== null) {
     if (!nonEmpty(query)) throw new TypeError("query must be a non-empty string");
     return {
       schemaVersion: 1,
