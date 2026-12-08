@@ -157,7 +157,8 @@ export class BrainOsLicensedSourceRegistry {
       ...source,
       uri: source.uri,
       sourceRevision: this.#snapshots.get(sourceId).revision,
-      snapshotSha256: this.#snapshots.get(sourceId).snapshotSha256 ?? this.#snapshots.get(sourceId).archiveSha256
+      snapshotSha256: this.#snapshots.get(sourceId).snapshotSha256 ?? this.#snapshots.get(sourceId).archiveSha256,
+      archiveSha256: this.#snapshots.get(sourceId).snapshotSha256 ?? this.#snapshots.get(sourceId).archiveSha256
     };
   }
 
