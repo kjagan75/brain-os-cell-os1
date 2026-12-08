@@ -4,7 +4,8 @@ import { createSqliteBrainOsKnowledgeAccess } from "./sqlite-knowledge-access.mj
 
 /**
  * Compose the shared BRAIN-OS retrieval/retention path with Qwen as its first
- * replaceable external provider. The core always checks E004.1P/P3 first.
+ * replaceable external provider. Provider configuration is deliberately lazy:
+ * an existing BRAIN-OS memory hit must work even when Qwen credentials are absent.
  */
 export function createQwenBrainOsRuntime({
   filePath,
@@ -16,9 +17,16 @@ export function createQwenBrainOsRuntime({
   createId
 } = {}) {
   const knowledge = createSqliteBrainOsKnowledgeAccess({ filePath, openStore });
+  const qwenProvider = provider ?? {
+    async generate(request) {
+      // Instantiate only after BRAIN-OS has reported a knowledge miss.
+      return createQwenProvider(providerOptions).generate(request);
+    }
+  };
+
   return new BrainOsOnDemandAcquisition({
     ...knowledge,
-    provider: provider ?? createQwenProvider(providerOptions),
+    provider: qwenProvider,
     ...(validateCandidate ? { validateCandidate } : {}),
     ...(now ? { now } : {}),
     ...(createId ? { createId } : {})
