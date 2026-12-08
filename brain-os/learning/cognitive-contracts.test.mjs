@@ -16,6 +16,19 @@ test("validates a provider-disabled application-neutral request", () => {
   assert.equal(request.applicationId, "chat");
 });
 
+
+test("chat, Thirukkural and coding applications use the same request contract", () => {
+  for (const applicationId of ["chat", "thirukkural", "coding"]) {
+    const input = makeRequest();
+    input.applicationId = applicationId;
+    input.task = { type: "application-task", input: { payload: "example" } };
+    const validated = validateCognitiveRequest(input);
+    assert.equal(validated.applicationId, applicationId);
+    assert.equal(validated.task.type, "application-task");
+    assert.equal(validated.schemaVersion, 1);
+  }
+});
+
 test("rejects provider configuration when provider use is disabled", () => {
   const request = makeRequest();
   request.providerPolicy.preferredProviders = ["qwen"];
