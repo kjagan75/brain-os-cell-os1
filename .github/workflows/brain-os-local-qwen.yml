@@ -5,6 +5,7 @@ on:
     branches:
       - "a1-1-real-evidence-learning"
       - "a1-2-cross-application-population-comparison"
+      - "a1-3-shared-web-research-capability"
   pull_request:
     paths:
       - ".devcontainer/**"
