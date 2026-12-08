@@ -83,6 +83,7 @@ export class BrainOsLicensedSourceRegistry {
       ...source,
       admissionStatus: manifestSource.admissionStatus,
       acquisition: structuredClone(manifestSource.acquisition),
+      attribution: manifestSource.attribution ? structuredClone(manifestSource.attribution) : null,
       snapshot: snapshot ? structuredClone(snapshot) : null
     };
   }
@@ -156,12 +157,17 @@ export class BrainOsLicensedSourceRegistry {
     const result = this.checkIngestion(sourceId);
     if (!result.allowed) throw new Error(`source is not ready for P2 ingestion: ${result.errors.join("; ")}`);
     const source = this.#registry.get(sourceId);
+    const manifestSource = this.#manifest.sources.find(item => item.sourceId === sourceId);
+    const snapshot = this.#snapshots.get(sourceId);
     return {
       ...source,
       uri: source.uri,
-      sourceRevision: this.#snapshots.get(sourceId).revision,
-      snapshotSha256: this.#snapshots.get(sourceId).snapshotSha256 ?? this.#snapshots.get(sourceId).archiveSha256,
-      archiveSha256: this.#snapshots.get(sourceId).snapshotSha256 ?? this.#snapshots.get(sourceId).archiveSha256
+      sourceRevision: snapshot.revision,
+      snapshotSha256: snapshot.snapshotSha256 ?? snapshot.archiveSha256,
+      archiveSha256: snapshot.snapshotSha256 ?? snapshot.archiveSha256,
+      licenceEvidenceUri: snapshot.licenseEvidence.evidenceUri,
+      attribution: manifestSource.attribution ? structuredClone(manifestSource.attribution) : null,
+      shareAlikeRequired: manifestSource.shareAlikeRequired ?? false
     };
   }
 
