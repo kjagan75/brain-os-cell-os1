@@ -7,7 +7,8 @@ const queryFor = task => typeof task.input === "string" && nonEmpty(task.input)
   : task.input && typeof task.input === "object" && nonEmpty(task.input.query)
     ? task.input.query.trim()
     : JSON.stringify(task.input);
-const messageOf = error => error instanceof Error ? error.message : String(error);\nconst TRACE_OUTCOMES = new Set(["started", "completed", "skipped", "blocked", "failed"]);
+const messageOf = error => error instanceof Error ? error.message : String(error);
+const TRACE_OUTCOMES = new Set(["started", "completed", "skipped", "blocked", "failed"]);
 
 /** One application-neutral lifecycle over the existing shared BRAIN-OS ports. */
 export function createCognitiveOrchestrator({
