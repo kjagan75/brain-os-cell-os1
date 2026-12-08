@@ -223,6 +223,7 @@ export function createWebClaimValidationPolicy({
       ...(overflow ? ["evidence_limit_exceeded"] : []),
       ...(contradictions.length ? ["credible_contradictory_evidence"] : []),
       ...sharedGateResult.review.reasons,
+      ...(evaluation?.status !== "pass" ? ["domain_evaluation_not_passed"] : []),
       ...(evaluation?.contradiction === true ? ["domain_evaluation_found_contradiction"] : [])
     ];
 
