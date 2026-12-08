@@ -147,6 +147,8 @@ export async function loadTamilMwttCorpus({
   let knowledgeRecordCount;
   let knowledgeClaimTypes;
   let allClaimsRemainHypotheses;
+  let attributionPreserved;
+  let licenceEvidencePreserved;
   let retainedEvidenceCount;
   try {
     const persisted = knowledgeStore.list();
@@ -157,10 +159,14 @@ export async function loadTamilMwttCorpus({
     knowledgeRecordCount = sourceKnowledge.length;
     knowledgeClaimTypes = [...new Set(payloads.map(payload => payload.claim?.type).filter(Boolean))].sort();
     allClaimsRemainHypotheses = sourceKnowledge.every(record => record.metadata.status === "hypothesis");
+    attributionPreserved = payloads.every(payload => payload.provenance.attribution?.acknowledgements?.length > 0);
+    licenceEvidencePreserved = payloads.every(payload => payload.provenance.licenceEvidenceId === "CC-BY-SA-4.0" &&
+      typeof payload.provenance.licenceEvidenceUri === "string" && payload.provenance.licenceEvidenceUri.startsWith("https://"));
     retainedEvidenceCount = sourceKnowledge.reduce((sum, record) => sum + (record.metadata.evidenceRefs?.length ?? 0), 0);
     if (knowledgeRecordCount === 0 ||
         !["lemma", "lexical-category", "syntax", "morphology"].every(type => knowledgeClaimTypes.includes(type)) ||
-        !allClaimsRemainHypotheses || retainedEvidenceCount < knowledgeRecordCount) {
+        !allClaimsRemainHypotheses || !attributionPreserved || !licenceEvidencePreserved ||
+        retainedEvidenceCount < knowledgeRecordCount) {
       throw new Error("persisted Tamil knowledge failed evidence/status verification");
     }
   } finally {
@@ -174,7 +180,7 @@ export async function loadTamilMwttCorpus({
     licence: "CC-BY-SA-4.0",
     sentenceCount: sentences.length,
     tokenCount,
-    persistedKnowledge: { knowledgeRecordCount, knowledgeClaimTypes, allClaimsRemainHypotheses, retainedEvidenceCount },
+    persistedKnowledge: { knowledgeRecordCount, knowledgeClaimTypes, allClaimsRemainHypotheses, attributionPreserved, licenceEvidencePreserved, retainedEvidenceCount },
     ingestion: {
       status: finalResult.run.status,
       acceptedRecords: finalResult.run.accepted,
