@@ -182,3 +182,37 @@ test("validator failures and feedback replay fail closed without promoting a can
     assert.equal(calls, 1);
   });
 });
+
+test("contradictory or unsupported evidence leaves a revision as a hypothesis", async () => {
+  await withDatabase(async filePath => {
+    const app = createBrainOsChatApplication({
+      filePath,
+      validateCandidate: async () => ({
+        status: "hypothesis",
+        confidence: 0.97,
+        evidenceRefs: [],
+        review: {
+          outcome: "insufficient_evidence",
+          reasons: ["contradictory_evidence", "independent_evaluation_not_passed"]
+        }
+      }),
+      principalId: "learner-6",
+      partitionId: "private-6"
+    });
+    const execution = await app.answer("A disputed claim");
+    const feedback = await app.recordFeedback({
+      request: execution.request, result: execution.result,
+      rating: "incorrect", comment: "There is contradictory evidence."
+    });
+    const learned = await app.learnFromFeedback({
+      feedbackRef: feedback.knowledgeRef,
+      candidateText: "A proposed replacement for the disputed claim."
+    });
+    assert.equal(learned.status, "hypothesis");
+    assert.equal(learned.epistemicStatus, "hypothesis");
+    assert.deepEqual(learned.evidenceRefs, []);
+    assert.deepEqual(learned.validationReview.reasons, [
+      "contradictory_evidence", "independent_evaluation_not_passed"
+    ]);
+  });
+});
