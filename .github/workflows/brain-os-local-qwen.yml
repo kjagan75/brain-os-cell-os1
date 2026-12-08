@@ -36,3 +36,5 @@ jobs:
         run: npm run test:brain-os-ingestion
       - name: Run live World Bank evidence learning demonstration
         run: npm run brain-os:demo:a11
+      - name: Run live CSO and World Bank cross-application comparison
+        run: npm run brain-os:demo:a12
