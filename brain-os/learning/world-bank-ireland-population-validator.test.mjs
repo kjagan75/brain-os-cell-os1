@@ -1,4 +1,8 @@
 import test from "node:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createBrainOsChatApplication } from "./chat-application.mjs";
 import assert from "node:assert/strict";
 import {
   createWorldBankIrelandPopulationValidator,
@@ -117,4 +121,63 @@ test("A1.1 rejects unsafe years and failed source responses", async () => {
     year: YEAR,
     fetchImpl: async () => ({ ok: false, status: 503 })
   }), /HTTP 503/);
+});
+
+test("A1.1 completes feedback, real-source validation and SQLite restart through the shared chat runtime", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-a11-e2e-"));
+  const filePath = join(directory, "population.sqlite");
+  const { fetchImpl, calls } = fakeFetch();
+  let providerCalls = 0;
+  const provider = {
+    async generate() {
+      providerCalls++;
+      return {
+        provider: "a11-test-provider",
+        model: "initial-wrong-answer",
+        text: "Ireland's population in 2022 was 5,149,139."
+      };
+    }
+  };
+  const validateCandidate = createWorldBankIrelandPopulationValidator({ fetchImpl });
+  try {
+    const firstApp = createBrainOsChatApplication({
+      filePath, provider, validateCandidate,
+      principalId: "a11-e2e-user", partitionId: "a11-e2e-private"
+    });
+    const initial = await firstApp.answer(QUERY);
+    assert.equal(initial.result.epistemicStatus, "hypothesis");
+    assert.equal(calls.length, 0);
+
+    const feedback = await firstApp.recordFeedback({
+      request: initial.request, result: initial.result,
+      rating: "incorrect", comment: "Check the World Bank indicator."
+    });
+    const claim = {
+      claimType: "world-bank-ireland-population",
+      countryCode: "IRL", indicatorCode: "SP.POP.TOTL",
+      year: YEAR, value: VALUE
+    };
+    const learnedAnswer = "According to the World Bank's Population, total indicator, Ireland's 2022 midyear population was 5,212,836 people.";
+    const learned = await firstApp.learnFromFeedback({
+      feedbackRef: feedback.knowledgeRef,
+      candidateText: JSON.stringify(claim),
+      candidateAnswer: learnedAnswer
+    });
+    assert.equal(learned.status, "promoted");
+    assert.equal(learned.evidenceRefs.length, 1);
+    assert.equal(calls.length, 1);
+
+    const restartedApp = createBrainOsChatApplication({
+      filePath, provider, validateCandidate,
+      principalId: "a11-e2e-user", partitionId: "a11-e2e-private"
+    });
+    const reused = await restartedApp.answer(QUERY);
+    assert.equal(reused.result.source, "shared_memory");
+    assert.equal(reused.result.output.answer, learnedAnswer);
+    assert.equal(reused.result.epistemicStatus, "validated");
+    assert.equal(calls.length, 1);
+    assert.equal(providerCalls, 1);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
