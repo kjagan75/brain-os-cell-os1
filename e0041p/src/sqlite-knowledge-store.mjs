@@ -23,7 +23,7 @@ async function enableWalWithRetry(db, busyTimeoutMs) {
   let delayMs = 10;
   while (true) {
     try {
-      await enableWalWithRetry(db, this.#busyTimeoutMs);
+      db.pragma("journal_mode = WAL");
       return;
     } catch (error) {
       const isLockContention = error?.code === "SQLITE_BUSY" || error?.code === "SQLITE_LOCKED";
@@ -150,7 +150,7 @@ export class SqliteKnowledgeStore {
     const db = new Database(this.#filePath);
     try {
       db.pragma("busy_timeout = " + this.#busyTimeoutMs);
-      db.pragma("journal_mode = WAL");
+      await enableWalWithRetry(db, this.#busyTimeoutMs);
       db.pragma("synchronous = FULL");
       db.pragma("foreign_keys = ON");
       db.exec(`
