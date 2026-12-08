@@ -113,6 +113,121 @@ export function createBrainOsChatApplication({
           partitionId: identity.partitionId
         }
       });
+    },
+
+    /**
+     * Turn one stored feedback observation into a candidate revision.
+     * Feedback is used only to locate the original task and is never supplied
+     * as evidence to the independent candidate validator.
+     */
+    async learnFromFeedback({ feedbackRef, candidateText } = {}) {
+      if (!nonEmpty(feedbackRef)) throw new TypeError("feedbackRef is required");
+      if (!nonEmpty(candidateText) || candidateText.length > 16_384) {
+        throw new TypeError("candidateText must be non-empty and at most 16384 characters");
+      }
+      if (typeof sharedMemory.getById !== "function" || typeof sharedMemory.findFeedbackRevision !== "function") {
+        throw new Error("memory adapter does not support scoped feedback learning");
+      }
+      const identity = resolveTrustedIdentity
+        ? await resolveTrustedIdentity({ requestId: feedbackRef, requestedApplicationId: "chat" })
+        : { applicationId: "chat", principalId, partitionId };
+      if (!identity || identity.applicationId !== "chat" || !nonEmpty(identity.principalId) || !nonEmpty(identity.partitionId)) {
+        throw new Error("Trusted identity resolution failed; learning was denied");
+      }
+      const scope = {
+        applicationId: "chat",
+        principalId: identity.principalId,
+        partitionId: identity.partitionId
+      };
+      const feedbackRow = await sharedMemory.getById({ id: feedbackRef, scope });
+      if (!feedbackRow || feedbackRow.metadata?.kind !== "observation" ||
+          feedbackRow.metadata?.provenance?.sourceType !== "user_input") {
+        throw new Error("feedback observation was not found in the authenticated scope");
+      }
+      let observation;
+      try { observation = JSON.parse(feedbackRow.content); }
+      catch { throw new Error("feedback observation is malformed"); }
+      if (observation?.taskContext?.taskType !== "chat-feedback" ||
+          !FEEDBACK.has(observation.rating) ||
+          !nonEmpty(observation.requestId) || !nonEmpty(observation.query)) {
+        throw new Error("record is not a valid chat feedback observation");
+      }
+
+      const previousRevision = await sharedMemory.findFeedbackRevision({ feedbackRef, scope });
+      if (previousRevision) {
+        return {
+          status: "duplicate",
+          epistemicStatus: previousRevision.metadata.status,
+          knowledgeRef: previousRevision.id,
+          evidenceRefs: previousRevision.metadata.evidenceRefs ?? [],
+          limitations: ["This feedback observation has already been processed; submit new feedback to create another revision"]
+        };
+      }
+
+      // Deliberately pass only the task query and proposed answer to validation.
+      // The feedback comment/rating is not an evidence source and is not passed
+      // to the resolver, verifier or evaluator.
+      const candidate = {
+        provider: "feedback-candidate",
+        model: "user-supplied-revision",
+        requestId: observation.requestId,
+        text: candidateText.trim()
+      };
+      let review = { status: "hypothesis", confidence: 0, evidenceRefs: [], review: { outcome: "no_independent_validator" } };
+      if (typeof validateCandidate === "function") {
+        try {
+          review = await validateCandidate({ query: observation.query, candidate });
+        } catch (error) {
+          review = {
+            status: "hypothesis", confidence: 0, evidenceRefs: [],
+            review: { outcome: "validator_failed", reason: error instanceof Error ? error.message : String(error) }
+          };
+        }
+      }
+      const suppliedRefs = Array.isArray(review?.evidenceRefs)
+        ? [...new Set(review.evidenceRefs.filter(nonEmpty))]
+        : [];
+      const evidenceRefs = suppliedRefs.filter(ref =>
+        ref !== feedbackRef && !ref.toLocaleLowerCase().startsWith("chat-feedback:")
+      );
+      const confidence = Number.isFinite(review?.confidence)
+        ? Math.max(0, Math.min(1, review.confidence))
+        : 0;
+      const validated = review?.status === "validated" && evidenceRefs.length > 0 && confidence >= 0.8;
+      const taskContext = { taskType: "answer-question", expectedOutput: null, contextRef: null };
+      const retained = await sharedMemory.retainInBrainOs({
+        id: createId(),
+        content: JSON.stringify({ query: observation.query, answer: candidate.text, taskContext }),
+        query: observation.query,
+        answer: candidate.text,
+        taskContext,
+        scope,
+        kind: "concept",
+        status: validated ? "validated" : "hypothesis",
+        confidence: validated ? confidence : Math.min(confidence, 0.79),
+        tags: ["controlled-learning", "feedback-revision"],
+        provenance: {
+          sourceType: validated ? "external_reference" : "user_input",
+          sourceRef: "feedback-revision:" + feedbackRef,
+          recordedAt: now()
+        },
+        evidenceRefs: validated ? evidenceRefs : [],
+        validationReview: review?.review ?? null,
+        learningLineage: {
+          feedbackRef,
+          originalRequestId: observation.requestId,
+          feedbackRating: observation.rating,
+          priorAnswerPresent: typeof observation.answer === "string"
+        }
+      });
+      return {
+        status: validated ? "promoted" : "hypothesis",
+        epistemicStatus: validated ? "validated" : "hypothesis",
+        knowledgeRef: retained.knowledgeRef,
+        evidenceRefs: validated ? evidenceRefs : [],
+        validationReview: review?.review ?? null,
+        limitations: validated ? [] : ["Candidate retained as a hypothesis; independent evidence validation did not pass"]
+      };
     }
   };
 }

@@ -28,9 +28,10 @@ if (production) {
   if (app) {
     const terminal = createInterface({ input: stdin, output: stdout });
     let lastExecution = null;
+    let lastFeedbackRef = null;
     stdout.write("BRAIN-OS chat — shared cognitive runtime, shared E004.1P memory.\n");
     stdout.write("Provider: " + (env.BRAIN_OS_ALLOW_QWEN === "1" ? "optional local Qwen enabled" : "disabled") + ".\n");
-    stdout.write("Commands: /feedback useful|incorrect|incomplete [comment], /help, /exit.\n");
+    stdout.write("Commands: /feedback useful|incorrect|incomplete [comment], /learn <proposed answer>, /help, /exit.\n");
     stdout.write("Local CLI identity is for development only; production requires an authenticated host identity resolver.\n");
 
     try {
@@ -39,7 +40,7 @@ if (production) {
         if (!input) continue;
         if (input === "/exit") break;
         if (input === "/help") {
-          stdout.write("Ask a question, use /feedback useful|incorrect|incomplete [comment] for the last response, or /exit.\n");
+          stdout.write("Ask a question, use /feedback useful|incorrect|incomplete [comment], then /learn <proposed answer> to submit a candidate revision, or /exit.\n");
           continue;
         }
         if (input.startsWith("/feedback")) {
@@ -55,9 +56,27 @@ if (production) {
               rating: match[1],
               comment: match[2] ?? ""
             });
+            lastFeedbackRef = saved.knowledgeRef;
             stdout.write("BRAIN-OS: feedback recorded as an observation (" + saved.knowledgeRef + "). It is not automatically promoted to validated knowledge.\n");
           } catch (error) {
             stdout.write("BRAIN-OS: feedback was not recorded: " + cleanTerminalText(error.message) + "\n");
+          }
+          continue;
+        }
+        if (input.startsWith("/learn")) {
+          const candidateText = input.replace(/^\/learn\s*/, "").trim();
+          if (!lastFeedbackRef || !candidateText) {
+            stdout.write("BRAIN-OS: use /learn <proposed answer> after recording feedback for a response.\n");
+            continue;
+          }
+          try {
+            const learned = await app.learnFromFeedback({ feedbackRef: lastFeedbackRef, candidateText });
+            stdout.write("[BRAIN-OS learning | " + learned.status + " | " + learned.epistemicStatus + "]\n");
+            stdout.write("Knowledge: " + learned.knowledgeRef + "\n");
+            if (learned.evidenceRefs.length) stdout.write("Independent evidence: " + learned.evidenceRefs.map(cleanTerminalText).join(", ") + "\n");
+            if (learned.limitations.length) stdout.write("Limitations: " + learned.limitations.map(cleanTerminalText).join("; ") + "\n");
+          } catch (error) {
+            stdout.write("BRAIN-OS: learning was not completed: " + cleanTerminalText(error.message) + "\n");
           }
           continue;
         }

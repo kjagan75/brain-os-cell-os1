@@ -74,6 +74,29 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
   }
 
   return {
+    async getById({ id, scope: rawScope } = {}) {
+      if (!nonEmpty(id)) throw new TypeError("id is required");
+      const scope = normalizeScope(rawScope);
+      return withStore(async store => {
+        const row = store.get(id);
+        if (!row || (scope && !sameScope(row.metadata?.cognitiveScope, scope))) return null;
+        return row;
+      });
+    },
+
+    async findFeedbackRevision({ feedbackRef, scope: rawScope } = {}) {
+      if (!nonEmpty(feedbackRef)) throw new TypeError("feedbackRef is required");
+      const scope = normalizeScope(rawScope);
+      if (!scope) throw new TypeError("a scope is required for feedback revision lookup");
+      return withStore(async store => {
+        const matches = store.list().filter(row =>
+          sameScope(row.metadata?.cognitiveScope, scope) &&
+          row.metadata?.learningLineage?.feedbackRef === feedbackRef
+        );
+        return matches.length ? matches[matches.length - 1] : null;
+      });
+    },
+
     async retrieveFromBrainOs({ query, taskContext = null, scope: rawScope } = {}) {
       if (!nonEmpty(query)) throw new TypeError("query is required");
       const scope = normalizeScope(rawScope);
@@ -92,7 +115,7 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
         // Check exact identity across the complete store, not only P3 top-k.
         // Similar lexical overlap must never substitute a different input's answer.
         // Model hypotheses stay stored for review but are not sufficient answers.
-        const exact = rows.find(row => {
+        const exact = [...rows].reverse().find(row => {
           const payload = decodeContent(row.content);
           return byId.has(row.id) &&
             nonEmpty(payload.query) &&
@@ -184,7 +207,8 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
             evidenceRefs: record.evidenceRefs,
             validationReview: candidate.validationReview ?? null,
             taskContext,
-            ...(scope ? { cognitiveScope: scope } : {})
+            ...(scope ? { cognitiveScope: scope } : {}),
+            ...(candidate.learningLineage ? { learningLineage: candidate.learningLineage } : {})
           }
         });
         return {
