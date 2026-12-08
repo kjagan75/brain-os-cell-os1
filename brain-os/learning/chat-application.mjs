@@ -52,7 +52,7 @@ export function createBrainOsChatApplication({
       },
       providerPolicy: {
         mode: qwen ? "allowed" : "disabled",
-        preferredProviders: qwen ? ["qwen-local"] : []
+        preferredProviders: qwen ? [nonEmpty(qwen.providerId) ? qwen.providerId : "qwen-local"] : []
       }
     };
   }
