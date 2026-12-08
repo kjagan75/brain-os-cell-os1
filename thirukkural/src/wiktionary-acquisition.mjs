@@ -135,7 +135,9 @@ export async function loadWiktionaryBatch({
   if (!/Creative Commons Attribution-ShareAlike 4\.0 International|CC BY-SA 4\.0/i.test(rightsText)) {
     throw new Error("current Wiktionary rights metadata does not confirm CC BY-SA 4.0 for " + languageCode);
   }
-  const rightsEvidenceUri = rightsInfo?.url ?? "https://creativecommons.org/licenses/by-sa/4.0/";
+  const rightsEvidenceUri = typeof rightsInfo?.url === "string" && rightsInfo.url.startsWith("https://")
+    ? rightsInfo.url
+    : "https://creativecommons.org/licenses/by-sa/4.0/";
   const repository = await new SqliteIngestionRepository({ filePath }).open();
   const startKey = startFrom ? sha256(startFrom).slice(0, 10) : "all";
   const checkpointId = "p44b-wiktionary-" + languageCode + "-" + startKey + "-cursor";
