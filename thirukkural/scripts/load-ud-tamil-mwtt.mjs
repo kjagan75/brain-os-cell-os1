@@ -59,7 +59,7 @@ export async function loadTamilMwttCorpus({
   const verifiedAt = new Date().toISOString();
   licensed.recordSnapshot("ud:ta-mwtt", {
     revision,
-    archiveSha256: snapshotDigest,
+    snapshotSha256: snapshotDigest,
     licenseEvidence: {
       verified: true,
       licenseId: "CC-BY-SA-4.0",
@@ -120,7 +120,7 @@ export async function loadTamilMwttCorpus({
         sourceRegistry,
         repository,
         classificationStore,
-        batchSize: 25
+        batchSize: 500
       });
     } while (response.run.status === "paused");
     finalResult = response;
