@@ -227,3 +227,57 @@ test("explicit research bypasses a cached answer and searches for fresh external
   assert.notEqual(result.result.output.answer, "Old cached population");
   assert.equal(result.result.output.sources.length, 1);
 });
+
+test("research claim can pass the shared independent evidence gate without auto-promoting memory", async () => {
+  const memory = memoryStub();
+  let validatorInput;
+  const webResearch = createWebResearchCapability({
+    searchProvider: {
+      providerId: "test-search",
+      search: async () => ({ results: [{ title: "Official source", url: "https://www.cso.ie/population", snippet: "Population" }] })
+    },
+    validateCandidate: async input => {
+      validatorInput = input;
+      return {
+        status: "validated",
+        confidence: 0.94,
+        evidenceRefs: ["https://www.cso.ie/independent-table"],
+        review: { verifiedEvidenceCount: 2, requiredIndependentSources: 2, reasons: [] }
+      };
+    }
+  });
+  const app = createBrainOsChatApplication({
+    memory,
+    nativeCapabilities: { "research-web": webResearch },
+    applicationId: "research",
+    principalId: "claim-user",
+    partitionId: "claim-private"
+  });
+  const run = await app.research("Check Ireland's 2022 census population", {
+    candidateClaim: "The CSO census population was 5,149,139."
+  });
+  assert.equal(validatorInput.query, "Check Ireland's 2022 census population");
+  assert.equal(validatorInput.candidate.provider, "web-research-claim");
+  assert.equal(validatorInput.candidate.text, "The CSO census population was 5,149,139.");
+  assert.equal(run.result.epistemicStatus, "validated");
+  assert.deepEqual(run.result.evidenceRefs, ["https://www.cso.ie/independent-table"]);
+  assert.equal(run.result.output.claimValidation.status, "validated");
+  assert.equal(run.result.output.canPromote, false);
+  assert.equal(memory.retained.length, 0);
+  assert.ok(run.trace.events.some(event => event.stage === "claim-validation"));
+});
+
+test("a proposed claim remains a hypothesis when no independent validator is configured", async () => {
+  const app = createBrainOsChatApplication({
+    memory: memoryStub(),
+    nativeCapabilities: {
+      "research-web": createWebResearchCapability({
+        searchProvider: { search: async () => ({ results: [{ title: "Candidate", url: "https://example.com/data" }] }) }
+      })
+    }
+  });
+  const run = await app.research("Check this claim", { candidateClaim: "A proposed factual claim." });
+  assert.equal(run.result.epistemicStatus, "hypothesis");
+  assert.deepEqual(run.result.evidenceRefs, []);
+  assert.equal(run.result.output.claimValidation.review.outcome, "no_independent_validator");
+});
