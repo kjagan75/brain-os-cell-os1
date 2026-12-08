@@ -101,7 +101,8 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
             epistemicStatus: row.metadata.status,
             confidence: row.metadata.confidence,
             provenance: row.metadata.provenance,
-            evidenceRefs: row.metadata.evidenceRefs ?? []
+            evidenceRefs: row.metadata.evidenceRefs ?? [],
+            validationReview: row.metadata.validationReview ?? null
           };
         }
 
