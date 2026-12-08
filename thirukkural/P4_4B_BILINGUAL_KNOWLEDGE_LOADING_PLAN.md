@@ -81,15 +81,28 @@ No new cognitive engine, language-only database, separate learning pipeline, or 
 
 ### P4.4B.1 — Shared source registry and licence gate
 
-**Implementation added on the active P4.4B branch; validation pending.**
+**Implementation in branch; source-registry tests passed, live corpus acquisition CI pending.**
 - Extend the existing shared P2 source registry with `BrainOsLicensedSourceRegistry`; no separate knowledge store or language engine.
 - Add `thirukkural/language-sources/manifest.v1.json` with English/Tamil Wiktionary and pinned UD English-EWT/Tamil-MWTT candidates.
-- Require a pinned Git commit or dated MediaWiki dump, SHA-256 archive checksum, current licence evidence, attribution and share-alike confirmation before producing a P2-ingestible descriptor.
+- Require a pinned Git commit or dated MediaWiki dump, SHA-256 content-snapshot checksum, current licence evidence, attribution and share-alike confirmation before producing a P2-ingestible descriptor.
 - Exclude Tamil-TTB from the commercial-compatible profile (CC BY-NC-SA 3.0) and keep Tamil Virtual Academy content excluded until rights are verified.
 - Apply an additional item-level rights gate to third-party English-EWT web text; the annotation licence is not treated as blanket permission for underlying text.
 - Tests: `brain-os/learning/source-registry.test.mjs`.
 
 Design and implementation notes: [P4.4B.1 source registry](P4_4B_1_SOURCE_REGISTRY.md).
+
+## Current execution status — 8 December 2026
+
+| Step | Scope | Status |
+|---|---|---|
+| P4.4B.1 | Source registry, pinned revisions, licence and attribution gate | Implemented; dedicated registry CI passed 11/11 tests. Live Tamil MWTT licence/snapshot verification is now part of the acquisition adapter; end-to-end CI pending |
+| P4.4B.2 | English and Tamil dictionary acquisition and parsing | Not started |
+| P4.4B.3 | CoNLL-U parser and Tamil MWTT grammar/corpus acquisition | Parser, evidence locators and shared P2/E004 loader implemented on branch; live CI pending. English EWT and general grammar-pattern induction remain outstanding |
+| P4.4B.4 | Bidirectional English/Tamil sense mapping | Not started |
+| P4.4B.5 | Shared runtime retrieval of acquired bilingual knowledge | Not started |
+| P4.4B.6 | Held-out translation evaluation | Not started |
+
+The Tamil MWTT adapter downloads the exact pinned CoNLL-U file, reads the pinned LICENSE and README, checks the CC BY-SA 4.0 notice and source-sentence permission acknowledgement, computes a SHA-256 digest over the downloaded content, parses lemma/POS/morphology/dependency observations, and sends them through shared P2 ingestion into the existing E004.1P SQLite store. It does not create translations or approve linguistic claims. CI must demonstrate that every corpus token is ingested without rejection or unresolved spans before this step is marked validated.
 
 ### P4.4B.2 — Dictionary loaders
 - Load English and Tamil structured dictionary dumps.
