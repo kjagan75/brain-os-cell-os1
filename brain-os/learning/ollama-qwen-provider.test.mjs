@@ -19,7 +19,10 @@ test("local Qwen adapter calls Ollama without API credentials", async () => {
   assert.equal(request.url, "http://localhost:11434/api/chat");
   assert.equal(request.options.method, "POST");
   assert.equal(request.options.headers.authorization, undefined);
-  assert.equal(JSON.parse(request.options.body).stream, false);
+  const body = JSON.parse(request.options.body);
+  assert.equal(body.stream, false);
+  assert.equal(body.think, false);
+  assert.equal(body.options.num_predict, 256);
   assert.equal(result.provider, "qwen-local");
   assert.equal(result.model, "qwen3:4b");
   assert.equal(result.text, "Local Qwen answer");
