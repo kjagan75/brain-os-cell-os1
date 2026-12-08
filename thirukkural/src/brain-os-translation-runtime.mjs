@@ -57,6 +57,7 @@ export async function translateWithBrainOs({
     acquisition: {
       status: response.status,
       providerCalls: response.providerCalls,
+      error: response.error ?? null,
       epistemicStatus: response.epistemicStatus ?? null,
       retention: response.retention ?? null
     },
