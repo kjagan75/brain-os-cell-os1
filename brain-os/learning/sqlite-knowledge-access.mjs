@@ -91,7 +91,7 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
         });
 
         if (exact) {
-          const row = byId.get(exact.record.id);
+          const row = exact;
           const payload = decodeContent(row.content);
           return {
             sufficient: true,
