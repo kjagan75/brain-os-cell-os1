@@ -13,6 +13,8 @@ on:
       - "thirukkural/test/ud-conllu-parser.test.mjs"
       - "thirukkural/src/wiktionary-entry-parser.mjs"
       - "thirukkural/test/wiktionary-entry-parser.test.mjs"
+      - "thirukkural/src/wiktionary-acquisition.mjs"
+      - "thirukkural/scripts/load-wiktionary.mjs"
       - "e0041p/src/sqlite-ingestion-repository.mjs"
       - "e0041p/src/sqlite-knowledge-store.mjs"
   pull_request:
@@ -48,3 +50,7 @@ jobs:
         run: node --test thirukkural/test/wiktionary-entry-parser.test.mjs
       - name: Download and ingest pinned Tamil MWTT through shared BRAIN-OS
         run: node thirukkural/scripts/load-ud-tamil-mwtt.mjs --db /tmp/brain-os-language.sqlite
+      - name: Acquire English Wiktionary senses through shared BRAIN-OS
+        run: node thirukkural/scripts/load-wiktionary.mjs --language en --from apple --max-pages 20 --db /tmp/brain-os-language.sqlite --require-senses
+      - name: Acquire Tamil Wiktionary senses through shared BRAIN-OS
+        run: node thirukkural/scripts/load-wiktionary.mjs --language ta --from அறம் --max-pages 20 --db /tmp/brain-os-language.sqlite --require-senses
