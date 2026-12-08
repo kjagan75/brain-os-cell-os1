@@ -63,17 +63,27 @@ npm run e00218
 E002.3 through E002.18 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
 
 
-## Qwen-backed BRAIN-OS chat (initial workspace prototype)
+## Local Qwen-backed BRAIN-OS chat
 
-The chat runtime checks the existing E004.1P store through E004.2B classification and P3 associative retrieval before calling Qwen. New model responses are retained as hypotheses unless independently validated.
+BRAIN-OS uses the existing E004.1P shared store through E004.2B classification and P3 associative retrieval first. On a knowledge miss, it calls local Qwen through Ollama by default. No API key, cloud account or Python setup is required.
 
-Configure `QWEN_API_KEY`, `QWEN_BASE_URL`, and `QWEN_MODEL` locally (never commit credentials), then run:
+1. Install [Ollama for Windows](https://ollama.com/download/windows).
+2. In PowerShell, download and start the default model:
+
+```powershell
+ollama pull qwen3:4b
+ollama serve
+```
+
+If Ollama is already running as a Windows service, just run `ollama pull qwen3:4b`; do not start a second server.
+
+Then, from the repository folder:
 
 ```bash
 npm run brain-os:chat
 ```
 
-The default database path is `.brain-os/brain-os.sqlite`; override it with `BRAIN_OS_DB_PATH`. This initial chat is a research prototype, not evidence of independent language understanding or AGI.
+Defaults: Ollama at `http://127.0.0.1:11434`, model `qwen3:4b`, shared database `.brain-os/brain-os.sqlite`. Override with `OLLAMA_HOST`, `OLLAMA_MODEL`, and `BRAIN_OS_DB_PATH`. The cloud Qwen adapter remains available as an optional provider implementation, but is not required for the default local workflow. Model-generated knowledge remains a hypothesis unless independently validated. This is a research prototype, not evidence of independent language understanding or AGI.
 
 To run the Kural 1 cold/warm smoke test against that same shared database (without clearing or creating a separate database), configure the Qwen environment variables and run:
 
