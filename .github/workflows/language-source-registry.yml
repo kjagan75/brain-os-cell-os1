@@ -1,0 +1,28 @@
+name: BRAIN-OS language source registry
+on:
+  push:
+    branches: [main]
+    paths:
+      - "brain-os/learning/licensed-source-registry.mjs"
+      - "brain-os/learning/source-registry.test.mjs"
+      - "brain-os/learning/ingestion.mjs"
+      - "thirukkural/language-sources/**"
+  pull_request:
+    paths:
+      - "brain-os/learning/licensed-source-registry.mjs"
+      - "brain-os/learning/source-registry.test.mjs"
+      - "brain-os/learning/ingestion.mjs"
+      - "thirukkural/language-sources/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate licensed source registry and manifest
+        run: node --test brain-os/learning/source-registry.test.mjs
