@@ -31,7 +31,14 @@ export async function translateWithBrainOs({
     ...(provider ? { provider } : {}),
     ...(validateCandidate ? { validateCandidate } : {})
   });
-  const response = await runtime.answer({ query });
+  const taskContext = {
+    domain: "translation",
+    sourceLanguage: "ta",
+    targetLanguage: "en",
+    inputText: normalized,
+    allowRelatedContext: false
+  };
+  const response = await runtime.answer({ query, taskContext });
 
   const store = await new SqliteKnowledgeStore({ filePath }).open();
   let totalPersistedRecords;
