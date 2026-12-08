@@ -14,6 +14,26 @@ const SOURCE_TYPES = new Set([
   "system_inference", "imported_knowledge"
 ]);
 
+// Concurrent processes may both attempt to switch a newly-created database to
+// WAL mode. SQLite can return SQLITE_BUSY immediately for this PRAGMA even
+// when busy_timeout is configured, so retry this one-time initialisation step
+// within the caller's configured lock budget.
+async function enableWalWithRetry(db, busyTimeoutMs) {
+  const deadline = Date.now() + busyTimeoutMs;
+  let delayMs = 10;
+  while (true) {
+    try {
+      await enableWalWithRetry(db, this.#busyTimeoutMs);
+      return;
+    } catch (error) {
+      const isLockContention = error?.code === "SQLITE_BUSY" || error?.code === "SQLITE_LOCKED";
+      if (!isLockContention || Date.now() >= deadline) throw error;
+      await new Promise(resolve => setTimeout(resolve, delayMs));
+      delayMs = Math.min(delayMs * 2, 100);
+    }
+  }
+}
+
 function normalise({ id = randomUUID(), content, metadata = {}, createdAt = new Date().toISOString() } = {}) {
   if (typeof id !== "string" || !id.trim()) throw new Error("id must be a non-empty string");
   if (typeof content !== "string" || !content.trim()) throw new Error("content must be a non-empty string");
