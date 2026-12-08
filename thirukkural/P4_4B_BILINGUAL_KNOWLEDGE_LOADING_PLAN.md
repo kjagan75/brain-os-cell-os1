@@ -127,3 +127,12 @@ No new cognitive engine, language-only database, separate learning pipeline, or 
 The existing PR #33 code is an evidence-admission adapter. It accepts already analysed lexical candidates and verifies their locators through a caller-supplied callback. It does **not** yet discover/download dictionaries, parse full dictionary dumps, acquire a broad grammar corpus, or automatically map English and Tamil senses. The P4.4A runtime still has a small in-repository prototype lexicon and a bounded Tamil grammar composer.
 
 This plan makes those missing capabilities explicit and stages them within the OS architecture. A passing test fixture is not evidence that a complete dictionary or grammar has been loaded.
+
+
+## Downstream application after P4.4B
+
+Once P4.4B acquisition, runtime integration and held-out evaluation are accepted, the next proposed application is a persistent **BRAIN-OS Coding Chat** for interactive TypeScript and software-engineering learning. The user will be able to teach concepts, ask questions, provide code examples and corrections, test BRAIN-OS with fresh exercises and later request sandboxed code changes.
+
+This is not a separate coding brain or knowledge database. It reuses the same P2 ingestion, E004.2B classification, E004.1P SQLite store, P3 retrieval, evidence review, correction and conflict lifecycle. "Training" means building durable, evidence-backed BRAIN-OS knowledge and procedures, not training a new foundation LLM. A model-independent MVP is feasible for grounded Q&A, structured teaching, exercises and constrained code transformations; optional LLM assistance is a later, separately evaluated adapter.
+
+The application plan and acceptance gates are in [POST_LANGUAGE_CODING_CHAT_PLAN.md](../docs/POST_LANGUAGE_CODING_CHAT_PLAN.md). This is a downstream proposal, not part of P4.4B acceptance and not permission to skip the current language acquisition gates.
