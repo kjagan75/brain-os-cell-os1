@@ -122,6 +122,7 @@ export class BrainOsOnDemandAcquisition {
         recordedAt: this.now()
       },
       evidenceRefs,
+      validationReview: review?.review ?? null,
       provider: candidate.provider,
       model: candidate.model,
       requestId
@@ -148,6 +149,7 @@ export class BrainOsOnDemandAcquisition {
       epistemicStatus: retainedStatus,
       confidence,
       evidenceRefs,
+      validationReview: review?.review ?? null,
       retention
     };
   }
