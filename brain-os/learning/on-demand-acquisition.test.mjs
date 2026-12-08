@@ -45,6 +45,38 @@ test("a memory miss calls Qwen and retains an unverified hypothesis", async () =
   assert.equal(retained[0].provenance.sourceRef, "qwen:qwen-test:req-1");
 });
 
+test("a later request reuses retained BRAIN-OS knowledge without calling Qwen again", async () => {
+  const memory = new Map();
+  let providerCalls = 0;
+  const runtime = new BrainOsOnDemandAcquisition({
+    retrieveFromBrainOs: async ({ query }) => {
+      const record = memory.get(query);
+      return record ? {
+        sufficient: true,
+        answer: record.answer,
+        knowledgeRef: record.id,
+        epistemicStatus: record.status
+      } : { sufficient: false };
+    },
+    provider: { generate: async () => {
+      providerCalls += 1;
+      return { provider: "qwen", model: "qwen-test", text: "Remembered candidate" };
+    } },
+    retainInBrainOs: async record => {
+      memory.set(record.query, record);
+      return { stored: true, knowledgeRef: record.id };
+    }
+  });
+
+  const first = await runtime.answer({ query: "What is on-demand learning?" });
+  const second = await runtime.answer({ query: "What is on-demand learning?" });
+  assert.equal(first.source, "external_model");
+  assert.equal(second.source, "brain_os");
+  assert.equal(second.answer, "Remembered candidate");
+  assert.equal(second.epistemicStatus, "hypothesis");
+  assert.equal(providerCalls, 1);
+});
+
 test("validated retention requires evidence references", async () => {
   const retained = [];
   const runtime = new BrainOsOnDemandAcquisition({
