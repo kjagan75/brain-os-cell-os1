@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseConllu } from "../src/ud-conllu-parser.mjs";
+
+const sample = [
+  "# sent_id = 1",
+  "# text = என் பையன்கள் வந்தார்கள் .",
+  "# source = A Grammar of Modern Tamil",
+  "1\tஎன்\tநான்\tPRON\t_\tAnimacy=Anim|Case=Gen|Gender=Com|Number=Sing|Person=1|PronType=Prs\t2\tnmod:poss\t_\tTranslit=eṉ",
+  "2\tபையன்கள்\tபையன்\tNOUN\t_\tCase=Nom|Number=Plur\t3\tnsubj\t_\t_",
+  "3\tவந்தார்கள்\tவா\tVERB\t_\tMood=Ind|Tense=Past|VerbForm=Fin\t0\troot\t_\t_",
+  "4\t.\t.\tPUNCT\t_\tPunctType=Peri\t3\tpunct\t_\t_",
+  ""
+].join("\n");
+
+test("parses Tamil CoNLL-U lemmas, morphology, syntax and exact source locators", () => {
+  const [sentence] = parseConllu(sample, { sourceUrl: "https://example.test/ta.conllu" });
+  assert.equal(sentence.sentId, "1");
+  assert.equal(sentence.text, "என் பையன்கள் வந்தார்கள் .");
+  assert.equal(sentence.tokens.length, 4);
+  assert.equal(sentence.tokens[0].lemma, "நான்");
+  assert.equal(sentence.tokens[0].morphology.Case, "Gen");
+  assert.equal(sentence.tokens[2].deprel, "root");
+  assert.ok(sentence.tokens[2].claims.some(claim => claim.type === "syntax"));
+  assert.match(sentence.locator, /#L4-L7&sent_id=1/);
+});
+
+test("skips multiword ranges and empty nodes while retaining ordinary tokens", () => {
+  const input = [
+    "# sent_id = 2",
+    "# text = foo bar",
+    "1-2\tfoo bar\t_\t_\t_\t_\t_\t_\t_\t_",
+    "1\tfoo\tfoo\tNOUN\t_\t_\t0\troot\t_\t_",
+    "1.1\tghost\tghost\tX\t_\t_\t_\t_\t_\t_",
+    "2\tbar\tbar\tNOUN\t_\t_\t1\tobj\t_\t_",
+    ""
+  ].join("\n");
+  const [sentence] = parseConllu(input);
+  assert.deepEqual(sentence.tokens.map(token => token.surface), ["foo", "bar"]);
+});
+
+test("rejects malformed CoNLL-U rows rather than silently ingesting them", () => {
+  assert.throws(() => parseConllu("# sent_id = 3\n1\ttoo-few\tcolumns"), /column count/);
+});
