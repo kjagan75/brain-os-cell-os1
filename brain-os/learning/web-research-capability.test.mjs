@@ -24,10 +24,20 @@ test("Brave adapter uses the fixed official endpoint and maps result metadata", 
     apiKey: "test-secret",
     fetchImpl: async (url, options) => {
       call = { url: String(url), options };
-      return { ok: true, json: async () => ({ web: { results: [{
-        title: "CSO Census", url: "https://www.cso.ie/census", description: "Official population data",
-        page_age: "2022-06-23", profile: { long_name: "Central Statistics Office" }
-      }] } } }) };
+      return {
+        ok: true,
+        json: async () => ({
+          web: {
+            results: [{
+              title: "CSO Census",
+              url: "https://www.cso.ie/census",
+              description: "Official population data",
+              page_age: "2022-06-23",
+              profile: { long_name: "Central Statistics Office" }
+            }]
+          }
+        })
+      };
     }
   });
   const result = await provider.search({ query: "Ireland census population", limit: 3 });
