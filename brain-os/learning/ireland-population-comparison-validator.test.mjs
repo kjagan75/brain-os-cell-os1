@@ -107,10 +107,11 @@ test("shared runtime promotes a two-source population comparison and reuses it a
   const validateCandidate = createIrelandPopulationComparisonValidator({ fetchImpl });
   try {
     const app = createBrainOsChatApplication({
-      filePath, provider, validateCandidate,
+      filePath, provider, validateCandidate, applicationId: "ireland-population-comparison",
       principalId: "a12-test-principal", partitionId: "a12-test-private"
     });
     const initial = await app.answer(QUERY);
+    assert.equal(initial.request.applicationId, "ireland-population-comparison");
     assert.equal(initial.result.epistemicStatus, "hypothesis");
     const feedback = await app.recordFeedback({
       request: initial.request, result: initial.result,
@@ -133,7 +134,7 @@ test("shared runtime promotes a two-source population comparison and reuses it a
     assert.match(learned.answer, /63,697/);
 
     const restarted = createBrainOsChatApplication({
-      filePath, provider, validateCandidate,
+      filePath, provider, validateCandidate, applicationId: "ireland-population-comparison",
       principalId: "a12-test-principal", partitionId: "a12-test-private"
     });
     const reused = await restarted.answer(QUERY);
