@@ -74,3 +74,11 @@ npm run brain-os:chat
 ```
 
 The default database path is `.brain-os/brain-os.sqlite`; override it with `BRAIN_OS_DB_PATH`. This initial chat is a research prototype, not evidence of independent language understanding or AGI.
+
+To run the Kural 1 cold/warm smoke test against that same shared database (without clearing or creating a separate database), configure the Qwen environment variables and run:
+
+```bash
+npm run brain-os:test:shared-kural1
+```
+
+The command prints the actual first and second responses, their source, provider-call count, retention reference and store record count. If the first request is already answered from memory, it reports that cold acquisition was not exercised.
