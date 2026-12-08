@@ -73,7 +73,7 @@ export async function translateWithBrainOs({ text, filePath }) {
     const allRecords = store.list();
     const lexicalKnowledge = readAcquiredLexicon(allRecords);
     const result = translateTamilSentence(normalized, { lexicalKnowledge });
-    const used = result.analysis?.filter(token => token.knowledgeStatus).map(token => ({
+    const used = result.analysis?.filter(token => token.knowledgeStatus && token.knowledgeStatus !== "unresolved").map(token => ({
       surface: token.surface,
       status: token.knowledgeStatus,
       evidenceRefs: token.evidenceRefs ?? []
