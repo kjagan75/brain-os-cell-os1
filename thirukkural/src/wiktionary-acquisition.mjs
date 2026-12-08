@@ -288,6 +288,8 @@ export async function loadWiktionaryBatch({
   let knowledgeRecordCount = 0;
   let claimTypes = [];
   let allHypotheses = true;
+  let attributionPreserved = false;
+  let licenceEvidencePreserved = false;
   try {
     const sourceRecords = knowledgeStore.list().filter(record =>
       record.metadata?.provenance?.sourceRef?.startsWith(sourceId + "#")
@@ -296,6 +298,11 @@ export async function loadWiktionaryBatch({
     knowledgeRecordCount = sourceRecords.length;
     claimTypes = [...new Set(payloads.map(payload => payload.claim?.type).filter(Boolean))].sort();
     allHypotheses = sourceRecords.every(record => record.metadata.status === "hypothesis");
+    attributionPreserved = payloads.length > 0 && payloads.every(payload =>
+      payload.provenance.attribution?.attributionModel === "Wiktionary contributors");
+    licenceEvidencePreserved = payloads.length > 0 && payloads.every(payload =>
+      payload.provenance.licenceEvidenceId === "CC-BY-SA-4.0" &&
+      typeof payload.provenance.licenceEvidenceUri === "string" && payload.provenance.licenceEvidenceUri.startsWith("https://"));
   } finally {
     await knowledgeStore.close();
   }
@@ -314,6 +321,8 @@ export async function loadWiktionaryBatch({
     persistedKnowledgeRecordCount: knowledgeRecordCount,
     persistedClaimTypes: claimTypes,
     allClaimsRemainHypotheses: allHypotheses,
+    attributionPreserved,
+    licenceEvidencePreserved,
     lastBatchPages,
     lastSnapshotSha256,
     progressStatus: checkpoint.status,
