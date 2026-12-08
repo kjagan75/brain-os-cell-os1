@@ -37,7 +37,7 @@ This is a capability of the existing BRAIN-OS cognitive architecture. It is not 
 - Start with a Qwen provider adapter behind the BRAIN-OS capability interface.
 - Keep provider base URL, model identifier, API key and timeout configurable; do not hardcode credentials or couple the core to a single endpoint.
 - Prefer a hosted Qwen-compatible endpoint for the first Git-workspace milestone so model installation and local hardware are not blockers. Add a local inference endpoint as a configuration option later.
-- Candidate initial model: `Qwen/Qwen4-35B-A3B`, subject to a small benchmark and endpoint availability check. The official Qwen4 repository announced its availability on 2026-12-04 and documents official weights plus QwenCloud API support. Model choice remains configuration, not an architectural dependency.
+- Candidate initial model: Qwen4. The open-weight checkpoint `Qwen/Qwen4-35B-A3B` became available on 2026-12-04. QwenCloud documents Qwen4 API support with OpenAI/Anthropic compatibility. The hosted API model identifier must be copied from the provider's current model catalogue; do not assume the Hugging Face checkpoint name is also the API model ID. Model choice remains configuration, not an architectural dependency.
 - Do not fine-tune or train Qwen in this first stage. Initially use inference + BRAIN-OS retrieval/validation/retention. Later model training, adapters or alternative providers are separate evidence-based decisions.
 
 ## First implementation milestones
