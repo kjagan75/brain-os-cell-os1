@@ -59,10 +59,12 @@ export function createEvidenceValidationPolicy({
     if (!candidate || !nonEmpty(candidate.text)) throw new TypeError("candidate.text is required");
 
     let supplied;
+    let resolverError = null;
     try {
       supplied = await resolveEvidence({ query, candidate });
     } catch (error) {
       supplied = null;
+      resolverError = error instanceof Error ? error.message : String(error);
     }
     const evidenceItems = Array.isArray(supplied) ? supplied : [];
     const rejected = [];
@@ -150,7 +152,9 @@ export function createEvidenceValidationPolicy({
         rejectedEvidence: rejected,
         evaluatorStatus: evaluation?.status ?? "not_evaluated",
         evaluatorError: evaluation?.error ?? null,
+        resolverError,
         reasons: [
+          ...(resolverError ? ["independent_evidence_resolution_failed"] : []),
           ...(overflow ? ["evidence_limit_exceeded"] : []),
           ...(verified.length < minIndependentSources ? ["insufficient_independent_sources"] : []),
           ...(verified.length === 0 ? ["no_independent_supporting_evidence"] : []),
