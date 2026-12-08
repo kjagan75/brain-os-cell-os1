@@ -141,6 +141,9 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
           sourceRevision: entry.sourceRevision ?? source.sourceRevision ?? null,
           snapshotSha256: entry.snapshotSha256 ?? source.snapshotSha256 ?? null,
           licenceEvidenceUri: source.licenceEvidenceUri ?? null,
+          licenceEvidenceId: source.licenceEvidenceId ?? null,
+          licenceEvidenceVerifiedAt: source.licenceEvidenceVerifiedAt ?? null,
+          shareAlikeRequired: source.shareAlikeRequired ?? false,
           attribution: source.attribution ?? null
         },
         reviewStatus: "candidate",
