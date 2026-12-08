@@ -140,7 +140,7 @@ The application may define domain-specific knowledge and evaluation criteria. It
 | A6 | Language evaluation workload | Representation, morphology/semantics adapters, evidence | Resume language as a client of the core |
 | A7 | Coding task workload | Planning, procedural knowledge, code validation, sandbox | Add coding without creating a coding brain |
 
-A0–A4 should remain deliberately small. A5/A6 expand only after shared services are demonstrated. The exact application order can change based on measured blockers, but the shared-core and end-to-end acceptance rules cannot.
+A0–A4 should remain deliberately small. A5–A7 expand only after the shared services are demonstrated. A5 is the first research application; it exercises A1.3 search/retrieval and A1.4 claim-level verification through the same shared cognitive runtime. The exact application order can change based on measured blockers, but the shared-core and end-to-end acceptance rules cannot.
 
 ## 8. Web research safety and quality contract
 
@@ -168,7 +168,7 @@ For each shared capability, improve it through levels without blocking the compl
 
 A capability does not advance merely because code exists. Advancement requires test evidence at the next level. Different capabilities can be at different levels while the application remains end to end.
 
-## 9. Trust, safety and security from the first slice
+## 10. Trust, safety and security from the first slice
 
 ### Knowledge and factual integrity
 - Preserve the distinction between observed, inferred, hypothesis, supported, validated, disputed and superseded information.
@@ -213,7 +213,7 @@ A capability does not advance merely because code exists. Advancement requires t
 - Evaluate language, culture, accessibility and demographic performance where relevant.
 - Track resource consumption, latency and energy alongside task quality.
 
-## 10. Standard acceptance checklist for every increment
+## 11. Standard acceptance checklist for every increment
 
 - [ ] End-to-end path is runnable and demonstrated with actual input/output.
 - [ ] Unit, integration and application-level tests pass.
@@ -230,7 +230,7 @@ A capability does not advance merely because code exists. Advancement requires t
 - [ ] Limitations, residual risks and next improvement are documented.
 - [ ] No AGI, correctness, safety or compliance claim exceeds the evidence.
 
-## 11. Run report format
+## 12. Run report format
 
 Every development run should show the same concise status:
 
@@ -249,7 +249,7 @@ Every development run should show the same concise status:
 
 Keep actual runtime output separate from model-generated candidate output and any human/ChatGPT interpretation.
 
-## 12. Workflow strategy
+## 13. Workflow strategy
 
 The intended steady state is three workflows, with coverage preserved:
 1. **BRAIN-OS CI:** fast contract, unit, integration, application and core security regression checks.
@@ -258,7 +258,7 @@ The intended steady state is three workflows, with coverage preserved:
 
 First inventory every existing workflow and map its unique tests/artifacts into this target. Consolidate only after the new workflows demonstrate equivalent coverage. Do not remove historical evidence.
 
-## 13. Explicit non-goals
+## 14. Explicit non-goals
 
 - No separate intelligence engine per application.
 - No requirement to finish every cognitive subsystem before an end-to-end demo.
