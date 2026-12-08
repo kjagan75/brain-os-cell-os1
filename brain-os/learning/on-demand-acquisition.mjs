@@ -108,11 +108,13 @@ export class BrainOsOnDemandAcquisition {
 
     const knowledgeCandidate = {
       id: this.createId(),
+      content: JSON.stringify({ query: query.trim(), answer: candidate.text, provider: candidate.provider, model: candidate.model }),
       query: query.trim(),
       answer: candidate.text,
       kind: "hypothesis",
       status: retainedStatus,
       confidence,
+      tags: ["external-model", candidate.provider, `model:${candidate.model}`],
       provenance: {
         sourceType: "external_reference",
         sourceRef: `${candidate.provider}:${candidate.model}:${candidate.providerRequestId ?? requestId}`,
