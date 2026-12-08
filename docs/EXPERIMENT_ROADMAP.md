@@ -17,6 +17,12 @@
 13. Stop after three unsuccessful repair attempts or when a scientific, architectural, safety or legal decision is needed. Report the blocker instead of guessing.
 14. CI validates and records evidence; it does not autonomously invent and merge fixes.
 
+## Current delivery status — 2026-12-08
+
+- A1.0 controlled learning, A1.1 independent external evidence demonstration and A1.2 cross-application population comparison have implementation branches and CI evidence recorded in their pull requests.
+- PR #49 (A1.2) is open/draft and unmerged. A1.3 is being developed on a branch stacked on PR #49; its CI and live-provider evidence are pending.
+- A1.3 is a shared capability increment, not a separate research engine. Its initial CI fixtures must not be described as a live web search.
+
 ## Forward delivery plan — authoritative from 2026-12-08
 
 The historical E001–E008 experiments remain reusable research foundations. The forward implementation sequence is now governed by vertical application slices, as detailed in [END_TO_END_APPLICATION_PLAYBOOK.md](END_TO_END_APPLICATION_PLAYBOOK.md). This replaces a capability-first approach in which memory, reasoning, learning or language must be completed in isolation before integration.
