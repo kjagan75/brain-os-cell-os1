@@ -16,7 +16,7 @@ test("extracts English senses and Tamil translation candidates without flattenin
     "# To tell the truth.",
     "====Translations====",
     "* Tamil: {{t|ta|உண்மையைச் சொல்}}",
-    "==Tamil==",
+    "==தமிழ்==",
     "===பெயர்ச்சொல்===",
     "# unrelated Tamil definition"
   ].join("\n");
