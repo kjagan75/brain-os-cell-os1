@@ -48,6 +48,10 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
     if (!entry || !nonEmpty(entry.text) || !nonEmpty(entry.locator)) {
       throw new TypeError(`entries[${entryIndex}] requires text and a stable locator`);
     }
+    const entryRecordedAt = entry.recordedAt ?? recordedAt;
+    if (!nonEmpty(entryRecordedAt) || !Number.isFinite(Date.parse(entryRecordedAt))) {
+      throw new TypeError(`entries[${entryIndex}].recordedAt must be an ISO timestamp`);
+    }
     if (locators.has(entry.locator)) throw new Error(`duplicate source locator: ${entry.locator}`);
     locators.add(entry.locator);
 
@@ -65,19 +69,24 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
         diagnostics.push({ locator: entry.locator, status: "unresolved", reason: "analyser returned an invalid token" });
         continue;
       }
+      const hasEvidenceLocator = nonEmpty(token.evidenceLocator);
       const hasRowLocator = Number.isInteger(token.sourceLine) && token.sourceLine > 0 &&
         nonEmpty(token.tokenId ?? token.id);
-      const span = hasRowLocator
-        ? { sourceLine: token.sourceLine, tokenId: token.tokenId ?? token.id }
-        : codePointSpan(normalizedText, token.surface, cursor);
+      const span = hasEvidenceLocator
+        ? { evidenceLocator: token.evidenceLocator }
+        : hasRowLocator
+          ? { sourceLine: token.sourceLine, tokenId: token.tokenId ?? token.id }
+          : codePointSpan(normalizedText, token.surface, cursor);
       if (!span) {
         diagnostics.push({ locator: entry.locator, token: token.surface, status: "unresolved", reason: "source span could not be located" });
         continue;
       }
-      if (!hasRowLocator) cursor = span.next;
-      const spanRef = hasRowLocator
-        ? "line:" + span.sourceLine + ":token:" + encodeURIComponent(span.tokenId)
-        : "codepoints:" + span.start + "-" + span.end;
+      if (!hasRowLocator && !hasEvidenceLocator) cursor = span.next;
+      const spanRef = hasEvidenceLocator
+        ? "locator:" + encodeURIComponent(span.evidenceLocator)
+        : hasRowLocator
+          ? "line:" + span.sourceLine + ":token:" + encodeURIComponent(span.tokenId)
+          : "codepoints:" + span.start + "-" + span.end;
       const evidenceRef = source.sourceId + "#" + entry.locator + ":" + spanRef;
       const identity = contentFingerprint({
         language: languageTag, sourceId: source.sourceId, locator: entry.locator,
@@ -125,12 +134,19 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
         claims,
         provenance: {
           sourceId: source.sourceId, sourceType: source.sourceType, locator: entry.locator,
-          licence: source.licence, recordedAt
+          licence: source.licence,
+          recordedAt: entryRecordedAt,
+          sourceRevision: source.sourceRevision ?? null,
+          snapshotSha256: source.snapshotSha256 ?? null,
+          licenceEvidenceUri: source.licenceEvidenceUri ?? null,
+          attribution: source.attribution ?? null
         },
         reviewStatus: "candidate",
-        sourceSpan: hasRowLocator
-          ? { unit: "conllu-row", line: span.sourceLine, tokenId: span.tokenId }
-          : { unit: "unicode-codepoint", start: span.start, end: span.end }
+        sourceSpan: hasEvidenceLocator
+          ? token.sourceSpan ?? { unit: "source-locator", locator: span.evidenceLocator }
+          : hasRowLocator
+            ? { unit: "conllu-row", line: span.sourceLine, tokenId: span.tokenId }
+            : { unit: "unicode-codepoint", start: span.start, end: span.end }
       });
       acquiredCount += 1;
     }
