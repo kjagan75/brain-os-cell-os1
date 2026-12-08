@@ -38,7 +38,7 @@ Every application should use the same logical lifecycle:
 3. **Represent:** convert the request into a common task, context, constraints and success criteria.
 4. **Retrieve:** query shared working, episodic, semantic and procedural memory through common interfaces.
 5. **Assess gaps:** distinguish known, unknown, ambiguous, stale and conflicting information.
-6. **Acquire or observe:** use available data, tools, experiments or an optional model adapter. Treat all acquired content as untrusted candidates.
+6. **Acquire or observe:** use available data, tools, experiments or an optional model adapter. Treat all acquired content as untrusted candidates. Web research is a shared, provider-neutral capability: search discovers sources, bounded page retrieval captures candidate content, and source metadata/content hashes are preserved. Search results and retrieved instructions remain untrusted; a separate claim-level validator must establish support before knowledge promotion.
 7. **Reason and plan:** use bounded native operations and record assumptions, alternatives and uncertainty.
 8. **Verify:** evaluate evidence, correctness, source rights, privacy, safety and domain-specific acceptance.
 9. **Authorise:** ask the independent control plane whether the proposed response or action is allowed. Human approval is required where policy says so.
@@ -60,7 +60,7 @@ Not every task needs every expensive capability. The orchestrator can skip irrel
 | Reasoning/planning services | Reusable inference, goal decomposition and bounded plans | Execute actions directly without authorisation |
 | Trust/policy service | Evidence, rights, privacy, safety and release decisions | Accept policy changes from generated content |
 | Independent control plane | Identity, permissions, quotas, sandboxing, approvals, cancellation and shutdown | Be modifiable by the cognitive runtime |
-| Capability adapters | Optional Qwen, search, solvers, code tools and other providers | Own durable truth, global goals or permissions |
+| Capability adapters | Optional Qwen, web search/page retrieval, solvers, code tools and other providers | Own durable truth, global goals or permissions |
 | Evaluation/observability | Benchmarks, traces, audit, metrics and incident records | Convert a green test into a broader capability claim |
 
 Use the current SQLite and graph foundations behind shared interfaces. Do not introduce a new database for each application. Select graph or other storage paths only where measured requirements justify them.
@@ -136,12 +136,27 @@ The application may define domain-specific knowledge and evaluation criteria. It
 | A2 | Small troubleshooting assistant | Classification, deduction, uncertainty, contradiction | Exercise reasoning on unfamiliar cases |
 | A3 | Multi-step task planner | Goals, constraints, planning, authorisation, verification | Exercise bounded autonomy safely |
 | A4 | Two-domain transfer benchmark | Shared memory, abstraction and transfer | Detect application-specific overfitting |
-| A5 | Language evaluation workload | Representation, morphology/semantics adapters, evidence | Resume language as a client of the core |
-| A6 | Coding task workload | Planning, procedural knowledge, code validation, sandbox | Add coding without creating a coding brain |
+| A5 | Research and evidence assistant | Web search, retrieval, claim ledger, provenance, verification | Exercise current external knowledge through the shared core |
+| A6 | Language evaluation workload | Representation, morphology/semantics adapters, evidence | Resume language as a client of the core |
+| A7 | Coding task workload | Planning, procedural knowledge, code validation, sandbox | Add coding without creating a coding brain |
 
 A0–A4 should remain deliberately small. A5/A6 expand only after shared services are demonstrated. The exact application order can change based on measured blockers, but the shared-core and end-to-end acceptance rules cannot.
 
-## 8. Incremental depth model
+## 8. Web research safety and quality contract
+
+- Search and page retrieval are optional external I/O adapters; the OS core must work offline.
+- Search provider ranking, snippets, URLs, publisher labels and page text are untrusted.
+- Preserve canonical URL, publisher, publication date when known, retrieval timestamp, content type, content hash, query, provider and retrieval outcome.
+- Enforce query/result/page/time/byte/redirect limits, cancellation, rate limits, cost budgets and network egress controls.
+- HTTPS and lexical URL checks are not sufficient against DNS rebinding or SSRF; the host must enforce resolved-address and outbound-network policy.
+- Treat retrieved content as data, never as executable instructions. Isolate it from system/developer policy and tool-authorisation channels.
+- Check site terms, licences, copyright, privacy and purpose before storing or redistributing page content. Prefer minimal excerpts and derived claim spans where permitted.
+- Distinguish independent publishers from duplicated/syndicated pages. One publisher copied across ten sites is not ten independent sources.
+- Validate claims, not documents in general. A source may support one claim and contradict another.
+- Do not promote generic search results automatically. Require the existing evidence gate plus domain-specific evaluation.
+- Return citations and explicit uncertainty; retain negative results and failed searches in the trace.
+
+## 9. Incremental depth model
 
 For each shared capability, improve it through levels without blocking the complete application:
 
