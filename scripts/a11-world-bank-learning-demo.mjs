@@ -17,7 +17,6 @@ const provider = {
   async generate() {
     providerCalls++;
     return {
-      provider: "a11-demo-provider",
       model: "deterministic-initial-answer",
       text: "Ireland's population in 2022 was 5,149,139."
     };
