@@ -78,7 +78,7 @@ export function createBrainOsChatApplication({
 
       const identity = resolveTrustedIdentity
         ? await resolveTrustedIdentity({ requestId: request.requestId, requestedApplicationId: applicationId })
-        : { applicationId: "chat", principalId: request.actor.principalId, partitionId: request.actor.partitionId };
+        : { applicationId, principalId: request.actor.principalId, partitionId: request.actor.partitionId };
       if (!identity || identity.applicationId !== applicationId || !nonEmpty(identity.principalId) || !nonEmpty(identity.partitionId)) {
         throw new Error("Trusted identity resolution failed; feedback was not recorded");
       }
@@ -134,9 +134,9 @@ export function createBrainOsChatApplication({
         throw new Error("memory adapter does not support scoped feedback learning");
       }
       const identity = resolveTrustedIdentity
-        ? await resolveTrustedIdentity({ requestId: feedbackRef, requestedApplicationId: "chat" })
-        : { applicationId: "chat", principalId, partitionId };
-      if (!identity || identity.applicationId !== "chat" || !nonEmpty(identity.principalId) || !nonEmpty(identity.partitionId)) {
+        ? await resolveTrustedIdentity({ requestId: feedbackRef, requestedApplicationId: applicationId })
+        : { applicationId, principalId, partitionId };
+      if (!identity || identity.applicationId !== applicationId || !nonEmpty(identity.principalId) || !nonEmpty(identity.partitionId)) {
         throw new Error("Trusted identity resolution failed; learning was denied");
       }
       const scope = {
