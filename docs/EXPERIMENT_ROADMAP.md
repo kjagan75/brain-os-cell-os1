@@ -73,7 +73,7 @@ Web research is promoted from a later application idea to a shared capability be
 - Mark search metadata and page contents untrusted; never execute retrieved instructions.
 - Record web-search and page-fetch events in the shared cognitive trace.
 - Respect external-acquisition policy; work without a search provider and with web access disabled.
-- Do not automatically retain or promote search results. Hand candidate evidence to the existing shared P4 evidence gate and domain-specific evaluator.
+- Allow an optional proposed claim to pass through an injected independent validator using the existing P4 evidence-gate contract. Require validated status, evidence references and confidence ≥0.8; otherwise keep it a hypothesis.\n- Never treat the search result itself as independent validation. The validator must independently resolve and verify the evidence. Even a validated claim is not automatically written to memory; controlled learning must authorise retention.
 - Include rights/licence, privacy, query minimisation, retention, cost and rate-limit controls.
 
 **Exit:** a research request runs through shared memory → web-search adapter → bounded page retrieval → untrusted candidate-source output → trace. Tests cover unsafe URLs/redirects, malformed results, duplicate sources, limits, cancellation, provider failure, prompt-injection-labelled content and provider-off operation. A live provider run is required before claiming live-web capability; fixture tests alone prove only the adapter contract.
