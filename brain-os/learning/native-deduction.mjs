@@ -52,7 +52,8 @@ export function createBoundedDeductionCapability({ maxDepth = 4, maxSteps = 100 
 
   return async ({ request, memory } = {}) => {
     const input = request?.task?.input;
-    const requestedGoal = normalizeLiteral(input?.goal);\n    const goal = { ...requestedGoal, polarity: "positive" };
+    const requestedGoal = normalizeLiteral(input?.goal);
+    const goal = { ...requestedGoal, polarity: "positive" };
     if (!nonEmpty(input?.query)) throw new TypeError("deductive-query requires a natural-language query for retrieval");
     const context = memory?.relevantContext;
     let records = [];
