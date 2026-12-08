@@ -198,15 +198,37 @@ export function analyseMorphology(surface) {
   return { kind: "unanalysed", confidence: "none" };
 }
 
-function classifyToken(surface) {
+function classifyToken(surface, lexicalKnowledge) {
   const morphology = analyseMorphology(surface);
-  if (PRONOUNS.has(surface)) return { ...PRONOUNS.get(surface), category: "pronoun", morphology };
-  if (LEXICON.has(surface)) return { ...LEXICON.get(surface), morphology };
-  if (VERBS.has(surface)) return { ...VERBS.get(surface), category: "verb", morphology };
-  return { category: "unknown", morphology };
+  const known = PRONOUNS.has(surface)
+    ? { ...PRONOUNS.get(surface), category: "pronoun" }
+    : LEXICON.has(surface)
+      ? { ...LEXICON.get(surface) }
+      : VERBS.has(surface)
+        ? { ...VERBS.get(surface), english: VERBS.get(surface).base, category: "verb" }
+        : { category: "unknown" };
+
+  // In runtime mode, E004 knowledge is authoritative for lexical recognition
+  // and glosses. The local tables supply morphology/inflection features only.
+  if (lexicalKnowledge instanceof Map) {
+    const acquired = lexicalKnowledge.get(surface);
+    if (!acquired?.category || !acquired?.english) {
+      return { category: "unknown", morphology, knowledgeStatus: "unresolved" };
+    }
+    return {
+      ...known,
+      category: acquired.category,
+      english: acquired.english,
+      lemma: acquired.lemma ?? known.lemma ?? surface,
+      morphology,
+      knowledgeStatus: acquired.status ?? "hypothesis",
+      evidenceRefs: acquired.evidenceRefs ?? []
+    };
+  }
+  return { ...known, morphology };
 }
 
-export function analyseTamil(input) {
+export function analyseTamil(input, options = {}) {
   if (typeof input !== "string" || !input.trim()) {
     throw new TypeError("Tamil input must be a non-empty string");
   }
@@ -214,7 +236,7 @@ export function analyseTamil(input) {
   const analysed = tokens.map((surface, index) => ({
     position: index + 1,
     surface,
-    ...classifyToken(surface),
+    ...classifyToken(surface, options.lexicalKnowledge),
     morphologyDetail: analyseTamilMorphology(surface)
   }));
   return {
@@ -223,7 +245,7 @@ export function analyseTamil(input) {
     tokens: analysed,
     unknownTokens: analysed.filter(token => token.category === "unknown").map(token => token.surface),
     language: "ta",
-    engine: "rule-lexicon-v0.2"
+    engine: options.lexicalKnowledge instanceof Map ? "e004-backed-language-analysis-v0.3" : "rule-lexicon-v0.2"
   };
 }
 
@@ -310,8 +332,8 @@ function renderPairedPriorityConstruction(analysis) {
   };
 }
 
-export function translateTamilSentence(input) {
-  const analysis = analyseTamil(input);
+export function translateTamilSentence(input, options = {}) {
+  const analysis = analyseTamil(input, options);
   if (analysis.unknownTokens.length) {
     return {
       status: "partial",

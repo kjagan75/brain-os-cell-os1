@@ -28,6 +28,10 @@ jobs:
         run: node thirukkural/demo-tamil-translation.mjs
       - name: Run baseline Kural 1 through general engine
         run: node thirukkural/test-current-kural-engine.mjs
+      - name: Execute BRAIN-OS shared-store translation runtime on first ten Kurals
+        run: node thirukkural/brain-os-translate.mjs
+        env:
+          BRAIN_OS_DB_PATH: /tmp/brain-os-translation.sqlite
       - name: Run Thirukkural application tests
         run: npm run test:thirukkural
       - name: Run complete regression suite
