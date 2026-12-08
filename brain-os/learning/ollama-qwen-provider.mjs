@@ -8,7 +8,7 @@ export function createOllamaQwenProvider({
   host = process.env.OLLAMA_HOST ?? "http://127.0.0.1:11434",
   model = process.env.OLLAMA_MODEL ?? "qwen3:4b",
   fetchImpl = globalThis.fetch,
-  timeoutMs = 120000
+  timeoutMs = 300000
 } = {}) {
   if (!nonEmpty(host)) throw new Error("OLLAMA_HOST must be a non-empty URL");
   if (!nonEmpty(model)) throw new Error("OLLAMA_MODEL is required");
@@ -36,7 +36,8 @@ export function createOllamaQwenProvider({
               { role: "system", content: "You are a local external knowledge provider for BRAIN-OS. Answer clearly, distinguish facts from uncertainty, and do not invent evidence. BRAIN-OS independently decides what to retain." },
               { role: "user", content: context ? `Relevant BRAIN-OS context (may be incomplete):\n${context}\n\nRequest:\n${query}` : query }
             ],
-            options: { temperature: 0.2 }
+            think: false,
+            options: { temperature: 0.2, num_predict: 256 }
           }),
           signal: controller.signal
         });
