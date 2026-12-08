@@ -87,9 +87,14 @@ export function createEvidenceValidationPolicy({
     }
 
     const evidenceRefs = [...new Set(verified.map(item => item.sourceRef))].sort();
-    const confidence = Number.isFinite(evaluation?.confidence)
+    const evaluatorConfidence = Number.isFinite(evaluation?.confidence)
       ? clamp(evaluation.confidence)
-      : (verified.length ? Math.min(...verified.map(item => item.confidence)) : 0);
+      : 0;
+    // Confidence is bounded by the weakest independent evidence item; an
+    // evaluator cannot inflate weak source evidence with a high score.
+    const confidence = verified.length
+      ? Math.min(evaluatorConfidence, ...verified.map(item => item.confidence))
+      : 0;
 
     const passed = verified.length > 0 &&
       evaluation?.status === "pass" &&
