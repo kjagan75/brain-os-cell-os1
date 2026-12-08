@@ -59,6 +59,7 @@
     "test:brain-os-local-provider": "node --test brain-os/learning/ollama-qwen-provider.test.mjs",
     "brain-os:demo:a09": "node scripts/a09-run-runtime-demo.mjs",
     "brain-os:demo:a11": "node scripts/a11-world-bank-learning-demo.mjs",
-    "brain-os:demo:a12": "node scripts/a12-ireland-population-comparison-demo.mjs"
+    "brain-os:demo:a12": "node scripts/a12-ireland-population-comparison-demo.mjs",
+    "brain-os:demo:a13": "node scripts/a13-web-research-demo.mjs"
   }
 }
