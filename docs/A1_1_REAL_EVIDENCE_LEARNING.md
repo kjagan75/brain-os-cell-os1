@@ -31,7 +31,7 @@ The resolver constructs one fixed HTTPS endpoint. Country, indicator and host ar
 8. Only a matching source observation and passing evaluation can be promoted through the existing A1.0 validation gate. A mismatch, missing observation, resolver error or unsupported claim remains a hypothesis.
 9. The corrected human-readable answer is stored in the same E004.1P memory. A fresh chat adapter then reopens the database and proves exact validated reuse without another provider call.
 
-The structured claim supplied to the verifier is separate from the human-readable answer stored and returned to the user.
+The structured claim supplied to the verifier is separate from the human-readable answer stored and returned to the user. The validator generates a canonical answer directly from the verified value; a caller-supplied answer that differs from this canonical text cannot be promoted.
 
 ## Run
 
