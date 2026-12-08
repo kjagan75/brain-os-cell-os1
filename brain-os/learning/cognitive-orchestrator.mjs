@@ -96,7 +96,8 @@ export function createCognitiveOrchestrator({
         return finish({ status: "failed", epistemicStatus: "not_applicable", source: "none", output: null, evidenceRefs: [], limitations: ["Shared memory retrieval failed"] }, refs);
       }
 
-      if (local?.sufficient === true && nonEmpty(local.answer) && local.epistemicStatus === "validated") {
+      const exactValidatedMemoryHit = local?.sufficient === true && nonEmpty(local.answer) && local.epistemicStatus === "validated";
+      if (exactValidatedMemoryHit && request.task.type !== "research-web") {
         addEvent("decision", "completed", "Reused an exact evidence-validated shared-memory answer");
         return finish({
           status: "completed", epistemicStatus: "validated", source: "shared_memory",
@@ -104,7 +105,11 @@ export function createCognitiveOrchestrator({
           evidenceRefs: local.evidenceRefs ?? [], limitations: []
         }, refs);
       }
-      addEvent("shared-memory-retrieval", "skipped", "No exact validated answer was available");
+      if (exactValidatedMemoryHit && request.task.type === "research-web") {
+        addEvent("shared-memory-retrieval", "completed", "Existing knowledge found; research task requires fresh external sources");
+      } else {
+        addEvent("shared-memory-retrieval", "skipped", "No exact validated answer was available");
+      }
 
       const nativeHandler = nativeCapabilities[request.task.type];
       if (nativeHandler) {
