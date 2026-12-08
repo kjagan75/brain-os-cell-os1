@@ -302,7 +302,8 @@ export async function loadWiktionaryBatch({
       payload.provenance.attribution?.attributionModel === "Wiktionary contributors");
     licenceEvidencePreserved = payloads.length > 0 && payloads.every(payload =>
       payload.provenance.licenceEvidenceId === "CC-BY-SA-4.0" &&
-      typeof payload.provenance.licenceEvidenceUri === "string" && payload.provenance.licenceEvidenceUri.startsWith("https://"));
+      typeof payload.provenance.licenceEvidenceUri === "string" && payload.provenance.licenceEvidenceUri.startsWith("https://") &&
+      Number.isFinite(Date.parse(payload.provenance.licenceEvidenceVerifiedAt)) && payload.provenance.shareAlikeRequired === true);
   } finally {
     await knowledgeStore.close();
   }
