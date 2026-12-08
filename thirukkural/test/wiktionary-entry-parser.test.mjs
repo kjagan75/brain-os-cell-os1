@@ -34,7 +34,7 @@ test("extracts Tamil senses and English translations from the Tamil section only
     "==English==",
     "===Noun===",
     "# English-only definition",
-    "==Tamil==",
+    "==தமிழ்==",
     "===பெயர்ச்சொல்===",
     "# அறம்; நல்வழி.",
     "====மொழிபெயர்ப்புகள்====",
