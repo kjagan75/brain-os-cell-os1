@@ -1,41 +1,87 @@
 import { createInterface } from "node:readline/promises";
-import { stdin, stdout } from "node:process";
-import { createQwenBrainOsRuntime } from "./learning/qwen-brain-runtime.mjs";
+import process, { stdin, stdout, stderr, env } from "node:process";
+import { createBrainOsChatApplication } from "./learning/chat-application.mjs";
 
-const filePath = process.env.BRAIN_OS_DB_PATH ?? ".brain-os/brain-os.sqlite";
-let runtime;
-try {
-  runtime = createQwenBrainOsRuntime({ filePath });
-} catch (error) {
-  process.stderr.write(`BRAIN-OS chat cannot start: ${error.message}\n`);
-  process.stderr.write("Check the local BRAIN-OS database configuration. Ollama is contacted only when BRAIN-OS has a knowledge miss.\n");
+const cleanTerminalText = value => String(value)
+  .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "")
+  .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
+
+const production = env.NODE_ENV === "production";
+if (production) {
+  stderr.write("BRAIN-OS chat cannot start in production: connect an authenticated host identity resolver first.\n");
   process.exitCode = 1;
-}
-
-if (runtime) {
-  const terminal = createInterface({ input: stdin, output: stdout });
-  stdout.write("BRAIN-OS chat — checks shared memory first, then consults local Qwen through Ollama on a miss.\n");
-  stdout.write("Type /exit to quit. Start Ollama and pull qwen3:4b first. Model-generated knowledge is retained as a hypothesis unless independently validated.\n");
-
+} else {
+  let app;
   try {
-    while (true) {
-      const query = (await terminal.question("\nYou: ")).trim();
-      if (!query) continue;
-      if (query === "/exit") break;
-      const result = await runtime.answer({ query });
-      if (result.status !== "answered") {
-        stdout.write(`BRAIN-OS: No answer available (${result.status}). ${result.error ?? ""}\n`);
-        continue;
+    const allowQwen = env.BRAIN_OS_ALLOW_QWEN === "1";
+    app = createBrainOsChatApplication({
+      filePath: env.BRAIN_OS_DB_PATH ?? ".brain-os/brain-os.sqlite",
+      ...(allowQwen ? { providerOptions: { model: env.OLLAMA_MODEL ?? "qwen3:4b" } } : {}),
+      principalId: env.BRAIN_OS_LOCAL_PRINCIPAL_ID ?? "local-development-user",
+      partitionId: env.BRAIN_OS_LOCAL_PARTITION_ID ?? "local-development-private"
+    });
+  } catch (error) {
+    stderr.write("BRAIN-OS chat cannot start: " + cleanTerminalText(error.message) + "\n");
+    process.exitCode = 1;
+  }
+
+  if (app) {
+    const terminal = createInterface({ input: stdin, output: stdout });
+    let lastExecution = null;
+    stdout.write("BRAIN-OS chat — shared cognitive runtime, shared E004.1P memory.\n");
+    stdout.write("Provider: " + (env.BRAIN_OS_ALLOW_QWEN === "1" ? "optional local Qwen enabled" : "disabled") + ".\n");
+    stdout.write("Commands: /feedback useful|incorrect|incomplete [comment], /help, /exit.\n");
+    stdout.write("Local CLI identity is for development only; production requires an authenticated host identity resolver.\n");
+
+    try {
+      while (true) {
+        const input = (await terminal.question("\nYou: ")).trim();
+        if (!input) continue;
+        if (input === "/exit") break;
+        if (input === "/help") {
+          stdout.write("Ask a question, use /feedback useful|incorrect|incomplete [comment] for the last response, or /exit.\n");
+          continue;
+        }
+        if (input.startsWith("/feedback")) {
+          const match = input.match(/^\/feedback\s+(useful|incorrect|incomplete)(?:\s+([\s\S]*))?$/);
+          if (!match || !lastExecution) {
+            stdout.write("BRAIN-OS: feedback syntax is /feedback useful|incorrect|incomplete [comment], after a response.\n");
+            continue;
+          }
+          try {
+            const saved = await app.recordFeedback({
+              request: lastExecution.request,
+              result: lastExecution.result,
+              rating: match[1],
+              comment: match[2] ?? ""
+            });
+            stdout.write("BRAIN-OS: feedback recorded as an observation (" + saved.knowledgeRef + "). It is not automatically promoted to validated knowledge.\n");
+          } catch (error) {
+            stdout.write("BRAIN-OS: feedback was not recorded: " + cleanTerminalText(error.message) + "\n");
+          }
+          continue;
+        }
+        if (input.startsWith("/")) {
+          stdout.write("BRAIN-OS: unknown command. Use /help.\n");
+          continue;
+        }
+
+        try {
+          lastExecution = await app.answer(input);
+          const { result, trace } = lastExecution;
+          stdout.write("\n[BRAIN-OS | " + result.status + " | " + result.epistemicStatus + " | " + result.source + "]\n");
+          const answer = result.output?.answer;
+          if (typeof answer === "string") stdout.write(cleanTerminalText(answer) + "\n");
+          else stdout.write("No answer was produced.\n");
+          if (result.evidenceRefs.length) stdout.write("Evidence: " + result.evidenceRefs.map(cleanTerminalText).join(", ") + "\n");
+          if (result.limitations.length) stdout.write("Limitations: " + result.limitations.map(cleanTerminalText).join("; ") + "\n");
+          stdout.write("Trace: " + trace.traceId + "\n");
+        } catch (error) {
+          stdout.write("BRAIN-OS: request failed safely: " + cleanTerminalText(error.message) + "\n");
+        }
       }
-      const origin = result.source === "brain_os" ? "BRAIN-OS memory" : `${result.provider} (${result.model})`;
-      stdout.write(`\n[${origin}; status: ${result.epistemicStatus}]\n${result.answer}\n`);
-      if (result.source === "external_model") {
-        stdout.write(result.retention?.stored
-          ? `[Retained in shared BRAIN-OS knowledge store: ${result.retention.knowledgeRef}]\n`
-          : `[Not retained: ${result.retention?.error ?? "retention unavailable"}]\n`);
-      }
+    } finally {
+      terminal.close();
     }
-  } finally {
-    terminal.close();
   }
 }
