@@ -260,7 +260,7 @@ export function createWebResearchCapability({
           source.page = {
             content: page.content,
             contentType: page.contentType ?? "text/plain",
-            contentHash: nonEmpty(page.contentHash) ? page.contentHash : createHash("sha256").update(page.content).digest("hex"),
+            contentHash: createHash("sha256").update(page.content).digest("hex"),
             retrievedAt: nonEmpty(page.retrievedAt) ? page.retrievedAt : now()
           };
           source.fetchStatus = "fetched";
