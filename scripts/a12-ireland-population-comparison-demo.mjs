@@ -27,7 +27,7 @@ const provider = {
 try {
   const validateCandidate = createIrelandPopulationComparisonValidator();
   const app = createBrainOsChatApplication({
-    filePath, provider, validateCandidate,
+    filePath, provider, validateCandidate, applicationId: "ireland-population-comparison",
     principalId: "a12-demo-user", partitionId: "a12-demo-private"
   });
   const initial = await app.answer(query);
@@ -62,7 +62,7 @@ try {
 
   // New adapter, same persistent store: no second provider call should be needed.
   const restarted = createBrainOsChatApplication({
-    filePath, provider, validateCandidate,
+    filePath, provider, validateCandidate, applicationId: "ireland-population-comparison",
     principalId: "a12-demo-user", partitionId: "a12-demo-private"
   });
   const afterRestart = await restarted.answer(query);
