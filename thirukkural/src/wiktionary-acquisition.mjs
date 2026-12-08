@@ -42,7 +42,7 @@ function revisionContent(page) {
   };
 }
 
-function buildSenseEntries(pages, { languageCode, targetLanguage, sourceId }) {
+function buildSenseEntries(pages, { languageCode, targetLanguage, sourceId, sourceAttribution }) {
   const entries = [];
   for (const page of pages) {
     const revision = revisionContent(page);
@@ -83,6 +83,13 @@ function buildSenseEntries(pages, { languageCode, targetLanguage, sourceId }) {
           category: sense.pos,
           position: 1,
           evidenceLocator: locator,
+          attribution: {
+            ...(sourceAttribution ?? {}),
+            pageTitle: page.title,
+            permanentRevisionUrl: locator,
+            revisionId: revision.revisionId,
+            lastEditor: revision.user ?? "Wiktionary contributors"
+          },
           sourceSpan: {
             unit: "wiktionary-sense",
             languageSection: languageCode === "en" ? "English" : "Tamil",
@@ -170,7 +177,7 @@ export async function loadWiktionaryBatch({
         gapfilterredir: "nonredirects",
         gaplimit: pageLimit,
         prop: "revisions",
-        rvprop: "ids|timestamp|content",
+        rvprop: "ids|timestamp|content|user",
         rvslots: "main",
         rvlimit: 1,
         format: "json",
@@ -221,7 +228,7 @@ export async function loadWiktionaryBatch({
       const sourceRegistry = new BrainOsSourceRegistry();
       sourceRegistry.register(descriptor);
 
-      const entries = buildSenseEntries(pages, { languageCode, targetLanguage, sourceId });
+      const entries = buildSenseEntries(pages, { languageCode, targetLanguage, sourceId, sourceAttribution: source.attribution });
       let batchResult = null;
       if (entries.length > 0) {
         const tokensByTitle = new Map();
