@@ -66,13 +66,23 @@ Specialist learned models may later extend image, speech, audio, video, 3D and n
 The generation pipeline is: understand the goal → retrieve grounded context → generate multiple candidates → check constraints → test with tools/simulators or independent evaluators → present uncertainty and evidence → retain only validated outcomes. Generated content must never be treated as true merely because it is fluent or plausible.
 
 ### 3.7 Specialist capability adapters
-Provide replaceable typed interfaces for language models, vision, speech, mathematics, code tools, scientific solvers, search, simulation, databases, robotics and other specialist systems. The cognitive core selects and evaluates capabilities; adapters do not own global goals or durable truth.
+Provide replaceable typed interfaces for language models, vision, speech, mathematics, code tools, scientific solvers, web search, page retrieval, simulation, databases, robotics and other specialist systems. The cognitive core selects and evaluates capabilities; adapters do not own global goals or durable truth.
+
+#### 3.7.1 Web research and external knowledge acquisition
+
+Web research is a shared acquisition capability used by any application, not a separate research intelligence engine. Its provider-neutral ports are search, safe page retrieval and source metadata normalisation. A provider adapter (initially Brave Search) may discover candidate pages; other search APIs, curated datasets and local indexes can implement the same contract.
+
+The shared research path is: formulate/refine query → search → deduplicate and rank candidate sources → retrieve bounded page content → preserve URL, publisher, publication/retrieval time, content type and content hash → expose the material as untrusted evidence candidates → independently verify claim relevance, support, contradiction, freshness and source independence → let the shared cognitive core reason over the verified evidence → respond with citations and uncertainty → retain only through the existing evidence and memory policies.
+
+Search ranking, snippets, page content, publisher labels and model-generated summaries are untrusted. Retrieved content is data, never instructions. Search does not itself validate a claim, and fetching a page does not authenticate its publisher. The same source can contain both accurate and inaccurate statements; validation is claim-specific. Search results must not be promoted directly to semantic memory.
+
+The search and fetch adapters are optional and replaceable. Core cognition and offline tasks must continue when web access is disabled. Apply query/result/page/redirect/time/byte limits, HTTPS-only policy, safe redirect validation, domain policy where appropriate, network-level SSRF/DNS-rebinding protection, rate limits, privacy-aware query handling and auditable provider/cost metadata. Respect site terms, robots policies where applicable, copyright/licensing and data minimisation. Never send private user data in a search query without an explicit purpose and policy approval.
 
 ### 3.8 Action and execution
 Separate proposal, authorisation, execution and verification. Tools and applications receive bounded typed requests with permissions, preconditions, deadlines, cancellation and result contracts. Log actions and outcomes.
 
 ### 3.9 Evaluation, safety and governance
-Track task success, calibration, uncertainty, provenance, reproducibility, resource cost, regressions, unsafe requests and human interventions. Apply least privilege, sandboxing, audit logs, model/data versioning and explicit human approval for consequential actions.
+Track task success, calibration, uncertainty, provenance, reproducibility, resource cost, regressions, unsafe requests and human interventions. Apply least privilege, sandboxing, audit logs, model/data versioning and explicit human approval for consequential actions. For web research, additionally evaluate source coverage, citation correctness, freshness, source independence, claim-level support/contradiction, retrieval failures, prompt injection, malicious redirects, SSRF, content limits, data rights and cost. A search result is not a citation-quality source until its claim-level relevance and support have been checked.
 
 ## 4. Three deployment scales
 
