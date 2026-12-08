@@ -94,6 +94,7 @@ export function createBoundedDeductionCapability({ maxDepth = 4, maxSteps = 100 
           });
         } catch { ignored.push(record.id); }
       }
+      else { ignored.push(record.id); }
     }
 
     const known = new Map();
@@ -133,8 +134,8 @@ export function createBoundedDeductionCapability({ maxDepth = 4, maxSteps = 100 
         }
         for (const partial of partials) {
           if (steps >= maxSteps) break;
+          if (rule.consequent.args.some(value => isVariable(value) && partial.bindings[value] === undefined)) continue;
           const conclusion = instantiate(rule.consequent, partial.bindings);
-          if (conclusion.args.some(isVariable)) continue;
           const supportRefs = [...new Set(partial.supports.flatMap(item => item.evidenceRefs))].sort();
           const evidenceRefs = [...new Set([...supportRefs, ...rule.evidenceRefs])].sort();
           const depth = Math.max(...partial.supports.map(item => item.depth)) + 1;
@@ -163,13 +164,11 @@ export function createBoundedDeductionCapability({ maxDepth = 4, maxSteps = 100 
       }
     }
 
-    const goalKey = fact => fact.predicate === goal.predicate &&
-      fact.polarity === goal.polarity && fact.args.length === goal.args.length &&
+    const matchesGoal = fact => fact.predicate === goal.predicate &&
+      fact.args.length === goal.args.length &&
       fact.args.every((value, index) => value === goal.args[index]);
-    const positiveGoal = [...known.values()].filter(fact => goalKey({ ...fact, polarity: "positive" }));
-    const negativeGoal = [...known.values()].filter(fact => goal.predicate === fact.predicate &&
-      fact.polarity === "negative" && fact.args.length === goal.args.length &&
-      fact.args.every((value, index) => value === goal.args[index]));
+    const positiveGoal = [...known.values()].filter(fact => fact.polarity === "positive" && matchesGoal(fact));
+    const negativeGoal = [...known.values()].filter(fact => fact.polarity === "negative" && matchesGoal(fact));
     const allProofs = [...positiveGoal, ...negativeGoal].sort((a, b) => a.depth - b.depth || a.id.localeCompare(b.id));
     const evidenceRefs = [...new Set(allProofs.flatMap(fact => fact.evidenceRefs))].sort();
     const proof = allProofs.map(fact => ({ polarity: fact.polarity, depth: fact.depth, steps: fact.proof }));
