@@ -275,3 +275,30 @@ CIV-001 preserves the canonical milestone numbering. In particular, **E004.3 rem
 The previously listed abstraction-summary and cache-correctness gates are now closed. Final validation source commit: `db28628e798176dbac1ae3a6cf0f014cc7892410`; workflow #47812196616 passed adapter/transaction tests, fair graph-backend benchmark, and the E004.1G validation gate. Evidence artifact: `16056412105` (includes `SUMMARY_CACHE_REPORT.md` and raw `summary-cache-benchmark.json`).
 
 Five measured summary-cache trials on 250 nodes and 249 edges verified canonical SQLite/Neo4j summary equality before and after mutation, with zero stale reads in both backends. SQLite median cold-build/warm-hit was 4.777/0.763 ms; Neo4j was 36.577/2.104 ms. These are prototype measurements on a GitHub-hosted runner, not production SLAs. The earlier "Remaining closure gates" list is historical and superseded by this completion evidence.
+
+
+## Post-language application: BRAIN-OS Coding Chat
+
+**Position in the roadmap:** This is the next proposed real-world application after P4.4B bilingual language acquisition and evaluation. It does not replace or renumber E005–E008. The canonical cognitive milestones remain authoritative; this application exercises their shared capabilities through a chat interface.
+
+**Objective:** Build a persistent, LLM-chat-style application through which a user can teach BRAIN-OS TypeScript and software engineering, ask questions, provide examples and corrections, set exercises, and request sandboxed code changes. BRAIN-OS should retain and improve technical knowledge through the existing cognitive core.
+
+**Meaning of training:** The user is teaching BRAIN-OS's durable knowledge and procedures. This is not foundation-model weight training. The first implementation should work with the LLM adapter disabled for knowledge acquisition, retrieval, evidence handling, retention and constrained code tasks. Optional LLM assistance may be added later and must be labelled, evaluated and independently checked.
+
+**Architecture:** TypeScript/Node.js chat application over the shared BRAIN-OS core. Reuse P2 ingestion, E004.1P SQLite, E004.2B classification, P3 associative retrieval, P4.3D evidence review, P4.3E correction/retention and P4.3F conflict analysis. Use TypeScript compiler API and isolated execution as adapters/tools, not a second intelligence engine or knowledge database.
+
+**Delivery gates:**
+1. **CHAT-0 readiness:** P4.4B complete; shared knowledge and evidence contracts reviewed.
+2. **CHAT-1 knowledge:** acquire official TypeScript and Node.js documentation/examples with version and licence provenance.
+3. **CHAT-2 code understanding:** parse a purpose-built TypeScript repository into AST, symbols, imports, types, references and test observations; connect these to shared knowledge.
+4. **CHAT-3 chat MVP:** sessions, messages, project context, evidence-aware answers and teach/quiz/debug interactions, all routed through BRAIN-OS.
+5. **CHAT-4 learning loop:** user teaching, corrections, candidate knowledge, fresh exercises, review and restart retention.
+6. **CHAT-5 coding workspace:** proposed diffs, isolated compiler/lint/test execution and explicit approval before applying changes.
+7. **CHAT-6 evaluation:** held-out coding tasks, baselines, correctness, regression, grounding, retention, transfer, cost and human intervention metrics.
+8. **CHAT-7 capstone:** use a purpose-built Node.js/TypeScript project, then connect to the existing E008 Lambda-to-ECS migration validation when safe.
+
+**Acceptance:** the system must explain taught concepts later, pass fresh held-out exercises, cite repository evidence, preserve corrections as new versions, type-check and test proposed code, and report uncertainty/failures. Chat UI completion alone is not acceptance.
+
+**Capability boundary:** a useful chat interface is feasible before ChatGPT-level coding breadth. Without an LLM, open-ended natural-language generation and broad code synthesis will be constrained; start with grounded retrieval, structured reasoning, templates and compiler-backed transformations. Do not claim general coding competence until held-out evaluation supports it.
+
+**Detailed plan:** [BRAIN-OS Coding Chat plan](POST_LANGUAGE_CODING_CHAT_PLAN.md).
