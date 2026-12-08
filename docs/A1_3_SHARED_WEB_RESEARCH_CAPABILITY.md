@@ -44,6 +44,7 @@ A1.3 does not retain or promote search results. The existing P4 evidence gate re
 - External acquisition can be disabled per request. Research requests do not invoke Qwen as a fallback and do not write knowledge.
 - No fetched content is executed. Any later model summarisation must receive content as explicitly untrusted data.
 - The URL checks in this library are not a complete SSRF defence. Production host networking must resolve and block private, loopback, link-local and metadata-service IP ranges at connection time, re-check redirects, and apply outbound egress controls to defend against DNS rebinding.
+- Per-request result/page/time/byte bounds are implemented. Global per-user rate limits, provider spend quotas, billing telemetry and query privacy classification remain control-plane responsibilities and are not implemented by this adapter.
 - Before storing or redistributing content, apply site terms, licence/copyright, privacy, purpose limitation, data minimisation and retention policies.
 
 ## Verification included
