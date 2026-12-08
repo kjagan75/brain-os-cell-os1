@@ -118,7 +118,7 @@ test("excludes Tamil TTB from the commercial-compatible profile", () => {
   assert.throws(() => sources.recordSnapshot("ud:ta-ttb", validGitSnapshot("0000000000000000000000000000000000000000")), /excluded/);
 });
 
-test("requires a dated MediaWiki dump snapshot and current rights evidence", () => {
+test("requires a dated MediaWiki API snapshot and current rights evidence", () => {
   const sources = registry();
   const snapshot = {
     revision: "20261201",
