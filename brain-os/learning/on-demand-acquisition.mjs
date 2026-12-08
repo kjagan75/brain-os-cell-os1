@@ -59,7 +59,8 @@ export class BrainOsOnDemandAcquisition {
         requestId,
         providerCalls: 0,
         knowledgeRef: local.knowledgeRef ?? null,
-        epistemicStatus: local.epistemicStatus ?? "unknown"
+        epistemicStatus: local.epistemicStatus ?? "unknown",
+        validationReview: local.validationReview ?? null
       };
     }
 
