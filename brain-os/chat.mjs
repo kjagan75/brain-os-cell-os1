@@ -14,8 +14,8 @@ try {
 
 if (runtime) {
   const terminal = createInterface({ input: stdin, output: stdout });
-  stdout.write("BRAIN-OS chat — checks shared memory first, then consults Qwen on a miss.\n");
-  stdout.write("Type /exit to quit. Model-generated knowledge is retained as a hypothesis unless independently validated.\n");
+  stdout.write("BRAIN-OS chat — checks shared memory first, then consults local Qwen through Ollama on a miss.\n");
+  stdout.write("Type /exit to quit. Start Ollama and pull qwen3:4b first. Model-generated knowledge is retained as a hypothesis unless independently validated.\n");
 
   try {
     while (true) {
@@ -27,7 +27,7 @@ if (runtime) {
         stdout.write(`BRAIN-OS: No answer available (${result.status}). ${result.error ?? ""}\n`);
         continue;
       }
-      const origin = result.source === "brain_os" ? "BRAIN-OS memory" : `external Qwen (${result.model})`;
+      const origin = result.source === "brain_os" ? "BRAIN-OS memory" : `${result.provider} (${result.model})`;
       stdout.write(`\n[${origin}; status: ${result.epistemicStatus}]\n${result.answer}\n`);
       if (result.source === "external_model") {
         stdout.write(result.retention?.stored
