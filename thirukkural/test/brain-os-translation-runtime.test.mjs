@@ -35,16 +35,16 @@ test("Tamil translation asks Qwen only after the shared BRAIN-OS store misses", 
   assert.equal(response.knowledge.totalPersistedRecords, 1);
   assert.equal(providerCalls, 1);
 
-  // The exact same Kural 1 request must now be served from the shared store.
+  // A model hypothesis remains recorded, but is not reused as validated knowledge.
   const repeated = await translateWithBrainOs({ text: input, filePath, provider });
-  assert.equal(repeated.source, "brain_os");
-  assert.equal(repeated.result.translation, response.result.translation);
-  assert.equal(repeated.acquisition.providerCalls, 0);
-  assert.equal(repeated.knowledge.totalPersistedRecords, 1);
-  assert.equal(providerCalls, 1);
+  assert.equal(repeated.source, "external_model");
+  assert.equal(repeated.acquisition.providerCalls, 1);
+  assert.equal(repeated.result.epistemicStatus, "hypothesis");
+  assert.equal(repeated.knowledge.totalPersistedRecords, 2);
+  assert.equal(providerCalls, 2);
 });
 
-test("repeated Tamil translation is served from BRAIN-OS without another Qwen call", async t => {
+test("unverified Tamil translation hypotheses are not reused as trusted answers", async t => {
   const directory = await mkdtemp(join(tmpdir(), "brain-os-translation-reuse-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const filePath = join(directory, "brain-os.sqlite");
@@ -64,14 +64,14 @@ test("repeated Tamil translation is served from BRAIN-OS without another Qwen ca
   const first = await translateWithBrainOs({ text: input, filePath, provider });
   const second = await translateWithBrainOs({ text: input, filePath, provider });
   assert.equal(first.source, "external_model");
-  assert.equal(second.source, "brain_os");
+  assert.equal(second.source, "external_model");
   assert.equal(second.result.translation, first.result.translation);
   assert.equal(second.result.epistemicStatus, "hypothesis");
-  assert.equal(second.acquisition.providerCalls, 0);
-  assert.equal(providerCalls, 1);
+  assert.equal(second.acquisition.providerCalls, 1);
+  assert.equal(providerCalls, 2);
 
   const store = await new SqliteKnowledgeStore({ filePath }).open();
-  assert.equal(store.count, 1);
+  assert.equal(store.count, 2);
   await store.close();
 });
 
@@ -87,4 +87,23 @@ test("translation does not start acquisition when the external provider is unava
   assert.equal(response.result.translation, null);
   assert.equal(response.source, "none");
   assert.equal(response.knowledge.totalPersistedRecords, 0);
+});
+
+
+test("new Tamil inputs receive no unrelated translation examples as Qwen context", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-translation-isolation-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const filePath = join(directory, "brain-os.sqlite");
+  const contexts = [];
+  const provider = {
+    generate: async request => {
+      contexts.push(request.context ?? null);
+      return { provider: "qwen", model: "qwen-test", text: "Translation: candidate\\nExplanation: candidate" };
+    }
+  };
+  await translateWithBrainOs({ text: "முதல் தமிழ் உள்ளீடு", filePath, provider });
+  await translateWithBrainOs({ text: "இரண்டாவது தமிழ் உள்ளீடு", filePath, provider });
+  assert.equal(contexts.length, 2);
+  assert.equal(contexts[0], null);
+  assert.equal(contexts[1], null);
 });
