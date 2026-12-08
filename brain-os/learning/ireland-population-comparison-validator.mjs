@@ -27,7 +27,7 @@ function selectDimensionCoordinate(id, dimension, size) {
   if (/census.?year|year|time|period|tlist/i.test(id)) {
     return values.find(entry => /(^|\D)2022(\D|$)/.test(entry.text))?.index ?? null;
   }
-  if (/geo|region|area|location/i.test(id)) {
+  if (/geo|region|area|location/i.test(id) || values.some(entry => /^state$/i.test(entry.label.trim()))) {
     return values.find(entry => /(^|\W)(state|ireland|republic of ireland|ireland, state)(\W|$)/.test(entry.text))?.index ?? null;
   }
   if (/stat|measure|indicator/i.test(id)) {
