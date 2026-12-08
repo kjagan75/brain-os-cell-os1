@@ -1,9 +1,22 @@
 # E005 — Knowledge Improvement
 
-**Status:** Design reviewed; implementation not started.
+**Status:** S1 benchmark implementation in progress on `brain-os-master-plan-e005-1`; validation pending.
 **Branch:** `e005-knowledge-improvement`
 **Canonical milestone:** E005 in `docs/EXPERIMENT_ROADMAP.md`.
 **Architecture rule:** One shared BRAIN-OS cognitive system. E005 extends the existing knowledge, evidence, prediction, activation and memory lifecycle. It must not create a domain-specific intelligence engine, private application memory or a second knowledge graph.
+
+## Current sprint tracker (2026-12-08)
+
+| Sprint | Status | Evidence / next gate |
+|---|---|---|
+| S0 — Design and contract | Complete (plan-only PR #52 merged) | Architecture constraints and append-only ADR recorded |
+| S1 — E005.1 benchmark | In progress | Deterministic six-scenario generator, three baseline controls, metric scorer and tests added on `brain-os-master-plan-e005-1`; run dedicated tests and benchmark CI before acceptance |
+| S2 — E005.2 revision persistence | Not started | Depends on S1 contract review |
+| S3 — E005.2 cognitive loop | Not started | Depends on revision persistence and evidence gate |
+| S4 — E005.3 independent evaluation | Not started | Freeze thresholds and held-out manifest before test run |
+| S5 — E005.4 integration/release | Not started | Root regression, Thirukkural/coding regression and release validation |
+
+The S1 BRAIN-OS candidate adapter is deliberately pending S3. Baseline results must not be presented as BRAIN-OS cognitive-learning results.
 
 ## 1. Research question
 
