@@ -38,7 +38,7 @@ export function createCognitiveOrchestrator({
       if (resolveTrustedIdentity) {
         let identity;
         try {
-          identity = await resolveTrustedIdentity({ requestId: validatedRequest.requestId, requestedApplicationId: validatedRequest.applicationId, assertedPrincipalId: validatedRequest.actor.principalId, assertedPartitionId: validatedRequest.actor.partitionId, signal });
+          identity = await resolveTrustedIdentity({ requestId: validatedRequest.requestId, requestedApplicationId: validatedRequest.applicationId, signal });
         } catch { throw new Error("Trusted identity resolution failed; execution was denied"); }
         if (!identity || !nonEmpty(identity.applicationId) || !nonEmpty(identity.principalId) || !nonEmpty(identity.partitionId)) throw new Error("Trusted identity resolver returned an incomplete identity; execution was denied");
         if (identity.applicationId !== validatedRequest.applicationId) throw new Error("Application identity is not authorised; execution was denied");
