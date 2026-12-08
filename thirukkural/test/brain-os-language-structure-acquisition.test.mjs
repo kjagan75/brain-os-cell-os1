@@ -77,7 +77,8 @@ test("morphology evidence uses Unicode code-point offsets and does not invent mi
     })
   });
   const pronoun = result.records.find(record => record.surface === "நான்");
-  assert.deepEqual(pronoun.sourceSpan, { start: 2, end: 3 });
+  // "நான்" contains four Unicode code points (including combining marks).
+  assert.deepEqual(pronoun.sourceSpan, { start: 2, end: 6 });
   assert.ok(result.diagnostics.some(item => item.token === "unknown" && item.status === "unresolved"));
 });
 
