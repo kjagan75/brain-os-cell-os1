@@ -38,7 +38,7 @@ The structured claim supplied to the verifier is separate from the human-readabl
 - Unit/integration tests: `npm run test:brain-os-ingestion`
 - Live end-to-end demonstration: `npm run brain-os:demo:a11`
 
-The live demonstration fetches the source observation once to form a candidate and the validator fetches it again independently before promotion. It prints the actual request, initial result, feedback reference, structured claim, source snapshot, learning result and post-restart runtime result.
+The live demonstration fetches the source observation once to form a candidate and the validator fetches it again independently before promotion. Its initial answer is a deterministic provider fixture, not a live Qwen response; this isolates evidence validation and memory learning from model answer quality. It prints the actual request, initial result, feedback reference, structured claim, source snapshot, learning result and post-restart runtime result.
 
 ## Evidence and limits
 
