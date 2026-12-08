@@ -112,3 +112,31 @@ test("evidence policy integrates with acquisition and controls E004.1P promotion
   assert.equal(retained[0].status, "validated");
   assert.deepEqual(retained[0].evidenceRefs, ["reference:independent"]);
 });
+
+test("Qwen BRAIN-OS runtime accepts the common P4 evidence policy configuration", async () => {
+  const { createQwenBrainOsRuntime } = await import("./qwen-brain-runtime.mjs");
+  const rows = [];
+  const store = {
+    list: () => structuredClone(rows),
+    listRelations: () => [],
+    add: async input => {
+      const row = { ...structuredClone(input), createdAt: new Date().toISOString() };
+      rows.push(row);
+      return structuredClone(row);
+    },
+    close: async () => {}
+  };
+  const runtime = createQwenBrainOsRuntime({
+    openStore: async () => store,
+    provider: { generate: async () => candidate },
+    evidenceValidation: {
+      resolveEvidence: async () => [{ sourceRef: "reference:runtime", sourceType: "external_reference" }],
+      verifyEvidence: async () => ({ verified: true, supports: true, confidence: 0.93 }),
+      evaluateCandidate: async () => ({ status: "pass", confidence: 0.91 })
+    }
+  });
+  const result = await runtime.answer({ query: "runtime evidence test" });
+  assert.equal(result.epistemicStatus, "validated");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].metadata.status, "validated");
+});
