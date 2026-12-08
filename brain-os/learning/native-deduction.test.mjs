@@ -152,3 +152,12 @@ test("runs native deduction through the shared orchestrator with provider disabl
   assert.equal(providerCalls, 0);
   assert.ok(trace.events.some(event => event.stage === "native-capability" && event.outcome === "completed"));
 });
+
+test("does not crash or infer when a rule conclusion contains an unbound variable", async () => {
+  const result = await execute([
+    fact("f-employee", "employee", ["Alice"]),
+    rule("r-unsafe", [{ predicate: "employee", args: ["?person"] }], { predicate: "can_access", args: ["?person", "?resource"] })
+  ], { predicate: "can_access", args: ["Alice", "archive"] });
+  assert.equal(result.output.answer, "unknown");
+  assert.deepEqual(result.evidenceRefs, []);
+});
