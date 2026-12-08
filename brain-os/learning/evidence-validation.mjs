@@ -2,7 +2,7 @@ const nonEmpty = value => typeof value === "string" && value.trim().length > 0;
 const clamp = value => Math.max(0, Math.min(1, value));
 const SOURCE_TYPES = new Set([
   "direct_observation", "user_input", "experiment",
-  "external_reference", "imported_knowledge", "system_inference"
+  "external_reference", "primary_translation", "imported_knowledge", "system_inference"
 ]);
 
 function selfReferenceReason(item, candidate) {

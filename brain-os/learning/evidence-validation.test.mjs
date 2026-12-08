@@ -281,3 +281,22 @@ test("evidence policy rejects unsafe source and batch limits", () => {
     resolveEvidence: async () => [], verifyEvidence: async () => ({}), maxEvidenceItems: 101
   }), /maxEvidenceItems/);
 });
+
+
+test("independently verified primary translation evidence is an allowed source type", async () => {
+  const validate = createEvidenceValidationPolicy({
+    resolveEvidence: async () => [{
+      sourceRef: "project-madurai:kural-1",
+      sourceType: "primary_translation"
+    }],
+    verifyEvidence: async item => ({
+      verified: true,
+      supports: true,
+      confidence: item.sourceType === "primary_translation" ? 0.95 : 0
+    }),
+    evaluateCandidate: async () => ({ status: "pass", confidence: 0.92 })
+  });
+  const result = await validate({ query: "translate this Kural", candidate });
+  assert.equal(result.status, "validated");
+  assert.deepEqual(result.evidenceRefs, ["project-madurai:kural-1"]);
+});

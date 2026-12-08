@@ -56,6 +56,7 @@
     "brain-os:chat": "node brain-os/chat.mjs",
     "brain-os:test:shared-kural1": "node scripts/run-shared-store-kural1.mjs",
     "brain-os:test:multi-kural": "node scripts/run-shared-store-multi-kural.mjs",
-    "test:brain-os-local-provider": "node --test brain-os/learning/ollama-qwen-provider.test.mjs"
+    "test:brain-os-local-provider": "node --test brain-os/learning/ollama-qwen-provider.test.mjs",
+    "brain-os:demo:a09": "node scripts/a09-run-runtime-demo.mjs"
   }
 }
