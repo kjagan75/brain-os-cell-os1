@@ -155,7 +155,7 @@ export function createWorldBankIrelandPopulationValidator({
     const queryMatches = /\bIreland\b/i.test(query) &&
       /\bpopulation\b/i.test(query) &&
       /\bWorld Bank\b/i.test(query) &&
-      new RegExp(`\\\\b${claim.year}\\\\b`).test(query);
+      new RegExp(`\\b${claim.year}\\b`).test(query);
     const evidenceMatches = evidence.some(item =>
       item.sourceType === "external_reference" && item.confidence >= 0.8
     );
