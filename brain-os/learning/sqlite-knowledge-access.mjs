@@ -128,6 +128,7 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
           return {
             id: match.record.id,
             content: decodeContent(match.record.content),
+            kind: match.record.kind,
             status: match.record.status,
             confidence: match.record.confidence,
             provenance: match.record.provenance,
