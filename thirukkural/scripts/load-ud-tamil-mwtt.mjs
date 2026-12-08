@@ -161,7 +161,8 @@ export async function loadTamilMwttCorpus({
     allClaimsRemainHypotheses = sourceKnowledge.every(record => record.metadata.status === "hypothesis");
     attributionPreserved = payloads.every(payload => payload.provenance.attribution?.acknowledgements?.length > 0);
     licenceEvidencePreserved = payloads.every(payload => payload.provenance.licenceEvidenceId === "CC-BY-SA-4.0" &&
-      typeof payload.provenance.licenceEvidenceUri === "string" && payload.provenance.licenceEvidenceUri.startsWith("https://"));
+      typeof payload.provenance.licenceEvidenceUri === "string" && payload.provenance.licenceEvidenceUri.startsWith("https://") &&
+      Number.isFinite(Date.parse(payload.provenance.licenceEvidenceVerifiedAt)) && payload.provenance.shareAlikeRequired === true);
     retainedEvidenceCount = sourceKnowledge.reduce((sum, record) => sum + (record.metadata.evidenceRefs?.length ?? 0), 0);
     if (knowledgeRecordCount === 0 ||
         !["lemma", "lexical-category", "syntax", "morphology"].every(type => knowledgeClaimTypes.includes(type)) ||
