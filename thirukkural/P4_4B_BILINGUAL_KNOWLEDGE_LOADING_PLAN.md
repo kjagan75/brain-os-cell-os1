@@ -95,14 +95,14 @@ Design and implementation notes: [P4.4B.1 source registry](P4_4B_1_SOURCE_REGIST
 
 | Step | Scope | Status |
 |---|---|---|
-| P4.4B.1 | Source registry, pinned revisions, licence and attribution gate | Implemented; dedicated registry CI passed 11/11 tests. Live Tamil MWTT licence/snapshot verification is now part of the acquisition adapter; end-to-end CI pending |
+| P4.4B.1 | Source registry, pinned revisions, licence and attribution gate | Implemented; dedicated registry tests and live pinned Tamil MWTT licence/snapshot checks passed in CI |
 | P4.4B.2 | English and Tamil dictionary acquisition and parsing | Not started |
-| P4.4B.3 | CoNLL-U parser and Tamil MWTT grammar/corpus acquisition | Parser, evidence locators and shared P2/E004 loader implemented on branch; live CI pending. English EWT and general grammar-pattern induction remain outstanding |
+| P4.4B.3 | CoNLL-U parser and Tamil MWTT grammar/corpus acquisition | Validated in CI: 534 sentence blocks, 2,584 tokens, 10,030 persisted evidence-linked knowledge records; 0 rejected and 0 unresolved. English EWT and grammar-pattern induction remain outstanding |
 | P4.4B.4 | Bidirectional English/Tamil sense mapping | Not started |
 | P4.4B.5 | Shared runtime retrieval of acquired bilingual knowledge | Not started |
 | P4.4B.6 | Held-out translation evaluation | Not started |
 
-The Tamil MWTT adapter downloads the exact pinned CoNLL-U file, reads the pinned LICENSE and README, checks the CC BY-SA 4.0 notice and source-sentence permission acknowledgement, computes a SHA-256 digest over the downloaded content, parses lemma/POS/morphology/dependency observations, and sends them through shared P2 ingestion into the existing E004.1P SQLite store. It does not create translations or approve linguistic claims. CI must demonstrate that every corpus token is ingested without rejection or unresolved spans before this step is marked validated.
+The Tamil MWTT adapter downloads the exact pinned CoNLL-U file, reads the pinned LICENSE and README, checks the CC BY-SA 4.0 notice and source-sentence permission acknowledgement, computes a SHA-256 digest over the downloaded content, parses lemma/POS/morphology/dependency observations, and sends them through shared P2 ingestion into the existing E004.1P SQLite store. CI verified 534 available sentence blocks and 2,584 tokens; all 2,584 token observations were accepted, producing 10,030 knowledge records with 10,030 evidence references. A close/reopen read verified that the claims persist and remain hypotheses; there were no rejected records or unresolved spans. The README describes 536 sentences, while the pinned file contains 534 parsed blocks (sent_id 532 and 533 are absent); the loader reports the actual file count. This corpus is not an independent held-out evaluation set. It supplies Tamil annotation observations only; it does not provide English glosses or prove translation capability.
 
 ### P4.4B.2 — Dictionary loaders
 - Load English and Tamil structured dictionary dumps.
