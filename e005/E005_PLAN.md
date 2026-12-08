@@ -1,8 +1,9 @@
 # E005 — Knowledge Improvement
 
-**Status:** Active — experiment design baseline.
+**Status:** Design reviewed; implementation not started.
 **Branch:** `e005-knowledge-improvement`
-**Architecture:** One shared BRAIN-OS cognitive system. E005 extends the existing knowledge, evidence, prediction, activation and memory lifecycle; it must not create a domain-specific intelligence engine or a parallel memory.
+**Canonical milestone:** E005 in `docs/EXPERIMENT_ROADMAP.md`.
+**Architecture rule:** One shared BRAIN-OS cognitive system. E005 extends the existing knowledge, evidence, prediction, activation and memory lifecycle. It must not create a domain-specific intelligence engine, private application memory or a second knowledge graph.
 
 ## 1. Research question
 
@@ -10,19 +11,42 @@ Can BRAIN-OS detect that an existing belief has become unreliable, distinguish g
 
 This experiment tests bounded knowledge improvement. Passing it is not evidence of general intelligence.
 
-## 2. Core cycle
+## 2. Architecture review and constraints
 
-1. **Retrieve:** Load existing typed beliefs, confidence, provenance, evidence references, revision lineage and relevant prior predictions from the shared knowledge store.
-2. **Predict:** Record the prediction and confidence before revealing the observation.
+The current repository provides:
+- **E004.2B `KnowledgeClassification`:** immutable `addRecord` / `addRelation`, typed knowledge, epistemic status, confidence, provenance and evidence references. It has no knowledge-record update/delete or revision API.
+- **E004.1P `SqliteKnowledgeStore`:** durable `knowledge_records` and semantic relations, unique record IDs, transactional inserts and revision counter. It does not currently expose a transaction API for atomic multi-table belief revision.
+- **P2 shared ingestion:** persists accepted knowledge in the same SQLite database and restores it into the shared E004.2B classification view. It is an ingestion lifecycle, not a belief-revision lifecycle.
+- **E004.2A / CIV-001:** deterministic activation and evidence-gated retrieval, but no demonstrated autonomous contradiction-resolution or calibrated belief-revision capability.
+
+Therefore E005 must not assume that a revision lifecycle already exists. It will add a narrowly scoped, append-only revision capability that consumes and writes the existing shared E004 knowledge records.
+
+### Required design
+
+1. **Keep E004.2B semantics unchanged.** Do not mutate or delete a knowledge record. A changed belief is a new E004.2B record with a new immutable ID.
+2. **Add revision lineage in shared persistence.** Introduce an E005 revision repository using the same E004.1P SQLite database file and existing `knowledge_records` table. Add versioned E005 tables:
+   - `knowledge_revision_events`: append-only events recording belief key, prior record ID, new record ID (nullable for challenge/refutation), event type, reason, trigger observation/evidence references, evaluator decision, confidence before/after and timestamp.
+   - `knowledge_revision_heads`: one current-record pointer per stable belief key, updated transactionally with the event and new knowledge record.
+3. **Atomicity.** One SQLite transaction must insert the new shared knowledge record (when applicable), append the revision event and advance the head. A failed transaction must leave all three unchanged. Never overwrite the source record.
+4. **Bootstrap existing knowledge explicitly.** Register a pre-existing E004 record as the first version for a stable belief key. Reject attempts to bind the same belief key to a different initial record. Do not silently infer identity from similar text.
+5. **Current-belief retrieval.** E005 retrieval must resolve the revision head before returning an active belief. Historical versions remain queryable for audit but are not returned as current merely because they remain in E004 storage.
+6. **Evidence gate.** Reuse the A1.4 claim-level validator / shared P4 evidence gate when present. E005 must also support offline deterministic fixtures. No self-validation by an LLM, no promotion based solely on model-generated confidence, and no bypass of existing evidence rules.
+7. **Activation integration.** Reuse the existing cognitive retrieval/activation path. The revision head selects the current knowledge version; it does not create a second activation graph.
+8. **Compatibility.** Existing E004.2B, E004.1P, ingestion, CIV-001 and application APIs must continue to work. Any schema change must be versioned and migration-tested.
+
+## 3. Core learning cycle
+
+1. **Retrieve:** Load current belief versions from the shared revision heads, plus provenance, evidence, lineage and relevant prior predictions.
+2. **Predict:** Store a prediction, target, confidence, context and evaluation deadline before revealing the observation.
 3. **Observe:** Receive an observation with source, timestamp, context and integrity metadata.
 4. **Detect:** Identify prediction error, contradiction, stale evidence, distribution shift or a possible measurement-definition mismatch.
-5. **Generate alternatives:** Compare a bounded set of candidate explanations, including the current belief, a revised belief, a context-specific explanation and an explicit unknown/insufficient-evidence option.
-6. **Select verification:** Choose a discriminating check or evidence request using expected information gain or a deterministic disagreement score. Do not treat repeated copies of one source as independent evidence.
-7. **Evaluate:** Apply the existing evidence/provenance and confidence gates. Weak, noisy, unauthenticated or conflicting evidence must not become validated knowledge.
-8. **Revise:** Append a new revision or mark a belief as challenged, superseded or refuted. Never silently overwrite the previous record; preserve the full audit trail.
+5. **Generate alternatives:** Compare a bounded candidate set: retain current belief, revise it, scope it to a context, split a conflated claim, or remain unresolved.
+6. **Select verification:** Choose a discriminating check using expected information gain or a deterministic disagreement score. Copies/syndications of one source do not count as independent evidence.
+7. **Evaluate:** Apply source independence, authenticity, integrity, relevance, freshness, contradiction and confidence gates. Weak or conflicting evidence must not become validated knowledge.
+8. **Revise:** Append a revision event and, only when justified, a new immutable knowledge version. Challenge, reaffirm, supersede, refute and context-split outcomes must remain distinguishable. Preserve unresolved states.
 9. **Measure:** Score prediction quality, calibration, decision quality, correction quality, false confidence and regressions against controls.
 
-## 3. First bounded benchmark (E005.1)
+## 4. First bounded benchmark (E005.1)
 
 Use a deterministic, reproducible benchmark before connecting live external sources.
 
@@ -35,67 +59,75 @@ Use a deterministic, reproducible benchmark before connecting live external sour
 - **Misleading evidence:** A plausible but low-quality or dependent source supports an incorrect alternative.
 - **Context/definition mismatch:** Two values appear inconsistent but refer to different measures or contexts; preserve both scoped claims rather than falsely refuting either.
 
-Use held-out seeds and hidden scenario parameters. Keep scenario generation and scoring independent from the learner implementation.
+Use held-out seeds and hidden scenario parameters. Keep scenario generation and scoring independent from the learner implementation. The learner must not receive hidden scenario labels.
 
-## 4. Baselines
+## 5. Baselines
 
 Compare the same episodes against:
+- **No-update:** retain the original belief regardless of observations.
+- **Naive overwrite:** replace the current belief with the latest observation.
+- **Majority/recency:** use a predeclared vote or recency rule without evidence lineage.
+- **BRAIN-OS E005:** shared cognitive lifecycle with prediction records, competing hypotheses, verification selection, evidence gating and append-only revision history.
 
-- **No-update baseline:** Retain the original belief regardless of observations.
-- **Naive overwrite baseline:** Replace the current belief with the latest observation.
-- **Majority/recency baseline:** Use a simple predeclared vote or recency rule without evidence lineage.
-- **BRAIN-OS E005:** Shared cognitive lifecycle with prediction records, competing hypotheses, verification selection, evidence gating and append-only revision history.
+All methods receive the same observations and evaluation budget.
 
-All methods receive the same observations and evaluation budget. No method may see hidden scenario labels.
-
-## 5. Metrics
+## 6. Metrics
 
 Report per scenario and in aggregate:
-
-- Held-out prediction loss and prediction accuracy, as appropriate to the task.
-- Calibration using Brier score for probabilistic predictions; include reliability bins and sample counts.
+- Held-out prediction loss and prediction accuracy, as appropriate.
+- Brier score for probabilistic predictions, reliability bins and sample counts.
 - Decision utility under a predeclared cost matrix.
 - Correction precision and recall for genuinely invalidated beliefs.
 - False-revision rate on stationary and transient-noise episodes.
 - False-confidence rate: high-confidence conclusions that are wrong or insufficiently supported.
 - Regression rate: previously correct held-out predictions made worse by a revision.
-- Detection delay and number/cost of verification steps.
+- Detection delay and verification-step cost.
 - Evidence quality: independent source lineages, freshness, integrity and contradiction handling.
 - Audit completeness: every revision links to the prior version, triggering observation, evidence decision and reason.
 
 Do not collapse these into one score. Publish raw counts, denominators, confidence intervals and scenario-level results.
 
-## 6. Pre-registered acceptance gates
+## 7. Pre-registered acceptance gates
 
-Before running the final held-out benchmark, freeze the scenario generator, seeds, scoring code, baselines and thresholds in the experiment manifest.
+Freeze the scenario generator, seeds, scoring code, baselines and thresholds in the experiment manifest before the final held-out run. Do not tune thresholds after viewing held-out results.
 
-E005.1 is accepted only if all of the following hold:
-
-1. BRAIN-OS improves held-out prediction loss and decision utility over both no-update and naive-overwrite controls on the combined contradiction and distribution-shift conditions; paired 95% confidence intervals for the improvements must exclude zero.
+E005.1 is accepted only if:
+1. BRAIN-OS improves held-out prediction loss and decision utility over both no-update and naive-overwrite controls on combined contradiction and distribution-shift conditions; paired 95% confidence intervals for improvements exclude zero.
 2. It reduces false revisions versus naive overwrite on stationary and transient-noise conditions, with paired confidence intervals reported.
-3. It does not promote misleading or dependent evidence as independent validation; insufficient evidence remains explicitly unresolved.
-4. It preserves context-distinct claims in the definition-mismatch condition rather than manufacturing a contradiction.
-5. Every accepted revision has complete provenance and append-only lineage; restart/reload preserves the same revision history and retrieval outcome.
-6. It reports calibration, false-confidence and regression rates, with no hidden scenario labels or test-set leakage.
-7. Dedicated tests, root regression tests and the configured BRAIN-OS CI workflow pass.
+3. Misleading/dependent evidence is not promoted as independent validation; insufficient evidence remains explicitly unresolved.
+4. Context-distinct claims remain separately scoped in the definition-mismatch condition.
+5. Every accepted revision has complete provenance and append-only lineage; restart/reload preserves revision history and current-head resolution.
+6. Calibration, false-confidence and regression rates are reported; there is no hidden-label or test-set leakage.
+7. Dedicated tests, root regression tests and configured BRAIN-OS CI pass.
 
-Thresholds for minimum practical effect size, maximum false-revision rate and maximum regression rate must be frozen in the benchmark manifest before final evaluation; they must not be tuned after viewing held-out results.
+Minimum practical effect sizes, maximum false-revision rate and maximum regression rate must be frozen in the manifest before held-out evaluation.
 
-## 7. Integration constraints
+## 8. Agile delivery plan
 
-- Reuse E004 typed knowledge, provenance, evidence references and persistence.
-- Reuse the shared cognitive orchestrator, activation/retrieval substrate and existing evidence gate.
-- Use the existing controlled learning/revision lifecycle where applicable.
-- Treat A1.3 web acquisition and A1.4 claim validation as optional replaceable evidence providers. E005 must run fully offline with deterministic fixtures; it must not depend on A1.5 or a live Brave key.
-- Keep external LLMs optional. They cannot validate their own output, set ground truth, or bypass the native evidence gate.
-- Preserve uncertainty and conflicting claims. Do not silently convert hypotheses into validated knowledge.
-- No production data, proprietary employer code or consequential autonomous actions.
+Deliver in small reviewable increments. Each sprint ends with a demonstrable artifact, automated tests and a short evidence report. No sprint merges unvalidated behavior into `main`.
 
-## 8. Delivery sequence
+| Sprint | Scope | Deliverables | Exit gate |
+|---|---|---|---|
+| **S0 — Design and contract** | Confirm architecture, revision event schema, repository contract, benchmark protocol and acceptance thresholds | This plan; E005 architecture decision record; benchmark manifest template; API contract | Design review confirms same SQLite knowledge store, append-only lineage, explicit current-head resolution and no parallel engine |
+| **S1 — E005.1 benchmark** | Build deterministic scenario generator, hidden held-out configurations, baseline runners and metric calculations | Reproducible benchmark package; frozen training/validation/test split; baseline report | Generator reproducible; hidden labels isolated; metrics verified against hand-calculated fixtures |
+| **S2 — E005.2 revision persistence** | Implement shared-store revision repository, migration, bootstrap, append-only events and atomic head updates | Revision repository; schema migration; restart/recovery and failure-atomicity tests | New version + event + head are atomic; old records immutable; existing root tests pass |
+| **S3 — E005.2 cognitive loop** | Integrate prediction-error detection, candidate explanations, verification choice, evidence gate and revision decisions | Shared orchestrator integration; trace records; stationary/noise/contradiction fixtures | No unsupported promotion; uncertainty retained; activation/retrieval resolves current head; no domain-specific engine |
+| **S4 — E005.3 independent evaluation** | Run frozen held-out, shift, noise, misleading-source and context-mismatch tests against all baselines | Raw run data; per-scenario metrics; confidence intervals; error analysis | All pre-registered metrics reported; no test leakage; acceptance decision explicit |
+| **S5 — E005.4 integration and release** | Restart/reload, ingestion compatibility, Thirukkural and coding-client regression, full BRAIN-OS validation | Integration report; limitations; release-readiness evidence; roadmap status update | Root regression and Release Validation pass; merge only after review and user approval |
 
-- **E005.1 — Benchmark contract and baseline:** scenario generator, hidden held-out configurations, metric definitions, pre-registration manifest and baseline implementations.
-- **E005.2 — Native correction lifecycle:** integrate prediction-error/contradiction detection, competing explanations, verification choice and append-only belief revision with shared memory.
-- **E005.3 — Independent validation:** held-out, shift, noise, misleading-source and context-mismatch tests; compare all baselines and retain reproducible evidence.
-- **E005.4 — Integrated regression:** restart/reload, evidence-gate, cross-application and full BRAIN-OS regression checks; publish limitations and acceptance decision.
+### Working cadence
 
-Each substage requires its own test/evidence review. Do not claim E005 complete until all acceptance gates pass.
+- One sprint is one reviewable PR (split only when a dependency genuinely requires it).
+- PRs state scope, architecture impact, tests, observed results, limitations and next dependency.
+- Keep the existing three-workflow policy: BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. Do not add a one-off E005 workflow.
+- Use deterministic fixtures first; live Brave research is optional and is not a dependency.
+- Keep A1.5 deferred. A1.3/A1.4 remain optional shared evidence capabilities, not a prerequisite for E005.
+- Do not merge implementation PRs merely because unit tests pass; require integration and regression evidence at the relevant gate.
+
+## 9. Explicit non-goals
+
+No separate research/reasoning/learning engine, no application-specific knowledge store, no autonomous live-web dependency, no LLM as source of truth, no silent mutation of E004 records, no production data, no proprietary employer code and no consequential autonomous actions.
+
+## 10. Honest completion statement
+
+E005 completion means BRAIN-OS demonstrates measurable, repeatable improvement in this bounded benchmark while preserving evidence integrity and revision history. It does not prove open-ended reasoning, general intelligence, consciousness or AGI.
