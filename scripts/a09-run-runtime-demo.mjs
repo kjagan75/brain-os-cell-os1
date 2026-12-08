@@ -47,7 +47,7 @@ export async function runA09RuntimeDemo({ filePath } = {}) {
         recordedAt: new Date().toISOString()
       },
       evidenceRefs: ["a09:fixture-setup"],
-      taskContext,
+      taskContext: TASK_CONTEXT,
       scope: SCOPE
     });
   }
