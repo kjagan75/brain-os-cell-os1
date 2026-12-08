@@ -105,8 +105,14 @@ test("host identity resolver determines the scope used by shared memory", async 
       return { applicationId: "chat", principalId: "authenticated-user", partitionId: "authenticated-private" };
     }
   });
-  await app.answer("Scoped question");
+  const execution = await app.answer("Scoped question");
   assert.deepEqual(memory.retrieved[0].scope, {
+    applicationId: "chat",
+    principalId: "authenticated-user",
+    partitionId: "authenticated-private"
+  });
+  await app.recordFeedback({ request: execution.request, result: execution.result, rating: "useful" });
+  assert.deepEqual(memory.retained[0].scope, {
     applicationId: "chat",
     principalId: "authenticated-user",
     partitionId: "authenticated-private"
