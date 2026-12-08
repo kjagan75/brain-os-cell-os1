@@ -21,7 +21,7 @@
 
 - A1.0 controlled learning, A1.1 independent external evidence learning and A1.2 cross-application population comparison have implementation branches and CI evidence recorded in their pull requests.
 - A1.3 shared web research is implemented on PR #50. Its deterministic integration suite and CI passed; the user has deferred the manual live Brave API test, so live Brave operation is not yet user-verified.
-- A1.4 claim-level independent web evidence validation is implemented on PR #51, stacked on PR #50. CI run #162 passed all 153 BRAIN-OS learning/local-provider tests (153 passed, 0 failed), followed by successful live World Bank and CSO/World Bank demonstrations.
+- A1.4 claim-level independent web evidence validation is implemented on PR #51, stacked on PR #50. CI run #171 passed all 154 BRAIN-OS learning/local-provider tests (154 passed, 0 failed), including direct A1.4-to-A1.3 validator integration, followed by successful live World Bank and CSO/World Bank demonstrations.
 - PRs #47–#51 remain open/draft and unmerged. Preserve the dependency order; A1.4 must not be merged ahead of A1.3 and its predecessors.
 - A1.3 and A1.4 are shared capabilities behind the existing cognitive orchestrator and P4 evidence gate, not separate research engines or memories.
 
