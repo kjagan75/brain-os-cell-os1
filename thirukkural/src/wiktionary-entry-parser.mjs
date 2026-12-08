@@ -97,7 +97,7 @@ export function parseWiktionaryEntry(wikitext, { languageCode, targetLanguage } 
       currentSense = {
         pos: currentPos,
         definition: cleaned,
-        translations: [],
+        translations: extractTranslations(definition[2], targetLanguage),
         senseIndex: ++senseIndex
       };
       if (nonEmpty(cleaned)) senses.push(currentSense);
