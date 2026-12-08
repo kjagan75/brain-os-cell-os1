@@ -18,14 +18,15 @@ const QUERY = "Compare Ireland's 2022 CSO census population with the World Bank 
 function csoFixture(value = CSO_VALUE) {
   return {
     class: "dataset",
-    id: ["CENSUSYEAR", "GEOGRAPHY", "STATISTIC"],
-    size: [2, 2, 1],
+    id: ["TLIST(A1)", "C02779V03348", "C02199V02655", "STATISTIC"],
+    size: [2, 2, 3, 1],
     dimension: {
-      CENSUSYEAR: { category: { index: { "2021": 0, "2022": 1 }, label: { "2021": "2021", "2022": "2022" } } },
-      GEOGRAPHY: { category: { index: { State: 0, Dublin: 1 }, label: { State: "State", Dublin: "Dublin" } } },
+      "TLIST(A1)": { category: { index: { "2021": 0, "2022": 1 }, label: { "2021": "2021", "2022": "2022" } } },
+      C02779V03348: { category: { index: { "-": 0, "01": 1 }, label: { "-": "State", "01": "Carlow" } } },
+      C02199V02655: { category: { index: { "-": 0, "1": 1, "2": 2 }, label: { "-": "Both sexes", "1": "Male", "2": "Female" } } },
       STATISTIC: { category: { index: { Population: 0 }, label: { Population: "Population" } } }
     },
-    value: [5_000_000, 1_400_000, value, 1_450_000]
+    value: [5_000_000, 2_400_000, 2_600_000, 1_400_000, 650_000, 750_000, value, 2_500_000, 2_649_139, 1_200_000, 1_000_000, 1_300_000]
   };
 }
 
@@ -74,8 +75,8 @@ const candidate = (csoCensusCount = CSO_VALUE, worldBankMidyearEstimate = WB_VAL
 test("CSO JSON-stat extraction selects the national 2022 population and rejects ambiguous dimensions", () => {
   assert.equal(extractCso2022IrelandPopulation(csoFixture()), CSO_VALUE);
   const ambiguous = csoFixture();
-  ambiguous.dimension.GEOGRAPHY.category.index = { RegionA: 0, RegionB: 1 };
-  ambiguous.dimension.GEOGRAPHY.category.label = { RegionA: "Region", RegionB: "Region" };
+  ambiguous.dimension["C02779V03348"].category.index = { RegionA: 0, RegionB: 1 };
+  ambiguous.dimension["C02779V03348"].category.label = { RegionA: "Region", RegionB: "Region" };
   assert.throws(() => extractCso2022IrelandPopulation(ambiguous), /cannot be safely resolved/);
 });
 
