@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { createSqliteBrainOsKnowledgeAccess } from "./sqlite-knowledge-access.mjs";
 
 function createMemoryStore() {
@@ -174,4 +178,35 @@ test("scoped retrieval does not expose legacy unscoped knowledge", async () => {
   });
   assert.equal(result.sufficient, false);
   assert.equal(result.knowledgeRef, undefined);
+});
+
+
+test("real E004.1P SQLite store persists and isolates scoped knowledge across reopen", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-a02-"));
+  const filePath = join(directory, "knowledge.sqlite");
+  const openStore = () => new SqliteKnowledgeStore({ filePath }).open();
+  const access = createSqliteBrainOsKnowledgeAccess({ openStore });
+  const taskContext = { taskType: "answer-question", expectedOutput: null, contextRef: null };
+  const makeRecord = (id, scope, answer) => ({
+    id,
+    content: JSON.stringify({ query: "What is BRAIN-OS?", answer, taskContext }),
+    kind: "hypothesis", status: "validated", confidence: 0.95,
+    tags: ["a02-sqlite-integration"],
+    provenance: { sourceType: "experiment", sourceRef: "test:" + id, recordedAt: "2026-12-08T12:00:00.000Z" },
+    evidenceRefs: ["evidence:" + id], taskContext, scope
+  });
+  const scopeA = { applicationId: "chat", principalId: "alice", partitionId: "alice-private" };
+  const scopeB = { applicationId: "chat", principalId: "bob", partitionId: "bob-private" };
+  try {
+    await access.retainInBrainOs(makeRecord("alice-k", scopeA, "Alice's scoped answer"));
+    await access.retainInBrainOs(makeRecord("bob-k", scopeB, "Bob's scoped answer"));
+    const alice = await access.retrieveFromBrainOs({ query: "What is BRAIN-OS?", taskContext, scope: scopeA });
+    const bob = await access.retrieveFromBrainOs({ query: "What is BRAIN-OS?", taskContext, scope: scopeB });
+    assert.equal(alice.answer, "Alice's scoped answer");
+    assert.equal(bob.answer, "Bob's scoped answer");
+    assert.equal(alice.knowledgeRef, "alice-k");
+    assert.equal(bob.knowledgeRef, "bob-k");
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
