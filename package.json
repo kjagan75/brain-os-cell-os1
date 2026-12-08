@@ -54,7 +54,7 @@
     "test:e0041p": "npm install --prefix e0041p --no-audit --no-fund && npm --prefix e0041p test",
     "brain-os:translate": "node thirukkural/brain-os-translate.mjs",
     "brain-os:chat": "node brain-os/chat.mjs",
-    "brain-os:test:shared-kural1": "node thirukkural/test-shared-store-kural1.mjs",
+    "brain-os:test:shared-kural1": "node scripts/run-shared-store-kural1.mjs",
     "test:brain-os-local-provider": "node --test brain-os/learning/ollama-qwen-provider.test.mjs"
   }
 }
