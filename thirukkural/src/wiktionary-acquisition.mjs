@@ -143,6 +143,7 @@ export async function loadWiktionaryBatch({
     sourceId,
     inputFingerprint: "wiktionary-cursor-v1:" + (startFrom ?? "all"),
     cursor: null,
+    continueToken: null,
     pagesProcessed: 0,
     sensesProcessed: 0,
     acceptedRecords: 0,
@@ -173,14 +174,17 @@ export async function loadWiktionaryBatch({
         maxlag: 5
       };
       if (checkpoint.cursor) query.gapcontinue = checkpoint.cursor;
-      else if (startFrom && checkpoint.pagesProcessed === 0) query.gapfrom = startFrom;
+      if (checkpoint.continueToken) query.continue = checkpoint.continueToken;
+      if (!checkpoint.cursor && startFrom && checkpoint.pagesProcessed === 0) query.gapfrom = startFrom;
       const response = await fetchJson(apiUrl(source.acquisition.apiUrl, query), fetchImpl);
       const pages = (Array.isArray(response.query?.pages) ? response.query.pages : [])
         .filter(page => page && page.ns === 0 && nonEmpty(page.title))
         .map(page => ({ ...page, sourceBase: source.uri }));
       const nextCursor = response.continue?.gapcontinue ?? null;
+      const nextContinueToken = response.continue?.continue ?? null;
       if (pages.length === 0) {
         checkpoint.cursor = nextCursor;
+        checkpoint.continueToken = nextContinueToken;
         checkpoint.status = nextCursor ? "paused" : "completed";
         checkpoint.updatedAt = new Date().toISOString();
         await repository.saveRun(checkpoint);
@@ -259,6 +263,7 @@ export async function loadWiktionaryBatch({
       checkpoint.duplicateRecords += batchResult?.duplicates ?? 0;
       checkpoint.rejectedRecords += batchResult?.rejected ?? 0;
       checkpoint.cursor = nextCursor;
+      checkpoint.continueToken = nextContinueToken;
       checkpoint.status = nextCursor ? "paused" : "completed";
       checkpoint.lastBatchSnapshotSha256 = batchDigest;
       checkpoint.lastBatchPageCount = pages.length;
