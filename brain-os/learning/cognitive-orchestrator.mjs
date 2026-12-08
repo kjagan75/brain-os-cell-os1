@@ -115,7 +115,23 @@ export function createCognitiveOrchestrator({
       if (nativeHandler) {
         try {
           const start = Date.now();
-          const native = await nativeHandler({ request, query, memory: local ?? null, signal, recordEvent: (stage, outcome, summary, durationMs) => {\n            if (!nonEmpty(stage) || !TRACE_OUTCOMES.has(outcome)) throw new TypeError("native trace event is invalid");\n            addEvent(stage.slice(0, 80), outcome, typeof summary === "string" ? summary.slice(0, 240) : undefined, durationMs);\n          } });
+          const native = await nativeHandler({
+            request,
+            query,
+            memory: local ?? null,
+            signal,
+            recordEvent: (stage, outcome, summary, durationMs) => {
+              if (!nonEmpty(stage) || !TRACE_OUTCOMES.has(outcome)) {
+                throw new TypeError("native trace event is invalid");
+              }
+              addEvent(
+                stage.slice(0, 80),
+                outcome,
+                typeof summary === "string" ? summary.slice(0, 240) : undefined,
+                durationMs
+              );
+            }
+          });
           addEvent("native-capability", native ? "completed" : "skipped", native ? "Native capability handled the task" : "Native capability declined the task", Date.now() - start);
           if (native !== null && native !== undefined) {
             return finish({
