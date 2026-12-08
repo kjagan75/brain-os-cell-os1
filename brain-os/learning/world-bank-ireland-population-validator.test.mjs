@@ -80,6 +80,7 @@ test("A1.1 independently verifies and validates the matching structured claim", 
   assert.match(result.evidenceRefs[0], /^https:\/\/api\.worldbank\.org\//);
   assert.equal(result.review.verifiedEvidenceCount, 1);
   assert.equal(result.review.evaluatorStatus, "pass");
+  assert.equal(result.canonicalAnswer, "According to the World Bank's Population, total indicator, Ireland's 2022 midyear population was 5,212,836 people.");
 });
 
 test("A1.1 keeps an incorrect population value as a hypothesis with no evidence refs", async () => {
@@ -178,6 +179,44 @@ test("A1.1 completes feedback, real-source validation and SQLite restart through
     assert.equal(reused.result.epistemicStatus, "validated");
     assert.equal(calls.length, 1);
     assert.equal(providerCalls, 1);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("A1.1 refuses promotion when the human-readable answer disagrees with the verified structured claim", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-a11-answer-integrity-"));
+  const filePath = join(directory, "population.sqlite");
+  const { fetchImpl } = fakeFetch();
+  const provider = {
+    providerId: "a11-integrity-test-provider",
+    async generate() {
+      return {
+        provider: "a11-integrity-test-provider",
+        model: "initial-candidate",
+        text: "An unverified initial response."
+      };
+    }
+  };
+  const validateCandidate = createWorldBankIrelandPopulationValidator({ fetchImpl });
+  try {
+    const app = createBrainOsChatApplication({
+      filePath, provider, validateCandidate,
+      principalId: "a11-integrity-user", partitionId: "a11-integrity-private"
+    });
+    const initial = await app.answer(QUERY);
+    const feedback = await app.recordFeedback({
+      request: initial.request, result: initial.result,
+      rating: "incomplete", comment: "Use the World Bank series."
+    });
+    const learned = await app.learnFromFeedback({
+      feedbackRef: feedback.knowledgeRef,
+      candidateText: candidate(VALUE).text,
+      candidateAnswer: "Ireland's population was 9 billion."
+    });
+    assert.equal(learned.status, "hypothesis");
+    assert.deepEqual(learned.evidenceRefs, []);
+    assert.equal(learned.answer, "Ireland's population was 9 billion.");
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
