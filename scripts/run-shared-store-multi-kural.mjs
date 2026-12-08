@@ -61,7 +61,7 @@ function report(step, kural, result) {
 try {
   process.stdout.write("BRAIN-OS multi-Kural live acquisition and reuse test\n");
   process.stdout.write(`Isolated database: ${filePath}\n`);
-  process.stdout.write("Seven distinct Kurals; each is acquired once and then retrieved from BRAIN-OS memory.\n");
+  process.stdout.write("Seven distinct Kurals; unverified hypotheses must not be reused as trusted answers or leaked as context across inputs.\n");
 
   for (const kural of kurals) {
     const first = await translateWithBrainOs({ text: kural.tamil, filePath });
@@ -78,19 +78,18 @@ try {
     report("warm memory reuse", kural, second);
 
     assert.equal(second.result.status, "candidate");
-    assert.equal(second.source, "brain_os", `Kural ${kural.number} must be served from BRAIN-OS on repeat`);
-    assert.equal(second.modelUsed, false);
-    assert.equal(second.acquisition.providerCalls, 0, "warm reuse must not call Qwen");
-    assert.equal(second.result.translation, first.result.translation, "warm reuse must return the retained answer");
-    assert.equal(second.knowledge.knowledgeRef, first.knowledge.knowledgeRef);
-    assert.equal(second.knowledge.totalPersistedRecords, first.knowledge.totalPersistedRecords);
+    assert.equal(second.source, "external_model", `Kural ${kural.number} hypothesis must not be treated as validated memory`);
+    assert.equal(second.modelUsed, true);
+    assert.equal(second.acquisition.providerCalls, 1, "an unverified translation must be reacquired rather than trusted");
+    assert.equal(second.result.epistemicStatus, "hypothesis");
+    assert.equal(second.knowledge.totalPersistedRecords, first.knowledge.totalPersistedRecords + 1);
 
     passed += 1;
-    process.stdout.write(`PASS: Kural ${kural.number} acquired, retained and reused.\n`);
+    process.stdout.write(`PASS: Kural ${kural.number} acquired; unverified answer was not reused as trusted knowledge.\n`);
   }
 
   assert.equal(passed, kurals.length);
-  process.stdout.write(`\nPASS: all ${passed} Kurals completed cold acquisition and warm reuse. Expected provider calls: ${passed}; warm-reuse provider calls: 0.\n`);
+  process.stdout.write(`\nPASS: all ${passed} Kurals completed acquisition and hypothesis-safety checks. Expected provider calls: ${passed * 2}; hypothesis reuse calls: ${passed}.\n`);
 } finally {
   await rm(directory, { recursive: true, force: true });
 }
