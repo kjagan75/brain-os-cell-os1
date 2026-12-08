@@ -85,7 +85,7 @@ npm run brain-os:chat
 
 Defaults: Ollama at `http://127.0.0.1:11434`, model `qwen3:4b`, shared database `.brain-os/brain-os.sqlite`. Override with `OLLAMA_HOST`, `OLLAMA_MODEL`, and `BRAIN_OS_DB_PATH`. The cloud Qwen adapter remains available as an optional provider implementation, but is not required for the default local workflow. Model-generated knowledge remains a hypothesis unless independently validated. This is a research prototype, not evidence of independent language understanding or AGI.
 
-To run the Kural 1 cold/warm smoke test against that same shared database (without clearing or creating a separate database), configure the Qwen environment variables and run:
+To run the Kural 1 cold/warm smoke test against that same shared database (without clearing or creating a separate database), ensure Ollama is running with the `qwen3:4b` model available, then run:
 
 ```bash
 npm run brain-os:test:shared-kural1
