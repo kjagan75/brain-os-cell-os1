@@ -109,7 +109,7 @@ export class BrainOsLicensedSourceRegistry {
     if (source.acquisition.kind === "git-archive" && snapshot.revision !== source.acquisition.revision) {
       throw new Error("snapshot revision does not match the manifest's pinned Git commit");
     }
-    if (source.acquisition.kind === "mediawiki-dump" && !/^\d{8}$/.test(snapshot.revision)) {
+    if (["mediawiki-dump", "mediawiki-api-snapshot"].includes(source.acquisition.kind) && !/^\d{8}$/.test(snapshot.revision)) {
       throw new TypeError("MediaWiki snapshot revision must be a YYYYMMDD dump date");
     }
     const evidence = snapshot.licenseEvidence;
