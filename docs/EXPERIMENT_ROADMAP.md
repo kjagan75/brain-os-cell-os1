@@ -21,6 +21,16 @@
 - **E007 — Autonomous Agent OS:** not started.
 - **E008 — Real-World OS Validation:** not started.
 
+## Current verified status (2026-12-08)
+
+This update supersedes conflicting historical status statements later in this document:
+- E004.2B knowledge classification PR #6 is merged.
+- CIV-001 integrated cognitive validation PR #7 is merged.
+- Thirukkural Intelligence application foundation PR #8 is merged.
+- E004.1G summary/cache closure evidence is recorded below; its earlier outstanding-gate text is historical.
+- A1.3 shared web research PR #50 and A1.4 claim-level evidence validation PR #51 are open stacked drafts. Their deterministic CI evidence exists; live Brave-provider verification remains pending user testing.
+- E005 is the next active canonical experiment. A1.5 is intentionally deferred. Do not start E006 until E005's acceptance gates pass and are reviewed.
+
 ## E003 — Independent Learning
 
 **Goal:** Cells form hypotheses from experience, identify gaps, design experiments, test predictions and update beliefs without hard-coded answers.
@@ -34,6 +44,8 @@
 **Acceptance:** A process restart does not erase validated discoveries; cells retrieve relevant knowledge, avoid unnecessary relearning, and can update or invalidate stale entries. Test persistence, corruption recovery and provenance.
 
 ## E005 — Knowledge Improvement
+
+**Current status (2026-12-08):** Active planning on branch `e005-knowledge-improvement`. Architecture and agile plan are under review in `e005/E005_PLAN.md`. Implementation has not started. A1.5 is deferred; A1.3/A1.4 remain optional shared evidence capabilities and are not E005 prerequisites.
 
 **Goal:** Detect contradictions and prediction failures, compare explanations, selectively revalidate beliefs and correct errors.
 
