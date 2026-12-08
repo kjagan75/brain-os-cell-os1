@@ -79,6 +79,18 @@ No new cognitive engine, language-only database, separate learning pipeline, or 
 - Explicitly exclude Tamil-TTB from the default commercial-compatible profile.
 - Test missing/unknown/NC licences, checksum mismatch, attribution metadata and reproducible source snapshots.
 
+### P4.4B.1 — Shared source registry and licence gate
+
+**Implementation added on the active P4.4B branch; validation pending.**
+- Extend the existing shared P2 source registry with `BrainOsLicensedSourceRegistry`; no separate knowledge store or language engine.
+- Add `thirukkural/language-sources/manifest.v1.json` with English/Tamil Wiktionary and pinned UD English-EWT/Tamil-MWTT candidates.
+- Require a pinned Git commit or dated MediaWiki dump, SHA-256 archive checksum, current licence evidence, attribution and share-alike confirmation before producing a P2-ingestible descriptor.
+- Exclude Tamil-TTB from the commercial-compatible profile (CC BY-NC-SA 3.0) and keep Tamil Virtual Academy content excluded until rights are verified.
+- Apply an additional item-level rights gate to third-party English-EWT web text; the annotation licence is not treated as blanket permission for underlying text.
+- Tests: `brain-os/learning/source-registry.test.mjs`.
+
+Design and implementation notes: [P4.4B.1 source registry](P4_4B_1_SOURCE_REGISTRY.md).
+
 ### P4.4B.2 — Dictionary loaders
 - Load English and Tamil structured dictionary dumps.
 - Extract lemmas, senses, definitions, POS, inflections, usage labels, examples and bilingual translation sections.
