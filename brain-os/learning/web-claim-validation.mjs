@@ -1,3 +1,6 @@
+import { isIP } from "node:net";
+import { createEvidenceValidationPolicy } from "./evidence-validation.mjs";
+
 const nonEmpty = value => typeof value === "string" && value.trim().length > 0;
 const clamp = value => Math.max(0, Math.min(1, value));
 const HASH = /^[a-f0-9]{64}$/i;
@@ -14,7 +17,7 @@ function safeSourceUrl(value) {
   try {
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password && !url.port &&
-      Boolean(url.hostname) && !url.hostname.endsWith(".local") &&
+      Boolean(url.hostname) && !isIP(url.hostname) && !url.hostname.endsWith(".local") &&
       !url.hostname.endsWith(".internal") && url.hostname !== "localhost";
   } catch {
     return false;
@@ -183,41 +186,50 @@ export function createWebClaimValidationPolicy({
     const contradictions = verified.filter(item => item.contradicts);
     const supporters = verified.filter(item => item.supports);
     let evaluation;
-    try {
-      evaluation = await evaluateClaim({ query, claim, evidence: supporters });
-    } catch (error) {
-      evaluation = {
-        status: "failed",
-        confidence: 0,
-        error: error instanceof Error ? error.message : String(error)
-      };
-    }
+    const sharedEvidenceGate = createEvidenceValidationPolicy({
+      resolveEvidence: async () => supporters.map(item => ({
+        sourceRef: item.sourceRef,
+        sourceType: "external_reference",
+        confidence: item.confidence
+      })),
+      verifyEvidence: async item => ({
+        verified: true,
+        supports: true,
+        confidence: item.confidence
+      }),
+      evaluateCandidate: async () => {
+        try {
+          evaluation = await evaluateClaim({ query, claim, evidence: supporters });
+          return evaluation;
+        } catch (error) {
+          evaluation = {
+            status: "failed",
+            confidence: 0,
+            error: error instanceof Error ? error.message : String(error)
+          };
+          return evaluation;
+        }
+      },
+      minIndependentSources,
+      maxEvidenceItems
+    });
+    const sharedGateResult = await sharedEvidenceGate({ query, candidate: { text: claim.text } });
     const independentCount = new Set(supporters.map(item => item.independenceKey.toLocaleLowerCase())).size;
-    const confidence = supporters.length
-      ? Math.min(Number.isFinite(evaluation?.confidence) ? clamp(evaluation.confidence) : 0,
-          ...supporters.map(item => item.confidence))
-      : 0;
-    const passed = !overflow && contradictions.length === 0 &&
-      independentCount >= minIndependentSources &&
-      evaluation?.status === "pass" &&
-      evaluation?.contradiction !== true &&
-      confidence >= minimumConfidence;
+    const confidence = sharedGateResult.confidence;
+    const passed = !overflow && contradictions.length === 0 && sharedGateResult.status === "validated";
 
     const reasons = [
       ...(resolverError ? ["independent_evidence_resolution_failed"] : []),
       ...(overflow ? ["evidence_limit_exceeded"] : []),
       ...(contradictions.length ? ["credible_contradictory_evidence"] : []),
-      ...(independentCount < minIndependentSources ? ["insufficient_independent_source_lineages"] : []),
-      ...(supporters.length === 0 ? ["no_verified_supporting_claim_spans"] : []),
-      ...(evaluation?.status !== "pass" ? ["domain_evaluation_not_passed"] : []),
-      ...(evaluation?.contradiction === true ? ["domain_evaluation_found_contradiction"] : []),
-      ...(confidence < minimumConfidence ? ["confidence_below_threshold"] : [])
+      ...sharedGateResult.review.reasons,
+      ...(evaluation?.contradiction === true ? ["domain_evaluation_found_contradiction"] : [])
     ];
 
     return {
       status: passed ? "validated" : "hypothesis",
       confidence,
-      evidenceRefs: passed ? supporters.map(item => item.sourceRef).sort() : [],
+      evidenceRefs: passed ? sharedGateResult.evidenceRefs : [],
       claimEvidence: passed ? supporters.map(item => ({
         sourceRef: item.sourceRef,
         publisher: item.publisher,
@@ -234,7 +246,7 @@ export function createWebClaimValidationPolicy({
         evaluatorStatus: evaluation?.status ?? "not_evaluated",
         evaluatorError: evaluation?.error ?? null,
         resolverError,
-        reasons
+        reasons: [...new Set(reasons)]
       }
     };
   };
