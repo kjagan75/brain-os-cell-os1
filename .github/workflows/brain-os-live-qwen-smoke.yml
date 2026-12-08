@@ -6,6 +6,8 @@ on:
       - "brain-os/learning/**"
       - "thirukkural/src/brain-os-translation-runtime.mjs"
       - "scripts/run-shared-store-kural1.mjs"
+      - "scripts/run-shared-store-multi-kural.mjs"
+      - "package.json"
       - "e0041p/**"
       - "e0042b/**"
       - ".github/workflows/brain-os-live-qwen-smoke.yml"
@@ -41,9 +43,14 @@ jobs:
           exit 1
       - name: Pull local Qwen model
         run: ollama pull qwen3:1.7b
-      - name: Run real cold-acquisition and warm-reuse test
+      - name: Run real cold-acquisition and warm-reuse test for Kural 1
         run: npm run brain-os:test:shared-kural1
         env:
           BRAIN_OS_DB_PATH: /tmp/brain-os-live-qwen.sqlite
+          OLLAMA_HOST: http://127.0.0.1:11434
+          OLLAMA_MODEL: qwen3:1.7b
+      - name: Run isolated multi-Kural acquisition and reuse test
+        run: npm run brain-os:test:multi-kural
+        env:
           OLLAMA_HOST: http://127.0.0.1:11434
           OLLAMA_MODEL: qwen3:1.7b
