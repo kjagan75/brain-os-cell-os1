@@ -74,6 +74,12 @@ export function createBrainOsChatApplication({
       if (!FEEDBACK.has(rating)) throw new TypeError("rating must be useful, incorrect or incomplete");
       if (typeof comment !== "string" || comment.length > 2000) throw new TypeError("feedback comment must be text of at most 2000 characters");
 
+      const identity = resolveTrustedIdentity
+        ? await resolveTrustedIdentity({ requestId: request.requestId, requestedApplicationId: "chat" })
+        : { applicationId: "chat", principalId: request.actor.principalId, partitionId: request.actor.partitionId };
+      if (!identity || identity.applicationId !== "chat" || !nonEmpty(identity.principalId) || !nonEmpty(identity.partitionId)) {
+        throw new Error("Trusted identity resolution failed; feedback was not recorded");
+      }
       const answer = typeof result.output?.answer === "string" ? result.output.answer : null;
       const taskContext = {
         taskType: "chat-feedback",
@@ -103,8 +109,8 @@ export function createBrainOsChatApplication({
         taskContext,
         scope: {
           applicationId: request.applicationId,
-          principalId: request.actor.principalId,
-          partitionId: request.actor.partitionId
+          principalId: identity.principalId,
+          partitionId: identity.partitionId
         }
       });
     }
