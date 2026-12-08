@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { createSqliteBrainOsKnowledgeAccess } from "./sqlite-knowledge-access.mjs";
 
 function createMemoryStore() {
@@ -120,4 +124,89 @@ test("translation task identity prevents similar inputs from sharing answers or 
   });
   assert.equal(result.sufficient, false);
   assert.equal(result.relevantContext, null);
+});
+
+
+test("scoped retrieval isolates identical questions across principals and applications", async () => {
+  const store = createMemoryStore();
+  const access = createSqliteBrainOsKnowledgeAccess({ openStore: async () => store });
+  const sharedQuery = "What is the shared cognitive runtime?";
+  const taskContext = { taskType: "answer-question", expectedOutput: null, contextRef: null };
+  const makeCandidate = (id, scope, answer) => ({
+    id,
+    content: JSON.stringify({ query: sharedQuery, answer, taskContext }),
+    kind: "hypothesis",
+    status: "validated",
+    confidence: 0.95,
+    tags: ["scope-test"],
+    provenance: { sourceType: "experiment", sourceRef: "test:" + id, recordedAt: "2026-12-08T12:00:00.000Z" },
+    evidenceRefs: ["evidence:" + id],
+    taskContext,
+    scope
+  });
+  const scopeA = { applicationId: "chat", principalId: "user-a", partitionId: "private-a" };
+  const scopeB = { applicationId: "chat", principalId: "user-b", partitionId: "private-b" };
+  const scopeC = { applicationId: "thirukkural", principalId: "user-a", partitionId: "private-a" };
+  await access.retainInBrainOs(makeCandidate("scope-a", scopeA, "Answer A"));
+  await access.retainInBrainOs(makeCandidate("scope-b", scopeB, "Answer B"));
+  await access.retainInBrainOs(makeCandidate("scope-c", scopeC, "Answer C"));
+
+  const a = await access.retrieveFromBrainOs({ query: sharedQuery, taskContext, scope: scopeA });
+  const b = await access.retrieveFromBrainOs({ query: sharedQuery, taskContext, scope: scopeB });
+  const c = await access.retrieveFromBrainOs({ query: sharedQuery, taskContext, scope: scopeC });
+  assert.equal(a.answer, "Answer A");
+  assert.equal(b.answer, "Answer B");
+  assert.equal(c.answer, "Answer C");
+  assert.notEqual(a.knowledgeRef, b.knowledgeRef);
+  assert.notEqual(a.knowledgeRef, c.knowledgeRef);
+});
+
+test("scoped retrieval does not expose legacy unscoped knowledge", async () => {
+  const store = createMemoryStore();
+  const access = createSqliteBrainOsKnowledgeAccess({ openStore: async () => store });
+  await access.retainInBrainOs({
+    id: "legacy-unscoped",
+    content: JSON.stringify({ query: "legacy question", answer: "legacy answer" }),
+    kind: "hypothesis", status: "validated", confidence: 0.95,
+    tags: ["legacy"],
+    provenance: { sourceType: "experiment", sourceRef: "test:legacy", recordedAt: "2026-12-08T12:00:00.000Z" },
+    evidenceRefs: ["evidence:legacy"]
+  });
+  const result = await access.retrieveFromBrainOs({
+    query: "legacy question",
+    scope: { applicationId: "chat", principalId: "user-a", partitionId: "private-a" }
+  });
+  assert.equal(result.sufficient, false);
+  assert.equal(result.knowledgeRef, undefined);
+});
+
+
+test("real E004.1P SQLite store persists and isolates scoped knowledge across reopen", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-a02-"));
+  const filePath = join(directory, "knowledge.sqlite");
+  const openStore = () => new SqliteKnowledgeStore({ filePath }).open();
+  const access = createSqliteBrainOsKnowledgeAccess({ openStore });
+  const taskContext = { taskType: "answer-question", expectedOutput: null, contextRef: null };
+  const makeRecord = (id, scope, answer) => ({
+    id,
+    content: JSON.stringify({ query: "What is BRAIN-OS?", answer, taskContext }),
+    kind: "hypothesis", status: "validated", confidence: 0.95,
+    tags: ["a02-sqlite-integration"],
+    provenance: { sourceType: "experiment", sourceRef: "test:" + id, recordedAt: "2026-12-08T12:00:00.000Z" },
+    evidenceRefs: ["evidence:" + id], taskContext, scope
+  });
+  const scopeA = { applicationId: "chat", principalId: "alice", partitionId: "alice-private" };
+  const scopeB = { applicationId: "chat", principalId: "bob", partitionId: "bob-private" };
+  try {
+    await access.retainInBrainOs(makeRecord("alice-k", scopeA, "Alice's scoped answer"));
+    await access.retainInBrainOs(makeRecord("bob-k", scopeB, "Bob's scoped answer"));
+    const alice = await access.retrieveFromBrainOs({ query: "What is BRAIN-OS?", taskContext, scope: scopeA });
+    const bob = await access.retrieveFromBrainOs({ query: "What is BRAIN-OS?", taskContext, scope: scopeB });
+    assert.equal(alice.answer, "Alice's scoped answer");
+    assert.equal(bob.answer, "Bob's scoped answer");
+    assert.equal(alice.knowledgeRef, "alice-k");
+    assert.equal(bob.knowledgeRef, "bob-k");
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
