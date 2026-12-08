@@ -1,5 +1,7 @@
 # BRAIN-OS / CELL-OS experiment roadmap
 
+> **Canonical long-range plan:** [BRAIN-OS Master Plan](BRAIN_OS_MASTER_PLAN.md). This file records experiment sequencing, verified status and evidence. Historical snapshots below are retained for audit; the latest dated status block is authoritative.
+
 ## Operating rules
 
 1. One experiment is active at a time.
@@ -11,7 +13,7 @@
 7. No production deployment, external service calls, destructive actions or use of employer-confidential code.
 8. The CI pipeline validates and records evidence. It does not autonomously invent code fixes; code changes remain reviewable commits.
 
-## Status at roadmap creation
+## Historical status snapshot (retained for audit; superseded by the latest dated status)
 
 - **E002.18 — Selective Experiment Acquisition:** code and unit tests passed in Node.js experiments run #216 at commit `ea0f4f40852b69df67d8eebb08ad88d06255b720`. The evidence pipeline reruns its tests and 25-seed benchmark in three environments and stores a 90-day artifact. Scientific acceptance review remains separate from a green CI result.
 - **E003 — Independent Learning:** E003.1 through E003.5 accepted on separate experiment branches; E003 validation is complete.
@@ -29,7 +31,7 @@ This update supersedes conflicting historical status statements later in this do
 - Thirukkural Intelligence application foundation PR #8 is merged.
 - E004.1G summary/cache closure evidence is recorded below; its earlier outstanding-gate text is historical.
 - A1.3 shared web research PR #50 and A1.4 claim-level evidence validation PR #51 are open stacked drafts. Their deterministic CI evidence exists; live Brave-provider verification remains pending user testing.
-- E005 is the next active canonical experiment. A1.5 is intentionally deferred. Do not start E006 until E005's acceptance gates pass and are reviewed.
+- E005 is the active canonical experiment. Its design/ADR plan-only PR #52 is merged; Sprint S1 benchmark implementation is now in progress on branch `brain-os-master-plan-e005-1`. The E005.1 benchmark has deterministic scenario fixtures and baseline controls under construction; it has not yet passed CI or acceptance. A1.5 is intentionally deferred. Do not start E006 until E005 acceptance gates pass and are reviewed.
 
 ## E003 — Independent Learning
 
