@@ -120,10 +120,13 @@ export function createBrainOsChatApplication({
      * Feedback is used only to locate the original task and is never supplied
      * as evidence to the independent candidate validator.
      */
-    async learnFromFeedback({ feedbackRef, candidateText } = {}) {
+    async learnFromFeedback({ feedbackRef, candidateText, candidateAnswer = candidateText } = {}) {
       if (!nonEmpty(feedbackRef)) throw new TypeError("feedbackRef is required");
       if (!nonEmpty(candidateText) || candidateText.length > 16_384) {
         throw new TypeError("candidateText must be non-empty and at most 16384 characters");
+      }
+      if (!nonEmpty(candidateAnswer) || candidateAnswer.length > 16_384) {
+        throw new TypeError("candidateAnswer must be non-empty and at most 16384 characters");
       }
       if (typeof sharedMemory.getById !== "function" || typeof sharedMemory.findFeedbackRevision !== "function") {
         throw new Error("memory adapter does not support scoped feedback learning");
@@ -197,9 +200,9 @@ export function createBrainOsChatApplication({
       const taskContext = { taskType: "answer-question", expectedOutput: null, contextRef: null };
       const retained = await sharedMemory.retainInBrainOs({
         id: createId(),
-        content: JSON.stringify({ query: observation.query, answer: candidate.text, taskContext }),
+        content: JSON.stringify({ query: observation.query, answer: candidateAnswer.trim(), taskContext }),
         query: observation.query,
-        answer: candidate.text,
+        answer: candidateAnswer.trim(),
         taskContext,
         scope,
         kind: "concept",
