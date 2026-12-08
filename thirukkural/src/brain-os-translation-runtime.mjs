@@ -1,5 +1,6 @@
 import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { createQwenBrainOsRuntime } from "../../brain-os/learning/qwen-brain-runtime.mjs";
+import { createThirukkuralReferenceValidator } from "./kural-reference-evaluator.mjs";
 
 /**
  * Tamil translation is an application request through the shared BRAIN-OS
@@ -29,7 +30,7 @@ export async function translateWithBrainOs({
   const runtime = createQwenBrainOsRuntime({
     filePath,
     ...(provider ? { provider } : {}),
-    ...(validateCandidate ? { validateCandidate } : {})
+    validateCandidate: validateCandidate ?? createThirukkuralReferenceValidator()
   });
   const taskContext = {
     domain: "translation",
