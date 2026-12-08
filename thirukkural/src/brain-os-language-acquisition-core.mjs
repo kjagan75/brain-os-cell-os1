@@ -105,7 +105,9 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
         diagnostics.push({
           locator: entry.locator, token: token.surface, status: "unresolved",
           reason: token.category === "unknown" ? "unknown token" : "no evidence claims supplied",
-          span: hasRowLocator ? { sourceLine: span.sourceLine, tokenId: span.tokenId } : { start: span.start, end: span.end }
+          span: hasEvidenceLocator ? { locator: span.evidenceLocator } : hasRowLocator
+            ? { sourceLine: span.sourceLine, tokenId: span.tokenId }
+            : { start: span.start, end: span.end }
         });
         continue;
       }
