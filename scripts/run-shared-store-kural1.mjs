@@ -33,17 +33,23 @@ if (first.result.status !== "candidate") {
   process.exitCode = 1;
 } else {
   const second = await translateWithBrainOs({ text: tamil, filePath });
-  report("second identical request (warm reuse)", second);
+  report("second identical request (quality-gated check)", second);
 
   assert.equal(second.result.status, "candidate", "second request should return an answer");
-  assert.equal(second.source, "brain_os", "second request should be served from shared BRAIN-OS memory");
-  assert.equal(second.acquisition.providerCalls, 0, "warm reuse must not call Qwen");
 
   if (first.source === "external_model") {
-    assert.equal(first.knowledge.retained, true, "cold Qwen answer must be retained in E004.1P");
-    process.stdout.write("\nPASS: Qwen acquisition was retained and the repeated request reused BRAIN-OS memory without another provider call.\n");
+    // An unverified model hypothesis is retained for review, not reused as
+    // sufficient knowledge. Reacquisition is safer than silently trusting it.
+    assert.equal(first.result.epistemicStatus, "hypothesis");
+    assert.equal(second.source, "external_model", "an unverified hypothesis must not satisfy a later request");
+    assert.equal(second.acquisition.providerCalls, 1, "unverified hypothesis must trigger a fresh provider call");
+    assert.equal(second.result.epistemicStatus, "hypothesis");
+    process.stdout.write("\\nPASS: unverified Qwen output remained a hypothesis and was not reused as trusted knowledge.\\n");
   } else {
     assert.equal(first.source, "brain_os");
-    process.stdout.write("\nPASS: the shared BRAIN-OS store already knew Kural 1; both requests were served without calling Qwen. Cold acquisition was therefore not exercised.\n");
+    assert.equal(first.result.epistemicStatus, "validated");
+    assert.equal(second.source, "brain_os", "validated shared knowledge should be reusable");
+    assert.equal(second.acquisition.providerCalls, 0, "validated memory reuse must not call Qwen");
+    process.stdout.write("\\nPASS: validated Kural 1 knowledge was reused from BRAIN-OS without another provider call.\\n");
   }
 }
