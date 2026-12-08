@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { SqliteIngestionRepository } from "../../e0041p/src/sqlite-ingestion-repository.mjs";
+import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { KnowledgeClassification } from "../../e0042b/src/knowledge-classification.mjs";
 import { BrainOsSourceRegistry } from "../../brain-os/learning/ingestion.mjs";
 import { BrainOsLicensedSourceRegistry } from "../../brain-os/learning/licensed-source-registry.mjs";
@@ -141,6 +142,31 @@ export async function loadTamilMwttCorpus({
     }));
   }
 
+  // Reopen the same E004.1P database independently and verify durable, queryable claims.
+  const knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
+  let knowledgeRecordCount;
+  let knowledgeClaimTypes;
+  let allClaimsRemainHypotheses;
+  let retainedEvidenceCount;
+  try {
+    const persisted = knowledgeStore.list();
+    const sourceKnowledge = persisted.filter(record =>
+      record.metadata?.provenance?.sourceRef?.startsWith("ud:ta-mwtt#")
+    );
+    const payloads = sourceKnowledge.map(record => JSON.parse(record.content));
+    knowledgeRecordCount = sourceKnowledge.length;
+    knowledgeClaimTypes = [...new Set(payloads.map(payload => payload.claim?.type).filter(Boolean))].sort();
+    allClaimsRemainHypotheses = sourceKnowledge.every(record => record.metadata.status === "hypothesis");
+    retainedEvidenceCount = sourceKnowledge.reduce((sum, record) => sum + (record.metadata.evidenceRefs?.length ?? 0), 0);
+    if (knowledgeRecordCount === 0 ||
+        !["lemma", "lexical-category", "syntax", "morphology"].every(type => knowledgeClaimTypes.includes(type)) ||
+        !allClaimsRemainHypotheses || retainedEvidenceCount < knowledgeRecordCount) {
+      throw new Error("persisted Tamil knowledge failed evidence/status verification");
+    }
+  } finally {
+    await knowledgeStore.close();
+  }
+
   return {
     sourceId: descriptor.sourceId,
     sourceRevision: revision,
@@ -148,6 +174,7 @@ export async function loadTamilMwttCorpus({
     licence: "CC-BY-SA-4.0",
     sentenceCount: sentences.length,
     tokenCount,
+    persistedKnowledge: { knowledgeRecordCount, knowledgeClaimTypes, allClaimsRemainHypotheses, retainedEvidenceCount },
     ingestion: {
       status: finalResult.run.status,
       acceptedRecords: finalResult.run.accepted,
