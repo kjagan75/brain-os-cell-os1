@@ -31,7 +31,7 @@ This update supersedes conflicting historical status statements later in this do
 - Thirukkural Intelligence application foundation PR #8 is merged.
 - E004.1G summary/cache closure evidence is recorded below; its earlier outstanding-gate text is historical.
 - A1.3 shared web research PR #50 and A1.4 claim-level evidence validation PR #51 are open stacked drafts. Their deterministic CI evidence exists; live Brave-provider verification remains pending user testing.
-- E005 is the active canonical experiment. Its design/ADR plan-only PR #52 is merged; Sprint S1 benchmark implementation is now in progress on branch `brain-os-master-plan-e005-1`. The E005.1 benchmark has deterministic scenario fixtures and baseline controls under construction; it has not yet passed CI or acceptance. A1.5 is intentionally deferred. Do not start E006 until E005 acceptance gates pass and are reviewed.
+- E005 is the active canonical experiment. Its design/ADR plan-only PR #52 is merged; Sprint S1 implementation is open as draft PR [#53](https://github.com/kjagan75/brain-os-cell-os1/pull/53) on branch `brain-os-master-plan-e005-1`. Its dedicated E005 tests and benchmark command passed in workflow #48174983489; full repository regression checks remain in progress and S1 is not yet accepted. A1.5 is intentionally deferred. Do not start E006 until E005 acceptance gates pass and are reviewed.
 
 ## E003 — Independent Learning
 
