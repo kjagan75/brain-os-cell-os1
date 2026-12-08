@@ -4,8 +4,11 @@ set -euo pipefail
 MODEL="${OLLAMA_MODEL:-qwen3:4b}"
 
 if ! command -v ollama >/dev/null 2>&1; then
+  echo "Installing Ollama prerequisites..."
+  sudo apt-get update
+  sudo apt-get install -y --no-install-recommends curl zstd
   echo "Installing Ollama in this Codespace..."
-  curl -fsSL https://ollama.com/install.sh | sudo sh
+  curl -fsSL https://ollama.com/install.sh | sh
 fi
 
 bash .devcontainer/start-ollama.sh
