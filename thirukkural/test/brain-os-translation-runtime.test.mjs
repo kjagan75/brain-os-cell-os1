@@ -34,6 +34,14 @@ test("Tamil translation asks Qwen only after the shared BRAIN-OS store misses", 
   assert.equal(response.result.epistemicStatus, "hypothesis");
   assert.equal(response.knowledge.totalPersistedRecords, 1);
   assert.equal(providerCalls, 1);
+
+  // The exact same Kural 1 request must now be served from the shared store.
+  const repeated = await translateWithBrainOs({ text: input, filePath, provider });
+  assert.equal(repeated.source, "brain_os");
+  assert.equal(repeated.result.translation, response.result.translation);
+  assert.equal(repeated.acquisition.providerCalls, 0);
+  assert.equal(repeated.knowledge.totalPersistedRecords, 1);
+  assert.equal(providerCalls, 1);
 });
 
 test("repeated Tamil translation is served from BRAIN-OS without another Qwen call", async t => {
