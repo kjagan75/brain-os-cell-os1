@@ -121,3 +121,27 @@ test("invalid policy bounds are rejected", () => {
     resolveEvidence: async () => [], verifyEvidence: validVerdict, minIndependentSources: 1
   }), /minIndependentSources/);
 });
+
+test("low confidence evidence cannot pass the shared P4 gate", async () => {
+  const result = await policy([source("a"), source("b")], {
+    verifyEvidence: async () => ({
+      authenticated: true, integrityVerified: true, claimRelevant: true,
+      verified: true, supports: true, contradicts: false, confidence: 0.72
+    }),
+    evaluateClaim: async () => ({ status: "pass", confidence: 0.99 })
+  })({ query: "Ireland population 2025", claim });
+  assert.equal(result.status, "hypothesis");
+  assert.equal(result.confidence, 0.72);
+  assert.ok(result.review.reasons.includes("confidence_below_threshold"));
+});
+
+test("evidence that does not address the exact claim span is rejected", async () => {
+  const result = await policy([source("a"), source("b")], {
+    verifyEvidence: async () => ({
+      authenticated: true, integrityVerified: true, claimRelevant: false,
+      verified: true, supports: true, contradicts: false, confidence: 0.99
+    })
+  })({ query: "Ireland population 2025", claim });
+  assert.equal(result.status, "hypothesis");
+  assert.equal(result.review.verifiedSupportingSources, 0);
+});
