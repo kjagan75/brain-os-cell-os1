@@ -1,7 +1,7 @@
 import { createEvidenceValidationPolicy } from "../../brain-os/learning/evidence-validation.mjs";
 import { PROJECT_MADURAI_REFERENCE } from "../fixtures/project-madurai-kural-reference.mjs";
 
-const normalize = value => String(value ?? "").toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+const normalize = value => String(value ?? "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 function locateKural(query) {
   const normalized = String(query ?? "").normalize("NFC");
