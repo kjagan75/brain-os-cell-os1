@@ -89,3 +89,26 @@ test("a low confidence review remains a hypothesis", async () => {
   assert.equal(result.status, "hypothesis");
   assert.ok(result.review.reasons.includes("confidence_below_threshold"));
 });
+
+test("evidence policy integrates with acquisition and controls E004.1P promotion", async () => {
+  const { BrainOsOnDemandAcquisition } = await import("./on-demand-acquisition.mjs");
+  const retained = [];
+  const validateCandidate = createEvidenceValidationPolicy({
+    resolveEvidence: async () => [{ sourceRef: "reference:independent", sourceType: "external_reference" }],
+    verifyEvidence: async () => ({ verified: true, supports: true, confidence: 0.96 }),
+    evaluateCandidate: async () => ({ status: "pass", confidence: 0.94 })
+  });
+  const runtime = new BrainOsOnDemandAcquisition({
+    retrieveFromBrainOs: async () => ({ sufficient: false }),
+    provider: { generate: async () => candidate },
+    validateCandidate,
+    retainInBrainOs: async record => {
+      retained.push(record);
+      return { stored: true, knowledgeRef: record.id };
+    }
+  });
+  const result = await runtime.answer({ query: "question needing evidence" });
+  assert.equal(result.epistemicStatus, "validated");
+  assert.equal(retained[0].status, "validated");
+  assert.deepEqual(retained[0].evidenceRefs, ["reference:independent"]);
+});
