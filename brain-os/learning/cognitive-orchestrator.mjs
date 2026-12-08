@@ -13,6 +13,8 @@ const messageOf = error => error instanceof Error ? error.message : String(error
 export function createCognitiveOrchestrator({
   memory, nativeCapabilities = {}, provider = null,
   validateCandidate = async () => ({ status: "hypothesis", confidence: 0.35, evidenceRefs: [] }),
+  resolveTrustedIdentity = null, requireTrustedIdentity = false,
+  maxQueryChars = 16_384, maxContextChars = 32_768, maxCandidateChars = 65_536,
   now = () => new Date().toISOString(), createId = randomUUID
 } = {}) {
   if (typeof memory?.retrieveFromBrainOs !== "function" || typeof memory?.retainInBrainOs !== "function") {
@@ -24,10 +26,24 @@ export function createCognitiveOrchestrator({
   }
   if (provider !== null && typeof provider?.generate !== "function") throw new TypeError("provider.generate must be a function");
   if (typeof validateCandidate !== "function" || typeof now !== "function" || typeof createId !== "function") throw new TypeError("validateCandidate, now and createId must be functions");
+  if (resolveTrustedIdentity !== null && typeof resolveTrustedIdentity !== "function") throw new TypeError("resolveTrustedIdentity must be a function");
+  if (typeof requireTrustedIdentity !== "boolean") throw new TypeError("requireTrustedIdentity must be boolean");
+  if (requireTrustedIdentity && !resolveTrustedIdentity) throw new TypeError("resolveTrustedIdentity is required when requireTrustedIdentity is enabled");
+  for (const [name, value, max] of [["maxQueryChars", maxQueryChars, 262_144], ["maxContextChars", maxContextChars, 262_144], ["maxCandidateChars", maxCandidateChars, 1_048_576]]) if (!Number.isInteger(value) || value < 1 || value > max) throw new RangeError(name + " is outside its permitted bounds");
 
   return {
     async execute(rawRequest, { signal } = {}) {
-      const request = validateCognitiveRequest(rawRequest);
+      const validatedRequest = validateCognitiveRequest(rawRequest);
+      let request = validatedRequest;
+      if (resolveTrustedIdentity) {
+        let identity;
+        try {
+          identity = await resolveTrustedIdentity({ requestId: validatedRequest.requestId, requestedApplicationId: validatedRequest.applicationId, signal });
+        } catch { throw new Error("Trusted identity resolution failed; execution was denied"); }
+        if (!identity || !nonEmpty(identity.applicationId) || !nonEmpty(identity.principalId) || !nonEmpty(identity.partitionId)) throw new Error("Trusted identity resolver returned an incomplete identity; execution was denied");
+        if (identity.applicationId !== validatedRequest.applicationId) throw new Error("Application identity is not authorised; execution was denied");
+        request = { ...validatedRequest, actor: { principalId: identity.principalId.trim(), partitionId: identity.partitionId.trim() } };
+      } else if (requireTrustedIdentity) throw new Error("Trusted identity is required; execution was denied");
       const traceId = createId();
       const events = [];
       const addEvent = (stage, outcome, summary, durationMs) => events.push({
@@ -58,6 +74,10 @@ export function createCognitiveOrchestrator({
       }
 
       const query = queryFor(request.task);
+      if (!nonEmpty(query) || query.length > maxQueryChars) {
+        addEvent("request-validation", "blocked", "Query is empty or exceeds the configured size limit");
+        return finish({ status: "rejected", epistemicStatus: "not_applicable", source: "none", output: null, evidenceRefs: [], limitations: ["Query is empty or exceeds the configured size limit"] });
+      }
       const taskContext = {
         taskType: request.task.type,
         expectedOutput: request.task.expectedOutput ?? null,
@@ -125,7 +145,7 @@ export function createCognitiveOrchestrator({
         const start = Date.now();
         candidate = await provider.generate({
           requestId: request.requestId, query,
-          untrustedContext: local?.relevantContext ? { trust: "untrusted", content: local.relevantContext } : null,
+          untrustedContext: local?.relevantContext && local.relevantContext.length <= maxContextChars ? { trust: "untrusted", content: local.relevantContext } : null,
           signal
         });
         addEvent("provider-acquisition", "completed", "Provider returned an untrusted candidate", Date.now() - start);
@@ -133,7 +153,7 @@ export function createCognitiveOrchestrator({
         addEvent("provider-acquisition", "failed", "Provider call failed: " + messageOf(error));
         return finish({ status: "failed", epistemicStatus: "not_applicable", source: "none", output: null, evidenceRefs: [], limitations: ["External provider failed; no answer was fabricated"] }, refs);
       }
-      if (!candidate || !nonEmpty(candidate.text) || !nonEmpty(candidate.provider) || !nonEmpty(candidate.model)) {
+      if (!candidate || !nonEmpty(candidate.text) || candidate.text.length > maxCandidateChars || !nonEmpty(candidate.provider) || !nonEmpty(candidate.model)) {
         addEvent("provider-acquisition", "failed", "Provider returned malformed candidate data");
         return finish({ status: "failed", epistemicStatus: "not_applicable", source: "none", output: null, evidenceRefs: [], limitations: ["Provider returned a malformed candidate"] }, refs);
       }
@@ -146,7 +166,7 @@ export function createCognitiveOrchestrator({
       try { review = await validateCandidate({ query, candidate, request, memory: local ?? null }); }
       catch (error) { review = { status: "hypothesis", confidence: 0, evidenceRefs: [], error: messageOf(error) }; }
       const evidenceRefs = Array.isArray(review?.evidenceRefs) ? [...new Set(review.evidenceRefs.filter(nonEmpty))] : [];
-      const validated = review?.status === "validated" && evidenceRefs.length > 0;
+      const validated = request.policy.requireEvidenceForPromotion && review?.status === "validated" && evidenceRefs.length > 0;
       const epistemicStatus = validated ? "validated" : "hypothesis";
       const confidence = Number.isFinite(review?.confidence) ? Math.max(0, Math.min(1, review.confidence)) : 0;
       addEvent("evidence-validation", validated ? "completed" : "blocked", validated ? "Independent evidence validation passed" : "Candidate remains a hypothesis");
@@ -159,7 +179,7 @@ export function createCognitiveOrchestrator({
             id: createId(), content: payload, query, answer: candidate.text, taskContext, scope,
             kind: "hypothesis", status: validated ? "validated" : "hypothesis", confidence,
             tags: ["cognitive-runtime", candidate.provider, "model:" + candidate.model],
-            provenance: { sourceType: "external_reference", sourceRef: candidate.requestId ?? request.requestId, recordedAt: now() },
+            provenance: { sourceType: "external_reference", sourceRef: "provider:" + candidate.provider + ":model:" + candidate.model, recordedAt: now() },
             evidenceRefs: validated ? evidenceRefs : [], validationReview: review?.review ?? null
           });
           addEvent("knowledge-retention", retention?.stored ? "completed" : "failed", retention?.stored ? "Candidate retained in shared E004.1P store" : "Retention did not complete");

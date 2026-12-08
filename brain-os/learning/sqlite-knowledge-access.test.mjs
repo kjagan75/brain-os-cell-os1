@@ -210,3 +210,63 @@ test("real E004.1P SQLite store persists and isolates scoped knowledge across re
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("validated knowledge cannot be retained without evidence references", async () => {
+  const store = createMemoryStore();
+  const access = createSqliteBrainOsKnowledgeAccess({ openStore: async () => store });
+  await assert.rejects(() => access.retainInBrainOs({
+    id: "invalid-validated-no-evidence",
+    content: JSON.stringify({ query: "question", answer: "unsupported" }),
+    kind: "hypothesis", status: "validated", confidence: 0.99,
+    tags: ["security-test"],
+    provenance: { sourceType: "external_reference", sourceRef: "provider:qwen", recordedAt: "2026-12-08T12:00:00.000Z" },
+    evidenceRefs: []
+  }), /requires independent evidence references/);
+  assert.equal(store.records.length, 0);
+});
+
+test("validated knowledge below confidence threshold cannot be retained", async () => {
+  const store = createMemoryStore();
+  const access = createSqliteBrainOsKnowledgeAccess({ openStore: async () => store });
+  await assert.rejects(() => access.retainInBrainOs({
+    id: "invalid-validated-low-confidence",
+    content: JSON.stringify({ query: "question", answer: "weak support" }),
+    kind: "hypothesis", status: "validated", confidence: 0.79,
+    tags: ["security-test"],
+    provenance: { sourceType: "external_reference", sourceRef: "provider:qwen", recordedAt: "2026-12-08T12:00:00.000Z" },
+    evidenceRefs: ["source:one"]
+  }), /confidence of at least 0.8/);
+  assert.equal(store.records.length, 0);
+});
+
+test("legacy validated records without evidence references are not reused as answers", async () => {
+  const store = createMemoryStore();
+  store.records.push({
+    id: "legacy-unsubstantiated",
+    content: JSON.stringify({ query: "legacy question", answer: "unsubstantiated legacy answer" }),
+    metadata: {
+      kind: "hypothesis", status: "validated", confidence: 0.99,
+      tags: ["legacy"],
+      provenance: { sourceType: "external_reference", sourceRef: "provider:qwen", recordedAt: "2026-12-08T12:00:00.000Z" },
+      evidenceRefs: []
+    }
+  });
+  const access = createSqliteBrainOsKnowledgeAccess({ openStore: async () => store });
+  const result = await access.retrieveFromBrainOs({ query: "legacy question" });
+  assert.equal(result.sufficient, false);
+  assert.equal(result.answer, undefined);
+});
+
+test("system inference cannot be retained as independently validated memory", async () => {
+  const store = createMemoryStore();
+  const access = createSqliteBrainOsKnowledgeAccess({ openStore: async () => store });
+  await assert.rejects(() => access.retainInBrainOs({
+    id: "invalid-system-inference",
+    content: JSON.stringify({ query: "question", answer: "inference" }),
+    kind: "hypothesis", status: "validated", confidence: 0.99,
+    tags: ["security-test"],
+    provenance: { sourceType: "system_inference", sourceRef: "native:deduction", recordedAt: "2026-12-08T12:00:00.000Z" },
+    evidenceRefs: ["source:one"]
+  }), /system inference cannot be stored/);
+  assert.equal(store.records.length, 0);
+});
