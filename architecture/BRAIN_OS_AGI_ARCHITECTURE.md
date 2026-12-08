@@ -196,3 +196,18 @@ These workstreams must be prioritised after the current core milestones and size
 ## 9. Definition of progress
 
 Progress is demonstrated through increasingly unfamiliar, reproducible tasks, not by architecture diagrams or output fluency alone. Report capability boundaries, baselines, failures, resource cost, uncertainty and human intervention. Do not claim AGI, consciousness, robust autonomy or safe physical control without independent evidence appropriate to each claim.
+
+
+## 10. Coding Chat application — interactive technical learning
+
+A proposed post-language application will expose the same cognitive core through a persistent chat interface. Its first domain is TypeScript and Node.js software engineering.
+
+The user can teach concepts, ask follow-up questions, provide code examples, correct explanations, request exercises and ask for sandboxed code changes. The system retrieves shared knowledge, tracks provenance and uncertainty, tests candidate understanding, retains reviewed corrections and uses verified compiler/test outcomes as evidence.
+
+The chat application is an application adapter, not a second brain. It reuses P2 ingestion, E004.1P persistence, E004.2B classification, P3 associative retrieval, evidence review, correction and conflict analysis. The TypeScript compiler API, repository indexer and isolated test runner are specialist tools that report observations to the core.
+
+"Training" means acquiring and improving BRAIN-OS knowledge and procedures. It does not mean training a new foundation LLM. A model-independent first version is feasible for grounded retrieval, structured teaching, exercises and constrained code transformations. An optional LLM adapter may improve fluency or code proposals later, but its output must be labelled and verified.
+
+The proposed delivery gates are: (1) finish bilingual language acquisition; (2) acquire versioned official TypeScript/Node.js knowledge; (3) parse a purpose-built TypeScript repository; (4) deliver the chat MVP; (5) add user teaching, correction and held-out exercises; (6) add sandboxed code patches with compiler/test verification; and (7) evaluate on unfamiliar coding tasks before the existing E008 migration capstone.
+
+The application must preserve the shared knowledge store, separate raw conversation history from trusted semantic knowledge, require approval for file changes, isolate execution, and report actual evidence and limitations. See [POST_LANGUAGE_CODING_CHAT_PLAN.md](../docs/POST_LANGUAGE_CODING_CHAT_PLAN.md).

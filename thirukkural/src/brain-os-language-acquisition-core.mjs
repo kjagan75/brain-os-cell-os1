@@ -48,6 +48,10 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
     if (!entry || !nonEmpty(entry.text) || !nonEmpty(entry.locator)) {
       throw new TypeError(`entries[${entryIndex}] requires text and a stable locator`);
     }
+    const entryRecordedAt = entry.recordedAt ?? recordedAt;
+    if (!nonEmpty(entryRecordedAt) || !Number.isFinite(Date.parse(entryRecordedAt))) {
+      throw new TypeError(`entries[${entryIndex}].recordedAt must be an ISO timestamp`);
+    }
     if (locators.has(entry.locator)) throw new Error(`duplicate source locator: ${entry.locator}`);
     locators.add(entry.locator);
 
@@ -65,32 +69,62 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
         diagnostics.push({ locator: entry.locator, status: "unresolved", reason: "analyser returned an invalid token" });
         continue;
       }
-      const span = codePointSpan(normalizedText, token.surface, cursor);
+      const hasEvidenceLocator = nonEmpty(token.evidenceLocator);
+      const hasRowLocator = Number.isInteger(token.sourceLine) && token.sourceLine > 0 &&
+        nonEmpty(token.tokenId ?? token.id);
+      const span = hasEvidenceLocator
+        ? { evidenceLocator: token.evidenceLocator }
+        : hasRowLocator
+          ? { sourceLine: token.sourceLine, tokenId: token.tokenId ?? token.id }
+          : codePointSpan(normalizedText, token.surface, cursor);
       if (!span) {
         diagnostics.push({ locator: entry.locator, token: token.surface, status: "unresolved", reason: "source span could not be located" });
         continue;
       }
-      cursor = span.next;
-      if (token.category === "unknown" || !nonEmpty(token.english)) {
+      if (!hasRowLocator && !hasEvidenceLocator) cursor = span.next;
+      const spanRef = hasEvidenceLocator
+        ? "locator:" + encodeURIComponent(span.evidenceLocator)
+        : hasRowLocator
+          ? "line:" + span.sourceLine + ":token:" + encodeURIComponent(span.tokenId)
+          : "codepoints:" + span.start + "-" + span.end;
+      const evidenceRef = source.sourceId + "#" + entry.locator + ":" + spanRef;
+      const identity = contentFingerprint({
+        recordSchemaVersion: 2, language: languageTag, sourceId: source.sourceId, locator: entry.locator,
+        position: token.position ?? records.length + 1, surface: token.surface
+      }).slice(0, 20);
+      const suppliedClaims = Array.isArray(token.claims) && token.claims.length > 0
+        ? token.claims
+        : token.category !== "unknown" && nonEmpty(token.english)
+          ? [
+              { type: "lexical-category", value: token.category, confidence: 0.8 },
+              { type: "gloss", value: token.english, confidence: 0.6 }
+            ]
+          : [];
+      if (suppliedClaims.length === 0) {
         unknownTokens.push(token.surface);
         diagnostics.push({
           locator: entry.locator, token: token.surface, status: "unresolved",
-          reason: token.category === "unknown" ? "unknown token" : "no supplied gloss",
-          span: { start: span.start, end: span.end }
+          reason: token.category === "unknown" ? "unknown token" : "no evidence claims supplied",
+          span: hasEvidenceLocator ? { locator: span.evidenceLocator } : hasRowLocator
+            ? { sourceLine: span.sourceLine, tokenId: span.tokenId }
+            : { start: span.start, end: span.end }
         });
         continue;
       }
-
-      const evidenceRef = `${source.sourceId}#${entry.locator}:codepoints:${span.start}-${span.end}`;
-      const identity = contentFingerprint({
-        language: languageTag, sourceId: source.sourceId, locator: entry.locator,
-        position: token.position ?? records.length + 1, surface: token.surface
-      }).slice(0, 20);
-      const claims = [
-        { claimId: `claim:${identity}:category`, type: "lexical-category", value: token.category, confidence: 0.8, evidenceRefs: [evidenceRef] },
-        { claimId: `claim:${identity}:gloss`, type: "gloss", value: token.english, confidence: 0.6, evidenceRefs: [evidenceRef] }
-      ];
-      records.push({
+      const claims = suppliedClaims.map((claim, claimIndex) => {
+        if (!claim || !nonEmpty(claim.type) || claim.value === undefined ||
+            (typeof claim.value === "function" || typeof claim.value === "symbol")) {
+          throw new TypeError("analyser claims require a type and a serializable value");
+        }
+        return {
+          claimId: claim.claimId ?? ("claim:" + identity + ":" + claimIndex),
+          type: claim.type,
+          value: claim.value,
+          confidence: claim.confidence ?? 0.6,
+          evidenceRefs: [evidenceRef]
+        };
+      });
+            records.push({
         schemaVersion: 1,
         recordId: `${languageTag}:acquired:${identity}`,
         language: languageTag,
@@ -102,10 +136,22 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
         claims,
         provenance: {
           sourceId: source.sourceId, sourceType: source.sourceType, locator: entry.locator,
-          licence: source.licence, recordedAt
+          licence: source.licence,
+          recordedAt: entryRecordedAt,
+          sourceRevision: entry.sourceRevision ?? source.sourceRevision ?? null,
+          snapshotSha256: entry.snapshotSha256 ?? source.snapshotSha256 ?? null,
+          licenceEvidenceUri: source.licenceEvidenceUri ?? null,
+          licenceEvidenceId: source.licenceEvidenceId ?? null,
+          licenceEvidenceVerifiedAt: source.licenceEvidenceVerifiedAt ?? null,
+          shareAlikeRequired: source.shareAlikeRequired ?? false,
+          attribution: token.attribution ?? entry.attribution ?? source.attribution ?? null
         },
         reviewStatus: "candidate",
-        sourceSpan: { start: span.start, end: span.end }
+        sourceSpan: hasEvidenceLocator
+          ? token.sourceSpan ?? { unit: "source-locator", locator: span.evidenceLocator }
+          : hasRowLocator
+            ? { unit: "conllu-row", line: span.sourceLine, tokenId: span.tokenId }
+            : { unit: "unicode-codepoint", start: span.start, end: span.end }
       });
       acquiredCount += 1;
     }

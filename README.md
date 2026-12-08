@@ -6,6 +6,7 @@ An incremental research project exploring adaptive collectives, independent lear
 - [Experiment roadmap](docs/EXPERIMENT_ROADMAP.md) — canonical E002–E008 sequence and provisional long-term workstreams.
 - [E004.2B knowledge classification](e0042b/E0042B_PLAN.md) — explicit knowledge types, epistemic status, provenance, evidence and semantic relationships.
 - [CIV-001 integrated cognitive validation](civ001/CIV001_PLAN.md) — cross-milestone validation across the E001–E004 foundations.
+- [Post-language Coding Chat plan](docs/POST_LANGUAGE_CODING_CHAT_PLAN.md) — proposed TypeScript learning chat application using the shared BRAIN-OS cognitive core.
 - [Thirukkural Intelligence](thirukkural/PROJECT_PLAN.md) — Tamil-to-English understanding, layered explanation, interpretation and provenance.
 - [Humanoid robotics application architecture](architecture/HUMANOID_BRAIN_OS_ARCHITECTURE.md) — one application of the general core, not the definition of BRAIN-OS.
 

@@ -130,7 +130,7 @@ export class SqliteKnowledgeStore {
     const db = new Database(this.#filePath);
     try {
       db.pragma("busy_timeout = " + this.#busyTimeoutMs);
-      db.pragma("journal_mode = WAL");
+      await enableWalMode(db);
       db.pragma("synchronous = FULL");
       db.pragma("foreign_keys = ON");
       db.exec(`
