@@ -83,7 +83,7 @@ export async function loadTamilMwttCorpus({
   }));
   const tokenCount = entries.reduce((sum, entry) => sum + entry.tokens.length, 0);
   const recorded = recordedAt ?? ((source.acquisition.revisionDate ?? "2026-01-01") + "T00:00:00.000Z");
-  const runId = "p44b-ud-ta-mwtt-" + snapshotDigest.slice(0, 20);
+  const runId = "p44b-ud-ta-mwtt-v2-" + snapshotDigest.slice(0, 20);
   const classificationStore = new KnowledgeClassification();
   const repository = await new SqliteIngestionRepository({ filePath }).open();
   let finalResult;
