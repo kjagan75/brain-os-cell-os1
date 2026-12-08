@@ -69,7 +69,7 @@ export function buildLanguageStructureRecords({ entries, source, recordedAt, lan
       !nonEmpty(source.licence) || !nonEmpty(source.register)) {
     throw new TypeError("a registered source descriptor is required");
   }
-  if (!nonEmpty(recordedAt) || !Number.isFinite(Date.parse(recordedAt)) || !/^\\d{4}-\\d{2}-\\d{2}T/.test(recordedAt)) {
+  if (!nonEmpty(recordedAt) || !Number.isFinite(Date.parse(recordedAt)) || !/^\d{4}-\d{2}-\d{2}T/.test(recordedAt)) {
     throw new TypeError("recordedAt must be an explicit ISO timestamp");
   }
   if (source.languages && !source.languages.map(canonicalLanguage).includes(languageTag)) {
