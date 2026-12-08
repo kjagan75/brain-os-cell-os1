@@ -135,6 +135,30 @@ must be compared against the references and reviewed for meaning, key concepts,
 negation, agency and imagery. An exact string match is not a suitable general
 translation-quality metric.
 
+
+### P4 reference-backed translation benchmark (first domain adapter)
+
+A small benchmark adapter now uses the Project Madurai electronic edition of the
+1886 G. U. Pope translation (with Drew–Lazarus commentary):
+`https://www.projectmadurai.org/pm_etexts/pdf/pm0153.pdf#page=2`.
+Project Madurai's header requests that its source header be retained when the
+electronic file is redistributed. The repository fixture stores the source URL,
+Tamil input identity and compact semantic concept criteria rather than copying
+the full translation.
+
+The first fixture set covers Kurals 1, 2, 3, 6, 7, 8 and 9. A deterministic
+semantic evaluator checks whether a candidate preserves the key concepts
+documented in the reference. Missing concepts, unmatched Tamil input or a
+failed benchmark leave the result as a hypothesis. The adapter uses the common
+P4 evidence policy and the same E004.1P retention path; it is not a separate
+translation engine or knowledge store.
+
+This is an initial benchmark, not a complete linguistic judge: concept matching
+can reject obvious mismatches but cannot prove literary nuance, interpretive
+correctness or translation quality for all 1,330 Kurals. Expand the reference
+set and add independent Tamil-language review before claiming broad translation
+accuracy.
+
 ## Explicit non-goals for this first stage
 
 - Bulk dictionary or corpus crawling.
