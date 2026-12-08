@@ -138,8 +138,8 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
           sourceId: source.sourceId, sourceType: source.sourceType, locator: entry.locator,
           licence: source.licence,
           recordedAt: entryRecordedAt,
-          sourceRevision: source.sourceRevision ?? null,
-          snapshotSha256: source.snapshotSha256 ?? null,
+          sourceRevision: entry.sourceRevision ?? source.sourceRevision ?? null,
+          snapshotSha256: entry.snapshotSha256 ?? source.snapshotSha256 ?? null,
           licenceEvidenceUri: source.licenceEvidenceUri ?? null,
           attribution: source.attribution ?? null
         },
