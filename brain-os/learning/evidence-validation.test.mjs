@@ -148,3 +148,14 @@ test("Qwen BRAIN-OS runtime accepts the common P4 evidence policy configuration"
   assert.equal(second.validationReview.outcome, "evidence_validated");
   assert.equal(providerCalls, 1);
 });
+
+test("high evaluator score cannot inflate weak source evidence", async () => {
+  const validate = createEvidenceValidationPolicy({
+    resolveEvidence: async () => [{ sourceRef: "reference:weak", sourceType: "external_reference" }],
+    verifyEvidence: async () => ({ verified: true, supports: true, confidence: 0.62 }),
+    evaluateCandidate: async () => ({ status: "pass", confidence: 0.99 })
+  });
+  const result = await validate({ query: "question", candidate });
+  assert.equal(result.status, "hypothesis");
+  assert.equal(result.confidence, 0.62);
+});
