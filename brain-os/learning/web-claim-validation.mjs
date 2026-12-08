@@ -83,7 +83,7 @@ export function createWebClaimValidationPolicy({
   return async function validateWebClaim({ query, claim, candidate } = {}) {
     const proposedClaim = claim ?? candidate;
     if (!nonEmpty(query)) throw new TypeError("query is required");
-    if (!claim || typeof claim !== "object" || Array.isArray(claim) || !nonEmpty(proposedClaim?.text)) {
+    if (!proposedClaim || typeof proposedClaim !== "object" || Array.isArray(proposedClaim) || !nonEmpty(proposedClaim.text)) {
       throw new TypeError("claim.text is required");
     }
     const nowMs = parseTimestamp(now());
