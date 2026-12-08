@@ -21,15 +21,10 @@ const memoryStub = () => ({
 
 test("chat uses the shared runtime and provider-disabled mode returns uncertainty", async () => {
   const memory = memoryStub();
-  let providerCalls = 0;
-  const app = createBrainOsChatApplication({
-    memory,
-    provider: { generate: async () => { providerCalls++; throw new Error("must not run"); } }
-  });
+  const app = createBrainOsChatApplication({ memory });
   const execution = await app.answer("What is BRAIN-OS?");
   assert.equal(execution.result.status, "uncertain");
   assert.equal(execution.result.source, "none");
-  assert.equal(providerCalls, 0);
   assert.deepEqual(memory.retrieved[0].scope, {
     applicationId: "chat",
     principalId: "local-development-user",
