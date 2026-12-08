@@ -20,7 +20,7 @@ export async function acquireTamilEvidence({
   runId, batchSize = 25
 }) {
   if (!source || !nonEmpty(source.sourceId) || !nonEmpty(source.name) ||
-      source.sourceType !== "external_reference" || !nonEmpty(source.licence) ||
+      source.sourceType !== "dictionary" || !nonEmpty(source.licence) ||
       !isHttps(source.uri) || source.languages?.includes("ta") !== true) {
     throw new TypeError("source must identify an HTTPS external reference, licence and Tamil language scope");
   }
