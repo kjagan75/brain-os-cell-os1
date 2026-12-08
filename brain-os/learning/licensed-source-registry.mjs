@@ -54,7 +54,7 @@ export class BrainOsLicensedSourceRegistry {
         !HTTPS(source.uri) || !Array.isArray(source.languages) || source.languages.length === 0 ||
         !nonEmpty(source.licenceDeclaration) ||
         !["candidate", "excluded"].includes(source.admissionStatus) ||
-        !source.acquisition || !["git-archive", "mediawiki-dump"].includes(source.acquisition.kind) ||
+        !source.acquisition || !["git-archive", "mediawiki-dump", "mediawiki-api-snapshot"].includes(source.acquisition.kind) ||
         !Array.isArray(source.acquisition.expectedLicenseIds) ||
         source.acquisition.expectedLicenseIds.length === 0) {
       throw new TypeError(`invalid language source manifest entry: ${source?.sourceId ?? "unknown"}`);
@@ -67,7 +67,10 @@ export class BrainOsLicensedSourceRegistry {
       }
     } else if (source.admissionStatus === "candidate" && source.acquisition.kind === "mediawiki-dump" &&
         (!HTTPS(source.acquisition.apiUrl) || !HTTPS(source.acquisition.dumpIndexUrl))) {
-      throw new TypeError(`MediaWiki source requires HTTPS API and dump index URLs: ${source.sourceId}`);
+      throw new TypeError(`MediaWiki dump source requires HTTPS API and dump index URLs: ${source.sourceId}`);
+    } else if (source.admissionStatus === "candidate" && source.acquisition.kind === "mediawiki-api-snapshot" &&
+        !HTTPS(source.acquisition.apiUrl)) {
+      throw new TypeError(`MediaWiki API snapshot source requires an HTTPS API URL: ${source.sourceId}`);
     }
   }
 
