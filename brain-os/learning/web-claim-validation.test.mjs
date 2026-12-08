@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createWebClaimValidationPolicy } from "./web-claim-validation.mjs";
+import { createWebResearchCapability } from "./web-research-capability.mjs";
 
 const NOW = "2026-12-08T12:00:00.000Z";
 const claim = { text: "Ireland's population was 5.3 million in 2025." };
@@ -144,4 +145,37 @@ test("evidence that does not address the exact claim span is rejected", async ()
   })({ query: "Ireland population 2025", claim });
   assert.equal(result.status, "hypothesis");
   assert.equal(result.review.verifiedSupportingSources, 0);
+});
+
+test("A1.4 validator plugs directly into A1.3 shared web research capability", async () => {
+  const validateCandidate = createWebClaimValidationPolicy({
+    resolveEvidence: async () => [source("a"), source("b")],
+    verifyEvidence: validVerdict,
+    evaluateClaim: async () => ({ status: "pass", confidence: 0.93 }),
+    now: () => NOW
+  });
+  const handler = createWebResearchCapability({
+    searchProvider: {
+      providerId: "fixture-search",
+      search: async () => ({ results: [
+        { title: "Publisher A", url: "https://publishera.example/report" },
+        { title: "Publisher B", url: "https://publisherb.example/report" }
+      ] })
+    },
+    validateCandidate,
+    now: () => NOW
+  });
+  const result = await handler({
+    request: {
+      requestId: "research-request-1",
+      task: { input: { candidateClaim: claim.text } },
+      policy: { allowExternalAcquisition: true }
+    },
+    query: "Ireland population 2025",
+    recordEvent() {}
+  });
+  assert.equal(result.epistemicStatus, "validated");
+  assert.equal(result.output.claimValidation.status, "validated");
+  assert.equal(result.output.canPromote, false);
+  assert.equal(result.output.claimValidation.evidenceRefs.length, 2);
 });
