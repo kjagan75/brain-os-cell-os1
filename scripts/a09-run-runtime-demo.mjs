@@ -37,7 +37,7 @@ export async function runA09RuntimeDemo({ filePath } = {}) {
     await memory.retainInBrainOs({
       id: "a09-shared-runtime-demo-seed",
       content: JSON.stringify({ query: QUERY, answer: ANSWER, taskContext: TASK_CONTEXT }),
-      kind: "fact",
+      kind: "concept",
       status: "validated",
       confidence: 0.99,
       tags: ["a09-demo", "shared-runtime"],
