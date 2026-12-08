@@ -161,3 +161,17 @@ Once P4.4B acquisition, runtime integration and held-out evaluation are accepted
 This is not a separate coding brain or knowledge database. It reuses the same P2 ingestion, E004.2B classification, E004.1P SQLite store, P3 retrieval, evidence review, correction and conflict lifecycle. "Training" means building durable, evidence-backed BRAIN-OS knowledge and procedures, not training a new foundation LLM. A model-independent MVP is feasible for grounded Q&A, structured teaching, exercises and constrained code transformations; optional LLM assistance is a later, separately evaluated adapter.
 
 The application plan and acceptance gates are in [POST_LANGUAGE_CODING_CHAT_PLAN.md](../docs/POST_LANGUAGE_CODING_CHAT_PLAN.md). This is a downstream proposal, not part of P4.4B acceptance and not permission to skip the current language acquisition gates.
+
+
+### Wiktionary loader invocation
+
+The resumable loader is designed to use the same shared database for both languages:
+
+```bash
+node thirukkural/scripts/load-wiktionary.mjs --language en --max-pages 100 --db .brain-os/brain-os.sqlite
+node thirukkural/scripts/load-wiktionary.mjs --language ta --max-pages 100 --db .brain-os/brain-os.sqlite
+```
+
+Repeat an invocation with the same language and `--from` value (or no `--from`) to continue from the SQLite checkpoint. A result of `progressStatus: completed` means the current page crawl reached the end; a small CI sample is not a full dictionary import.
+
+**Licence constraint:** Wiktionary and the Tamil MWTT source are CC BY-SA 4.0. The importer preserves source attribution, page/revision links, licence evidence and share-alike metadata. Any redistribution of adapted dictionary/corpus-derived material must preserve the applicable attribution and share-alike terms; assess those obligations before a proprietary commercial release.
