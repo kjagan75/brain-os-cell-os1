@@ -17,6 +17,7 @@ export function createBrainOsChatApplication({
   provider = null,
   providerOptions,
   validateCandidate,
+  applicationId = "chat",
   resolveTrustedIdentity = null,
   requireTrustedIdentity = false,
   principalId = "local-development-user",
@@ -24,6 +25,7 @@ export function createBrainOsChatApplication({
   now = () => new Date().toISOString(),
   createId = randomUUID
 } = {}) {
+  if (!nonEmpty(applicationId) || applicationId.length > 128) throw new TypeError("applicationId must be non-empty and at most 128 characters");
   const sharedMemory = memory ?? createSqliteBrainOsKnowledgeAccess({ filePath, openStore });
   const qwen = provider ?? (providerOptions ? createQwenCognitiveProvider({ providerOptions }) : null);
   const cognitiveRuntime = createCognitiveOrchestrator({
@@ -41,7 +43,7 @@ export function createBrainOsChatApplication({
     return {
       schemaVersion: 1,
       requestId,
-      applicationId: "chat",
+      applicationId,
       actor: { principalId, partitionId },
       task: { type: "answer-question", input: { query: query.trim() } },
       policy: {
@@ -65,7 +67,7 @@ export function createBrainOsChatApplication({
     },
 
     async recordFeedback({ request, result, rating, comment = "" } = {}) {
-      if (!request || request.applicationId !== "chat" || !nonEmpty(request.requestId)) {
+      if (!request || request.applicationId !== applicationId || !nonEmpty(request.requestId)) {
         throw new TypeError("feedback requires the original chat request");
       }
       if (!result || result.requestId !== request.requestId || !nonEmpty(result.traceId)) {
@@ -75,9 +77,9 @@ export function createBrainOsChatApplication({
       if (typeof comment !== "string" || comment.length > 2000) throw new TypeError("feedback comment must be text of at most 2000 characters");
 
       const identity = resolveTrustedIdentity
-        ? await resolveTrustedIdentity({ requestId: request.requestId, requestedApplicationId: "chat" })
+        ? await resolveTrustedIdentity({ requestId: request.requestId, requestedApplicationId: applicationId })
         : { applicationId: "chat", principalId: request.actor.principalId, partitionId: request.actor.partitionId };
-      if (!identity || identity.applicationId !== "chat" || !nonEmpty(identity.principalId) || !nonEmpty(identity.partitionId)) {
+      if (!identity || identity.applicationId !== applicationId || !nonEmpty(identity.principalId) || !nonEmpty(identity.partitionId)) {
         throw new Error("Trusted identity resolution failed; feedback was not recorded");
       }
       const answer = typeof result.output?.answer === "string" ? result.output.answer : null;
@@ -138,7 +140,7 @@ export function createBrainOsChatApplication({
         throw new Error("Trusted identity resolution failed; learning was denied");
       }
       const scope = {
-        applicationId: "chat",
+        applicationId,
         principalId: identity.principalId,
         partitionId: identity.partitionId
       };
