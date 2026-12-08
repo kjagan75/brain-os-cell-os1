@@ -102,7 +102,9 @@ export async function loadTamilMwttCorpus({
           lemma: token.lemma,
           category: token.upos,
           claims: token.claims,
-          position: index + 1
+          position: index + 1,
+          sourceLine: token.sourceLine,
+          tokenId: token.id
         }))
       };
     };
