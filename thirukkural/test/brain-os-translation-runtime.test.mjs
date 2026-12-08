@@ -104,6 +104,9 @@ test("new Tamil inputs receive no unrelated translation examples as Qwen context
   await translateWithBrainOs({ text: "முதல் தமிழ் உள்ளீடு", filePath, provider });
   await translateWithBrainOs({ text: "இரண்டாவது தமிழ் உள்ளீடு", filePath, provider });
   assert.equal(contexts.length, 2);
-  assert.equal(contexts[0], null);
-  assert.equal(contexts[1], null);
+  assert.equal(contexts[0].domain, "translation");
+  assert.equal(contexts[0].inputText, "முதல் தமிழ் உள்ளீடு");
+  assert.equal(contexts[1].domain, "translation");
+  assert.equal(contexts[1].inputText, "இரண்டாவது தமிழ் உள்ளீடு");
+  assert.equal(JSON.stringify(contexts).includes("answer for"), false);
 });
