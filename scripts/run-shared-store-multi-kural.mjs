@@ -22,6 +22,18 @@ const kurals = [
   {
     number: 6,
     tamil: "பொறிவாயில் ஐந்தவித்தான் பொய்தீர் ஒழுக்க நெறிநின்றார் நீடுவாழ் வார்."
+  },
+  {
+    number: 7,
+    tamil: "தனக்குவமை இல்லாதான் தாள்சேர்ந்தார்க் கல்லால் மனக்கவலை மாற்றல் அரிது."
+  },
+  {
+    number: 8,
+    tamil: "அறவாழி அந்தணன் தாள்சேர்ந்தார்க் கல்லால் பிறவாழி நீந்தல் அரிது."
+  },
+  {
+    number: 9,
+    tamil: "கோளில் பொறியின் குணமிலவே எண்குணத்தான் தாளை வணங்காத் தலை."
   }
 ];
 
@@ -49,7 +61,7 @@ function report(step, kural, result) {
 try {
   process.stdout.write("BRAIN-OS multi-Kural live acquisition and reuse test\n");
   process.stdout.write(`Isolated database: ${filePath}\n`);
-  process.stdout.write("Three distinct Kurals; each is acquired once and then retrieved from BRAIN-OS memory.\n");
+  process.stdout.write("Seven distinct Kurals; each is acquired once and then retrieved from BRAIN-OS memory.\n");
 
   for (const kural of kurals) {
     const first = await translateWithBrainOs({ text: kural.tamil, filePath });
