@@ -68,3 +68,25 @@ test("shared language acquisition accepts evidence-backed morphology claims with
   assert.deepEqual(result.records[0].claims.map(claim => claim.type), ["lemma", "morphology", "syntax"]);
   assert.ok(result.records[0].claims.every(claim => claim.evidenceRefs.length === 1));
 });
+
+test("uses exact CoNLL-U row locators when tokenized forms are segmented differently in sentence text", () => {
+  const result = buildLanguageAcquisitionRecords({
+    entries: [{ locator: "https://example.test/tamil.conllu#L1-L2", text: "வேலையைச் செய்வானேன் ." }],
+    source: {
+      sourceId: "ud:ta-fixture", sourceType: "corpus", licence: "CC-BY-SA-4.0",
+      register: "modern-written", languages: ["ta"]
+    },
+    recordedAt: "2026-12-08T00:00:00.000Z",
+    language: "ta",
+    analyse: () => ({
+      tokens: [{
+        surface: "செய்வான்", lemma: "செய்", category: "VERB",
+        sourceLine: 10, tokenId: "5",
+        claims: [{ type: "lemma", value: "செய்" }]
+      }]
+    })
+  });
+  assert.equal(result.records.length, 1);
+  assert.deepEqual(result.records[0].sourceSpan, { unit: "conllu-row", line: 10, tokenId: "5" });
+  assert.match(result.records[0].claims[0].evidenceRefs[0], /line:10:token:5/);
+});
