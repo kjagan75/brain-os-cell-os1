@@ -153,6 +153,7 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
     async retainInBrainOs(candidate) {
       return withStore(async store => {
         const record = normalizeKnowledgeRecord(candidate);
+        const scope = normalizeScope(candidate.scope);
         const taskContext = candidate.taskContext ?? null;
         const stored = await store.add({
           id: record.id,
