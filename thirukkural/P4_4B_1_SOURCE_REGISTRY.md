@@ -13,7 +13,7 @@ This is a capability of the existing shared P2 source/ingestion layer. It does n
 - The manifest pins the UD corpus revisions to full Git commit SHAs and records exact archive and licence-evidence URLs.
 - Wiktionary sources require a dated dump revision and current per-edition MediaWiki rights evidence at acquisition time.
 - The commercial-compatible profile admits CC BY-SA 4.0 and CC BY 4.0 only. A source must also confirm attribution and share-alike handling.
-- Each acquired archive must have a SHA-256 checksum. A source cannot be converted into a P2 descriptor until the snapshot and licence checks pass.
+- Each acquired source payload must have a SHA-256 content checksum. The registry accepts `snapshotSha256` for raw source files and retains `archiveSha256` as a compatibility alias. A source cannot be converted into a P2 descriptor until the snapshot and licence checks pass.
 - UD English-EWT is restricted to its CC BY-SA annotations/database-rights scope until the underlying web text has item-level rights review. Unclear third-party text must be excluded.
 - UD Tamil-TTB is explicitly excluded from the commercial-compatible profile because its published licence is CC BY-NC-SA 3.0.
 - Tamil Virtual Academy dictionary material remains excluded until a suitable licence or written permission is verified.
@@ -21,9 +21,9 @@ This is a capability of the existing shared P2 source/ingestion layer. It does n
 
 ## Important boundary
 
-The registry records and verifies source admission metadata. It does not download or parse a dictionary/corpus, calculate a checksum for a downloaded file, or assert that a source is linguistically correct. The later acquisition adapter must download the exact pinned artifact, calculate SHA-256, inspect the source's actual licence notices, call `recordSnapshot`, and only then pass the returned P2 descriptor into the shared ingestion pipeline.
+The registry itself records and gates source admission; it does not download or parse material or decide linguistic truth. The Tamil MWTT acquisition adapter now downloads the pinned CoNLL-U file, LICENSE and README, verifies the expected CC BY-SA 4.0 notice and source-sentence permission acknowledgement, calculates SHA-256 over the downloaded CoNLL-U bytes, calls `recordSnapshot`, and passes the resulting descriptor into shared P2 ingestion. The end-to-end loader is implemented on the active branch and awaits CI validation.
 
-The current manifest records the UD commit pins but intentionally has no archive checksum yet: checksums must be calculated from the actual downloaded bytes, never invented or copied from an unrelated mirror. Wiktionary dumps are time-varying and therefore require a dated dump and live rights evidence for every acquired snapshot.
+The manifest records the UD commit pins; the acquisition adapter calculates the content checksum from the exact downloaded file bytes at runtime. It does not hard-code or invent a digest. Wiktionary dumps remain time-varying and require a dated dump and live rights evidence for every acquired snapshot.
 
 ## Source evidence checked for this registry
 
