@@ -61,7 +61,7 @@ function report(step, kural, result) {
 try {
   process.stdout.write("BRAIN-OS multi-Kural live acquisition and reuse test\n");
   process.stdout.write(`Isolated database: ${filePath}\n`);
-  process.stdout.write("Seven distinct Kurals; unverified hypotheses must not be reused as trusted answers or leaked as context across inputs.\n");
+  process.stdout.write("Seven distinct Kurals; reference-supported candidates may be reused, while failed or unverified hypotheses must be reacquired.\n");
 
   for (const kural of kurals) {
     const first = await translateWithBrainOs({ text: kural.tamil, filePath });
@@ -72,17 +72,26 @@ try {
     assert.equal(first.modelUsed, true);
     assert.equal(first.acquisition.providerCalls, 1, `Kural ${kural.number} must call the provider exactly once`);
     assert.equal(first.knowledge.retained, true, `Kural ${kural.number} must be retained in E004.1P`);
-    assert.equal(first.result.epistemicStatus, "hypothesis", "model-generated content must not be promoted to verified truth");
+    assert.ok(["validated", "hypothesis"].includes(first.result.epistemicStatus));
 
     const second = await translateWithBrainOs({ text: kural.tamil, filePath });
-    report("warm memory reuse", kural, second);
+    report(first.result.epistemicStatus === "validated" ? "validated memory reuse" : "hypothesis reacquisition", kural, second);
 
     assert.equal(second.result.status, "candidate");
-    assert.equal(second.source, "external_model", `Kural ${kural.number} hypothesis must not be treated as validated memory`);
-    assert.equal(second.modelUsed, true);
-    assert.equal(second.acquisition.providerCalls, 1, "an unverified translation must be reacquired rather than trusted");
-    assert.equal(second.result.epistemicStatus, "hypothesis");
-    assert.equal(second.knowledge.totalPersistedRecords, first.knowledge.totalPersistedRecords + 1);
+    if (first.result.epistemicStatus === "validated") {
+      assert.equal(second.source, "brain_os", `validated Kural ${kural.number} should be reused from BRAIN-OS`);
+      assert.equal(second.modelUsed, false);
+      assert.equal(second.acquisition.providerCalls, 0);
+      assert.equal(second.result.translation, first.result.translation);
+      assert.equal(second.knowledge.knowledgeRef, first.knowledge.knowledgeRef);
+      assert.equal(second.knowledge.totalPersistedRecords, first.knowledge.totalPersistedRecords);
+    } else {
+      assert.equal(second.source, "external_model", `Kural ${kural.number} hypothesis must not be treated as validated memory`);
+      assert.equal(second.modelUsed, true);
+      assert.equal(second.acquisition.providerCalls, 1, "an unverified translation must be reacquired rather than trusted");
+      assert.equal(second.result.epistemicStatus, "hypothesis");
+      assert.equal(second.knowledge.totalPersistedRecords, first.knowledge.totalPersistedRecords + 1);
+    }
 
     passed += 1;
     process.stdout.write(`PASS: Kural ${kural.number} acquired; unverified answer was not reused as trusted knowledge.\n`);
