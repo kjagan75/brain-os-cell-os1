@@ -67,6 +67,8 @@ test("loads resumable Wiktionary page batches into shared SQLite with revision a
   assert.equal(first.pagesProcessedThisRun, 1);
   assert.equal(first.sensesProcessedThisRun, 1);
   assert.equal(first.progressStatus, "paused");
+  assert.equal(first.attributionPreserved, true);
+  assert.equal(first.licenceEvidencePreserved, true);
   assert.equal(first.continuationAvailable, true);
   assert.ok(first.persistedClaimTypes.includes("translation-equivalent"));
 
@@ -81,6 +83,8 @@ test("loads resumable Wiktionary page batches into shared SQLite with revision a
   assert.equal(second.rejectedRecordsTotal, 0);
   assert.equal(second.persistedKnowledgeRecordCount, 6);
   assert.equal(second.allClaimsRemainHypotheses, true);
+  assert.equal(second.attributionPreserved, true);
+  assert.equal(second.licenceEvidencePreserved, true);
 
   const resumedQuery = requests.find(url =>
     url.searchParams.get("generator") === "allpages" &&
