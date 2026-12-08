@@ -1,6 +1,6 @@
 # A1.4 — Claim-level independent web evidence validation
 
-**Status:** Implementation increment; review and CI evidence pending.
+**Status:** Implemented; PR #51 open/draft; CI run #162 passed on 2026-12-08.
 
 ## Objective
 
@@ -47,7 +47,7 @@ A validated result includes exact claim evidence references and spans. A hypothe
 
 ## Validation cases
 
-Tests cover independent lineages, syndicated duplicates, stale and future-dated evidence, missing claim spans and hashes, source authentication, content integrity, claim relevance, contradictory evidence, evaluator failure, low confidence and resolver failure.
+Tests cover independent lineages, syndicated duplicates, stale and future-dated evidence, missing claim spans and hashes, source authentication, content integrity, claim relevance, contradictory evidence, evaluator failure, low confidence and resolver failure. CI run #162 passed all 153 BRAIN-OS learning/local-provider tests (153 passed, 0 failed), followed by successful live World Bank and CSO/World Bank regression demonstrations.
 
 ## Limitations
 
