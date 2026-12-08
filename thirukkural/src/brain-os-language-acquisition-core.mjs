@@ -71,26 +71,42 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
         continue;
       }
       cursor = span.next;
-      if (token.category === "unknown" || !nonEmpty(token.english)) {
-        unknownTokens.push(token.surface);
-        diagnostics.push({
-          locator: entry.locator, token: token.surface, status: "unresolved",
-          reason: token.category === "unknown" ? "unknown token" : "no supplied gloss",
-          span: { start: span.start, end: span.end }
-        });
-        continue;
-      }
-
-      const evidenceRef = `${source.sourceId}#${entry.locator}:codepoints:${span.start}-${span.end}`;
+      const evidenceRef = source.sourceId + "#" + entry.locator + ":codepoints:" + span.start + "-" + span.end;
       const identity = contentFingerprint({
         language: languageTag, sourceId: source.sourceId, locator: entry.locator,
         position: token.position ?? records.length + 1, surface: token.surface
       }).slice(0, 20);
-      const claims = [
-        { claimId: `claim:${identity}:category`, type: "lexical-category", value: token.category, confidence: 0.8, evidenceRefs: [evidenceRef] },
-        { claimId: `claim:${identity}:gloss`, type: "gloss", value: token.english, confidence: 0.6, evidenceRefs: [evidenceRef] }
-      ];
-      records.push({
+      const suppliedClaims = Array.isArray(token.claims) && token.claims.length > 0
+        ? token.claims
+        : token.category !== "unknown" && nonEmpty(token.english)
+          ? [
+              { type: "lexical-category", value: token.category, confidence: 0.8 },
+              { type: "gloss", value: token.english, confidence: 0.6 }
+            ]
+          : [];
+      if (suppliedClaims.length === 0) {
+        unknownTokens.push(token.surface);
+        diagnostics.push({
+          locator: entry.locator, token: token.surface, status: "unresolved",
+          reason: token.category === "unknown" ? "unknown token" : "no evidence claims supplied",
+          span: { start: span.start, end: span.end }
+        });
+        continue;
+      }
+      const claims = suppliedClaims.map((claim, claimIndex) => {
+        if (!claim || !nonEmpty(claim.type) || claim.value === undefined ||
+            (typeof claim.value === "function" || typeof claim.value === "symbol")) {
+          throw new TypeError("analyser claims require a type and a serializable value");
+        }
+        return {
+          claimId: claim.claimId ?? ("claim:" + identity + ":" + claimIndex),
+          type: claim.type,
+          value: claim.value,
+          confidence: claim.confidence ?? 0.6,
+          evidenceRefs: [evidenceRef]
+        };
+      });
+            records.push({
         schemaVersion: 1,
         recordId: `${languageTag}:acquired:${identity}`,
         language: languageTag,
