@@ -144,7 +144,7 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
           licenceEvidenceId: source.licenceEvidenceId ?? null,
           licenceEvidenceVerifiedAt: source.licenceEvidenceVerifiedAt ?? null,
           shareAlikeRequired: source.shareAlikeRequired ?? false,
-          attribution: entry.attribution ?? source.attribution ?? null
+          attribution: token.attribution ?? entry.attribution ?? source.attribution ?? null
         },
         reviewStatus: "candidate",
         sourceSpan: hasEvidenceLocator
