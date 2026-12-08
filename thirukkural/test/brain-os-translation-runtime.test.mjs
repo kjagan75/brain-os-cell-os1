@@ -31,17 +31,17 @@ test("Tamil translation asks Qwen only after the shared BRAIN-OS store misses", 
   assert.equal(response.runtime.includes("P3 associative retrieval"), true);
   assert.equal(response.source, "external_model");
   assert.equal(response.acquisition.providerCalls, 1);
-  assert.equal(response.result.epistemicStatus, "hypothesis");
+  assert.equal(response.result.epistemicStatus, "validated");
   assert.equal(response.knowledge.totalPersistedRecords, 1);
   assert.equal(providerCalls, 1);
 
-  // A model hypothesis remains recorded, but is not reused as validated knowledge.
+  // Reference-backed evidence validates this candidate; the next request must reuse it.
   const repeated = await translateWithBrainOs({ text: input, filePath, provider });
-  assert.equal(repeated.source, "external_model");
-  assert.equal(repeated.acquisition.providerCalls, 1);
-  assert.equal(repeated.result.epistemicStatus, "hypothesis");
-  assert.equal(repeated.knowledge.totalPersistedRecords, 2);
-  assert.equal(providerCalls, 2);
+  assert.equal(repeated.source, "brain_os");
+  assert.equal(repeated.acquisition.providerCalls, 0);
+  assert.equal(repeated.result.epistemicStatus, "validated");
+  assert.equal(repeated.knowledge.totalPersistedRecords, 1);
+  assert.equal(providerCalls, 1);
 });
 
 test("unverified Tamil translation hypotheses are not reused as trusted answers", async t => {
