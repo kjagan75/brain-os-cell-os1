@@ -1,36 +1,37 @@
-# P4.4B — Evidence-backed Tamil lexical acquisition
+# P4.4B — Evidence-backed bilingual language-knowledge acquisition
 
-## Purpose
+## Objective
 
-Allow BRAIN-OS to extend Tamil vocabulary from independently verified external references through the existing shared P2 ingestion and E004.1P SQLite knowledge store. This is an acquisition capability, not a separate translation engine or dictionary database.
+Extend BRAIN-OS to acquire English and Tamil dictionary and grammar knowledge, map words and senses bidirectionally, and improve the shared OS knowledge graph through evidence. The user must not have to supply a complete dictionary or grammar reference.
 
-## Input contract
+This is not a separate translation engine, language-only database, or alternate learner. All source material must pass through shared P2 ingestion, E004.2B classification and the existing E004.1P SQLite knowledge store.
 
-`acquireTamilEvidence` accepts:
-- A source descriptor with a stable source ID, HTTPS URI, explicit licence, `external_reference` source type and Tamil language scope.
-- Source entries with HTTPS evidence locators, the cited source text and token analyses (surface, lemma, category and English gloss).
-- A caller-supplied `verifyEvidence(locator, context)` callback. Every locator must return literal `true` before any ingestion starts.
+The full source catalogue, knowledge model, licence rules, delivery sequence and acceptance criteria are defined in [P4.4B bilingual knowledge loading plan](./P4_4B_BILINGUAL_KNOWLEDGE_LOADING_PLAN.md).
 
-## Processing
+## Current code in this PR
 
-1. Validate source identity, licence, language, locators, source text and token spans.
-2. Independently verify every evidence locator.
-3. Adapt the supplied token analyses through the language-neutral acquisition core.
-4. Submit claims through shared BRAIN-OS P2 ingestion and E004.2B classification.
-5. Persist lexical category and gloss claims in the existing E004.1P SQLite store with source provenance and evidence references.
+The acquireTamilEvidence adapter is an initial evidence-admission adapter. It:
+- Requires a source descriptor with source ID, name, HTTPS URI, explicit licence, dictionary source type and Tamil language scope.
+- Requires source entries with HTTPS locators, source text and already analysed token candidates (surface, lemma, category and English gloss).
+- Requires an independent verifyEvidence(locator, context) callback to return literal true before ingestion.
+- Sends candidates through the language-neutral acquisition core, shared P2 ingestion, E004.2B classification and the existing E004.1P SQLite ingestion repository.
+- Preserves source provenance and evidence references. New claims remain hypothesis.
 
-New claims remain `hypothesis`. The module does not self-approve, choose between competing meanings, or claim that a verifier's existence proves the source is authoritative.
+## Important boundary
 
-## Tests
+This adapter does not yet discover or download a full dictionary, parse a complete grammar reference, automatically analyse arbitrary dictionary entries, or map all English and Tamil senses. Its current test uses a synthetic example.org fixture; this is a contract test, not a live dictionary integration.
 
-- Verified source creates evidence-linked lexical claims in shared SQLite.
-- Claims remain hypotheses after ingestion.
-- Failed verification writes no knowledge.
-- A token absent from its cited source text is rejected.
-- Missing licence/source metadata is rejected.
+The PR is therefore the first acquisition boundary and the architecture plan. Subsequent implementation slices must deliver the source registry/licence gate, real dictionary loaders, grammar/corpus loaders, sense-level bilingual mapping and runtime integration described in the linked plan.
 
-## Boundaries and next integration
+## OS alignment
 
-The verifier is an adapter contract; production deployment must connect it to a real retrieval/checking service and preserve reviewer identity. The caller supplies analysed lexical candidates, so this milestone does not yet discover word meanings autonomously or establish Tamil parsing accuracy.
+- P2: shared source registration, ingestion and provenance.
+- E004.2B: candidate classification.
+- E004.1P: single persistent knowledge store.
+- P3: associative retrieval.
+- P4.3D: independent evidence review.
+- P4.3E: retained corrections and relearning.
+- P4.3F: conflict analysis.
+- P4.4A: runtime retrieves the acquired knowledge from the same store.
 
-The next integration step is to feed these acquired records into the P4.4A runtime, review candidate meanings with P4.3D evidence checks, and use P4.3F conflict analysis where sources disagree. Translation outputs must continue to disclose unresolved words and hypothesis status.
+No automatic approval, silent overwrite or confidence-only conflict winner is permitted.
