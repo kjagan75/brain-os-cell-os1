@@ -164,11 +164,22 @@ export function createWorldBankIrelandPopulationValidator({
       : { status: "fail", confidence: 0, reason: "query_or_evidence_does_not_match_application_contract" };
   };
 
-  return createEvidenceValidationPolicy({
+  const validate = createEvidenceValidationPolicy({
     resolveEvidence,
     verifyEvidence,
     evaluateCandidate,
     minIndependentSources: 1,
     maxEvidenceItems: 1
   });
+
+  return async input => {
+    const result = await validate(input);
+    const claim = parsePopulationClaim(input?.candidate);
+    if (result.status !== "validated" || !claim) return result;
+    return {
+      ...result,
+      canonicalAnswer: "According to the World Bank's Population, total indicator, Ireland's " +
+        claim.year + " midyear population was " + claim.value.toLocaleString("en-IE") + " people."
+    };
+  };
 }
