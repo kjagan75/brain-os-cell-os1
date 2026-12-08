@@ -65,13 +65,20 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
         diagnostics.push({ locator: entry.locator, status: "unresolved", reason: "analyser returned an invalid token" });
         continue;
       }
-      const span = codePointSpan(normalizedText, token.surface, cursor);
+      const hasRowLocator = Number.isInteger(token.sourceLine) && token.sourceLine > 0 &&
+        nonEmpty(token.tokenId ?? token.id);
+      const span = hasRowLocator
+        ? { sourceLine: token.sourceLine, tokenId: token.tokenId ?? token.id }
+        : codePointSpan(normalizedText, token.surface, cursor);
       if (!span) {
         diagnostics.push({ locator: entry.locator, token: token.surface, status: "unresolved", reason: "source span could not be located" });
         continue;
       }
-      cursor = span.next;
-      const evidenceRef = source.sourceId + "#" + entry.locator + ":codepoints:" + span.start + "-" + span.end;
+      if (!hasRowLocator) cursor = span.next;
+      const spanRef = hasRowLocator
+        ? "line:" + span.sourceLine + ":token:" + encodeURIComponent(span.tokenId)
+        : "codepoints:" + span.start + "-" + span.end;
+      const evidenceRef = source.sourceId + "#" + entry.locator + ":" + spanRef;
       const identity = contentFingerprint({
         language: languageTag, sourceId: source.sourceId, locator: entry.locator,
         position: token.position ?? records.length + 1, surface: token.surface
@@ -89,7 +96,7 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
         diagnostics.push({
           locator: entry.locator, token: token.surface, status: "unresolved",
           reason: token.category === "unknown" ? "unknown token" : "no evidence claims supplied",
-          span: { start: span.start, end: span.end }
+          span: hasRowLocator ? { sourceLine: span.sourceLine, tokenId: span.tokenId } : { start: span.start, end: span.end }
         });
         continue;
       }
@@ -121,7 +128,9 @@ export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, l
           licence: source.licence, recordedAt
         },
         reviewStatus: "candidate",
-        sourceSpan: { start: span.start, end: span.end }
+        sourceSpan: hasRowLocator
+          ? { unit: "conllu-row", line: span.sourceLine, tokenId: span.tokenId }
+          : { unit: "unicode-codepoint", start: span.start, end: span.end }
       });
       acquiredCount += 1;
     }
