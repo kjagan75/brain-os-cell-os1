@@ -99,7 +99,11 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
             normalizeText(payload.query) === normalizedQuery &&
             stableJson(payload.taskContext ?? null) === stableJson(taskContext ?? null) &&
             nonEmpty(payload.answer) &&
-            row.metadata?.status === "validated";
+            row.metadata?.status === "validated" &&
+            Array.isArray(row.metadata?.evidenceRefs) &&
+            row.metadata.evidenceRefs.length > 0 &&
+            Number.isFinite(row.metadata?.confidence) &&
+            row.metadata.confidence >= 0.8;
         });
 
         if (exact) {
@@ -153,6 +157,18 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
 
     async retainInBrainOs(candidate) {
       return withStore(async store => {
+        if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) throw new TypeError("candidate must be an object");
+        if (candidate.status === "validated") {
+          if (!Array.isArray(candidate.evidenceRefs) || candidate.evidenceRefs.length === 0) {
+            throw new Error("validated knowledge requires independent evidence references");
+          }
+          if (!Number.isFinite(candidate.confidence) || candidate.confidence < 0.8) {
+            throw new Error("validated knowledge requires confidence of at least 0.8");
+          }
+          if (candidate.provenance?.sourceType === "system_inference") {
+            throw new Error("system inference cannot be stored as independently validated knowledge");
+          }
+        }
         const record = normalizeKnowledgeRecord(candidate);
         const scope = normalizeScope(candidate.scope);
         const taskContext = candidate.taskContext ?? null;
