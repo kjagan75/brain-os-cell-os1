@@ -14,9 +14,11 @@ const filePath = join(directory, "a11-world-bank-learning.sqlite");
 let providerCalls = 0;
 
 const provider = {
+  providerId: "a11-demo-provider",
   async generate() {
     providerCalls++;
     return {
+      provider: "a11-demo-provider",
       model: "deterministic-initial-answer",
       text: "Ireland's population in 2022 was 5,149,139."
     };
