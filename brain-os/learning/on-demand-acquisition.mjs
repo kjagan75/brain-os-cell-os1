@@ -108,9 +108,10 @@ export class BrainOsOnDemandAcquisition {
 
     const knowledgeCandidate = {
       id: this.createId(),
-      content: JSON.stringify({ query: query.trim(), answer: candidate.text, provider: candidate.provider, model: candidate.model }),
+      content: JSON.stringify({ query: query.trim(), answer: candidate.text, provider: candidate.provider, model: candidate.model, taskContext }),
       query: query.trim(),
       answer: candidate.text,
+      taskContext,
       kind: "hypothesis",
       status: retainedStatus,
       confidence,
