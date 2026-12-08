@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createBoundedDeductionCapability } from "./native-deduction.mjs";
+import { createCognitiveOrchestrator } from "./cognitive-orchestrator.mjs";
 
 const fact = (id, predicate, args, overrides = {}) => ({
   id, kind: "observation", status: "validated", confidence: 0.95,
@@ -108,4 +109,46 @@ test("ignores malformed and unsupported retrieved knowledge without crashing", a
   ], { predicate: "can_access", args: ["Alice", "archive"] });
   assert.equal(result.output.answer, "unknown");
   assert.deepEqual(result.output.ignoredKnowledgeRefs, ["bad-json", "unknown-type"]);
+});
+
+test("runs native deduction through the shared orchestrator with provider disabled", async () => {
+  const stored = [
+    fact("f-employee", "employee", ["Alice"]),
+    rule("r-access", [{ predicate: "employee", args: ["?person"] }], { predicate: "can_access", args: ["?person", "archive"] })
+  ];
+  const memory = {
+    async retrieveFromBrainOs() {
+      return {
+        sufficient: false,
+        relevantContext: JSON.stringify(stored.map(record => ({
+          ...record,
+          content: record.content,
+          provenance: { sourceType: "experiment", sourceRef: record.id, recordedAt: "2026-12-08T10:00:00.000Z" }
+        })))
+      };
+    },
+    async retainInBrainOs() { throw new Error("deduction must not write new knowledge"); }
+  };
+  let providerCalls = 0;
+  const runtime = createCognitiveOrchestrator({
+    memory,
+    nativeCapabilities: { "deductive-query": createBoundedDeductionCapability() },
+    provider: { generate: async () => { providerCalls += 1; throw new Error("provider must remain disabled"); } }
+  });
+  const { result, trace } = await runtime.execute({
+    schemaVersion: 1, requestId: "a03-native-1", applicationId: "knowledge-chat",
+    actor: { principalId: "user-1", partitionId: "private-user-1" },
+    task: { type: "deductive-query", input: {
+      query: "employee Alice can access archive",
+      goal: { predicate: "can_access", args: ["Alice", "archive"] }
+    } },
+    policy: { allowExternalAcquisition: false, allowKnowledgeRetention: false, requireEvidenceForPromotion: true, allowedActions: [] },
+    providerPolicy: { mode: "disabled", preferredProviders: [] }
+  });
+  assert.equal(result.source, "native");
+  assert.equal(result.output.answer, "supported");
+  assert.equal(result.epistemicStatus, "inferred");
+  assert.deepEqual(result.evidenceRefs, ["evidence:f-employee", "evidence:r-access"]);
+  assert.equal(providerCalls, 0);
+  assert.ok(trace.events.some(event => event.stage === "native-capability" && event.outcome === "completed"));
 });
