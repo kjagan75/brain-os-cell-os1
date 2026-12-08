@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { translateWithBrainOs } from "../thirukkural/src/brain-os-translation-runtime.mjs";
+
+// Keep the live experiment isolated: it exercises the same E004.1P store
+// implementation but never reads, clears, or writes the user's workspace DB.
+const kurals = [
+  {
+    number: 1,
+    tamil: "அகர முதல எழுத்தெல்லாம் ஆதி பகவன் முதற்றே உலகு."
+  },
+  {
+    number: 2,
+    tamil: "கற்றதனால் ஆய பயனென்கொல் வாலறிவன் நற்றாள் தொழாஅர் எனின்."
+  },
+  {
+    number: 3,
+    tamil: "மலர்மிசை ஏகினான் மாணடி சேர்ந்தார் நிலமிசை நீடுவாழ் வார்."
+  }
+];
+
+const directory = await mkdtemp(join(tmpdir(), "brain-os-multi-kural-"));
+const filePath = join(directory, "brain-os.sqlite");
+let passed = 0;
+
+function report(step, kural, result) {
+  process.stdout.write(JSON.stringify({
+    step,
+    kural: kural.number,
+    input: result.input,
+    source: result.source,
+    modelUsed: result.modelUsed,
+    providerCalls: result.acquisition.providerCalls,
+    epistemicStatus: result.acquisition.epistemicStatus,
+    response: result.result.translation,
+    retained: result.knowledge.retained,
+    knowledgeRef: result.knowledge.knowledgeRef,
+    totalPersistedRecords: result.knowledge.totalPersistedRecords,
+    error: result.acquisition.error ?? null
+  }, null, 2) + "\n");
+}
+
+try {
+  process.stdout.write("BRAIN-OS multi-Kural live acquisition and reuse test\n");
+  process.stdout.write(`Isolated database: ${filePath}\n`);
+  process.stdout.write("Three distinct Kurals; each is acquired once and then retrieved from BRAIN-OS memory.\n");
+
+  for (const kural of kurals) {
+    const first = await translateWithBrainOs({ text: kural.tamil, filePath });
+    report("cold acquisition", kural, first);
+
+    assert.equal(first.result.status, "candidate", `Kural ${kural.number} must produce a candidate`);
+    assert.equal(first.source, "external_model", `Kural ${kural.number} must be a genuine Qwen acquisition on its first request`);
+    assert.equal(first.modelUsed, true);
+    assert.equal(first.acquisition.providerCalls, 1, `Kural ${kural.number} must call the provider exactly once`);
+    assert.equal(first.knowledge.retained, true, `Kural ${kural.number} must be retained in E004.1P`);
+    assert.equal(first.result.epistemicStatus, "hypothesis", "model-generated content must not be promoted to verified truth");
+
+    const second = await translateWithBrainOs({ text: kural.tamil, filePath });
+    report("warm memory reuse", kural, second);
+
+    assert.equal(second.result.status, "candidate");
+    assert.equal(second.source, "brain_os", `Kural ${kural.number} must be served from BRAIN-OS on repeat`);
+    assert.equal(second.modelUsed, false);
+    assert.equal(second.acquisition.providerCalls, 0, "warm reuse must not call Qwen");
+    assert.equal(second.result.translation, first.result.translation, "warm reuse must return the retained answer");
+    assert.equal(second.knowledge.knowledgeRef, first.knowledge.knowledgeRef);
+    assert.equal(second.knowledge.totalPersistedRecords, first.knowledge.totalPersistedRecords);
+
+    passed += 1;
+    process.stdout.write(`PASS: Kural ${kural.number} acquired, retained and reused.\n`);
+  }
+
+  assert.equal(passed, kurals.length);
+  process.stdout.write(`\nPASS: all ${passed} Kurals completed cold acquisition and warm reuse. Expected provider calls: ${passed}; warm-reuse provider calls: 0.\n`);
+} finally {
+  await rm(directory, { recursive: true, force: true });
+}
