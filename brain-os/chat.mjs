@@ -1,5 +1,5 @@
 import { createInterface } from "node:readline/promises";
-import { stdin, stdout, stderr, env, exitCode } from "node:process";
+import process, { stdin, stdout, stderr, env } from "node:process";
 import { createBrainOsChatApplication } from "./learning/chat-application.mjs";
 
 const cleanTerminalText = value => String(value)
@@ -9,7 +9,7 @@ const cleanTerminalText = value => String(value)
 const production = env.NODE_ENV === "production";
 if (production) {
   stderr.write("BRAIN-OS chat cannot start in production: connect an authenticated host identity resolver first.\n");
-  exitCode = 1;
+  process.exitCode = 1;
 } else {
   let app;
   try {
@@ -22,7 +22,7 @@ if (production) {
     });
   } catch (error) {
     stderr.write("BRAIN-OS chat cannot start: " + cleanTerminalText(error.message) + "\n");
-    exitCode = 1;
+    process.exitCode = 1;
   }
 
   if (app) {
