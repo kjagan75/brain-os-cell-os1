@@ -1,4 +1,9 @@
 import test from "node:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
+import { createSqliteBrainOsKnowledgeAccess } from "./sqlite-knowledge-access.mjs";
 import assert from "node:assert/strict";
 import { createBoundedDeductionCapability } from "./native-deduction.mjs";
 import { createCognitiveOrchestrator } from "./cognitive-orchestrator.mjs";
@@ -160,4 +165,55 @@ test("does not crash or infer when a rule conclusion contains an unbound variabl
   ], { predicate: "can_access", args: ["Alice", "archive"] });
   assert.equal(result.output.answer, "unknown");
   assert.deepEqual(result.evidenceRefs, []);
+});
+
+test("end-to-end deduction uses scoped E004.1P SQLite, E004.2B and P3 through the shared orchestrator", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-a03-deduction-"));
+  const filePath = join(directory, "knowledge.sqlite");
+  const scope = { applicationId: "knowledge-chat", principalId: "user-1", partitionId: "private-user-1" };
+  const provenance = { sourceType: "experiment", sourceRef: "a03-fixture", recordedAt: "2026-12-08T10:00:00.000Z" };
+  try {
+    const store = await new SqliteKnowledgeStore({ filePath }).open();
+    try {
+      await store.add({
+        id: "sqlite-f-employee",
+        content: JSON.stringify({ type: "fact", predicate: "employee", args: ["Alice"], polarity: "positive" }),
+        metadata: { kind: "observation", status: "validated", confidence: 0.95, tags: ["employee", "Alice", "archive", "can_access"], provenance, evidenceRefs: ["source:employee-record"], cognitiveScope: scope }
+      });
+      await store.add({
+        id: "sqlite-r-access",
+        content: JSON.stringify({ type: "rule", antecedents: [{ predicate: "employee", args: ["?person"] }], consequent: { predicate: "can_access", args: ["?person", "archive"] } }),
+        metadata: { kind: "rule", status: "validated", confidence: 0.9, tags: ["employee", "Alice", "archive", "can_access"], provenance, evidenceRefs: ["source:access-policy"], cognitiveScope: scope }
+      });
+    } finally { await store.close(); }
+
+    const memory = createSqliteBrainOsKnowledgeAccess({
+      openStore: () => new SqliteKnowledgeStore({ filePath }).open()
+    });
+    let providerCalls = 0;
+    const runtime = createCognitiveOrchestrator({
+      memory,
+      nativeCapabilities: { "deductive-query": createBoundedDeductionCapability() },
+      provider: { generate: async () => { providerCalls += 1; throw new Error("provider must remain disabled"); } }
+    });
+    const { result, trace } = await runtime.execute({
+      schemaVersion: 1, requestId: "a03-sqlite-1", applicationId: scope.applicationId,
+      actor: { principalId: scope.principalId, partitionId: scope.partitionId },
+      task: { type: "deductive-query", input: {
+        query: "employee Alice archive can_access",
+        goal: { predicate: "can_access", args: ["Alice", "archive"] }
+      } },
+      policy: { allowExternalAcquisition: false, allowKnowledgeRetention: false, requireEvidenceForPromotion: true, allowedActions: [] },
+      providerPolicy: { mode: "disabled", preferredProviders: [] }
+    });
+    assert.equal(result.source, "native");
+    assert.equal(result.output.answer, "supported");
+    assert.equal(result.epistemicStatus, "inferred");
+    assert.deepEqual(result.evidenceRefs, ["source:access-policy", "source:employee-record"]);
+    assert.equal(providerCalls, 0);
+    assert.ok(trace.events.some(event => event.stage === "shared-memory-retrieval" && event.outcome === "completed"));
+    assert.ok(trace.events.some(event => event.stage === "native-capability" && event.outcome === "completed"));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
