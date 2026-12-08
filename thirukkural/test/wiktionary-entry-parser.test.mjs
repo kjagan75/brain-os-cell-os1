@@ -72,3 +72,35 @@ test("ignores unsupported headings and malformed translation templates conservat
 test("rejects unsupported or same-language extraction requests", () => {
   assert.throws(() => parseWiktionaryEntry("", { languageCode: "en", targetLanguage: "en" }), /different supported/);
 });
+
+test("explicit Wiktionary sense locators bypass fabricated character offsets", async () => {
+  const { buildLanguageAcquisitionRecords } = await import("../src/brain-os-language-acquisition-core.mjs");
+  const result = buildLanguageAcquisitionRecords({
+    entries: [{
+      locator: "https://en.wiktionary.org/wiki/virtue?oldid=123#noun-sense-1",
+      text: "virtue",
+      recordedAt: "2025-01-02T03:04:05.000Z"
+    }],
+    source: {
+      sourceId: "wiktionary:en", sourceType: "dictionary", licence: "CC-BY-SA-4.0",
+      register: "mixed", languages: ["en"], sourceRevision: "20261208",
+      snapshotSha256: "a".repeat(64), licenceEvidenceUri: "https://en.wiktionary.org/wiki/Wiktionary:Copyrights",
+      attribution: { title: "English Wiktionary", contributors: "Wiktionary contributors" }
+    },
+    recordedAt: "2026-12-08T00:00:00.000Z",
+    language: "en",
+    analyse: () => ({
+      tokens: [{
+        surface: "virtue", lemma: "virtue", category: "noun",
+        evidenceLocator: "https://en.wiktionary.org/wiki/virtue?oldid=123#noun-sense-1",
+        sourceSpan: { unit: "wiktionary-sense", section: "noun", senseIndex: 1 },
+        claims: [{ type: "sense-definition", value: "A quality of being good." }]
+      }]
+    })
+  });
+  assert.equal(result.records.length, 1);
+  assert.deepEqual(result.records[0].sourceSpan, { unit: "wiktionary-sense", section: "noun", senseIndex: 1 });
+  assert.equal(result.records[0].provenance.recordedAt, "2025-01-02T03:04:05.000Z");
+  assert.equal(result.records[0].provenance.attribution.contributors, "Wiktionary contributors");
+  assert.match(result.records[0].claims[0].evidenceRefs[0], /noun-sense-1/);
+});
