@@ -21,7 +21,7 @@ This is a capability of the existing shared P2 source/ingestion layer. It does n
 
 ## Important boundary
 
-The registry itself records and gates source admission; it does not download or parse material or decide linguistic truth. The Tamil MWTT acquisition adapter now downloads the pinned CoNLL-U file, LICENSE and README, verifies the expected CC BY-SA 4.0 notice and source-sentence permission acknowledgement, calculates SHA-256 over the downloaded CoNLL-U bytes, calls `recordSnapshot`, and passes the resulting descriptor into shared P2 ingestion. The end-to-end loader is implemented on the active branch and awaits CI validation.
+The registry itself records and gates source admission; it does not download or parse material or decide linguistic truth. The Tamil MWTT acquisition adapter now downloads the pinned CoNLL-U file, LICENSE and README, verifies the expected CC BY-SA 4.0 notice and source-sentence permission acknowledgement, calculates SHA-256 over the downloaded CoNLL-U bytes, calls `recordSnapshot`, and passes the resulting descriptor into shared P2 ingestion. The end-to-end loader passed CI: 534 sentence blocks and 2,584 tokens were ingested, producing 10,030 persisted evidence-linked knowledge records with no rejected or unresolved observations. The same SQLite store was reopened and queried; all claims remained hypotheses.
 
 The manifest records the UD commit pins; the acquisition adapter calculates the content checksum from the exact downloaded file bytes at runtime. It does not hard-code or invent a digest. Wiktionary dumps remain time-varying and require a dated dump and live rights evidence for every acquired snapshot.
 
@@ -36,4 +36,4 @@ The manifest records the UD commit pins; the acquisition adapter calculates the 
 
 ## Exit criteria
 
-P4.4B.1 is code-complete when the registry and manifest tests pass. It is not a claim that any dictionary or grammar corpus has already been downloaded or ingested. P4.4B.2 and P4.4B.3 perform the actual acquisition and parsing.
+P4.4B.1 registry tests and the pinned Tamil MWTT acquisition/licence gate are validated in CI. The Tamil MWTT corpus loader is validated as an initial P4.4B.3 source adapter. No English/Tamil Wiktionary dictionary has yet been downloaded or ingested; P4.4B.2 remains outstanding, as do English EWT acquisition, bilingual sense mapping and runtime integration.
