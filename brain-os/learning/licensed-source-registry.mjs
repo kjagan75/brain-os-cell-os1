@@ -166,6 +166,8 @@ export class BrainOsLicensedSourceRegistry {
       snapshotSha256: snapshot.snapshotSha256 ?? snapshot.archiveSha256,
       archiveSha256: snapshot.snapshotSha256 ?? snapshot.archiveSha256,
       licenceEvidenceUri: snapshot.licenseEvidence.evidenceUri,
+      licenceEvidenceId: snapshot.licenseEvidence.licenseId,
+      licenceEvidenceVerifiedAt: snapshot.licenseEvidence.verifiedAt,
       attribution: manifestSource.attribution ? structuredClone(manifestSource.attribution) : null,
       shareAlikeRequired: manifestSource.shareAlikeRequired ?? false
     };
