@@ -20,11 +20,10 @@
         "pageBatchSize": 50,
         "snapshotMethod": "MediaWiki Action API allpages with immutable page revision IDs",
         "apiUrl": "https://en.wiktionary.org/w/api.php?action=query&meta=siteinfo&siprop=rightsinfo&format=json",
-        "dumpIndexUrl": "https://dumps.wikimedia.org/enwiktionary/",
         "expectedLicenseIds": [
           "CC-BY-SA-4.0"
         ],
-        "revisionPolicy": "pin YYYYMMDD dump directory and retain the exact downloaded archive"
+        "revisionPolicy": "Preserve each page revision ID and a SHA-256 digest for every API page batch; persist the MediaWiki continuation cursor in the shared E004.1P database."
       },
       "attributionRequired": true,
       "shareAlikeRequired": true,
@@ -50,11 +49,10 @@
         "pageBatchSize": 50,
         "snapshotMethod": "MediaWiki Action API allpages with immutable page revision IDs",
         "apiUrl": "https://ta.wiktionary.org/w/api.php?action=query&meta=siteinfo&siprop=rightsinfo&format=json",
-        "dumpIndexUrl": "https://dumps.wikimedia.org/tawiktionary/",
         "expectedLicenseIds": [
           "CC-BY-SA-4.0"
         ],
-        "revisionPolicy": "pin YYYYMMDD dump directory and retain the exact downloaded archive"
+        "revisionPolicy": "Preserve each page revision ID and a SHA-256 digest for every API page batch; persist the MediaWiki continuation cursor in the shared E004.1P database."
       },
       "attributionRequired": true,
       "shareAlikeRequired": true,
