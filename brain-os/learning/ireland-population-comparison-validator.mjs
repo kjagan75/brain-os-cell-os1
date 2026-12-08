@@ -24,7 +24,7 @@ function selectDimensionCoordinate(id, dimension, size) {
   const entries = categoryEntries(dimension);
   if (!entries.length || entries.some(entry => !Number.isInteger(entry.index) || entry.index < 0 || entry.index >= size)) return null;
   const values = entries.map(entry => ({ ...entry, text: (entry.code + " " + entry.label).toLocaleLowerCase() }));
-  if (/census.?year|year|time|period/i.test(id)) {
+  if (/census.?year|year|time|period|tlist/i.test(id)) {
     return values.find(entry => /(^|\D)2022(\D|$)/.test(entry.text))?.index ?? null;
   }
   if (/geo|region|area|location/i.test(id)) {
@@ -51,7 +51,7 @@ export function extractCso2022IrelandPopulation(dataset) {
   for (let i = 0; i < dataset.id.length; i++) {
     const coordinate = selectDimensionCoordinate(dataset.id[i], dataset.dimension?.[dataset.id[i]], dataset.size[i]);
     if (coordinate === null) {
-      throw new Error("CSO dimension cannot be safely resolved: " + dataset.id[i]);
+      throw new Error("CSO dimension cannot be safely resolved: " + dataset.id[i] + "; categories=" + JSON.stringify(categoryEntries(dataset.dimension?.[dataset.id[i]]).slice(0, 20)));
     }
     coordinates.push(coordinate);
   }
