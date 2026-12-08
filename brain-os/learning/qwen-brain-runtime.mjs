@@ -1,5 +1,5 @@
 import { BrainOsOnDemandAcquisition } from "./on-demand-acquisition.mjs";
-import { createQwenProvider } from "./qwen-provider.mjs";
+import { createOllamaQwenProvider } from "./ollama-qwen-provider.mjs";
 import { createSqliteBrainOsKnowledgeAccess } from "./sqlite-knowledge-access.mjs";
 
 /**
@@ -20,7 +20,7 @@ export function createQwenBrainOsRuntime({
   const qwenProvider = provider ?? {
     async generate(request) {
       // Instantiate only after BRAIN-OS has reported a knowledge miss.
-      return createQwenProvider(providerOptions).generate(request);
+      return createOllamaQwenProvider(providerOptions).generate(request);
     }
   };
 
