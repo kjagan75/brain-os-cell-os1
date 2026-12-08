@@ -24,6 +24,7 @@ async function fetchJson(url, fetchImpl) {
 
 function apiUrl(base, values) {
   const url = new URL(base);
+  url.search = "";
   for (const [key, value] of Object.entries(values)) {
     if (value === undefined || value === null || value === "") url.searchParams.delete(key);
     else url.searchParams.set(key, String(value));
