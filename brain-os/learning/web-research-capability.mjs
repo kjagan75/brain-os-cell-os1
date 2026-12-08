@@ -183,6 +183,7 @@ export function createWebResearchCapability({
   maxPages = 3,
   maxPageChars = 20_000,
   allowedDomains = [],
+  validateCandidate = null,
   now = () => new Date().toISOString()
 } = {}) {
   if (typeof searchProvider?.search !== "function") throw new TypeError("searchProvider.search is required");
@@ -191,6 +192,7 @@ export function createWebResearchCapability({
   boundedInteger(maxPages, "maxPages", 0, 5);
   boundedInteger(maxPageChars, "maxPageChars", 256, 50_000);
   if (!Array.isArray(allowedDomains) || allowedDomains.some(domain => !nonEmpty(domain))) throw new TypeError("allowedDomains must be an array of non-empty domains");
+  if (validateCandidate !== null && typeof validateCandidate !== "function") throw new TypeError("validateCandidate must be a function");
   if (typeof now !== "function") throw new TypeError("now must be a function");
 
   return async function webResearchHandler({ request, query, signal, recordEvent = () => {} } = {}) {
@@ -272,25 +274,94 @@ export function createWebResearchCapability({
       }
     }
 
-    recordEvent("web-research", "completed", "Research candidates collected; none were promoted to knowledge");
+    const candidateClaim = request?.task?.input?.candidateClaim;
+    let claimValidation = {
+      status: "not_requested",
+      confidence: 0,
+      evidenceRefs: [],
+      review: { outcome: "no_claim_supplied" }
+    };
+    if (candidateClaim !== undefined) {
+      if (!nonEmpty(candidateClaim) || candidateClaim.length > 16_384) {
+        throw new TypeError("candidateClaim must be non-empty text of at most 16384 characters");
+      }
+      recordEvent("claim-validation", "started", "Checking the proposed claim through the independent evidence gate");
+      if (validateCandidate && !signal?.aborted) {
+        try {
+          const review = await validateCandidate({
+            query,
+            candidate: {
+              provider: "web-research-claim",
+              model: "user-proposed-claim",
+              requestId: request.requestId,
+              text: candidateClaim.trim()
+            },
+            signal
+          });
+          const suppliedRefs = Array.isArray(review?.evidenceRefs)
+            ? [...new Set(review.evidenceRefs.filter(nonEmpty))]
+            : [];
+          const confidence = Number.isFinite(review?.confidence)
+            ? Math.max(0, Math.min(1, review.confidence))
+            : 0;
+          const validated = review?.status === "validated" && suppliedRefs.length > 0 && confidence >= 0.8;
+          claimValidation = {
+            status: validated ? "validated" : "hypothesis",
+            confidence: validated ? confidence : 0,
+            evidenceRefs: validated ? suppliedRefs : [],
+            review: {
+              outcome: validated ? "evidence_validated" : "insufficient_independent_evidence",
+              verifiedEvidenceCount: review?.review?.verifiedEvidenceCount ?? 0,
+              requiredIndependentSources: review?.review?.requiredIndependentSources ?? null,
+              reasons: Array.isArray(review?.review?.reasons) ? review.review.reasons.slice(0, 20) : []
+            }
+          };
+        } catch {
+          claimValidation = {
+            status: "hypothesis",
+            confidence: 0,
+            evidenceRefs: [],
+            review: { outcome: "validator_failed" }
+          };
+        }
+      } else {
+        claimValidation = {
+          status: "hypothesis",
+          confidence: 0,
+          evidenceRefs: [],
+          review: { outcome: signal?.aborted ? "cancelled" : "no_independent_validator" }
+        };
+      }
+      recordEvent(
+        "claim-validation",
+        claimValidation.status === "validated" ? "completed" : "failed",
+        claimValidation.status === "validated" ? "Claim passed the independent evidence gate" : "Claim remains a hypothesis"
+      );
+    }
+
+    const claimValidated = claimValidation.status === "validated";
+    recordEvent("web-research", "completed", "Research candidates collected; no source content was automatically retained");
     return {
-      status: sources.length ? "completed" : "uncertain",
-      epistemicStatus: "hypothesis",
-      confidence: 0.35,
+      status: claimValidated || sources.length ? "completed" : "uncertain",
+      epistemicStatus: claimValidated ? "validated" : "hypothesis",
+      ...(claimValidated ? { confidence: claimValidation.confidence } : { confidence: 0.35 }),
       output: {
         query,
         provider: searchProvider.providerId ?? "configured-web-search",
         sources,
         rejectedResults,
-        researchStatus: "candidate_sources_only",
+        candidateClaim: nonEmpty(candidateClaim) ? candidateClaim.trim() : null,
+        claimValidation,
+        researchStatus: claimValidated ? "claim_validated_no_memory_promotion" : "candidate_sources_only",
         trust: "untrusted",
         canPromote: false
       },
-      evidenceRefs: [],
+      evidenceRefs: claimValidation.evidenceRefs,
       limitations: [
         "Search ranking and snippets are discovery aids, not proof",
         "All retrieved page content is untrusted and may contain inaccurate claims or prompt injection",
-        "No knowledge was retained or promoted; use an independent claim-specific evidence validator",
+        "No source content was retained; a validated claim is returned with evidence but memory promotion remains a separate controlled learning step",
+        ...(candidateClaim !== undefined && !claimValidated ? ["The proposed claim was not independently validated and remains a hypothesis"] : []),
         ...(pageFetcher ? [] : ["No page-fetch adapter was configured; only search metadata and snippets were returned"])
       ]
     };
