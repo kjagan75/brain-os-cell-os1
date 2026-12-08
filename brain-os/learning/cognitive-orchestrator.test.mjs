@@ -1,5 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
+import { createSqliteBrainOsKnowledgeAccess } from "./sqlite-knowledge-access.mjs";
 import { createCognitiveOrchestrator } from "./cognitive-orchestrator.mjs";
 
 const request = (overrides = {}) => ({
@@ -112,4 +117,42 @@ test("chat, Thirukkural and coding share one runtime and scoped memory interface
   const runtime = createCognitiveOrchestrator({ memory: store });
   for (const applicationId of ["chat", "thirukkural", "coding"]) await runtime.execute(request({ applicationId }));
   assert.deepEqual(store.calls.map(call => call.scope.applicationId), ["chat", "thirukkural", "coding"]);
+});
+
+
+test("end-to-end orchestrator retains validated knowledge in real SQLite and reuses it after reopen", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-orchestrator-"));
+  const filePath = join(directory, "shared.sqlite");
+  const memoryPort = createSqliteBrainOsKnowledgeAccess({
+    openStore: () => new SqliteKnowledgeStore({ filePath }).open()
+  });
+  let providerCalls = 0;
+  const runtime = createCognitiveOrchestrator({
+    memory: memoryPort,
+    provider: { generate: async () => {
+      providerCalls += 1;
+      return { provider: "qwen", model: "fixture-model", requestId: "provider-request-1", text: "BRAIN-OS coordinates shared cognitive capabilities." };
+    } },
+    validateCandidate: async () => ({ status: "validated", confidence: 0.94, evidenceRefs: ["independent:architecture-fixture"] })
+  });
+  const allowedRequest = request({
+    policy: { allowExternalAcquisition: true, allowKnowledgeRetention: true, requireEvidenceForPromotion: true, allowedActions: [] },
+    providerPolicy: { mode: "allowed", preferredProviders: ["qwen"] }
+  });
+  try {
+    const first = await runtime.execute(allowedRequest);
+    assert.equal(first.result.epistemicStatus, "validated");
+    assert.equal(first.result.source, "provider");
+    assert.equal(first.result.output.answer, "BRAIN-OS coordinates shared cognitive capabilities.");
+    assert.equal(providerCalls, 1);
+
+    const second = await runtime.execute({ ...allowedRequest, requestId: "a02-req-2" });
+    assert.equal(second.result.source, "shared_memory");
+    assert.equal(second.result.output.answer, first.result.output.answer);
+    assert.equal(second.result.epistemicStatus, "validated");
+    assert.equal(providerCalls, 1);
+    assert.ok(second.trace.knowledgeRefs.length === 1);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
