@@ -135,7 +135,7 @@ test("A1.1 completes feedback, real-source validation and SQLite restart through
       return {
         provider: "a11-test-provider",
         model: "initial-wrong-answer",
-        text: "Ireland's population in 2022 was 5,149,139."
+        text: "Ireland's 2022 census count was 5,149,139."
       };
     }
   };
@@ -151,7 +151,7 @@ test("A1.1 completes feedback, real-source validation and SQLite restart through
 
     const feedback = await firstApp.recordFeedback({
       request: initial.request, result: initial.result,
-      rating: "incorrect", comment: "Check the World Bank indicator."
+      rating: "incomplete", comment: "Use the World Bank midyear estimate rather than the census count."
     });
     const claim = {
       claimType: "world-bank-ireland-population",
