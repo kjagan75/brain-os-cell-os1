@@ -156,3 +156,101 @@ test("end-to-end orchestrator retains validated knowledge in real SQLite and reu
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("trusted identity resolver overrides caller-supplied principal and partition", async () => {
+  const store = memory();
+  const runtime = createCognitiveOrchestrator({
+    memory: store,
+    requireTrustedIdentity: true,
+    resolveTrustedIdentity: async ({ requestedApplicationId, assertedPrincipalId }) => {
+      assert.equal(requestedApplicationId, "chat");
+      assert.equal(assertedPrincipalId, "attacker-controlled-user");
+      return { applicationId: "chat", principalId: "authenticated-user-7", partitionId: "server-bound-private-7" };
+    }
+  });
+  await runtime.execute(request({
+    actor: { principalId: "attacker-controlled-user", partitionId: "attacker-partition" }
+  }));
+  assert.deepEqual(store.calls[0].scope, {
+    applicationId: "chat",
+    principalId: "authenticated-user-7",
+    partitionId: "server-bound-private-7"
+  });
+});
+
+test("production mode refuses to start without a trusted identity resolver", () => {
+  assert.throws(() => createCognitiveOrchestrator({
+    memory: memory(),
+    requireTrustedIdentity: true
+  }), /resolveTrustedIdentity is required/);
+});
+
+test("trusted identity failure denies execution before memory access", async () => {
+  const store = memory();
+  const runtime = createCognitiveOrchestrator({
+    memory: store,
+    requireTrustedIdentity: true,
+    resolveTrustedIdentity: async () => { throw new Error("identity service offline"); }
+  });
+  await assert.rejects(() => runtime.execute(request()), /Trusted identity resolution failed/);
+  assert.equal(store.calls.length, 0);
+});
+
+test("trusted identity cannot switch the requested application to another application", async () => {
+  const store = memory();
+  const runtime = createCognitiveOrchestrator({
+    memory: store,
+    requireTrustedIdentity: true,
+    resolveTrustedIdentity: async () => ({
+      applicationId: "another-application", principalId: "user-1", partitionId: "private-1"
+    })
+  });
+  await assert.rejects(() => runtime.execute(request()), /Application identity is not authorised/);
+  assert.equal(store.calls.length, 0);
+});
+
+test("oversized user query is rejected before memory and provider access", async () => {
+  const store = memory();
+  let providerCalls = 0;
+  const runtime = createCognitiveOrchestrator({
+    memory: store,
+    maxQueryChars: 8,
+    provider: { generate: async () => { providerCalls += 1; return { provider: "qwen", model: "test", text: "answer" }; } }
+  });
+  const { result } = await runtime.execute(request({
+    task: { type: "answer-question", input: { query: "this query is deliberately too long" } }
+  }));
+  assert.equal(result.status, "rejected");
+  assert.equal(store.calls.length, 0);
+  assert.equal(providerCalls, 0);
+});
+
+test("oversized retrieved context is not forwarded to the external provider", async () => {
+  let providerInput;
+  const store = memory(async () => ({
+    sufficient: false,
+    relevantContext: "X".repeat(100)
+  }));
+  const runtime = createCognitiveOrchestrator({
+    memory: store,
+    maxContextChars: 10,
+    provider: { generate: async input => {
+      providerInput = input;
+      return { provider: "qwen", model: "test", text: "candidate" };
+    } }
+  });
+  await runtime.execute(request(allowProvider));
+  assert.equal(providerInput.untrustedContext, null);
+});
+
+test("oversized provider candidate is rejected and never retained", async () => {
+  const store = memory();
+  const runtime = createCognitiveOrchestrator({
+    memory: store,
+    maxCandidateChars: 5,
+    provider: { generate: async () => ({ provider: "qwen", model: "test", text: "too long candidate" }) }
+  });
+  const { result } = await runtime.execute(request(allowProvider));
+  assert.equal(result.status, "failed");
+  assert.equal(store.retained.length, 0);
+});
