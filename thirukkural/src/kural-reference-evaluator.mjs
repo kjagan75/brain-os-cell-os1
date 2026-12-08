@@ -8,11 +8,38 @@ function locateKural(query) {
   return PROJECT_MADURAI_REFERENCE.kurals.find(item => normalized.includes(item.tamil));
 }
 
+function translationSection(candidateText) {
+  const match = String(candidateText ?? "").match(/(?:^|\n)\s*translation\s*:\s*([\s\S]*?)(?=\n\s*explanation\s*:|$)/i);
+  return match?.[1]?.trim() ?? "";
+}
+
+function containsPhrase(text, phrase) {
+  const normalizedText = ` ${normalize(text)} `;
+  const normalizedPhrase = ` ${normalize(phrase)} `;
+  return normalizedPhrase.length > 2 && normalizedText.includes(normalizedPhrase);
+}
+
 export function evaluateKuralAgainstReference({ query, candidate } = {}) {
   const reference = locateKural(query);
   if (!reference) return { status: "not_evaluated", confidence: 0, error: "No exact Tamil reference fixture matched this request" };
-  const answer = normalize(candidate?.text);
-  const matched = reference.concepts.map(group => group.some(term => answer.includes(normalize(term))));
+
+  // Only the translation itself is assessed. Terms appearing only in the
+  // model's explanation must not rescue a missing or inaccurate translation.
+  const translation = translationSection(candidate?.text);
+  if (!translation) {
+    return {
+      status: "fail",
+      confidence: 0,
+      contradiction: false,
+      error: "A labelled Translation section is required for reference evaluation",
+      details: { kural: reference.number, matchedConcepts: 0, requiredConcepts: reference.concepts.length }
+    };
+  }
+
+  // Match whole normalized phrases, not substrings: e.g. "revere" must not
+  // match "revered". This avoids promoting fluent but semantically incomplete
+  // model output based on incidental words in its explanation.
+  const matched = reference.concepts.map(group => group.some(term => containsPhrase(translation, term)));
   const coverage = matched.filter(Boolean).length / reference.concepts.length;
   return {
     status: matched.every(Boolean) ? "pass" : "fail",
