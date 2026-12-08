@@ -69,7 +69,7 @@ function normaliseRelation(input) {
 async function enableWalMode(db, { attempts = 8, initialDelayMs = 10 } = {}) {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      await enableWalMode(db);
+      db.pragma("journal_mode = WAL");
       return;
     } catch (error) {
       if (error.code !== "SQLITE_BUSY" || attempt >= attempts) throw error;
@@ -130,7 +130,7 @@ export class SqliteKnowledgeStore {
     const db = new Database(this.#filePath);
     try {
       db.pragma("busy_timeout = " + this.#busyTimeoutMs);
-      db.pragma("journal_mode = WAL");
+      await enableWalMode(db);
       db.pragma("synchronous = FULL");
       db.pragma("foreign_keys = ON");
       db.exec(`
