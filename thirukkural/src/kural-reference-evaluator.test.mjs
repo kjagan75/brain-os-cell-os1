@@ -55,3 +55,22 @@ test("Kural 2 incorrect response missing worship and feet is rejected", async ()
   assert.equal(result.status, "hypothesis");
   assert.equal(result.review.evaluatorStatus, "fail");
 });
+
+test("observed weak Qwen Kural 1 output is rejected for omitting the letter-A proposition", () => {
+  const result = evaluateKuralAgainstReference({
+    query: `Translate Tamil: ${PROJECT_MADURAI_REFERENCE.kurals[0].tamil}`,
+    candidate: { text: "The first letters of the world are all the creations of the supreme deity." }
+  });
+  assert.equal(result.status, "fail");
+  assert.equal(result.details.matchedConcepts, 0);
+});
+
+test("observed weak Kural 7 response is rejected for changing the subject and meaning", () => {
+  const kural = PROJECT_MADURAI_REFERENCE.kurals.find(item => item.number === 7);
+  const result = evaluateKuralAgainstReference({
+    query: `Translate Tamil: ${kural.tamil}`,
+    candidate: { text: "If he is not beloved by me, then he has come to me as a stranger, and his mind has changed." }
+  });
+  assert.equal(result.status, "fail");
+  assert.ok(result.details.missingConceptGroups.length >= 3);
+});
