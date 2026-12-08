@@ -134,7 +134,8 @@ export async function loadTamilMwttCorpus({
       finalResult.run.total !== tokenCount || unresolvedObservations !== 0) {
     throw new Error("Tamil MWTT ingestion acceptance failed: " + JSON.stringify({
       status: finalResult.run.status, total: finalResult.run.total, tokenCount,
-      rejected: finalResult.run.rejected, unresolvedObservations
+      rejected: finalResult.run.rejected, unresolvedObservations,
+      unresolvedSamples: finalResult.diagnostics.filter(item => item.status === "unresolved").slice(0, 50)
     }));
   }
 
