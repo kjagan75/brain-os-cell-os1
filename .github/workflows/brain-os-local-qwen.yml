@@ -1,0 +1,33 @@
+name: BRAIN-OS local Qwen workspace validation
+
+on:
+  pull_request:
+    paths:
+      - ".devcontainer/**"
+      - "brain-os/learning/**"
+      - "thirukkural/**"
+      - "package.json"
+      - ".github/workflows/brain-os-local-qwen.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate Codespaces bootstrap scripts
+        run: |
+          bash -n .devcontainer/setup-ollama.sh
+          bash -n .devcontainer/start-ollama.sh
+          bash -n .devcontainer/verify-local-qwen.sh
+          node -e "JSON.parse(require('fs').readFileSync('.devcontainer/devcontainer.json', 'utf8'))"
+      - name: Install shared SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run BRAIN-OS learning and local provider tests
+        run: npm run test:brain-os-ingestion

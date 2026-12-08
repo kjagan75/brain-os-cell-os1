@@ -3,6 +3,7 @@
 An incremental research project exploring adaptive collectives, independent learning, persistent knowledge and a future general-purpose, model-independent intelligence architecture. The current repository contains reproducible experiments; it does not claim AGI.
 
 - [General BRAIN-OS architecture](architecture/BRAIN_OS_AGI_ARCHITECTURE.md) — cognitive core, model-independent GenAI, Quick BRAIN, autonomous cluster intelligence and application interfaces.
+- [Qwen-first on-demand learning](docs/QWEN_ON_DEMAND_LEARNING.md) — check shared BRAIN-OS knowledge first, acquire missing information through a replaceable model adapter, validate, retain and reuse it.
 - [Experiment roadmap](docs/EXPERIMENT_ROADMAP.md) — canonical E002–E008 sequence and provisional long-term workstreams.
 - [E004.2B knowledge classification](e0042b/E0042B_PLAN.md) — explicit knowledge types, epistemic status, provenance, evidence and semantic relationships.
 - [CIV-001 integrated cognitive validation](civ001/CIV001_PLAN.md) — cross-milestone validation across the E001–E004 foundations.
@@ -60,3 +61,60 @@ npm run e00218
 ```
 
 E002.3 through E002.18 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.
+
+
+## One-click BRAIN-OS workspace (GitHub Codespaces)
+
+**[Open BRAIN-OS with local Qwen in GitHub Codespaces](https://codespaces.new/kjagan75/brain-os-cell-os1?ref=qwen-on-demand-learning)**
+
+The Codespaces development container is configured to:
+- Install the existing E004.1G and E004.1P dependencies.
+- Install Ollama automatically.
+- Start the local Ollama service.
+- Download `qwen3:4b` into the Codespace (not into Git).
+- Set the local Qwen endpoint and the existing shared E004.1P database path.
+- Start Ollama again when the Codespace restarts.
+
+Choose a Codespaces machine with at least 4 CPUs and 16 GB RAM. Initial creation takes time because the Qwen model must be downloaded. Once the workspace is ready, open its terminal and run:
+
+```bash
+npm run brain-os:chat
+```
+
+To verify the local provider setup:
+
+```bash
+bash .devcontainer/verify-local-qwen.sh
+```
+
+The Codespace is a cloud development machine, not a Git repository feature. You must open the link and create the Codespace once; GitHub then builds and configures it from this repository. The Codespace's `.brain-os/brain-os.sqlite` is its persistent shared BRAIN-OS database. It is not automatically the SQLite file on any separate Windows PC.
+
+## Local Qwen-backed BRAIN-OS chat
+
+BRAIN-OS uses the existing E004.1P shared store through E004.2B classification and P3 associative retrieval first. On a knowledge miss, it calls local Qwen through Ollama by default. No API key, cloud account or Python setup is required.
+
+1. Install [Ollama for Windows](https://ollama.com/download/windows).
+2. In PowerShell, download and start the default model:
+
+```powershell
+ollama pull qwen3:4b
+ollama serve
+```
+
+If Ollama is already running as a Windows service, just run `ollama pull qwen3:4b`; do not start a second server.
+
+Then, from the repository folder:
+
+```bash
+npm run brain-os:chat
+```
+
+Defaults: Ollama at `http://127.0.0.1:11434`, model `qwen3:4b`, shared database `.brain-os/brain-os.sqlite`. Override with `OLLAMA_HOST`, `OLLAMA_MODEL`, and `BRAIN_OS_DB_PATH`. The cloud Qwen adapter remains available as an optional provider implementation, but is not required for the default local workflow. Model-generated knowledge remains a hypothesis unless independently validated. This is a research prototype, not evidence of independent language understanding or AGI.
+
+To run the Kural 1 cold/warm smoke test against that same shared database (without clearing or creating a separate database), ensure Ollama is running with the `qwen3:4b` model available, then run:
+
+```bash
+npm run brain-os:test:shared-kural1
+```
+
+The command prints the actual first and second responses, their source, provider-call count, retention reference and store record count. If the first request is already answered from memory, it reports that cold acquisition was not exercised.

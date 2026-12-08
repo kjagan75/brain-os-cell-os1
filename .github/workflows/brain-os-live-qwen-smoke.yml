@@ -1,0 +1,56 @@
+name: BRAIN-OS live Qwen acquisition and reuse
+
+on:
+  pull_request:
+    paths:
+      - "brain-os/learning/**"
+      - "thirukkural/src/brain-os-translation-runtime.mjs"
+      - "scripts/run-shared-store-kural1.mjs"
+      - "scripts/run-shared-store-multi-kural.mjs"
+      - "package.json"
+      - "e0041p/**"
+      - "e0042b/**"
+      - ".github/workflows/brain-os-live-qwen-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-qwen-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install shared E004.1P SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Install Ollama
+        run: curl -fsSL https://ollama.com/install.sh | sh
+      - name: Start Ollama and wait for its API
+        run: |
+          (ollama serve > /tmp/ollama-live-qwen.log 2>&1 &)
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
+              echo "Ollama API is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/ollama-live-qwen.log
+          exit 1
+      - name: Pull local Qwen model
+        run: ollama pull qwen3:1.7b
+      - name: Run real Kural 1 acquisition and hypothesis-safety test
+        run: npm run brain-os:test:shared-kural1
+        env:
+          BRAIN_OS_DB_PATH: /tmp/brain-os-live-qwen.sqlite
+          OLLAMA_HOST: http://127.0.0.1:11434
+          OLLAMA_MODEL: qwen3:1.7b
+      - name: Run isolated multi-Kural acquisition and hypothesis-safety test
+        run: npm run brain-os:test:multi-kural
+        env:
+          OLLAMA_HOST: http://127.0.0.1:11434
+          OLLAMA_MODEL: qwen3:1.7b

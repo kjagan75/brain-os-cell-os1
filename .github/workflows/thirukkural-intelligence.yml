@@ -28,10 +28,23 @@ jobs:
         run: node thirukkural/demo-tamil-translation.mjs
       - name: Run baseline Kural 1 through general engine
         run: node thirukkural/test-current-kural-engine.mjs
-      - name: Execute BRAIN-OS shared-store translation runtime on first ten Kurals
-        run: node thirukkural/brain-os-translate.mjs
+      - name: Validate BRAIN-OS cold acquisition and warm reuse for Kural 1
+        run: node --test thirukkural/test/brain-os-translation-runtime.test.mjs
+      - name: Optional live local Qwen run on first ten Kurals
+        if: ${{ vars.BRAIN_OS_QWEN_ENABLED == 'true' }}
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 2
+          done
+          ollama pull qwen3:4b
+          node thirukkural/brain-os-translate.mjs
         env:
           BRAIN_OS_DB_PATH: /tmp/brain-os-translation.sqlite
+          OLLAMA_HOST: http://127.0.0.1:11434
+          OLLAMA_MODEL: qwen3:4b
       - name: Run Thirukkural application tests
         run: npm run test:thirukkural
       - name: Run complete regression suite

@@ -18,10 +18,19 @@
       "onAutoForward": "silent"
     }
   },
-  "postCreateCommand": "cd e0041g && npm install --no-audit --no-fund",
+  "postCreateCommand": "cd e0041g && npm install --no-audit --no-fund && cd .. && npm install --prefix e0041p --no-audit --no-fund && bash .devcontainer/setup-ollama.sh",
   "remoteEnv": {
     "NEO4J_URI": "bolt://localhost:7687",
     "NEO4J_USER": "neo4j",
-    "NEO4J_PASSWORD": "brainos-local-change-me"
-  }
+    "NEO4J_PASSWORD": "brainos-local-change-me",
+    "OLLAMA_HOST": "http://127.0.0.1:11434",
+    "OLLAMA_MODEL": "qwen3:4b",
+    "BRAIN_OS_DB_PATH": "${containerWorkspaceFolder}/.brain-os/brain-os.sqlite"
+  },
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "postStartCommand": "bash .devcontainer/start-ollama.sh"
 }
