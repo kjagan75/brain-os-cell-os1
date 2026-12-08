@@ -7,7 +7,7 @@ const queryFor = task => typeof task.input === "string" && nonEmpty(task.input)
   : task.input && typeof task.input === "object" && nonEmpty(task.input.query)
     ? task.input.query.trim()
     : JSON.stringify(task.input);
-const messageOf = error => error instanceof Error ? error.message : String(error);
+const messageOf = error => error instanceof Error ? error.message : String(error);\nconst TRACE_OUTCOMES = new Set(["started", "completed", "skipped", "blocked", "failed"]);
 
 /** One application-neutral lifecycle over the existing shared BRAIN-OS ports. */
 export function createCognitiveOrchestrator({
@@ -109,7 +109,7 @@ export function createCognitiveOrchestrator({
       if (nativeHandler) {
         try {
           const start = Date.now();
-          const native = await nativeHandler({ request, query, memory: local ?? null, signal });
+          const native = await nativeHandler({ request, query, memory: local ?? null, signal, recordEvent: (stage, outcome, summary, durationMs) => {\n            if (!nonEmpty(stage) || !TRACE_OUTCOMES.has(outcome)) throw new TypeError("native trace event is invalid");\n            addEvent(stage.slice(0, 80), outcome, typeof summary === "string" ? summary.slice(0, 240) : undefined, durationMs);\n          } });
           addEvent("native-capability", native ? "completed" : "skipped", native ? "Native capability handled the task" : "Native capability declined the task", Date.now() - start);
           if (native !== null && native !== undefined) {
             return finish({
