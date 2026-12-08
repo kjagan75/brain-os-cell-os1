@@ -57,7 +57,7 @@ export function parseWiktionaryEntry(wikitext, { languageCode, targetLanguage } 
       languageCode === targetLanguage) {
     throw new TypeError("source and target language must be different supported language tags");
   }
-  const languageName = languageCode === "en" ? "English" : "Tamil";
+  const languageNames = languageCode === "en" ? ["English"] : ["Tamil", "தமிழ்"];
   const senses = [];
   let inLanguage = false;
   let currentPos = null;
@@ -70,7 +70,7 @@ export function parseWiktionaryEntry(wikitext, { languageCode, targetLanguage } 
       const level = heading[1].length;
       const title = heading[2].trim();
       if (level === 2) {
-        inLanguage = title.toLowerCase() === languageName.toLowerCase();
+        inLanguage = languageNames.some(name => title.toLowerCase() === name.toLowerCase());
         currentPos = null;
         currentSense = null;
         continue;
