@@ -79,8 +79,9 @@ test("result and trace correlate to the same request and reject raw trace payloa
     knowledgeRefs: ["k-1"], componentVersions: { memory: "E004.1P" }
   }, request);
   assert.equal(trace.events.length, 1);
-  assert.throws(() => validateCognitiveTrace({
+  const redacted = validateCognitiveTrace({
     schemaVersion: 1, traceId: "trace-001", requestId: "req-001",
     events: [{ stage: "provider", outcome: "completed", timestamp: "2026-12-08T12:00:00.000Z", rawPrompt: "secret" }]
-  }, request), /rawPrompt/);
+  }, request);
+  assert.equal(redacted.events[0].rawPrompt, undefined);
 });
