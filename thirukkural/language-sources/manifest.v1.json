@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "manifestId": "brain-os-language-sources",
+  "profile": "commercial-compatible",
+  "description": "Candidate sources for shared BRAIN-OS English/Tamil acquisition. Registration is not ingestion approval; every snapshot must pass the runtime licence gate.",
+  "sources": [
+    {
+      "sourceId": "wiktionary:en",
+      "name": "English Wiktionary",
+      "sourceType": "dictionary",
+      "uri": "https://en.wiktionary.org/",
+      "languages": [
+        "en"
+      ],
+      "register": "mixed",
+      "licenceDeclaration": "CC BY-SA 4.0; verify current edition rights metadata for each dump",
+      "admissionStatus": "candidate",
+      "acquisition": {
+        "kind": "mediawiki-dump",
+        "apiUrl": "https://en.wiktionary.org/w/api.php?action=query&meta=siteinfo&siprop=rightsinfo&format=json",
+        "dumpIndexUrl": "https://dumps.wikimedia.org/enwiktionary/",
+        "expectedLicenseIds": [
+          "CC-BY-SA-4.0"
+        ],
+        "revisionPolicy": "pin YYYYMMDD dump directory and retain the exact downloaded archive"
+      },
+      "attributionRequired": true,
+      "shareAlikeRequired": true
+    },
+    {
+      "sourceId": "wiktionary:ta",
+      "name": "Tamil Wiktionary (விக்சனரி)",
+      "sourceType": "dictionary",
+      "uri": "https://ta.wiktionary.org/",
+      "languages": [
+        "ta"
+      ],
+      "register": "mixed",
+      "licenceDeclaration": "CC BY-SA 4.0; verify current edition rights metadata for each dump",
+      "admissionStatus": "candidate",
+      "acquisition": {
+        "kind": "mediawiki-dump",
+        "apiUrl": "https://ta.wiktionary.org/w/api.php?action=query&meta=siteinfo&siprop=rightsinfo&format=json",
+        "dumpIndexUrl": "https://dumps.wikimedia.org/tawiktionary/",
+        "expectedLicenseIds": [
+          "CC-BY-SA-4.0"
+        ],
+        "revisionPolicy": "pin YYYYMMDD dump directory and retain the exact downloaded archive"
+      },
+      "attributionRequired": true,
+      "shareAlikeRequired": true
+    },
+    {
+      "sourceId": "ud:en-ewt",
+      "name": "Universal Dependencies English Web Treebank",
+      "sourceType": "corpus",
+      "uri": "https://github.com/UniversalDependencies/UD_English-EWT",
+      "languages": [
+        "en"
+      ],
+      "register": "web",
+      "licenceDeclaration": "CC BY-SA 4.0 annotations/database rights; underlying text has separate rights",
+      "admissionStatus": "candidate",
+      "acquisition": {
+        "kind": "git-archive",
+        "revision": "491be069d36e378f67c29f183699eea88308ea42",
+        "archiveUrl": "https://github.com/UniversalDependencies/UD_English-EWT/archive/491be069d36e378f67c29f183699eea88308ea42.zip",
+        "licenseEvidenceUrl": "https://github.com/UniversalDependencies/UD_English-EWT/blob/491be069d36e378f67c29f183699eea88308ea42/LICENSE.txt",
+        "expectedLicenseIds": [
+          "CC-BY-SA-4.0"
+        ],
+        "contentScope": "annotations-and-database-rights",
+        "revisionDate": "2026-11-10"
+      },
+      "attributionRequired": true,
+      "shareAlikeRequired": true,
+      "thirdPartyContentReviewRequired": true,
+      "thirdPartyContentPolicy": "Do not assume the underlying web text is covered by the annotation licence; exclude individual text material unless its rights are independently cleared."
+    },
+    {
+      "sourceId": "ud:ta-mwtt",
+      "name": "Universal Dependencies Tamil Modern Written Tamil Treebank",
+      "sourceType": "corpus",
+      "uri": "https://github.com/UniversalDependencies/UD_Tamil-MWTT",
+      "languages": [
+        "ta"
+      ],
+      "register": "modern-written",
+      "licenceDeclaration": "CC BY-SA 4.0",
+      "admissionStatus": "candidate",
+      "acquisition": {
+        "kind": "git-archive",
+        "revision": "77650b3f37c4b88d8fab3e3873460ced43524f0d",
+        "archiveUrl": "https://github.com/UniversalDependencies/UD_Tamil-MWTT/archive/77650b3f37c4b88d8fab3e3873460ced43524f0d.zip",
+        "licenseEvidenceUrl": "https://github.com/UniversalDependencies/UD_Tamil-MWTT/blob/77650b3f37c4b88d8fab3e3873460ced43524f0d/LICENSE.txt",
+        "expectedLicenseIds": [
+          "CC-BY-SA-4.0"
+        ],
+        "contentScope": "treebank-data-and-annotations",
+        "revisionDate": "2026-11-10"
+      },
+      "attributionRequired": true,
+      "shareAlikeRequired": true,
+      "sourceNotes": "The pinned README records permission from Thomas Lehmann to use sentences from A Grammar of Modern Tamil; retain that acknowledgement and verify the exact release notices."
+    },
+    {
+      "sourceId": "ud:ta-ttb",
+      "name": "Universal Dependencies Tamil TTB",
+      "sourceType": "corpus",
+      "uri": "https://github.com/UniversalDependencies/UD_Tamil-TTB",
+      "languages": [
+        "ta"
+      ],
+      "register": "mixed",
+      "licenceDeclaration": "CC BY-NC-SA 3.0",
+      "admissionStatus": "excluded",
+      "acquisition": {
+        "kind": "git-archive",
+        "revision": "0000000000000000000000000000000000000000",
+        "archiveUrl": "https://github.com/UniversalDependencies/UD_Tamil-TTB",
+        "licenseEvidenceUrl": "https://github.com/UniversalDependencies/UD_Tamil-TTB",
+        "expectedLicenseIds": [
+          "CC-BY-NC-SA-3.0"
+        ],
+        "exclusionReason": "Non-commercial restriction is incompatible with the default commercial-compatible profile."
+      }
+    },
+    {
+      "sourceId": "tamil-virtual-academy",
+      "name": "Tamil Virtual Academy dictionaries",
+      "sourceType": "dictionary",
+      "uri": "https://www.tamilvu.org/",
+      "languages": [
+        "ta"
+      ],
+      "register": "mixed",
+      "licenceDeclaration": "Unverified",
+      "admissionStatus": "excluded",
+      "acquisition": {
+        "kind": "mediawiki-dump",
+        "apiUrl": "https://www.tamilvu.org/",
+        "dumpIndexUrl": "https://www.tamilvu.org/",
+        "expectedLicenseIds": [
+          "CC-BY-SA-4.0"
+        ],
+        "exclusionReason": "No machine-readable licence or written permission for dictionary text has been verified."
+      }
+    }
+  ]
+}
