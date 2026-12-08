@@ -152,6 +152,7 @@ export function createSqliteBrainOsKnowledgeAccess({ filePath, openStore } = {})
             tags: record.tags,
             provenance: record.provenance,
             evidenceRefs: record.evidenceRefs,
+            validationReview: candidate.validationReview ?? null,
             taskContext
           }
         });
