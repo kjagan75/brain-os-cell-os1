@@ -88,6 +88,35 @@ This is a capability of the existing BRAIN-OS cognitive architecture. It is not 
 9. **Provider swap:** Use a mock second provider; assert the core lifecycle is unchanged.
 10. **Architecture guard:** Disable all external providers; assert existing core retrieval, memory and non-LLM tests still run.
 
+
+## P4 — Shared evidence review and validation (in progress)
+
+The first common evidence gate is implemented in `brain-os/learning/evidence-validation.mjs`.
+It is domain-neutral and is intended to be supplied as the existing acquisition
+coordinator's `validateCandidate` callback. It does not create another database,
+language engine, or reasoning engine.
+
+Promotion from hypothesis to validated requires all of the following:
+
+1. At least one evidence item resolved for the candidate.
+2. An independent verifier confirms the evidence is authentic and supports the candidate.
+3. Evidence is not self-cited by the same provider/model and is not merely a system inference.
+4. A deterministic/domain evaluator returns `pass`.
+5. Combined confidence is at least 0.80.
+6. Contradictory or unverifiable evidence blocks promotion.
+
+The review result records rejected evidence reasons and evaluator outcome. If any
+gate fails, the answer remains a hypothesis and the acquisition coordinator's
+existing policy prevents trusted memory reuse. The verifier and evaluator are
+explicit injected capabilities: the model cannot verify its own output simply
+by asserting confidence or inventing a citation.
+
+Initial regression coverage includes absent evidence, self-citation, unverifiable
+evidence, contradiction, successful independent support, evaluator failure and
+low confidence. These tests validate the policy mechanics, not the truth of
+any particular Thirukkural translation. Translation-specific authoritative
+reference fixtures and independent comparison are the next P4 activity.
+
 ## Explicit non-goals for this first stage
 
 - Bulk dictionary or corpus crawling.
