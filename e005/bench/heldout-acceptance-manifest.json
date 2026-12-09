@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "experiment": "E005.4 independent held-out evaluation",
+  "status": "frozen-before-held-out-execution",
+  "frozenAt": "2026-12-09",
+  "candidate": {
+    "pr": 55,
+    "branch": "e005-3-shared-cognitive-learning-cycle",
+    "codeCommit": "93d7a53067677cca0d16066464c3a82d171de2ab",
+    "evaluationSourceCommit": "95083162d1ef62926f27b479ab1235d6a373c277",
+    "implementation": "SharedKnowledgeLearningCycle + E004.2B classification + E004.1P SQLite + E005.2 revision repository",
+    "separateKnowledgeStore": false,
+    "configurationPath": "e005/bench/candidate-development.json",
+    "configurationSha256": "759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2",
+    "learningParameters": {
+      "minimumIndependentEvidence": 4,
+      "minimumContradictions": 3,
+      "priorWeight": 1,
+      "predictionLearningRate": 0.25,
+      "minimumQuality": 0.8
+    }
+  },
+  "data": {
+    "stepsPerEpisode": 60,
+    "heldOutSeeds": [30000, 30019],
+    "trainingSeeds": [10000, 10019],
+    "validationSeeds": [20000, 20019],
+    "scenarios": [
+      "stationary-noise",
+      "reliable-contradiction",
+      "distribution-shift",
+      "transient-noise",
+      "misleading-dependent-evidence",
+      "context-definition-mismatch"
+    ],
+    "baselines": ["no-update", "naive-overwrite", "majority-recency"],
+    "majorityWindow": 7,
+    "majorityPriorWeight": 3,
+    "leakageControls": [
+      "Candidate receives public observations and context only.",
+      "Candidate receives no scenario labels, evaluator truth probabilities, future change points, or held-out scoring values.",
+      "Held-out seeds are disjoint from training and validation seeds.",
+      "All policies receive identical public observations and evaluation budgets.",
+      "Evaluator truth is passed only to the scorer after policy execution."
+    ]
+  },
+  "statistics": {
+    "unitOfAnalysis": "one complete seeded episode",
+    "pairing": "candidate and each baseline are paired by identical scenario and seed",
+    "interval": "two-sided 95% normal-approximation confidence interval over paired episode differences, using sample standard deviation and standard error",
+    "direction": "candidate minus baseline; negative Brier and positive utility favour BRAIN-OS",
+    "sampleSize": "20 independent seeds per scenario; 40 paired episodes for the combined reliable-contradiction and distribution-shift conditions",
+    "multiplicity": "the confirmatory gates form an intersection-union decision: every required gate must pass; scenario-level ancillary metrics are descriptive and not separate claims",
+    "reruns": "one execution only; no interim peeking, stopping, seed replacement, parameter tuning, or rerun after seeing results"
+  },
+  "acceptanceCriteria": {
+    "combinedConditions": {
+      "scenarios": ["reliable-contradiction", "distribution-shift"],
+      "controls": ["no-update", "naive-overwrite"],
+      "expectedBrier": "For each control, mean paired difference <= -0.005 and 95% CI upper bound < 0.",
+      "expectedDecisionUtility": "For each control, mean paired difference >= +0.02 and 95% CI lower bound > 0."
+    },
+    "falseRevisions": {
+      "scenarios": ["stationary-noise", "transient-noise"],
+      "absoluteCandidateRateMaximum": 0.05,
+      "versusNaiveOverwrite": "For each scenario, candidate-minus-naive false-revision-rate mean <= -0.05 and 95% CI upper bound < 0."
+    },
+    "misleadingEvidence": "Candidate must commit zero belief revisions in misleading-dependent-evidence.",
+    "contextMismatch": "Candidate false-revision rate must be <= 0.05; report region-a and region-b prediction/revision outcomes separately where available.",
+    "regressionRate": "Candidate aggregate revision regression rate must be <= 0.05.",
+    "auditCompleteness": "Every one of the 60 candidate observation events per episode must be present in the shared journal with predictionId, sourceId, lineageId, evidenceRef, quality, integrity, and observedAt; aggregate completeness must equal 1.0.",
+    "integrity": "No learner/evaluator leakage; all six scenarios and all 20 held-out seeds must complete for every policy; all raw episode results and paired comparisons retained."
+  },
+  "scoring": {
+    "probabilityThreshold": 0.5,
+    "expectedBrierScore": "mean Bernoulli expected squared error using evaluator-only truth probability",
+    "expectedDecisionUtility": "2 * expected accuracy - 1",
+    "falseRevisionRate": "false revision count divided by committed revision count; zero when no revisions",
+    "regressionRate": "revision-caused flips from correct to incorrect against evaluator truth at the revision index, divided by committed revisions; zero when no revisions"
+  }
+}
