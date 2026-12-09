@@ -50,15 +50,15 @@ jobs:
           path: e005/bench/development-report.json
           if-no-files-found: error
           retention-days: 90
-      - name: Run E005.3.2 first-revision and distribution-shift development benchmark on fresh seeds
+      - name: Run E005.3.3 first-revision sensitivity and distribution-shift benchmark on fresh development seeds
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           BRAIN_OS_CANDIDATE_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node e005/bench/run-e0054-corrective-evaluation.mjs --development
-      - name: Retain E005.3.2 development report
+      - name: Retain E005.3.3 development report
         uses: actions/upload-artifact@v4
         with:
-          name: e005.3.2-development-${{ github.event.pull_request.head.sha || github.sha }}
-          path: e005/bench/e005.3.2-development-report.json
+          name: e005.3.3-development-${{ github.event.pull_request.head.sha || github.sha }}
+          path: e005/bench/e005.3.3-development-report.json
           if-no-files-found: error
           retention-days: 90
