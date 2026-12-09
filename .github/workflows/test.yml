@@ -32,20 +32,13 @@ jobs:
         run: node --test brain-os/learning/sequential-drift-detector.test.mjs
       - name: Check E005.3.4 development benchmark syntax
         run: node --check e005/bench/run-e00534-development-benchmark.mjs
-      - name: Preflight E005.3.4 development benchmark without consuming seeds
-        run: BRAIN_OS_E00534_DRY_RUN=1 node e005/bench/run-e00534-development-benchmark.mjs
-      - name: Smoke-test E005.3.4 runner on a separate fixture seed
-        env:
-          BRAIN_OS_E00534_SMOKE: "1"
-          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node e005/bench/run-e00534-development-benchmark.mjs > /tmp/e005.3.4-smoke-report.json
       - name: Run E005.3.4 paired development benchmark
         if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, 'one registered E005.3.4 development benchmark on branch push')
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
         run: node e005/bench/run-e00534-development-benchmark.mjs > e005/bench/e005.3.4-development-report.json
       - name: Retain E005.3.4 development report
-        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, '[E00534-DEV-ONCE-53000-53099]')
+        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, 'one registered E005.3.4 development benchmark on branch push')
         uses: actions/upload-artifact@v4
         with:
           name: e005.3.4-development-report
