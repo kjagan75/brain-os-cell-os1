@@ -1,0 +1,90 @@
+name: E005.3.4 Detector-Only Paired Development Run
+
+on:
+  push:
+    branches:
+      - e005-3.4-detector-paired-56000
+    paths:
+      - e005/bench/e005.3.4-detector-only-trigger.json
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: e00534-detector-only-56000-56019
+  cancel-in-progress: false
+
+jobs:
+  detector-only-paired-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact approved trigger commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Enforce one-shot approval and immutable seed range
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          test "$GITHUB_REF_NAME" = "e005-3.4-detector-paired-56000"
+          changed="$(git diff-tree --no-commit-id --name-only -r HEAD)"
+          test "$changed" = "e005/bench/e005.3.4-detector-only-trigger.json"
+          jq -e '
+            .status == "approved-ready"
+            and .executionAllowed == true
+            and .approval.status == "explicitly-approved"
+            and .data.developmentSeeds == [56000,56019]
+            and .execution.seedRange == [56000,56019]
+            and .execution.runAttemptMustEqual == 1
+            and .execution.triggerToken == "[E00534-DETECTOR-ONLY-ONCE-56000-56019]"
+            and .protocol.noHeldOutAcceptance == true
+            and .protocol.noTuningOrRerun == true
+          ' e005/bench/e005.3.4-detector-only-manifest.json
+          jq -e '
+            .status == "execute-once"
+            and .seedRange == [56000,56019]
+            and .approvalToken == "[E00534-DETECTOR-ONLY-ONCE-56000-56019]"
+            and .heldOutAcceptanceAccessed == false
+          ' e005/bench/e005.3.4-detector-only-trigger.json
+          prior_runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/e00534-detector-only-once.yml/runs?per_page=100" --jq '[.workflow_runs[] | select(.head_branch == "e005-3.4-detector-paired-56000")] | length')"
+          test "$prior_runs" = "1"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate source and detector unit tests
+        run: |
+          set -euo pipefail
+          node --check brain-os/learning/sequential-drift-detector.mjs
+          node --check e005/bench/run-e00534-detector-only-paired.mjs
+          node --check e005/bench/validate-e00534-detector-only-report.mjs
+          node --test brain-os/learning/sequential-drift-detector.test.mjs
+
+      - name: Execute one paired detector-only comparison
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: node e005/bench/run-e00534-detector-only-paired.mjs
+
+      - name: Validate immutable report completeness
+        run: node e005/bench/validate-e00534-detector-only-report.mjs
+
+      - name: Retain paired detector evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e005.3.4-detector-only-56000-56019
+          path: e005/bench/output/e005.3.4-detector-only-report.json
+          if-no-files-found: error
+          retention-days: 90
