@@ -29,6 +29,7 @@
   "scoring": {
     "probabilityThreshold": 0.5,
     "majorityWindow": 7,
+    "majorityPriorWeight": 3,
     "brierScore": "mean squared probability error",
     "expectedBrierScore": "mean Bernoulli expected squared error using evaluator-only truth probability"
   }
