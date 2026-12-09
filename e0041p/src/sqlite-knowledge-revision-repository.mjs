@@ -283,6 +283,22 @@ export class SqliteKnowledgeRevisionRepository {
     const decisionJson = jsonObject(evaluatorDecision, "evaluatorDecision");
     if (!learningEvent || typeof learningEvent !== "object") throw new Error("learningEvent is required");
     const journal = this.#normalizeLearningEvent(learningEvent);
+    if (this.#hasMatchingLearningEvent(journal)) {
+      const committedRevision = this.#db.prepare(`
+        SELECT event_type,new_record_id FROM knowledge_revision_events
+        WHERE belief_key=? AND new_record_id=? AND event_type=?
+      `).get(beliefKey, id, eventType);
+      const head = this.getCurrent(beliefKey);
+      if (!committedRevision || !head || head.record.id !== id) {
+        throw new Error("learning event retry does not match the committed revision");
+      }
+      const storedRecord = this.getHistoricalRecord(id);
+      if (!storedRecord || storedRecord.content !== content
+          || JSON.stringify(storedRecord.metadata) !== metadataJson) {
+        throw new Error("conflicting revision payload for learning eventId: " + journal.eventId);
+      }
+      return { head, learningEvent: journal };
+    }
     const revisionEventId = randomUUID();
     const tx = this.#db.transaction(() => {
       const head = this.#db.prepare("SELECT current_record_id,version FROM knowledge_revision_heads WHERE belief_key=?").get(beliefKey);
@@ -305,6 +321,21 @@ export class SqliteKnowledgeRevisionRepository {
     });
     tx();
     return { head: this.getCurrent(beliefKey), learningEvent: journal };
+  }
+
+  #hasMatchingLearningEvent(event) {
+    const existing = this.#db.prepare(`
+      SELECT event_type,belief_key,prediction_id,payload_json,occurred_at
+      FROM knowledge_learning_journal WHERE event_id=?
+    `).get(event.eventId);
+    if (!existing) return false;
+    const matches = existing.event_type === event.eventType
+      && existing.belief_key === event.beliefKey
+      && existing.prediction_id === event.predictionId
+      && existing.payload_json === event.payloadJson
+      && existing.occurred_at === event.occurredAt;
+    if (!matches) throw new Error("conflicting reuse of learning eventId: " + event.eventId);
+    return true;
   }
 
   #normalizeLearningEvent({ eventId = randomUUID(), eventType, beliefKey, predictionId = null, payload, occurredAt = new Date().toISOString() } = {}) {
@@ -378,6 +409,20 @@ export class SqliteKnowledgeRevisionRepository {
     if (journal.eventType !== "observation" || journal.beliefKey !== beliefKey) {
       throw new Error("decision learningEvent must be an observation for the same beliefKey");
     }
+    if (this.#hasMatchingLearningEvent(journal)) {
+      const committedDecision = this.#db.prepare(`
+        SELECT event_type FROM knowledge_revision_events
+        WHERE belief_key=? AND event_type=? AND new_record_id IS NULL
+        ORDER BY occurred_at DESC LIMIT 1
+      `).get(beliefKey, eventType);
+      const head = this.getCurrent(beliefKey);
+      const expectedStatus = eventType === "challenge" ? "challenged" : eventType === "refute" ? "refuted" : "active";
+      if (!committedDecision || !head || head.status !== expectedStatus) {
+        throw new Error("learning event retry does not match the committed decision");
+      }
+      const decision = this.listEvents(beliefKey).filter(item => item.eventType === eventType).at(-1);
+      return { decision, learningEvent: journal };
+    }
     const eventId = randomUUID();
     const tx = this.#db.transaction(() => {
       const head = this.#db.prepare("SELECT current_record_id,head_status FROM knowledge_revision_heads WHERE belief_key=?").get(beliefKey);
@@ -409,6 +454,9 @@ export class SqliteKnowledgeRevisionRepository {
   appendLearningEvent({ eventId = randomUUID(), eventType, beliefKey, predictionId = null, payload, occurredAt = new Date().toISOString() } = {}) {
     this.#assertOpen();
     const event = this.#normalizeLearningEvent({ eventId, eventType, beliefKey, predictionId, payload, occurredAt });
+    if (this.#hasMatchingLearningEvent(event)) {
+      return { eventId: event.eventId, eventType: event.eventType, beliefKey: event.beliefKey, predictionId: event.predictionId, payload: event.payload, occurredAt: event.occurredAt };
+    }
     this.#insertLearningEvent(event);
     this.#bumpRevision();
     return { eventId: event.eventId, eventType: event.eventType, beliefKey: event.beliefKey, predictionId: event.predictionId, payload: event.payload, occurredAt: event.occurredAt };
