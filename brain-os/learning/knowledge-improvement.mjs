@@ -516,7 +516,7 @@ export class SharedKnowledgeLearningCycle {
         throw new Error("duplicate knowledge id in shared classification: " + classified.id);
       }
       nextRecord.metadata.classification = knowledgeClassificationMetadata(classified);
-      const result = { ...baseTrace, decision: "revised", probability: nextProbability, contradicts };
+      const result = { ...baseTrace, decision: "revised", probability: nextProbability, probabilityBefore: currentProbability, contradicts };
       const committed = this.#revisions.reviseBeliefWithLearningEvent({
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
         newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
