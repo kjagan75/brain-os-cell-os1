@@ -32,9 +32,13 @@ if (!Number.isInteger(firstSeed) || !Number.isInteger(lastSeed) || firstSeed > l
   throw new Error("invalid development seed range");
 }
 const closedRanges = manifest.guardrails.permanentlyClosedRanges;
-for (let seed = firstSeed; seed <= lastSeed; seed += 1) {
-  if (closedRanges.some(([start, end]) => seed >= start && seed <= end)) {
-    throw new Error("development seed overlaps a permanently closed range: " + seed);
+// A dry-run validates the manifest and runner wiring only. It must remain
+// possible after the configured development range is consumed and closed.
+if (process.env.BRAIN_OS_E00534_DRY_RUN !== "1") {
+  for (let seed = firstSeed; seed <= lastSeed; seed += 1) {
+    if (closedRanges.some(([start, end]) => seed >= start && seed <= end)) {
+      throw new Error("development seed overlaps a permanently closed range: " + seed);
+    }
   }
 }
 if (!smokeMode && (firstSeed !== 54000 || lastSeed !== 54099)) {
