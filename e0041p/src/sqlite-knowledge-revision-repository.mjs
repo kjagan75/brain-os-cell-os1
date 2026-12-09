@@ -74,6 +74,7 @@ export class SqliteKnowledgeRevisionRepository {
           belief_key TEXT PRIMARY KEY,
           current_record_id TEXT NOT NULL,
           version INTEGER NOT NULL CHECK(version >= 1),
+          head_status TEXT NOT NULL DEFAULT 'active' CHECK(head_status IN ('active','challenged','refuted')),
           updated_at TEXT NOT NULL,
           FOREIGN KEY(current_record_id) REFERENCES knowledge_records(id) ON DELETE RESTRICT
         );
@@ -106,6 +107,10 @@ export class SqliteKnowledgeRevisionRepository {
         INSERT OR IGNORE INTO store_meta(key,value) VALUES('revision','0');
         INSERT OR IGNORE INTO store_meta(key,value) VALUES('e005_revision_schema_version','1');
       `);
+      const headColumns = db.pragma("table_info(knowledge_revision_heads)");
+      if (!headColumns.some(column => column.name === "head_status")) {
+        db.exec("ALTER TABLE knowledge_revision_heads ADD COLUMN head_status TEXT NOT NULL DEFAULT 'active'");
+      }
       this.#db = db;
       this.#insertEvent = db.prepare(`
         INSERT INTO knowledge_revision_events(
@@ -207,6 +212,9 @@ export class SqliteKnowledgeRevisionRepository {
       this.#insertEvent.run(eventId, beliefKey, eventType, head.current_record_id, null, reason,
         JSON.stringify(observationRefs), JSON.stringify(evidenceRefs), decisionJson,
         confidenceBefore, confidenceAfter, new Date(occurredAt).toISOString());
+      const headStatus = eventType === "refute" ? "refuted" : eventType === "challenge" ? "challenged" : "active";
+      this.#db.prepare("UPDATE knowledge_revision_heads SET head_status=?,updated_at=? WHERE belief_key=?")
+        .run(headStatus, new Date(occurredAt).toISOString(), beliefKey);
       this.#bumpRevision();
     });
     tx();
@@ -216,14 +224,14 @@ export class SqliteKnowledgeRevisionRepository {
   getCurrent(beliefKey) {
     this.#assertOpen();
     const row = this.#db.prepare(`
-      SELECT h.belief_key,h.current_record_id,h.version,h.updated_at,
+      SELECT h.belief_key,h.current_record_id,h.version,h.head_status,h.updated_at,
              k.id,k.content,k.created_at,k.metadata_json
       FROM knowledge_revision_heads h
       JOIN knowledge_records k ON k.id=h.current_record_id
       WHERE h.belief_key=?
     `).get(required(beliefKey, "beliefKey"));
     return row ? {
-      beliefKey: row.belief_key, version: row.version, updatedAt: row.updated_at,
+      beliefKey: row.belief_key, version: row.version, status: row.head_status, updatedAt: row.updated_at,
       record: decodeRecord(row)
     } : null;
   }
@@ -242,8 +250,8 @@ export class SqliteKnowledgeRevisionRepository {
 
   listHeads() {
     this.#assertOpen();
-    return this.#db.prepare("SELECT belief_key,current_record_id,version,updated_at FROM knowledge_revision_heads ORDER BY belief_key")
-      .all().map(row => ({ beliefKey: row.belief_key, currentRecordId: row.current_record_id, version: row.version, updatedAt: row.updated_at }));
+    return this.#db.prepare("SELECT belief_key,current_record_id,version,head_status,updated_at FROM knowledge_revision_heads ORDER BY belief_key")
+      .all().map(row => ({ beliefKey: row.belief_key, currentRecordId: row.current_record_id, version: row.version, status: row.head_status, updatedAt: row.updated_at }));
   }
 
   #insertEvent = null;
