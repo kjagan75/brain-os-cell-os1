@@ -181,55 +181,44 @@ test("a replayed drift alert alone cannot change the knowledge head or revision 
   assert.deepEqual(revisions.listEvents("claim:region-a"), revisionEventsBefore);
 });
 
-test("interleaved contexts use independent detector state and replay independently", async t => {
-  const { cycle, revisions, classification, sqlite } = await setup(t, 0.9, { minimumIndependentEvidence: 24, minimumContradictions: 24, firstRevisionEvidenceWindowSize: 24, firstRevisionMinimumContradictions: 24 });
-  const secondRecord = {
-    id: "belief-v2", content: "The measured outcome is usually positive in region B",
-    createdAt: "2026-12-09T10:00:00.000Z",
-    metadata: { learningState: { probability: 0.9, context: "region-b" } }
-  };
-  await sqlite.add(secondRecord);
-  classification.addRecord({
-    id: secondRecord.id, content: secondRecord.content, kind: "rule", status: "validated",
-    confidence: 0.9, tags: [], provenance: { sourceType: "experiment", sourceRef: "fixture-b", recordedAt: secondRecord.createdAt },
-    evidenceRefs: ["initial-evidence-b"]
-  });
-  cycle.bootstrap({ beliefKey: "claim:region-b", recordId: secondRecord.id });
-  const submit = (context, index, value) => {
-    const beliefKey = "claim:" + context;
-    const prediction = cycle.predict({ beliefKey, context });
-    return cycle.observe({
-      predictionId: prediction.predictionId,
-      observation: observation(index, value, {
-        context, sourceId: context + "-source-" + index,
-        lineageId: context + "-lineage-" + index,
-        evidenceRef: context + "-evidence-" + index
-      })
-    });
-  };
-  // Warm each context independently with low residuals, interleaving updates.
-  for (let index = 0; index < 16; index += 1) {
-    submit("region-a", index, true);
-    submit("region-b", index, true);
-  }
-  // Only region A changes regime. Region B continues its own stable stream.
-  for (let index = 16; index < 24; index += 1) {
-    submit("region-a", index, false);
-    submit("region-b", index, true);
-  }
-  const challenges = cycle.getDriftChallenges();
-  assert.ok(challenges.some(item => item.beliefKey === "claim:region-a" && item.context === "region-a"));
-  assert.ok(!challenges.some(item => item.context === "region-b"));
-
+test("interleaved context/belief tuples replay as independent detector states", async t => {
+  const { cycle, revisions, classification } = await setup(t, 0.9);
+  const options = { baselineWindowSize: 16, comparisonWindowSize: 8, minimumEffect: 0.2, confidenceMultiplier: 1.8 };
+  const scopes = [
+    { beliefKey: "claim:a::b", context: "c" },
+    { beliefKey: "claim:a", context: "b::c" }
+  ];
   const before = revisions.getCurrent("claim:region-a");
   const revisionEventsBefore = revisions.listEvents("claim:region-a");
+  for (let scopeIndex = 0; scopeIndex < scopes.length; scopeIndex += 1) {
+    const scope = scopes[scopeIndex];
+    const detector = new ConfirmedResidualShiftDetector(options);
+    const residuals = [...Array(16).fill(0.05), ...Array(8).fill(0.9)];
+    for (let index = 0; index < residuals.length; index += 1) {
+      const residual = residuals[index];
+      const result = detector.update(residual);
+      revisions.appendLearningEvent({
+        eventId: "drift:tuple:" + scopeIndex + ":" + index,
+        eventType: "drift-detector",
+        beliefKey: scope.beliefKey,
+        payload: {
+          kind: "update", detector: "confirmed-residual-shift", context: scope.context,
+          predictionId: "tuple-" + scopeIndex + "-" + index, observationIndex: index,
+          residual, result, snapshot: detector.snapshot(), resetAfterSignal: false,
+          options, signal: result.signal, recordedAt: "2026-12-09T12:00:00.000Z"
+        },
+        occurredAt: "2026-12-09T12:00:00.000Z"
+      });
+    }
+  }
   const restarted = new SharedKnowledgeLearningCycle({
     classificationStore: classification, revisionRepository: revisions
   });
-  assert.deepEqual(restarted.getDriftChallenges(), challenges);
+  assert.deepEqual(restarted.getDriftChallenges(), scopes);
   const after = revisions.getCurrent("claim:region-a");
   assert.equal(after.record.id, before.record.id);
   assert.equal(after.version, before.version);
+  assert.equal(after.status, before.status);
   assert.deepEqual(revisions.listEvents("claim:region-a"), revisionEventsBefore);
 });
 
