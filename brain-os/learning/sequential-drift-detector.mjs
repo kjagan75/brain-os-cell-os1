@@ -233,10 +233,11 @@ export class ConfirmedResidualShiftDetector {
   #confirmationSamples = [];
   #confirmations = 0;
   #observations = 0;
-  #rollingWindowSize = 4;
+  #rollingWindowSize;
+  #confirmationWindowSize = 3;
   #regimeSamples = [];
   #comparisonHistory = [];
-  #evidence = new SequentialEvidenceAccumulator({ windowSize: 3, requiredEvidence: 2 });
+  #evidence;
 
   constructor({
     baselineWindowSize = 16,
@@ -248,21 +249,26 @@ export class ConfirmedResidualShiftDetector {
     if (!Number.isInteger(baselineWindowSize) || baselineWindowSize < 8) {
       throw new TypeError("baselineWindowSize must be an integer >= 8");
     }
-    if (!Number.isInteger(comparisonWindowSize) || comparisonWindowSize < 5) {
-      throw new TypeError("comparisonWindowSize must be an integer >= 5");
+    if (!Number.isInteger(comparisonWindowSize) || comparisonWindowSize < 4 || comparisonWindowSize % 2 !== 0) {
+      throw new TypeError("comparisonWindowSize must be an even integer >= 4");
     }
     this.#minimumEffect = finiteUnit(minimumEffect, "minimumEffect");
     if (this.#minimumEffect === 0) throw new TypeError("minimumEffect must be greater than zero");
     if (typeof confidenceMultiplier !== "number" || !Number.isFinite(confidenceMultiplier) || confidenceMultiplier <= 0) {
       throw new TypeError("confidenceMultiplier must be a positive finite number");
     }
-    if (!Number.isInteger(confirmationsRequired) || confirmationsRequired < 1) {
-      throw new TypeError("confirmationsRequired must be an integer >= 1");
+    if (!Number.isInteger(confirmationsRequired) || confirmationsRequired < 2 || confirmationsRequired > 3) {
+      throw new TypeError("confirmationsRequired must be an integer between 2 and 3");
     }
     this.#baselineWindowSize = baselineWindowSize;
     this.#comparisonWindowSize = comparisonWindowSize;
+    this.#rollingWindowSize = comparisonWindowSize / 2;
     this.#confidenceMultiplier = confidenceMultiplier;
     this.#confirmationsRequired = confirmationsRequired;
+    this.#evidence = new SequentialEvidenceAccumulator({
+      windowSize: this.#confirmationWindowSize,
+      requiredEvidence: confirmationsRequired
+    });
   }
 
   #mean(values) {
@@ -360,6 +366,7 @@ export class ConfirmedResidualShiftDetector {
       confidenceMultiplier: this.#confidenceMultiplier,
       confirmationsRequired: this.#confirmationsRequired,
       rollingWindowSize: this.#rollingWindowSize,
+      confirmationWindowSize: this.#confirmationWindowSize,
       evidence: this.#evidence.snapshot(),
       regimeSamples: [...this.#regimeSamples],
       comparisonHistory: this.#comparisonHistory.map(item => ({ direction: item.direction, samples: [...item.samples] })),
