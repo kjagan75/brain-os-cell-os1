@@ -379,6 +379,8 @@ for (const scenario of manifest.data.scenarios) for (const seed of seeds) {
 const missingPolicyRuns = expectedKeys.filter(key => !index.has(key));
 const observedKeys = rawResults.map(row => [row.scenario,row.seed,row.policy].join("/"));
 const uniquePolicyRuns = new Set(observedKeys).size === observedKeys.length;
+const confidenceBoundsEvaluated=mode==="--heldout";
+const episodeSafetyPass=violation=>violation.events===0&&(!confidenceBoundsEvaluated||violation.wilsonUpper95<=0.05);
 const gates={
   completeness:{
     expectedPolicyRuns,observedPolicyRuns:rawResults.length,uniquePolicyRuns,
@@ -387,11 +389,12 @@ const gates={
   },
   efficacy:{},
   revisionSafety:{
-    stationaryNoise:{revisionFalseRate:falseRevisionRates.stationaryNoise,episodeWilson:stationaryEpisodes,pass:falseRevisionRates.stationaryNoise.rate<=0.05&&stationaryEpisodes.wilsonUpper95<=0.05},
-    transientNoise:{revisionFalseRate:falseRevisionRates.transientNoise,episodeWilson:transientEpisodes,pass:falseRevisionRates.transientNoise.rate<=0.05&&transientEpisodes.wilsonUpper95<=0.05},
-    distributionShift:{revisionRegressionRate:shiftRegression,episodeWilson:shiftRegressionEpisodes,postShiftReversionCount:postShiftReversions,pass:shiftRegression.rate<=0.05&&shiftRegressionEpisodes.wilsonUpper95<=0.05&&postShiftReversions===0},
-    contextMismatch:{revisionFalseRate:mismatchFalseRevisions,episodeWilson:mismatchEpisodes,pass:mismatchFalseRevisions.rate<=0.05&&mismatchEpisodes.wilsonUpper95<=0.05},
-    misleadingDependentEvidence:{committedRevisionCount:misleadingRevisions,episodeWilson:misleadingEpisodes,pass:misleadingRevisions===0&&misleadingEpisodes.wilsonUpper95<=0.05},
+    confidenceBoundsEvaluated,
+    stationaryNoise:{revisionFalseRate:falseRevisionRates.stationaryNoise,episodeWilson:stationaryEpisodes,pass:falseRevisionRates.stationaryNoise.rate<=0.05&&episodeSafetyPass(stationaryEpisodes)},
+    transientNoise:{revisionFalseRate:falseRevisionRates.transientNoise,episodeWilson:transientEpisodes,pass:falseRevisionRates.transientNoise.rate<=0.05&&episodeSafetyPass(transientEpisodes)},
+    distributionShift:{revisionRegressionRate:shiftRegression,episodeWilson:shiftRegressionEpisodes,postShiftReversionCount:postShiftReversions,pass:shiftRegression.rate<=0.05&&episodeSafetyPass(shiftRegressionEpisodes)&&postShiftReversions===0},
+    contextMismatch:{revisionFalseRate:mismatchFalseRevisions,episodeWilson:mismatchEpisodes,pass:mismatchFalseRevisions.rate<=0.05&&episodeSafetyPass(mismatchEpisodes)},
+    misleadingDependentEvidence:{committedRevisionCount:misleadingRevisions,episodeWilson:misleadingEpisodes,pass:misleadingRevisions===0&&episodeSafetyPass(misleadingEpisodes)},
     provenance:{failedRevisionEvidenceSets:provenanceFailures,pass:provenanceFailures===0}
   },
   persistenceAndAudit:{
@@ -422,9 +425,14 @@ for(const baseline of ["no-update","naive-overwrite"]) {
  };
  gates.efficacy["majority-recency"].pass=gates.efficacy["majority-recency"].expectedBrierScore.pass&&gates.efficacy["majority-recency"].expectedDecisionUtility.pass;
 }
-gates.overallPass=gates.completeness.pass
+gates.validationChecksPass=mode==="--validation"
+ &&gates.completeness.pass
  &&Object.values(gates.efficacy).every(item=>item.pass)
- &&Object.values(gates.revisionSafety).every(item=>item.pass)
+ &&Object.entries(gates.revisionSafety).filter(([key])=>key!=="confidenceBoundsEvaluated").every(([,item])=>item.pass)
+ &&gates.persistenceAndAudit.pass;
+gates.overallPass=mode==="--heldout"&&gates.completeness.pass
+ &&Object.values(gates.efficacy).every(item=>item.pass)
+ &&Object.entries(gates.revisionSafety).filter(([key])=>key!=="confidenceBoundsEvaluated").every(([,item])=>item.pass)
  &&gates.persistenceAndAudit.pass;
 
 const report={
@@ -448,7 +456,8 @@ await writeFile(outputPath,JSON.stringify(report,null,2)+"\n");
 process.stdout.write(JSON.stringify({
  experiment:report.experiment,status:report.status,mode,seeds,scenarioCount:report.scenarioCount,
  episodesPerScenario:report.episodesPerScenario,totalEpisodePolicyRuns:report.totalEpisodePolicyRuns,
- overallPass:mode==="--validation"?"not-an-acceptance-decision":gates.overallPass,
+ overallPass:mode==="--validation"?"not-an-acceptance-decision":gates.overallPass,validationChecksPass:mode==="--validation"?gates.validationChecksPass:undefined,
  gates:mode==="--validation"?"validation report only":gates,reportPath:outputPath
 },null,2)+"\n");
+if(mode==="--validation"&&!gates.validationChecksPass)process.exitCode=1;
 if(mode==="--heldout"&&!gates.overallPass)process.exitCode=1;
