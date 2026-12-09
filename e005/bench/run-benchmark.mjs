@@ -84,6 +84,13 @@ const report = {
     interval: "mean plus/minus 1.96 standard errors using episode-level sample standard deviation",
     limitation: "descriptive normal-approximation intervals; paired policy-difference intervals and pre-registered acceptance thresholds are required for E005 acceptance"
   },
+  limitations: [
+    "Synthetic deterministic scenarios do not establish real-world knowledge improvement.",
+    "This report contains only the three baseline controls; the BRAIN-OS candidate is not implemented and has no performance result.",
+    "Episode-level confidence intervals are descriptive normal approximations, not paired policy-difference intervals.",
+    "Scenario distributions and source-quality patterns are bounded and predeclared; results do not demonstrate open-ended reasoning or AGI."
+  ],
+  nextDependency: "E005.2 revision persistence (Sprint S2) in the same shared SQLite knowledge store; the candidate remains pending until the later shared cognitive-loop adapter is implemented in S3.",
   baselineSummary: grouped,
   episodeCount: results.length,
   rawResults: results
