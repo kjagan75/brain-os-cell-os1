@@ -235,6 +235,7 @@ export class ConfirmedResidualShiftDetector {
   #observations = 0;
   #rollingWindowSize = 4;
   #regimeSamples = [];
+  #comparisonHistory = [];
   #evidence = new SequentialEvidenceAccumulator({ windowSize: 3, requiredEvidence: 2 });
 
   constructor({
@@ -301,14 +302,35 @@ export class ConfirmedResidualShiftDetector {
     const qualifies = Math.abs(difference) >= threshold;
     const direction = qualifies ? (difference > 0 ? "residual-increase" : "residual-decrease") : null;
     const evidence = this.#evidence.update({ qualifies, direction });
+    this.#comparisonHistory.push({
+      direction: qualifies ? direction : null,
+      samples: [...this.#recent]
+    });
+    if (this.#comparisonHistory.length > 3) this.#comparisonHistory.shift();
+    this.#confirmations = evidence.increaseEvidence + evidence.decreaseEvidence;
+    this.#confirmationSamples = this.#comparisonHistory
+      .filter(item => item.direction !== null)
+      .flatMap(item => item.samples);
     this.#recent = [];
     const signal = evidence.signal;
     if (signal) {
-      // Only samples from the newly confirmed regime become the next baseline.
-      this.#baseline = [...this.#regimeSamples];
+      // Re-baseline only from the two micro-windows that independently
+      // supported this signal direction. The rolling regime buffer can
+      // contain pre-shift observations when a change begins mid-stream.
+      const supportingWindows = this.#comparisonHistory
+        .filter(item => item.direction === evidence.direction)
+        .slice(-2);
+      const confirmedSamples = supportingWindows.flatMap(item => item.samples);
+      if (confirmedSamples.length < this.#rollingWindowSize * 2) {
+        throw new Error("confirmed shift is missing its two supporting micro-windows");
+      }
+      this.#baseline = confirmedSamples;
       this.#baselineEstablished = true;
       this.#recent = [];
       this.#regimeSamples = [];
+      this.#comparisonHistory = [];
+      this.#confirmationSamples = [];
+      this.#confirmations = 0;
       this.#evidence.reset();
     }
     return Object.freeze({ detector: "confirmed-residual-shift", observations: this.#observations,
@@ -325,6 +347,7 @@ export class ConfirmedResidualShiftDetector {
     this.#confirmations = 0;
     this.#observations = 0;
     this.#regimeSamples = [];
+    this.#comparisonHistory = [];
     this.#evidence.reset();
   }
 
@@ -339,6 +362,7 @@ export class ConfirmedResidualShiftDetector {
       rollingWindowSize: this.#rollingWindowSize,
       evidence: this.#evidence.snapshot(),
       regimeSamples: [...this.#regimeSamples],
+      comparisonHistory: this.#comparisonHistory.map(item => ({ direction: item.direction, samples: [...item.samples] })),
       baseline: [...this.#baseline],
       baselineEstablished: this.#baselineEstablished,
       recent: [...this.#recent],
