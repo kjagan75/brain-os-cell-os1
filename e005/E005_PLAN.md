@@ -320,3 +320,12 @@ This section supersedes earlier status statements in this document where they co
 - **Execution gate:** `executionAllowed=false`. The protocol is frozen, but the one-shot held-out evaluation has **not** been authorized or run. Explicit user approval is still required before execution.
 
 **Next gate:** obtain explicit approval for the one-shot evaluation on seeds 40000–40099. Do not tune, peek, replace seeds, or rerun after execution begins. A failed acceptance gate is a valid result, not permission to rerun.
+
+
+## E005.4 one-shot evaluation authorization — 2026-12-09
+
+**User approval received:** one execution only, seeds 40000–40099, six frozen scenarios and four policies; no tuning, interim peeking, seed replacement, stopping or rerun. Approval record: `e005/bench/e005.4-corrective-evaluation-authorization.json`.
+
+**Execution status: BLOCKED BEFORE START.** The current `e005/bench/run-heldout-evaluation.mjs` still consumes the legacy `heldout-acceptance-manifest.json`, which pins the retired 30000–30019 range and old candidate. It also uses the older interval implementation rather than the frozen Student-t paired intervals and Wilson rate bounds. The current BRAIN-OS CI workflow runs only baseline and development validation; it does not dispatch the corrective held-out evaluation. No available GitHub action in this session can dispatch a workflow.
+
+No seeds 40000–40099 have been accessed, and the one-shot run has not started. Before execution, implement a new evaluator that reads the frozen corrective manifest, implement the specified Student-t/Wilson calculations and safety gates, test it only with non-held-out validation seeds, pin the evaluator source, and provide a controlled one-shot workflow. Preserve the frozen manifest and its hash; record any evaluator implementation pin in a separate immutable execution record. Then execute the already-approved run once.
