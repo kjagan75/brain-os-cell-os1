@@ -370,7 +370,7 @@ const report={
  mode:mode==="--validation"?"validation-only-evaluator-check":"one-shot-independent-held-out",
  status:mode==="--validation"?"validation-only-not-acceptance":"completed-once",
  source:{
-  evaluatorSourceCommit:process.env.GITHUB_SHA??"local-uncommitted",
+  evaluatorSourceCommit:process.env.BRAIN_OS_EVALUATOR_SOURCE_COMMIT??process.env.BRAIN_OS_SOURCE_COMMIT??process.env.GITHUB_SHA??"local-uncommitted",
   candidateSourceCommit:manifest.candidate.sourceCommit,
   manifestSha256,configurationSha256:configSha256
  },
