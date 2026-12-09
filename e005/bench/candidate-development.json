@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "purpose": "E005.3 training and validation development only; never use as a held-out acceptance manifest",
+  "learningParameters": {
+    "minimumIndependentEvidence": 5,
+    "minimumContradictions": 4,
+    "priorWeight": 1,
+    "minimumQuality": 0.8
+  }
+}
