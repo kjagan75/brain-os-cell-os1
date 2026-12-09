@@ -21,7 +21,7 @@ function normalizeTextList(value, label) {
 }
 
 function normalizeTimestamp(value) {
-  if (typeof value !== "string" || !Number.isFinite(Date.parse(value)) || !/^\\d{4}-\\d{2}-\\d{2}T/.test(value)) {
+  if (typeof value !== "string" || !Number.isFinite(Date.parse(value)) || !/^\d{4}-\d{2}-\d{2}T/.test(value)) {
     throw new Error("createdAt must be a valid ISO-8601 timestamp");
   }
   return new Date(value).toISOString();
