@@ -12,6 +12,9 @@ import { SharedCoreCandidatePolicy } from "./shared-core-candidate.mjs";
 
 const manifestText = await readFile(new URL("./manifest.json", import.meta.url), "utf8");
 const manifest = JSON.parse(manifestText);
+const candidateConfigText = await readFile(new URL("./candidate-development.json", import.meta.url), "utf8");
+const candidateConfig = JSON.parse(candidateConfigText);
+const candidateConfigSha256 = createHash("sha256").update(candidateConfigText).digest("hex");
 const manifestSha256 = createHash("sha256").update(manifestText).digest("hex");
 const splits = [
   { name: "training", seeds: manifest.trainingSeeds },
@@ -70,7 +73,8 @@ try {
           classificationStore,
           knowledgeStore,
           revisionRepository,
-          namespace: split.name + "-" + scenario + "-" + seed
+          namespace: split.name + "-" + scenario + "-" + seed,
+          learningParameters: candidateConfig.learningParameters
         });
         const candidatePredictions = await runPolicy(candidate, publicEpisode.observations);
         results.push({
@@ -162,7 +166,8 @@ const report = {
   source: {
     node: process.version,
     commitSha: process.env.BRAIN_OS_SOURCE_COMMIT ?? process.env.GITHUB_SHA ?? "local-uncommitted",
-    manifestSha256
+    manifestSha256,
+    candidateConfigSha256
   },
   dataSplit: {
     trainingSeeds: manifest.trainingSeeds,
@@ -174,6 +179,7 @@ const report = {
     id: "brain-os-e005-shared-core",
     implementation: "SharedKnowledgeLearningCycle + E004.2B classification + E004.1P SQLite + E005.2 revision repository",
     separateKnowledgeStore: false,
+    learningParameters: candidateConfig.learningParameters,
     evaluatorTruthPassedToCandidate: false,
     scenarioLabelsPassedToCandidate: false
   },
