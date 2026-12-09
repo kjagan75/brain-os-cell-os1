@@ -201,6 +201,16 @@ test("challenge decision and observation journal commit atomically", async t => 
   assert.equal(committed.decision.eventType, "challenge");
   assert.equal(revisions.getCurrent("claim:decision-atomic").status, "challenged");
   assert.equal(revisions.listLearningJournal({ beliefKey: "claim:decision-atomic" }).length, 2);
+  assert.throws(() => revisions.recordDecisionWithLearningEvent({
+    beliefKey: "claim:decision-atomic", expectedCurrentRecordId: "v1",
+    eventType: "challenge", reason: "duplicate concurrent challenge",
+    learningEvent: {
+      eventId: "observation:prediction-3", eventType: "observation",
+      beliefKey: "claim:decision-atomic", predictionId: "prediction-3",
+      payload: { predictionId: "prediction-3", decision: "challenge" }
+    }
+  }), /belief is no longer active/);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:decision-atomic" }).length, 2);
   await revisions.close();
   await store.close();
 });
