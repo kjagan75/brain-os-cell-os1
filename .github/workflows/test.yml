@@ -2,7 +2,7 @@ name: BRAIN-OS CI
 # Canonical automated CI for the single shared cognitive core and the active E005 milestone.
 on:
   push:
-    branches: [main, e005-3-sequential-drift-challenge, e005-3.5-three-arm-57000, e005-3.6-return-to-baseline-58000]
+    branches: [main, e005-3-sequential-drift-challenge, e005-3.5-three-arm-57000, e005-3.6-return-to-baseline-58000, e005-3.8-detector-config-robustness]
   pull_request:
     branches: [main, e005-3-shared-cognitive-learning-cycle, e005-3-distribution-shift-safety-v2, e005-3-sequential-drift-challenge, e005-3.4-sequential-evidence-routing]
   workflow_dispatch:

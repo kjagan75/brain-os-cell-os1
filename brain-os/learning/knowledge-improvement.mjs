@@ -184,9 +184,16 @@ export class SharedKnowledgeLearningCycle {
     if (current?.detectorName === detectorName) return current.detector;
     // A detector-version change starts a fresh, explicit reference regime.
     // The next journal event records the selected algorithm and its snapshot.
+    // Historical journals stored confirmationsRequired=1 even though the
+    // old implementation's accumulator was fixed at two-of-three. Normalize
+    // that legacy metadata to its actual effective behaviour during replay.
+    const effectiveOptions = detectorName === "confirmed-residual-shift"
+      && options?.confirmationsRequired === 1
+      ? { ...options, confirmationsRequired: 2 }
+      : options;
     const detector = detectorName === "bidirectional-page-hinkley-residual"
-      ? new BidirectionalPageHinkleyResidualDetector(options)
-      : new ConfirmedResidualShiftDetector(options);
+      ? new BidirectionalPageHinkleyResidualDetector(effectiveOptions)
+      : new ConfirmedResidualShiftDetector(effectiveOptions);
     this.#driftDetectors.set(key, { detectorName, detector });
     return detector;
   }
@@ -204,8 +211,25 @@ export class SharedKnowledgeLearningCycle {
       throw new Error("invalid persisted drift-detector event");
     }
     const result = detector.update(payload.residual);
-    if (JSON.stringify(result) !== JSON.stringify(payload.result)
-        || JSON.stringify(detector.snapshot()) !== JSON.stringify(payload.snapshot)) {
+    const actualSnapshot = detector.snapshot();
+    const legacyConfirmationSnapshot = payload.detector === "confirmed-residual-shift"
+      && payload.options?.confirmationsRequired === 1
+      && payload.snapshot?.confirmationWindowSize === undefined;
+    let snapshotMatches = JSON.stringify(actualSnapshot) === JSON.stringify(payload.snapshot);
+    if (legacyConfirmationSnapshot) {
+      const { confirmationsRequired: storedConfirmations, ...storedState } = payload.snapshot;
+      const {
+        confirmationsRequired: actualConfirmations,
+        confirmationWindowSize: actualConfirmationWindowSize,
+        ...actualState
+      } = actualSnapshot;
+      snapshotMatches = storedConfirmations === 1
+        && actualConfirmations === 2
+        && actualConfirmationWindowSize === 3
+        && actualSnapshot.evidence.requiredEvidence === 2
+        && JSON.stringify(actualState) === JSON.stringify(storedState);
+    }
+    if (JSON.stringify(result) !== JSON.stringify(payload.result) || !snapshotMatches) {
       throw new Error("drift detector journal replay diverged for " + item.eventId);
     }
     if (result.signal) this.#driftChallenges.add(key);

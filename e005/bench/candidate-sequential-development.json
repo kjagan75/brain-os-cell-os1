@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "purpose": "E005.3.4 sequential detector development only; never use as a held-out acceptance configuration",
+  "purpose": "E005.3.4 sequential detector development only; never use as a held-out acceptance configuration; effective detector contract requires two of three comparisons",
   "learningParameters": {
     "minimumIndependentEvidence": 4,
     "minimumContradictions": 3,
@@ -16,7 +16,7 @@
     "comparisonWindowSize": 8,
     "minimumEffect": 0.2,
     "confidenceMultiplier": 1.8,
-    "confirmationsRequired": 1
+    "confirmationsRequired": 2
   },
   "fixedWindowOptions": {
     "windowSize": 8,

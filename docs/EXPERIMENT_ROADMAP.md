@@ -313,3 +313,14 @@ Five measured summary-cache trials on 250 nodes and 249 edges verified canonical
 - Review record: `e005/reviews/E005.3.7-independent-detector-review.md`.
 - Decision: **not ready for integration**. This is a review-only milestone; no detector code was changed and no benchmark was run.
 - Exit criteria: fix the public configuration contract or remove misleading options; add boundary-shift and missed-transition state tests; retain challenge-only/evidence-gated revision behaviour; pass shared-core CI. Any further efficacy evaluation requires a fresh development-only range and explicit user approval. E005.4 held-out acceptance remains blocked.
+
+
+## E005.3.8 — detector configuration and robustness correction (2026-12-09)
+
+- **Status:** implementation and deterministic regression tests added; canonical BRAIN-OS CI passed.
+- `comparisonWindowSize` now controls the comparison horizon: it must be even and >=4, and the detector derives the non-overlapping micro-window size as half that value. The active value 8 therefore means two four-observation evidence units.
+- `confirmationsRequired` now directly configures the latest-three sequential evidence accumulator; accepted values are 2 or 3. The invalid/misleading value 1 is rejected. The active development candidate configuration is aligned to 2; historical consumed manifests and reports remain unchanged.
+- Added deterministic tests for below-floor sustained shifts, two qualifying windows separated by a quiet window, the linked seed-58018 missed-upshift/return path, effective configuration, and snapshot/reset state.
+- Challenge-only and evidence/provenance-gated knowledge revision semantics are unchanged. No benchmark was run, no seeds were allocated or consumed, and no held-out data was accessed.
+- **CI evidence:** [BRAIN-OS CI #48383867957](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48383867957) passed: active shared-core regression, detector unit tests, benchmark protocol syntax/preflight and smoke fixture. Efficacy benchmark steps were skipped. Legacy journal compatibility is retained: new configurations reject confirmation value 1, while replay maps historical value 1 metadata to the old effective two-of-three rule. A dedicated replay regression passed.
+- **Next gate:** independent review of the corrected implementation, then propose a fresh development-only efficacy protocol. Integration remains blocked pending that review and any separately approved development efficacy evaluation.

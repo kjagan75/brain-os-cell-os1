@@ -149,6 +149,8 @@ test("a replayed drift alert alone cannot change the knowledge head or revision 
   let index = 0;
   const persistResidual = residual => {
     const result = detector.update(residual);
+    const snapshot = { ...detector.snapshot(), confirmationsRequired: 1 };
+    delete snapshot.confirmationWindowSize;
     revisions.appendLearningEvent({
       eventId: "drift:detector-only:" + index,
       eventType: "drift-detector",
@@ -228,11 +230,15 @@ test("confirmed residual alerts replay from the append-only journal without revi
     baselineWindowSize: 12, comparisonWindowSize: 8,
     minimumEffect: 0.2, confidenceMultiplier: 2.35, confirmationsRequired: 1
   };
-  const detector = new ConfirmedResidualShiftDetector(options);
+  // Recreate the historical journal contract: the option said 1 although
+  // the old implementation actually used a two-of-three accumulator.
+  const detector = new ConfirmedResidualShiftDetector({ ...options, confirmationsRequired: 2 });
   const before = revisions.getCurrent("claim:region-a");
   const revisionEventsBefore = revisions.listEvents("claim:region-a");
   const persist = (residual, index) => {
     const result = detector.update(residual);
+    const snapshot = { ...detector.snapshot(), confirmationsRequired: 1 };
+    delete snapshot.confirmationWindowSize;
     revisions.appendLearningEvent({
       eventId: "drift:confirmed:" + index,
       eventType: "drift-detector",
@@ -240,7 +246,7 @@ test("confirmed residual alerts replay from the append-only journal without revi
       payload: {
         kind: "update", detector: "confirmed-residual-shift", context: "region-a",
         predictionId: "confirmed-detector-" + index, observationIndex: index,
-        residual, result, snapshot: detector.snapshot(), resetAfterSignal: false,
+        residual, result, snapshot, resetAfterSignal: false,
         options, signal: result.signal, recordedAt: "2026-12-09T12:00:00.000Z"
       },
       occurredAt: "2026-12-09T12:00:00.000Z"
