@@ -184,8 +184,8 @@ test("a replayed drift alert alone cannot change the knowledge head or revision 
 test("confirmed residual alerts replay from the append-only journal without revising knowledge", async t => {
   const { cycle, revisions, classification } = await setup(t);
   const options = {
-    baselineWindowSize: 8, comparisonWindowSize: 5,
-    minimumEffect: 0.15, confidenceMultiplier: 1.25, confirmationsRequired: 2
+    baselineWindowSize: 12, comparisonWindowSize: 8,
+    minimumEffect: 0.2, confidenceMultiplier: 2.35, confirmationsRequired: 1
   };
   const detector = new ConfirmedResidualShiftDetector(options);
   const before = revisions.getCurrent("claim:region-a");
@@ -206,12 +206,12 @@ test("confirmed residual alerts replay from the append-only journal without revi
     });
     return result.signal;
   };
-  const baseline = [0.05, 0.12, 0.08, 0.18, 0.10, 0.04, 0.14, 0.07];
-  const high = [0.35, 0.42, 0.38, 0.45, 0.40];
+  const baseline = [0.05, 0.12, 0.08, 0.18, 0.10, 0.04, 0.14, 0.07, 0.09, 0.11, 0.06, 0.13];
+  const high = [0.35, 0.42, 0.38, 0.45, 0.40, 0.37, 0.44, 0.39];
   let index = 0;
   for (const residual of baseline) persist(residual, index++);
   let signal = false;
-  for (const residual of [...high, ...high]) signal = persist(residual, index++) || signal;
+  for (const residual of high) signal = persist(residual, index++) || signal;
   assert.equal(signal, true, "fixture must persist a confirmed residual shift");
 
   const restarted = new SharedKnowledgeLearningCycle({
