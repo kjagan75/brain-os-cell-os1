@@ -165,7 +165,7 @@ In chat, status responses should show the same active milestone, last verified r
 **V0.1 increments:**
 1. V0.1-1 Goal/task contract — implemented on PR #73; CI passed. Structured goal, constraints, success criteria and provenance.
 2. V0.1-2 Cognitive cycle — implemented on PR #74; latest CI passed at run #48411871474. Validates a ready task, retrieves through an injected adapter, separates validated evidence from provisional and excluded knowledge, and leaves completion explicitly unevaluated.
-3. V0.1-3 Persistent memory — implementation added to PR #74; CI revalidation pending. Connects the cognitive cycle to the existing shared E004.1P SQLite store using deterministic lexical retrieval and validates restart persistence. This is not semantic retrieval or a new private memory graph.
+3. V0.1-3 Persistent memory — implemented on PR #74; CI run #48412421840 passed, including restart/retrieval tests. Connects the cognitive cycle to the existing shared E004.1P SQLite store using deterministic lexical retrieval and validates restart persistence. This is not semantic retrieval or a new private memory graph.
 4. V0.1-4 Bounded execution.
 5. V0.1-5 Evaluation and recovery.
 6. V0.1-6 Integrated demonstration using a purpose-built Node.js booking-workflow sample, with inspectable trace, evidence-backed persistent knowledge, sandboxed action and honest uncertainty/resource reporting.
@@ -177,4 +177,4 @@ In chat, status responses should show the same active milestone, last verified r
 
 ### V0.1-4 update — bounded execution
 
-V0.1-4 is implemented on PR #75 (draft/open; CI pending). It dispatches only to explicitly registered capability adapters, defaults to dry-run, requires an explicit allowlist for execution, binds consequential-action approval to an exact step ID, executes sequentially, caps plans at 20 actions, caps adapter timeout at 30 seconds, and limits JSON inputs/outputs to 64 KiB. It stops on the first failure or policy denial and never treats execution as proof of goal completion. This is a process-local capability boundary, not an OS/container sandbox; adapters must honour AbortSignal and remain trusted code. Initial demo actions must be local, synthetic and reversible.
+V0.1-4 is implemented on PR #75 (draft/open; CI run #48413353664 passed). It dispatches only to explicitly registered capability adapters, defaults to dry-run, requires an explicit allowlist for execution, binds consequential-action approval to an exact step ID, executes sequentially, caps plans at 20 actions, caps adapter timeout at 30 seconds, and limits JSON inputs/outputs to 64 KiB. It stops on the first failure or policy denial and never treats execution as proof of goal completion. This is a process-local capability boundary, not an OS/container sandbox; adapters must honour AbortSignal and remain trusted code. Initial demo actions must be local, synthetic and reversible.
