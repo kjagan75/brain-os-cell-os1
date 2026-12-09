@@ -382,3 +382,14 @@ This section supersedes earlier E005.4 execution-status notes above.
 - CI now runs the new candidate only in development mode and retains a separate development report. The frozen E005.4 manifest, candidate pin, authorization, result and raw evidence are not changed.
 - Next gate: run shared-core tests and the six-scenario development benchmark on seeds `50000–50099`; review false-revision, distribution-shift regression, genuine-reversal detection delay, provenance, journal recovery and audit completeness. If this candidate is inadequate, revise only using development data.
 - Any future acceptance attempt requires a new candidate, a new frozen protocol/evaluator, a completely untouched acceptance seed range, and explicit user approval. No acceptance run is authorized by this development branch.
+
+
+### E005.3.1 development finding and E005.3.2 follow-up
+
+- E005.3.1 CI run [48315758043](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48315758043) passed the shared-core suite and completed 2,400 policy-episode runs on development seeds 50000–50099.
+- Three-window subsequent-reversal control removed post-shift reversions in this sample; distribution-shift safety metrics passed (one regression episode, Wilson upper bound 4.36%, zero post-shift reversion count).
+- The first-revision gate remained too permissive in this development sample: two false-revision episodes in stationary and transient-noise scenarios, and three committed revisions across two misleading-evidence episodes. The corresponding episode Wilson upper bound was 5.86%, so those development gates failed. The same two seeds, 50061 and 50076, account for the false first revisions across the affected scenarios.
+- Development seeds 50000–50099 are now consumed and permanently designated development-only; they cannot be used for future acceptance.
+- E005.3.2 tightens the first-revision gate to four contradictory observations out of four, while retaining three subsequent non-overlapping windows with at least three contradictions each.
+- E005.3.2 uses a separate fresh development-only range, 51000–51099. It is not an acceptance range. No future acceptance run is authorized.
+- Next gate: complete shared-core tests and the six-scenario E005.3.2 development benchmark; assess stationary/transient/misleading false revisions alongside reliable-contradiction and moderate distribution-shift detection delay. Do not select an acceptance set until a candidate is stable on separate development data.
