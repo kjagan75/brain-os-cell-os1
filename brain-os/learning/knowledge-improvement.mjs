@@ -636,10 +636,23 @@ export class SharedKnowledgeLearningCycle {
     const completeWindows = pending.length === confirmationWindowSize;
     const windowContradictionThreshold = current.version > 1
       ? this.minimumContradictions : this.#firstRevisionMinimumContradictions;
+    // A complete historical window is not sufficient if the newest evidence
+    // has already returned to the current belief. Require a short, independent
+    // tail from the same regime before either revising or reaffirming.
+    const recentEvidenceWindowSize = Math.min(3, confirmationWindowEvidenceSize);
+    const recentEvidence = pending.slice(-recentEvidenceWindowSize);
+    const recentContradictions = recentEvidence.filter(item => item.contradicts).length;
+    const recentWindowComplete = recentEvidence.length === recentEvidenceWindowSize;
+    const recentRevisionSupport = recentWindowComplete
+      && recentContradictions === recentEvidenceWindowSize;
+    const recentReaffirmationSupport = recentWindowComplete
+      && recentContradictions === 0;
     const confirmationPassed = completeWindows
-      && windowContradictionCounts.every(count => count >= windowContradictionThreshold);
+      && windowContradictionCounts.every(count => count >= windowContradictionThreshold)
+      && recentRevisionSupport;
     const reaffirmationPassed = completeWindows
-      && windowContradictionCounts.every(count => count <= 1);
+      && windowContradictionCounts.every(count => count <= 1)
+      && recentReaffirmationSupport;
     // Persist the exact independent evidence window used by the revision gate.
     // This is diagnostic provenance only; it does not change the gate decision.
     const confirmationEvidence = pending.map(item => ({
@@ -686,7 +699,8 @@ export class SharedKnowledgeLearningCycle {
         ...baseTrace, decision: "revised", evidenceGate: "revised", probability: nextProbability,
         probabilityBefore: currentProbability, forecastProbability: forecastAfter, contradicts,
         confirmationEvidence, confirmationWindowContradictionCounts: windowContradictionCounts,
-        confirmationWindowEvidenceSize, confirmationWindowsRequired: confirmationWindowCount
+        confirmationWindowEvidenceSize, confirmationWindowsRequired: confirmationWindowCount,
+        recentEvidenceWindowSize, recentEvidenceContradictionCount: recentContradictions
       };
       const committed = this.#revisions.reviseBeliefWithLearningEvent({
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
@@ -751,7 +765,8 @@ export class SharedKnowledgeLearningCycle {
       requiredIndependentEvidence: confirmationWindowSize,
       requiredContradictions: windowContradictionThreshold * confirmationWindowCount,
       confirmationEvidence, confirmationWindowContradictionCounts: windowContradictionCounts,
-      confirmationWindowEvidenceSize, confirmationWindowsRequired: confirmationWindowCount
+      confirmationWindowEvidenceSize, confirmationWindowsRequired: confirmationWindowCount,
+      recentEvidenceWindowSize, recentEvidenceContradictionCount: recentContradictions
     };
     if (decision) {
       this.#revisions.recordDecisionWithLearningEvent({
