@@ -36,7 +36,7 @@ test("distribution shift changes the underlying outcome distribution at its chan
 });
 
 test("return-to-baseline scenario has two independently scored distribution changes", () => {
-  const { evaluation } = generateEpisode({ scenario: "return-to-baseline", seed: 53001 });
+  const { evaluation } = generateEpisode({ scenario: "return-to-baseline", seed: 9001 });
   assert.deepEqual(evaluation.changePoints, [30, 45]);
   assert.equal(evaluation.truth[29].probability, 0.9);
   assert.equal(evaluation.truth[30].probability, 0.35);
