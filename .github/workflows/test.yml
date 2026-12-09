@@ -1,4 +1,5 @@
 name: BRAIN-OS CI
+# Canonical automated CI for the single shared cognitive core and the active E005 milestone.
 on:
   push:
     branches: [main]
