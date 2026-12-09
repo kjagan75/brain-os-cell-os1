@@ -347,3 +347,21 @@ This section supersedes earlier E005.4 execution-status notes above.
 - **Validation data:** only previously used seeds 20000–20019; 480 policy-episode runs; 7,200 candidate observations; 7,200/7,200 complete audit records; unique journal event IDs; zero revision-provenance failures; all expected policy runs present. These are evaluator validation checks, not independent acceptance evidence. The 20-episode Wilson upper bounds are not used to make an acceptance decision.
 - **One-shot workflow:** `.github/workflows/e0054-one-shot.yml` is guarded by a unique trigger-file commit, source/configuration pins, a duplicate-trigger check, and a requirement that BRAIN-OS CI pass on the exact trigger commit.
 - **Current execution state:** approved-ready, but not started. No seed in 40000–40099 has been accessed. The next action is to create the one-time trigger record; that commit will start the approved evaluation automatically. Do not edit the trigger record or rerun after it starts.
+
+
+---
+
+## E005.4 one-shot result — completed once, acceptance failed (2026-12-09)
+
+- **Run:** [GitHub Actions run 48312495492](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48312495492), attempt 1.
+- **Full raw report artifact:** [E005.4 held-out evidence](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48312495492/artifacts/16291366275).
+- **Report SHA-256:** `6b2d53ba83575e0f2990c8b7355d57661a19abd232d6258befd03ba71629f729`.
+- **Result summary:** `e005/bench/e005.4-corrective-evaluation-result.json`.
+- **Coverage:** 2,400 policy-episode runs; six scenarios; 100 seeds per scenario; four policies. Candidate audit contained 36,000/36,000 complete observation events, unique journal event IDs, zero provenance failures, and all expected policy runs.
+- **Efficacy:** all three comparisons passed (no-update, naive-overwrite and majority-recency).
+- **Other safety gates:** stationary noise, transient noise, misleading/dependent evidence, context mismatch and revision provenance passed.
+- **Failed gate — distribution shift:** 3 regression events across 105 committed revisions (2.86%); three of 100 episodes had a regression, with one-sided Wilson upper bound 7.271% against a 5% maximum; post-shift reversion count was 3 against a maximum of zero. The affected seeds are retained in the raw report and result summary.
+- **Acceptance decision:** `overallPass=false`. The corrective candidate is **not accepted** for E005.3/E005.4.
+- **No rerun:** the one-shot run completed exactly once. Seeds 40000–40099 are permanently closed and must not be used for tuning, validation, replacement, or another acceptance attempt. The original 30000–30019 set remains closed as well.
+
+**Next planning gate:** do not tune this candidate against the held-out results. If development continues, define a new candidate cycle using separate development data, then freeze a new protocol and a completely untouched acceptance seed range before any new run. This next candidate cycle has not started. PR #55 and PR #57 remain draft/open/unmerged.
