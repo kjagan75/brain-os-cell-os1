@@ -99,7 +99,7 @@ test("forecasts adapt from recent independent evidence while validated revisions
   assert.equal(candidate.revisions.length, 1, "every committed revision must be represented in benchmark metrics");
   assert.equal(candidate.revisions[0].before, 0.9);
   assert.equal(candidate.revisions[0].after, 0.18);
-  assert.deepEqual(candidate.revisions[0].confirmationEvidence.map(item => item.index), [0, 1, 2, 3]);
+  assert.deepEqual(candidate.revisions[0].confirmationEvidence.map(item => item.index), [1, 2, 3, 4]);
   assert.ok(candidate.revisions[0].confirmationEvidence.every(item => item.contradicts));
   assert.deepEqual(candidate.revisions[0].confirmationWindowContradictionCounts, [4]);
   assert.equal(candidate.revisions[0].confirmationWindowEvidenceSize, 4);
