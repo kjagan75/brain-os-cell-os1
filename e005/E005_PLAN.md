@@ -393,3 +393,14 @@ This section supersedes earlier E005.4 execution-status notes above.
 - E005.3.2 tightens the first-revision gate to four contradictory observations out of four, while retaining three subsequent non-overlapping windows with at least three contradictions each.
 - E005.3.2 uses a separate fresh development-only range, 51000–51099. It is not an acceptance range. No future acceptance run is authorized.
 - Next gate: complete shared-core tests and the six-scenario E005.3.2 development benchmark; assess stationary/transient/misleading false revisions alongside reliable-contradiction and moderate distribution-shift detection delay. Do not select an acceptance set until a candidate is stable on separate development data.
+
+
+### E005.3.2 development finding and E005.3.3 sensitivity follow-up
+
+- E005.3.2 CI run [48316876054](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48316876054) passed shared-core tests and all frozen E005.4-style development safety/efficacy checks on seeds 51000–51099.
+- Three-window subsequent-reversal control had zero post-shift reversions; stationary, transient, misleading-evidence, context, provenance, audit and completeness checks all passed.
+- However, the first-revision 4-of-4 rule detected only 78/100 moderate distribution shifts (78% correction recall; mean detection delay 10.38 among detected episodes). The existing efficacy gates passed, but this sensitivity was judged too weak for the intended learning capability.
+- Seeds 51000–51099 are consumed development-only data and cannot be used for future acceptance.
+- E005.3.3 introduces a separate first-revision window of eight observations, requiring at least six contradictions. Subsequent reversals retain three fresh non-overlapping four-observation windows with at least three contradictions each.
+- A development-only minimum correction-recall gate of 90% is added for reliable contradiction and moderate distribution shift. This gate is not part of the old frozen E005.4 protocol and will need to be explicitly included in any new future acceptance protocol.
+- E005.3.3 uses fresh development-only seeds 52000–52099. No acceptance run is authorized.
