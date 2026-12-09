@@ -271,3 +271,23 @@ The proposal is stored in `e005/bench/e005.4-corrective-evaluation-proposal.json
 - **Persistence gates:** exactly 60 unique observation journal events per episode, 100% complete audit fields, gap-free pagination and restart recovery tests.
 
 This is a proposal only. The source commit and configuration hash must be pinned after corrective CI passes, the proposal must be frozen and hashed, and explicit user approval is required before executing seeds 40000–40099 once. No evaluation has been started or authorized by this proposal.
+
+
+### Corrective CI and development validation — 2026-12-09
+
+**CI:** BRAIN-OS CI #629 passed on corrective source commit `fafa1386b5868fc63d4fa69befb09b433638d7e6`. The active shared-core regression suite passed, the E005.1 baseline benchmark passed, and the E005.3 development benchmark completed. [Run #629](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48295808082).
+
+**Development report artifact:** `e005.3-development-report`, artifact ID `16279604078`, SHA-256 `8b0df9509e3394e873d6061d89a5c7d4da606a77c1a1c18f5e233b838cc14ede`. It used 20 validation episodes per scenario (seeds 20000–20019); held-out seeds were not read or executed.
+
+| Validation scenario | Expected Brier | Expected utility | False revision rate | Regression rate | Revisions / episode | Audit completeness |
+|---|---:|---:|---:|---:|---:|---:|
+| Stationary noise | 0.1034 | 0.7960 | 0% | 0% | 0 | 100% |
+| Reliable contradiction | 0.1271 | 0.7107 | 0% | 0% | 1 | 100% |
+| Distribution shift | 0.1920 | 0.4363 | 0% | 0% | 1 | 100% |
+| Transient noise | 0.1033 | 0.7973 | 0% | 0% | 0 | 100% |
+| Misleading/dependent evidence | 0.1036 | 0.7960 | 0% | 0% | 0 | 100% |
+| Context-definition mismatch | 0.1096 | 0.7587 | 0% | 0% | 1 | 100% |
+
+These are development/validation results only, not held-out acceptance evidence. The 20-episode validation split is too small to establish rare-event safety rates or general robustness. The results are encouraging: the targeted distribution-shift and misleading-evidence regressions did not reproduce on this split, and audit completeness is now 100% with episode-scoped recovery. Independent held-out evaluation remains unexecuted.
+
+**Current candidate pin:** `fafa1386b5868fc63d4fa69befb09b433638d7e6`; configuration SHA-256 remains `759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2`. The proposed 40000–40099 seed range is documented but not frozen or executed. A separate approval is required before one-shot evaluation.
