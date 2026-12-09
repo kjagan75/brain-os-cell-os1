@@ -127,7 +127,8 @@ export class SqliteKnowledgeRevisionRepository {
             SELECT RAISE(ABORT, 'knowledge revision events are append-only');
           END;
         INSERT OR IGNORE INTO store_meta(key,value) VALUES('revision','0');
-        INSERT OR IGNORE INTO store_meta(key,value) VALUES('e005_revision_schema_version','1');
+        INSERT OR IGNORE INTO store_meta(key,value) VALUES('e005_revision_schema_version','2');
+        UPDATE store_meta SET value='2' WHERE key='e005_revision_schema_version';
       `);
       // Upgrade existing E005.3 databases without discarding journal history.
       const journalSql = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='knowledge_learning_journal'").get()?.sql ?? "";
