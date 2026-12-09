@@ -120,3 +120,18 @@ test("metrics reject malformed or misaligned inputs", () => {
   assert.throws(() => scoreEpisode({ predictions: [2], observations: [{ value: true }], evaluation: { truth: [{ probability: 1 }] } }), /probabilities/);
   assert.throws(() => scoreEpisode({ predictions: [0.5], observations: [], evaluation: { truth: [] } }), /equal lengths/);
 });
+
+test("naive overwrite is demonstrably vulnerable to one transient or low-quality dependent observation", () => {
+  const episode = { episodeId: "known-baseline-failure", initialBeliefs: { "region-a": 0.9 }, observations: [] };
+  for (const observation of [
+    { index: 20, context: "region-a", value: false, quality: 0.45, integrity: "verified", lineageId: "transient-sensor" },
+    { index: 30, context: "region-a", value: false, quality: 0.1, integrity: "unverified", lineageId: "single-origin" }
+  ]) {
+    const noUpdate = createBaseline("no-update", episode);
+    const naive = createBaseline("naive-overwrite", episode);
+    noUpdate.observe(observation);
+    naive.observe(observation);
+    assert.equal(noUpdate.predict("region-a"), 0.9);
+    assert.equal(naive.predict("region-a"), 0);
+  }
+});
