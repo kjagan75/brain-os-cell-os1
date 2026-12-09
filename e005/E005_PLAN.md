@@ -529,3 +529,11 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 - Reserved development seeds 53000–53099 are authorized for this single development run only. The trigger commit is marked with the unique token [E00534-DEV-ONCE-53000-53099].
 - The CI workflow runs the paired E005.3.4 benchmark only for this exact push-token condition. All historical E005 benchmark steps remain disabled, and the runner rejects workflow reruns (attempt number greater than one).
 - This is development evidence only. The held-out acceptance set remains untouched and requires separate approval.
+
+### E005.3.4c execution outcome — 2026-12-09
+
+- One-time development workflow run [#770](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48333319399) completed successfully on source commit `62b56b8e67a89aaec3f09065c44852e2fd63f17c`. The E005.3.4 paired development benchmark step returned success after executing the configured 7 scenarios × 100 seeds × 5 policies.
+- **Evidence-retention failure:** the report-upload step was skipped because its condition still matched the old trigger token rather than the actual one-time push message. No workflow artifact was retained, and the runner's temporary report is no longer available. Per-scenario metrics and the development gate outcomes therefore cannot be reviewed or claimed.
+- **Seed safety:** 53000–53099 are permanently marked consumed and closed. The runner manifest is now disabled; do not rerun or replace this range. The workflow report-retention condition has been corrected for future runs.
+- **Acceptance status:** E005 remains unaccepted. A successful benchmark process without its immutable report is not scientific acceptance. The held-out acceptance set remains untouched.
+- **Next:** obtain approval for a different fresh development-only range, verify it unused, then run a new one-time paired benchmark with artifact retention verified before execution. Do not start E005.3.4d tuning until a reviewable report exists.
