@@ -80,6 +80,9 @@ test("forecasts adapt from recent independent evidence while validated revisions
     }
   }
   assert.equal(revisionRepository.getCurrent("e005:candidate-test:region-a").version, 2);
+  assert.equal(candidate.revisions.length, 1, "every committed revision must be represented in benchmark metrics");
+  assert.equal(candidate.revisions[0].before, 0.9);
+  assert.equal(candidate.revisions[0].after, 0.18);
   assert.ok(probability > 0.2 && probability < 0.3, "forecast should adapt without overreacting to a single observation");
   assert.equal(await candidate.predict("region-a"), 0.2);
 });
