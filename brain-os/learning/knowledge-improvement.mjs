@@ -34,8 +34,8 @@ export class SharedKnowledgeLearningCycle {
   #pending = new Map();
   #lineages = new Map();
   #predictions = new Map();
-  #recentEvidence = new Map();
-  #predictionWindowSize;
+  #forecast = new Map();
+  #predictionLearningRate;
   #trace = [];
 
   constructor({
@@ -45,8 +45,7 @@ export class SharedKnowledgeLearningCycle {
     minimumContradictions = 4,
     priorWeight = 3,
     minimumQuality = 0.8,
-    predictionPriorWeight = 2,
-    predictionWindowSize = 7,
+    predictionLearningRate = 0.25,
     idFactory = randomUUID,
     clock = () => new Date()
   } = {}) {
@@ -66,16 +65,15 @@ export class SharedKnowledgeLearningCycle {
       throw new TypeError("minimumContradictions must be between 2 and minimumIndependentEvidence");
     }
     if (!Number.isFinite(priorWeight) || priorWeight <= 0) throw new TypeError("priorWeight must be positive");
-    if (!Number.isFinite(predictionPriorWeight) || predictionPriorWeight <= 0) throw new TypeError("predictionPriorWeight must be positive");
-    if (!Number.isInteger(predictionWindowSize) || predictionWindowSize < 1) throw new TypeError("predictionWindowSize must be a positive integer");
+    unit(predictionLearningRate, "predictionLearningRate");
+    if (predictionLearningRate <= 0) throw new TypeError("predictionLearningRate must be greater than zero");
     this.#classification = classificationStore;
     this.#revisions = revisionRepository;
     this.#minimumIndependentEvidence = minimumIndependentEvidence;
     this.minimumContradictions = minimumContradictions;
     this.priorWeight = priorWeight;
-    this.#predictionPriorWeight = predictionPriorWeight;
+    this.#predictionLearningRate = predictionLearningRate;
     this.#minimumQuality = unit(minimumQuality, "minimumQuality");
-    this.#predictionWindowSize = predictionWindowSize;
     if (typeof idFactory !== "function" || typeof clock !== "function") throw new TypeError("idFactory and clock must be functions");
     this.idFactory = idFactory;
     this.clock = clock;
@@ -84,17 +82,24 @@ export class SharedKnowledgeLearningCycle {
     const consumed = new Set(journal.filter(item => item.type === "observation").map(item => item.predictionId));
     for (const item of journal) {
       this.#trace.push({ type: item.type, ...item.payload });
-      if (item.type === "prediction" && !consumed.has(item.predictionId)) {
-        this.#predictions.set(item.predictionId, Object.freeze({ ...item.payload }));
+      if (item.type === "prediction") {
+        const prediction = item.payload;
+        const key = item.beliefKey + "::" + prediction.context;
+        if (!this.#forecast.has(key)) this.#forecast.set(key, prediction.probability);
+        if (!consumed.has(item.predictionId)) {
+          this.#predictions.set(item.predictionId, Object.freeze({ ...prediction }));
+        }
       }
       if (item.type === "observation") {
         const observation = item.payload;
         const key = item.beliefKey + "::" + observation.context;
         if (observation.decision !== "unresolved") {
-          const recent = this.#recentEvidence.get(key) ?? [];
-          recent.push({ ...observation, probability: observation.value ? 1 : 0 });
-          if (recent.length > this.#predictionWindowSize) recent.shift();
-          this.#recentEvidence.set(key, recent);
+          const priorForecast = this.#forecast.get(key) ?? 0.5;
+          const forecast = Number.isFinite(observation.forecastProbability)
+            ? observation.forecastProbability
+            : this.#predictionLearningRate * (observation.value ? 1 : 0)
+              + (1 - this.#predictionLearningRate) * priorForecast;
+          this.#forecast.set(key, forecast);
           const lineageSet = this.#lineages.get(item.beliefKey) ?? new Set();
           lineageSet.add(observation.lineageId);
           this.#lineages.set(item.beliefKey, lineageSet);
@@ -154,15 +159,7 @@ export class SharedKnowledgeLearningCycle {
     if (storedContext && storedContext !== context) throw new Error("belief context mismatch: register a separately scoped belief");
     const storedProbability = head.record.metadata?.learningState?.probability;
     const baseProbability = unit(probability ?? storedProbability, "probability");
-    const priorProbability = unit(
-      head.record.metadata?.learningState?.priorProbability ?? baseProbability,
-      "prior probability"
-    );
-    const recent = this.#recentEvidence.get(beliefKey + "::" + context) ?? [];
-    const recentTotal = recent.reduce((sum, item) => sum + item.probability, 0);
-    probability = recent.length
-      ? (this.#predictionPriorWeight * priorProbability + recentTotal) / (this.#predictionPriorWeight + recent.length)
-      : baseProbability;
+    probability = this.#forecast.get(beliefKey + "::" + context) ?? baseProbability;
     if (dueAt !== null && !Number.isFinite(Date.parse(dueAt))) throw new TypeError("dueAt must be a valid timestamp");
     const prediction = Object.freeze({
       predictionId: this.idFactory(), beliefKey, recordId: head.record.id,
@@ -436,6 +433,9 @@ export class SharedKnowledgeLearningCycle {
       integrity: observation.integrity, observedAt
     };
     const occurredAt = new Date(observedAt).toISOString();
+    const forecastBefore = this.#forecast.get(prediction.beliefKey + "::" + prediction.context) ?? prediction.probability;
+    const forecastAfter = this.#predictionLearningRate * (observation.value ? 1 : 0)
+      + (1 - this.#predictionLearningRate) * forecastBefore;
     const journalEvent = result => ({
       eventId: "observation:" + predictionId, eventType: "observation",
       beliefKey: prediction.beliefKey, predictionId, payload: result, occurredAt
@@ -446,12 +446,7 @@ export class SharedKnowledgeLearningCycle {
         lineageSet.add(lineageId);
         this.#lineages.set(prediction.beliefKey, lineageSet);
         if (nextPending) this.#pending.set(prediction.beliefKey + "::" + prediction.context, nextPending);
-        const recentKey = prediction.beliefKey + "::" + prediction.context;
-        const recent = [...(this.#recentEvidence.get(recentKey) ?? []), {
-          ...result, probability: result.value ? 1 : 0
-        }];
-        if (recent.length > this.#predictionWindowSize) recent.shift();
-        this.#recentEvidence.set(recentKey, recent);
+        this.#forecast.set(prediction.beliefKey + "::" + prediction.context, result.forecastProbability);
       }
       this.#predictions.delete(predictionId);
       this.#trace.push({ type: "observation", ...result });
@@ -516,7 +511,10 @@ export class SharedKnowledgeLearningCycle {
         throw new Error("duplicate knowledge id in shared classification: " + classified.id);
       }
       nextRecord.metadata.classification = knowledgeClassificationMetadata(classified);
-      const result = { ...baseTrace, decision: "revised", probability: nextProbability, probabilityBefore: currentProbability, contradicts };
+      const result = {
+        ...baseTrace, decision: "revised", probability: nextProbability,
+        probabilityBefore: currentProbability, forecastProbability: forecastAfter, contradicts
+      };
       const committed = this.#revisions.reviseBeliefWithLearningEvent({
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
         newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
@@ -533,11 +531,7 @@ export class SharedKnowledgeLearningCycle {
       lineageSet.add(lineageId);
       this.#lineages.set(prediction.beliefKey, lineageSet);
       this.#pending.set(key, []);
-      const recent = [...(this.#recentEvidence.get(key) ?? []), {
-        ...result, probability: result.value ? 1 : 0
-      }];
-      if (recent.length > this.#predictionWindowSize) recent.shift();
-      this.#recentEvidence.set(key, recent);
+      this.#forecast.set(key, result.forecastProbability);
       this.#predictions.delete(predictionId);
       this.#trace.push({ type: "observation", ...result });
       return result;
@@ -566,6 +560,7 @@ export class SharedKnowledgeLearningCycle {
       ...baseTrace,
       decision: contradicts ? "challenge" : "retain",
       reason: contradicts ? "awaiting-independent-confirmation" : "observation-consistent-with-current-belief",
+      forecastProbability: forecastAfter,
       independentObservations: pending.length,
       independentContradictions: contradictionCount
     };
