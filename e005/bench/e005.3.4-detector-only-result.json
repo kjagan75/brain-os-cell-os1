@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "experiment": "E005.3.4e focused detector-only paired development comparison",
+  "status": "completed-once",
+  "overallPass": true,
+  "execution": {
+    "workflowRunId": 48355336513,
+    "workflowUrl": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48355336513",
+    "runAttempt": 1,
+    "sourceCommit": "0878c56e00b9e68d78da25619cd81770face58e1",
+    "artifactId": 16309983235,
+    "artifactUrl": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48355336513/artifacts/16309983235",
+    "artifactSha256": "9132d5da579fb9159e055490624b501c1c0691df2cf31e0d7d46df05dfbfc0cb",
+    "seedRange": [
+      56000,
+      56019
+    ],
+    "seedsConsumed": true,
+    "reruns": 0
+  },
+  "scope": {
+    "seeds": 20,
+    "scenarios": 5,
+    "episodesPerScenario": 20,
+    "pairedEpisodes": 100,
+    "detectorEpisodeRuns": 200,
+    "heldOutAcceptanceAccessed": false,
+    "learningPoliciesExecuted": false,
+    "knowledgeRevisionsPossible": false
+  },
+  "pairedResults": [
+    {
+      "scenario": "stationary-noise",
+      "episodes": 20,
+      "legacyFalseChallengeEpisodes": 0,
+      "confirmedFalseChallengeEpisodes": 0
+    },
+    {
+      "scenario": "moderate-shift",
+      "episodes": 20,
+      "changePoint": 30,
+      "legacyDetectionEpisodes": 20,
+      "confirmedDetectionEpisodes": 20,
+      "legacyMeanDetectionDelay": 3.35,
+      "confirmedMeanDetectionDelay": 12.6
+    },
+    {
+      "scenario": "transient-interruption",
+      "episodes": 20,
+      "transientLength": 5,
+      "legacyFalseChallengeEpisodes": 20,
+      "confirmedFalseChallengeEpisodes": 0
+    },
+    {
+      "scenario": "context-mismatch",
+      "episodes": 20,
+      "legacyRoutedFalseChallengeEpisodes": 0,
+      "confirmedRoutedFalseChallengeEpisodes": 0,
+      "confirmedSharedStateDiagnosticEpisodes": 20,
+      "confirmedSharedStateDiagnosticTotalSignals": 56,
+      "note": "Context isolation must be enforced by a per-context detector registry; the detector itself does not identify context."
+    },
+    {
+      "scenario": "return-to-baseline",
+      "episodes": 20,
+      "legacyIncreaseDetectionEpisodes": 20,
+      "legacyReturnDetectionEpisodes": 20,
+      "confirmedIncreaseDetectionEpisodes": 20,
+      "confirmedReturnDetectionEpisodes": 20,
+      "legacyMeanIncreaseDelay": 3.4,
+      "legacyMeanReturnDelay": 3.75,
+      "confirmedMeanIncreaseDelay": 7,
+      "confirmedMeanReturnDelay": 11
+    }
+  ],
+  "gates": {
+    "stationaryFalseChallenge": {
+      "actual": 0,
+      "maximum": 1,
+      "passed": true
+    },
+    "transientFalseChallenge": {
+      "actual": 0,
+      "maximum": 1,
+      "passed": true
+    },
+    "contextMismatchFalseChallenge": {
+      "actual": 0,
+      "maximum": 0,
+      "passed": true
+    },
+    "moderateShiftDetection": {
+      "actual": 20,
+      "minimum": 18,
+      "passed": true
+    },
+    "returnToBaselineIncreaseDetection": {
+      "actual": 20,
+      "minimum": 18,
+      "passed": true
+    },
+    "returnToBaselineDecreaseDetection": {
+      "actual": 20,
+      "minimum": 18,
+      "passed": true
+    }
+  },
+  "interpretation": {
+    "positive": "The confirmed detector removed all 20 transient-interruption false challenges in this paired sample while retaining 20/20 moderate-shift and 20/20 two-direction return-to-baseline detections.",
+    "tradeoff": "The confirmed detector was slower: mean delay 12.6 vs 3.35 steps for moderate shift, and 7/11 vs 3.4/3.75 steps for the two return-to-baseline transitions.",
+    "context": "Context mismatch is an upstream routing responsibility. With context-keyed detector instances there were zero false challenges; a deliberately shared-state diagnostic produced false alerts in all 20 episodes.",
+    "limitation": "This is a small synthetic development diagnostic, not independent validation or acceptance evidence."
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "experiment": "E005.3.4e focused detector-only paired development comparison",
+  "status": "approved-ready",
+  "executionAllowed": true,
+  "requiresExplicitUserApproval": true,
+  "approval": {
+    "status": "explicitly-approved",
+    "recordedDate": "2026-12-09",
+    "userInstruction": "Run a small, detector-only paired development comparison, focused on stationary noise, moderate shifts, transient interruptions, context mismatch and return-to-baseline.",
+    "scope": "One detector-only paired development run; no learning-policy benchmark, no tuning, no held-out acceptance."
+  },
+  "data": {
+    "developmentSeeds": [
+      56000,
+      56019
+    ],
+    "stepsPerEpisode": 60,
+    "scenarios": [
+      "stationary-noise",
+      "moderate-shift",
+      "transient-interruption",
+      "context-mismatch",
+      "return-to-baseline"
+    ],
+    "episodesPerScenario": 20,
+    "pairedDetectors": [
+      "bidirectional-page-hinkley-reset-after-signal",
+      "confirmed-residual-shift"
+    ],
+    "totalPairedEpisodes": 100,
+    "totalDetectorEpisodeRuns": 200
+  },
+  "detectorConfig": {
+    "legacy": {
+      "delta": 0.02,
+      "threshold": 0.8,
+      "minimumObservations": 6,
+      "resetAfterSignal": true
+    },
+    "confirmed": {
+      "baselineWindowSize": 12,
+      "comparisonWindowSize": 8,
+      "minimumEffect": 0.2,
+      "confidenceMultiplier": 2.35,
+      "confirmationsRequired": 1,
+      "resetAfterSignal": false
+    }
+  },
+  "protocol": {
+    "pairing": "identical seeded residual stream supplied to both detectors within each episode",
+    "detectorInputs": "residual values only; scenario labels and change points are evaluator-only",
+    "contextMismatch": "separate detector state keyed by context; a shared-state diagnostic is reported separately and is not included in candidate gates",
+    "transientInterruption": "five anomalous observations followed by an explicit rejected-evidence reset; alerts before reset are counted",
+    "returnToBaseline": "low residual regime, sustained moderate increase, then return to initial low regime",
+    "noLearningOrRevision": "detectors emit alerts only; no knowledge store or revision API is invoked",
+    "noHeldOutAcceptance": true,
+    "noSeedReplacementOrReuse": true,
+    "noTuningOrRerun": true
+  },
+  "gates": {
+    "stationaryFalseChallengeEpisodesAtMost": 1,
+    "transientFalseChallengeEpisodesAtMost": 1,
+    "contextMismatchFalseChallengeEpisodesAtMost": 0,
+    "moderateShiftDetectionEpisodesAtLeast": 18,
+    "returnToBaselineIncreaseDetectionEpisodesAtLeast": 18,
+    "returnToBaselineDecreaseDetectionEpisodesAtLeast": 18
+  },
+  "guardrails": {
+    "consumedDevelopmentRanges": [
+      [
+        10000,
+        10019
+      ],
+      [
+        20000,
+        20019
+      ],
+      [
+        30000,
+        30019
+      ],
+      [
+        40000,
+        40099
+      ],
+      [
+        50000,
+        50099
+      ],
+      [
+        51000,
+        51099
+      ],
+      [
+        52000,
+        52099
+      ],
+      [
+        53000,
+        53099
+      ],
+      [
+        54000,
+        54099
+      ],
+      [
+        55000,
+        55099
+      ]
+    ],
+    "reservedDevelopmentRanges": [
+      [
+        56000,
+        56019
+      ]
+    ],
+    "permanentlyClosedHeldOutRanges": [
+      [
+        30000,
+        30019
+      ],
+      [
+        40000,
+        40099
+      ]
+    ],
+    "noReuse": true,
+    "noSeedReplacement": true,
+    "noHeldOutAcceptance": true
+  },
+  "execution": {
+    "status": "approved-ready",
+    "seedRange": [
+      56000,
+      56019
+    ],
+    "runAttemptMustEqual": 1,
+    "triggerToken": "[E00534-DETECTOR-ONLY-ONCE-56000-56019]",
+    "reportPath": "e005/bench/output/e005.3.4-detector-only-report.json",
+    "artifactName": "e005.3.4-detector-only-56000-56019"
+  }
+}

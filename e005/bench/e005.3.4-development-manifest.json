@@ -94,6 +94,14 @@
       [
         54000,
         54099
+      ],
+      [
+        55000,
+        55099
+      ],
+      [
+        56000,
+        56019
       ]
     ],
     "developmentRangeOnly": true,
@@ -107,6 +115,14 @@
       [
         54000,
         54099
+      ],
+      [
+        55000,
+        55099
+      ],
+      [
+        56000,
+        56019
       ]
     ],
     "noReuse": true,
@@ -159,6 +175,43 @@
         "regressionPass": false
       },
       "failedReason": "Nine regression events/post-shift reversions in return-to-baseline candidate episodes; detector-only alerts did not alter revision decisions. Detector false-challenge episodes were high across stationary and transient/no-change scenarios."
-    }
+    },
+    "latestDevelopmentRun": {
+      "workflowRunId": 48349475532,
+      "runAttempt": 1,
+      "sourceCommit": "68aae790652b076c44ccc551a1b6c26133568e14",
+      "workflowConclusion": "success",
+      "seedRange": [
+        55000,
+        55099
+      ],
+      "reportArtifactId": 16308582616,
+      "reportArtifactName": "e005.3.4-development-55000-55099-68aae790652b076c44ccc551a1b6c26133568e14",
+      "reportStatus": "artifact retained; efficacy report not re-scored in this focused task",
+      "seedsConsumed": true
+    },
+    "nextReservedDetectorOnlyRange": [
+      56000,
+      56019
+    ],
+    "latestDetectorOnlyRun": {
+      "workflowRunId": 48355336513,
+      "runAttempt": 1,
+      "sourceCommit": "0878c56e00b9e68d78da25619cd81770face58e1",
+      "workflowConclusion": "success",
+      "seedRange": [
+        56000,
+        56019
+      ],
+      "pairedEpisodes": 100,
+      "detectorEpisodeRuns": 200,
+      "overallPass": true,
+      "reportArtifactId": 16309983235,
+      "reportArtifactSha256": "9132d5da579fb9159e055490624b501c1c0691df2cf31e0d7d46df05dfbfc0cb",
+      "noHeldOutAcceptance": true,
+      "seedsConsumed": true,
+      "reruns": 0
+    },
+    "nextStep": "Analyse the latency-versus-false-alert tradeoff; do not reuse 56000-56019."
   }
 }
