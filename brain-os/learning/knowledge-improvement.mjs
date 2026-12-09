@@ -640,6 +640,12 @@ export class SharedKnowledgeLearningCycle {
       && windowContradictionCounts.every(count => count >= windowContradictionThreshold);
     const reaffirmationPassed = completeWindows
       && windowContradictionCounts.every(count => count <= 1);
+    // Persist the exact independent evidence window used by the revision gate.
+    // This is diagnostic provenance only; it does not change the gate decision.
+    const confirmationEvidence = pending.map(item => ({
+      index: item.index, predictionId: item.predictionId, value: item.value,
+      contradicts: item.contradicts, lineageId: item.lineageId, evidenceRef: item.evidenceRef
+    }));
 
     // The initial revision uses one fresh, non-overlapping confirmation window.
     // Every later reversal requires the configured number of consecutive,
@@ -678,7 +684,9 @@ export class SharedKnowledgeLearningCycle {
       nextRecord.metadata.classification = knowledgeClassificationMetadata(classified);
       const result = {
         ...baseTrace, decision: "revised", evidenceGate: "revised", probability: nextProbability,
-        probabilityBefore: currentProbability, forecastProbability: forecastAfter, contradicts
+        probabilityBefore: currentProbability, forecastProbability: forecastAfter, contradicts,
+        confirmationEvidence, confirmationWindowContradictionCounts: windowContradictionCounts,
+        confirmationWindowEvidenceSize, confirmationWindowsRequired: confirmationWindowCount
       };
       const committed = this.#revisions.reviseBeliefWithLearningEvent({
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
@@ -741,7 +749,9 @@ export class SharedKnowledgeLearningCycle {
       independentObservations: pending.length,
       independentContradictions: contradictionCount,
       requiredIndependentEvidence: confirmationWindowSize,
-      requiredContradictions: windowContradictionThreshold * confirmationWindowCount
+      requiredContradictions: windowContradictionThreshold * confirmationWindowCount,
+      confirmationEvidence, confirmationWindowContradictionCounts: windowContradictionCounts,
+      confirmationWindowEvidenceSize, confirmationWindowsRequired: confirmationWindowCount
     };
     if (decision) {
       this.#revisions.recordDecisionWithLearningEvent({
