@@ -14,7 +14,7 @@ for (const scenario of SCENARIO_IDS) {
   for (let seed = seeds[0]; seed <= seeds[1]; seed += 1) {
     const { publicEpisode, evaluation } = generateEpisode({ scenario, seed, steps: manifest.stepsPerEpisode });
     for (const policyName of BASELINE_IDS) {
-      const policy = createBaseline(policyName, publicEpisode, { window: manifest.scoring.majorityWindow });
+      const policy = createBaseline(policyName, publicEpisode, { window: manifest.scoring.majorityWindow, priorWeight: manifest.scoring.majorityPriorWeight });
       const predictions = [];
       for (const observation of publicEpisode.observations) {
         predictions.push(policy.predict(observation.context));
