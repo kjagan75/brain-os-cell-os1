@@ -481,18 +481,25 @@ export class SharedKnowledgeLearningCycle {
       // Validate the new immutable E004 record before committing its shared-store version.
       normalizeKnowledgeRecord(classified);
       nextRecord.metadata.classification = knowledgeClassificationMetadata(classified);
-      const revised = this.#revisions.reviseBelief({
+      const result = { ...baseTrace, decision: "revised", probability: nextProbability };
+      const committed = this.#revisions.reviseBeliefWithLearningEvent({
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
         newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
         observationRefs: pending.map(item => item.predictionId),
         evidenceRefs,
         evaluatorDecision: { gate: "passed", independentLineages: pending.length, contradictionCount, minimumRequired: this.#minimumIndependentEvidence, minimumContradictions: this.minimumContradictions, priorWeight: this.priorWeight },
-        confidenceBefore: current.record.confidence, confidenceAfter: classified.confidence
+        confidenceBefore: current.record.confidence, confidenceAfter: classified.confidence,
+        occurredAt: result.observedAt ? new Date(result.observedAt).toISOString() : this.clock().toISOString(),
+        learningEvent: {
+          eventType: "observation", beliefKey: prediction.beliefKey,
+          predictionId, payload: result,
+          occurredAt: result.observedAt ? new Date(result.observedAt).toISOString() : this.clock().toISOString()
+        }
       });
+      result.currentRecordId = committed.head.record.id;
       this.#classification.addRecord(classified);
       this.#pending.set(key, []);
-      const result = { ...baseTrace, decision: "revised", currentRecordId: revised.record.id, probability: nextProbability };
-      this.#recordTrace("observation", result);
+      this.#trace.push({ type: "observation", ...result });
       return result;
     }
 
