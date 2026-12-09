@@ -73,7 +73,7 @@ export class SqliteKnowledgeRevisionRepository {
         CREATE TABLE IF NOT EXISTS knowledge_learning_journal(
           sequence INTEGER PRIMARY KEY AUTOINCREMENT,
           event_id TEXT NOT NULL UNIQUE,
-          event_type TEXT NOT NULL CHECK(event_type IN ('prediction','observation','verification-selection','hypothesis-comparison')),
+          event_type TEXT NOT NULL CHECK(event_type IN ('prediction','observation','verification-selection','hypothesis-comparison','verification-execution')),
           belief_key TEXT NOT NULL,
           prediction_id TEXT,
           payload_json TEXT NOT NULL,
@@ -128,11 +128,11 @@ export class SqliteKnowledgeRevisionRepository {
           END;
         INSERT OR IGNORE INTO store_meta(key,value) VALUES('revision','0');
         INSERT OR IGNORE INTO store_meta(key,value) VALUES('e005_revision_schema_version','2');
-        UPDATE store_meta SET value='2' WHERE key='e005_revision_schema_version';
+        UPDATE store_meta SET value='3' WHERE key='e005_revision_schema_version';
       `);
       // Upgrade existing E005.3 databases without discarding journal history.
       const journalSql = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='knowledge_learning_journal'").get()?.sql ?? "";
-      if (!journalSql.includes("hypothesis-comparison")) {
+      if (!journalSql.includes("verification-execution")) {
         const migrateJournal = db.transaction(() => {
           db.exec(`
             DROP TRIGGER IF EXISTS knowledge_learning_journal_no_update;
@@ -143,7 +143,7 @@ export class SqliteKnowledgeRevisionRepository {
             CREATE TABLE knowledge_learning_journal(
               sequence INTEGER PRIMARY KEY AUTOINCREMENT,
               event_id TEXT NOT NULL UNIQUE,
-              event_type TEXT NOT NULL CHECK(event_type IN ('prediction','observation','verification-selection','hypothesis-comparison')),
+              event_type TEXT NOT NULL CHECK(event_type IN ('prediction','observation','verification-selection','hypothesis-comparison','verification-execution')),
               belief_key TEXT NOT NULL,
               prediction_id TEXT,
               payload_json TEXT NOT NULL,
@@ -289,7 +289,7 @@ export class SqliteKnowledgeRevisionRepository {
     eventId = required(eventId, "eventId");
     beliefKey = required(beliefKey, "beliefKey");
     if (!["prediction", "observation", "verification-selection", "hypothesis-comparison"].includes(eventType)) {
-      throw new Error("eventType must be prediction, observation or verification-selection");
+      throw new Error("eventType must be a supported learning journal event");
     }
     if (predictionId !== null) predictionId = required(predictionId, "predictionId");
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("payload must be an object");
