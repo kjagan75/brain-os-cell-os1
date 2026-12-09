@@ -1,7 +1,7 @@
 {
-  "version": 4,
+  "version": 5,
   "purpose": "E005.3 training and validation development only; never use as a held-out acceptance manifest",
-  "changeNote": "E005.3.2 development candidate: require all four observations to contradict for the first revision; retain three consecutive non-overlapping 4-observation windows with at least three contradictions each for subsequent reversals. Development only; validate on fresh seeds and preserve a separate untouched future acceptance set.",
+  "changeNote": "E005.3.3 development candidate: first revision requires at least six contradictions in one fresh eight-observation window; subsequent reversals require three consecutive non-overlapping four-observation windows, each with at least three contradictions. This increases moderate-shift detection power while retaining strict false-revision control. Development only.",
   "learningParameters": {
     "minimumIndependentEvidence": 4,
     "minimumContradictions": 3,
@@ -9,6 +9,7 @@
     "predictionLearningRate": 0.25,
     "minimumQuality": 0.8,
     "subsequentConfirmationWindows": 3,
-    "firstRevisionMinimumContradictions": 4
+    "firstRevisionMinimumContradictions": 6,
+    "firstRevisionEvidenceWindowSize": 8
   }
 }
