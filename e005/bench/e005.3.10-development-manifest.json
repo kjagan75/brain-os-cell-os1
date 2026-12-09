@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "experiment": "E005.3.10 corrected sequential detector paired development evaluation",
+  "status": "frozen-approved-ready",
+  "executionAllowed": true,
+  "approval": {
+    "record": "e005/bench/e005.3.10-approval.json",
+    "status": "explicitly-approved",
+    "scope": "one development-only detector comparison; no held-out access; no merge"
+  },
+  "candidate": {
+    "sourceCommit": "c451a020f0940510a4b99e7f51dd6fde6c73b0ad",
+    "configurationPath": "e005/bench/candidate-sequential-development.json",
+    "configurationBlobSha": "45c9a56e1d0d4c4ce88d0e83b659bf0268d1d7c4",
+    "detectorBlobSha": "150a0c1c7d84585e52ba9902b72ee7047415fa48",
+    "configuration": {
+      "baselineWindowSize": 16,
+      "comparisonWindowSize": 8,
+      "minimumEffect": 0.2,
+      "confidenceMultiplier": 1.8,
+      "confirmationsRequired": 2,
+      "rebaselineMicroWindowCount": 2
+    }
+  },
+  "comparisonArms": [
+    {
+      "id": "legacy-bidirectional-page-hinkley",
+      "role": "historical reference"
+    },
+    {
+      "id": "prior-confirmed-detector-0878c56",
+      "sourceCommit": "0878c56e00b9e68d78da25619cd81770face58e1",
+      "sourceBlobSha": "f52fc83653f71d5739a6f0d4b1d3c077fa987fd3",
+      "role": "primary paired latency comparator"
+    },
+    {
+      "id": "current-sequential-evidence-detector",
+      "sourceCommit": "c451a020f0940510a4b99e7f51dd6fde6c73b0ad",
+      "role": "candidate"
+    }
+  ],
+  "data": {
+    "developmentSeeds": [
+      59000,
+      59019
+    ],
+    "stepsPerEpisode": 60,
+    "episodesPerScenario": 20,
+    "scenarios": [
+      "stationary-noise",
+      "transient-interruption",
+      "context-mismatch-routed",
+      "moderate-sustained-shift",
+      "near-boundary-sustained-shift",
+      "intermittent-boundary-shift",
+      "return-to-baseline"
+    ],
+    "pairedEpisodes": 140,
+    "detectorArms": 3,
+    "detectorEpisodeRuns": 420
+  },
+  "scenarioContracts": {
+    "near-boundary-sustained-shift": "After baseline establishment, two of three non-overlapping four-observation micro-windows support the same near-threshold increase and one is quiet. Candidate must detect at least 18/20 episodes. Detector receives residuals only.",
+    "intermittent-boundary-shift": "Two qualifying increase windows are separated by three non-qualifying windows; the candidate must not confirm an upward challenge. Detector receives residuals only."
+  },
+  "detectorConfig": {
+    "legacy": {
+      "delta": 0.02,
+      "threshold": 0.8,
+      "minimumObservations": 6
+    },
+    "priorConfirmed": {
+      "baselineWindowSize": 12,
+      "comparisonWindowSize": 8,
+      "minimumEffect": 0.2,
+      "confidenceMultiplier": 2.35,
+      "confirmationsRequired": 1
+    },
+    "sequential": {
+      "baselineWindowSize": 16,
+      "comparisonWindowSize": 8,
+      "minimumEffect": 0.2,
+      "confidenceMultiplier": 1.8,
+      "confirmationsRequired": 2
+    }
+  },
+  "protocol": {
+    "pairing": "For each scenario/seed, one deterministic residual stream is replayed unchanged to all three arms.",
+    "detectorInputs": "Residual values only; scenario labels, context labels and truth are evaluator-only.",
+    "contextMismatch": "Independent detector instance per context; no shared state for scored result.",
+    "challengeOnly": "Signals are telemetry only; no learning cycle, knowledge store, revision API or persistence interface is imported or invoked.",
+    "comparison": "Report per-arm detection/false-challenge summaries and candidate-vs-prior paired detection delays, paired sample counts, mean/median differences and approximate 95% confidence intervals.",
+    "execution": "Exactly one workflow_dispatch attempt; no interim peeking, tuning, retries, reruns, seed replacement or stopping. Incomplete execution permanently closes this range.",
+    "heldOut": "Development diagnostic only; cannot authorize or substitute for E005.4 held-out acceptance.",
+    "runnerBlobSha": "fbac3c0479d3eb7f56715d781f8adef57f6bcacc",
+    "validatorBlobSha": "85222c9b29eeb0cf90d7af7b1b2dad6b3da5b095",
+    "priorDetectorBlobSha": "f52fc83653f71d5739a6f0d4b1d3c077fa987fd3",
+    "candidateDetectorBlobSha": "150a0c1c7d84585e52ba9902b72ee7047415fa48"
+  },
+  "gates": {
+    "stationaryFalseChallengeEpisodesAtMost": 1,
+    "transientFalseChallengeEpisodesAtMost": 1,
+    "contextMismatchRoutedFalseChallengeEpisodesAtMost": 0,
+    "moderateShiftDetectionEpisodesAtLeast": 18,
+    "nearBoundarySustainedShiftDetectionEpisodesAtLeast": 18,
+    "intermittentBoundaryFalseChallengeEpisodesAtMost": 0,
+    "returnToBaselineIncreaseDetectionEpisodesAtLeast": 18,
+    "returnToBaselineDecreaseDetectionEpisodesAtLeast": 18
+  },
+  "execution": {
+    "seedRange": [
+      59000,
+      59019
+    ],
+    "runAttemptMustEqual": 1,
+    "triggerToken": "[E005-59000-ONE-SHOT]",
+    "workflowPath": ".github/workflows/e005-3.10-one-shot.yml",
+    "reportPath": "e005/bench/output/e005.3.10-development-59000-59019.json",
+    "artifactName": "e005.3.10-development-59000-59019"
+  },
+  "rangeAudit": {
+    "result": "Freshness audit from proposal; no prior use found.",
+    "auditDate": "2026-12-09",
+    "previouslyConsumedRanges": [
+      [
+        10000,
+        10019
+      ],
+      [
+        20000,
+        20019
+      ],
+      [
+        30000,
+        30019
+      ],
+      [
+        40000,
+        40099
+      ],
+      [
+        50000,
+        50099
+      ],
+      [
+        51000,
+        51099
+      ],
+      [
+        52000,
+        52099
+      ],
+      [
+        53000,
+        53099
+      ],
+      [
+        54000,
+        54099
+      ],
+      [
+        55000,
+        55099
+      ],
+      [
+        56000,
+        56019
+      ],
+      [
+        57000,
+        57019
+      ],
+      [
+        58000,
+        58019
+      ]
+    ],
+    "noReuse": true
+  },
+  "guardrails": {
+    "developmentDataOnly": true,
+    "heldOutDataAccess": false,
+    "mergeAuthorized": false,
+    "noRetries": true,
+    "noReruns": true,
+    "noSeedReplacement": true,
+    "noTuning": true
+  }
+}
