@@ -182,7 +182,7 @@ export class SqliteKnowledgeRevisionRepository {
         confidenceBefore, confidenceAfter, new Date(occurredAt).toISOString());
       const changed = this.#db.prepare(`
         UPDATE knowledge_revision_heads
-        SET current_record_id=?, version=version+1, updated_at=?
+        SET current_record_id=?, version=version+1, head_status='active', updated_at=?
         WHERE belief_key=? AND current_record_id=?
       `).run(id, new Date(occurredAt).toISOString(), beliefKey, expectedCurrentRecordId);
       if (changed.changes !== 1) throw new Error("concurrent revision conflict");
