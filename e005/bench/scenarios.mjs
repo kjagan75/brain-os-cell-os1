@@ -85,9 +85,7 @@ export function generateEpisode({ scenario, seed, steps = 60 } = {}) {
     seed,
     truth: Object.freeze(truth),
     changePoints: Object.freeze(
-      scenario === "reliable-contradiction" || scenario === "distribution-shift"
-        ? [30]
-        : scenario === "context-definition-mismatch" ? [] : []
+      scenario === "reliable-contradiction" || scenario === "distribution-shift" ? [30] : []
     )
   });
   return Object.freeze({ publicEpisode, evaluation });
