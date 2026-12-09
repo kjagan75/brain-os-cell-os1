@@ -1,9 +1,11 @@
 import test from "node:test";
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { KnowledgeClassification } from "../../e0042b/src/knowledge-classification.mjs";
+import { fileURLToPath } from "node:url";
+import { KnowledgeClassification, restoreKnowledgeClassification, knowledgeClassificationMetadata } from "../../e0042b/src/knowledge-classification.mjs";
 import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { SqliteKnowledgeRevisionRepository } from "../../e0041p/src/sqlite-knowledge-revision-repository.mjs";
 import { SharedKnowledgeLearningCycle } from "./knowledge-improvement.mjs";
@@ -424,4 +426,143 @@ test("verification executor runs selected check and durably records verified, un
     beliefKey: "claim:region-a", context: "region-a", candidates,
     executor: "not-a-function"
   }), /executor is required/);
+});
+
+
+test("P0.4 fresh Node.js process restores pending evidence and commits a revision after restart", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "brain-os-e005-process-restart-"));
+  const filePath = join(dir, "shared.sqlite");
+  let sqlite = await new SqliteKnowledgeStore({ filePath }).open();
+  let revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  let closed = false;
+  t.after(async () => {
+    if (!closed) {
+      await revisions.close();
+      await sqlite.close();
+    }
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  const initial = {
+    id: "p04-process-belief", content: "The service is available",
+    kind: "rule", status: "validated", confidence: 0.9, tags: ["p04"],
+    provenance: {
+      sourceType: "experiment", sourceRef: "p04-process-restart",
+      recordedAt: "2026-12-09T08:00:00.000Z"
+    },
+    evidenceRefs: ["initial-proof"]
+  };
+  await sqlite.add({
+    id: initial.id, content: initial.content, metadata: {
+      learningState: { probability: 0.9, context: "region-a" },
+      classification: knowledgeClassificationMetadata(initial)
+    }
+  });
+  const firstCycle = new SharedKnowledgeLearningCycle({
+    classificationStore: new KnowledgeClassification({ records: [initial] }),
+    revisionRepository: revisions,
+    minimumIndependentEvidence: 2,
+    minimumContradictions: 2,
+    priorWeight: 1
+  });
+  firstCycle.bootstrap({ beliefKey: "p04:process", recordId: initial.id });
+  const firstPrediction = firstCycle.predict({ beliefKey: "p04:process", context: "region-a" });
+  const firstObservation = firstCycle.observe({
+    predictionId: firstPrediction.predictionId,
+    observation: {
+      value: false, context: "region-a", sourceId: "process-source-a",
+      lineageId: "process-lineage-a", quality: 0.95, integrity: "verified",
+      observedAt: "2026-12-09T08:01:00.000Z"
+    }
+  });
+  assert.equal(firstObservation.decision, "challenge");
+
+  const outstanding = firstCycle.predict({ beliefKey: "p04:process", context: "region-a" });
+  await revisions.close();
+  await sqlite.close();
+  closed = true;
+
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  const childScript = `
+    import { pathToFileURL } from "node:url";
+    import { join } from "node:path";
+    const [filePath, root, predictionId] = process.argv.slice(1);
+    const load = path => import(pathToFileURL(join(root, path)).href);
+    const [{ SqliteKnowledgeStore }, { SqliteKnowledgeRevisionRepository },
+      { restoreKnowledgeClassification }, { SharedKnowledgeLearningCycle }] = await Promise.all([
+        load("e0041p/src/sqlite-knowledge-store.mjs"),
+        load("e0041p/src/sqlite-knowledge-revision-repository.mjs"),
+        load("e0042b/src/knowledge-classification.mjs"),
+        load("brain-os/learning/knowledge-improvement.mjs")
+      ]);
+    const store = await new SqliteKnowledgeStore({ filePath }).open();
+    const repository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+    const cycle = new SharedKnowledgeLearningCycle({
+      classificationStore: restoreKnowledgeClassification(store),
+      revisionRepository: repository,
+      minimumIndependentEvidence: 2,
+      minimumContradictions: 2,
+      priorWeight: 1
+    });
+    if (!cycle.getTrace().some(item => item.type === "prediction" && item.predictionId === predictionId)) {
+      throw new Error("fresh process did not restore the outstanding prediction");
+    }
+    const result = cycle.observe({
+      predictionId,
+      observation: {
+        value: false, context: "region-a", sourceId: "process-source-b",
+        lineageId: "process-lineage-b", quality: 0.95, integrity: "verified",
+        observedAt: "2026-12-09T08:02:00.000Z"
+      }
+    });
+    if (result.decision !== "revised") throw new Error("fresh process did not complete the evidence window: " + JSON.stringify(result));
+    await new Promise(resolve => process.stdout.write(JSON.stringify({
+      decision: result.decision, currentRecordId: result.currentRecordId
+    }), resolve));
+    // Simulate process loss after SQLite has committed; intentionally do not close handles.
+    process.exit(0);
+  `;
+  const child = spawnSync(process.execPath, [
+    "--input-type=module", "-e", childScript, filePath, root, outstanding.predictionId
+  ], { encoding: "utf8", timeout: 30000 });
+  assert.equal(child.status, 0, child.stderr || child.stdout);
+  const childResult = JSON.parse(child.stdout);
+  assert.equal(childResult.decision, "revised");
+  assert.ok(childResult.currentRecordId);
+
+  sqlite = await new SqliteKnowledgeStore({ filePath }).open();
+  revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  closed = false;
+  const restoredClassification = restoreKnowledgeClassification(sqlite);
+  const head = revisions.getCurrent("p04:process");
+  assert.equal(head.version, 2);
+  assert.equal(head.record.id, childResult.currentRecordId);
+  assert.equal(restoredClassification.getRecord(head.record.id).status, "validated");
+  assert.deepEqual(revisions.listEvents("p04:process").map(event => event.eventType),
+    ["bootstrap", "challenge", "revise"]);
+  assert.equal(revisions.listLearningJournal({
+    beliefKey: "p04:process", eventType: "observation"
+  }).length, 2);
+
+  const afterRestart = new SharedKnowledgeLearningCycle({
+    classificationStore: restoredClassification,
+    revisionRepository: revisions,
+    minimumIndependentEvidence: 2,
+    minimumContradictions: 2,
+    priorWeight: 1
+  });
+  const duplicatePrediction = afterRestart.predict({ beliefKey: "p04:process", context: "region-a" });
+  const duplicateLineage = afterRestart.observe({
+    predictionId: duplicatePrediction.predictionId,
+    observation: {
+      value: false, context: "region-a", sourceId: "process-source-b",
+      lineageId: "process-lineage-b", quality: 0.95, integrity: "verified",
+      observedAt: "2026-12-09T08:03:00.000Z"
+    }
+  });
+  assert.equal(duplicateLineage.decision, "unresolved");
+  assert.equal(duplicateLineage.reason, "dependent-evidence-lineage");
+  await revisions.close();
+  await sqlite.close();
+  closed = true;
 });
