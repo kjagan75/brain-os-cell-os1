@@ -4,7 +4,8 @@ import {
   PageHinkleyResidualDetector,
   FixedWindowResidualDetector,
   BidirectionalPageHinkleyResidualDetector,
-  ConfirmedResidualShiftDetector
+  ConfirmedResidualShiftDetector,
+  SequentialEvidenceAccumulator
 } from "./sequential-drift-detector.mjs";
 
 test("Page-Hinkley detector remains quiet on a stable low-residual stream", () => {
@@ -95,6 +96,32 @@ test("fixed-window comparator detects a downward residual shift after re-baselin
   assert.equal(decrease?.direction, "residual-decrease");
 });
 
+
+test("sequential evidence accumulator requires three consistent comparisons out of four", () => {
+  const accumulator = new SequentialEvidenceAccumulator();
+  accumulator.update({ qualifies: true, direction: "residual-increase" });
+  accumulator.update({ qualifies: true, direction: "residual-increase" });
+  accumulator.update({ qualifies: false });
+  const result = accumulator.update({ qualifies: true, direction: "residual-increase" });
+  assert.equal(result.signal, true);
+  assert.equal(result.direction, "residual-increase");
+  accumulator.reset();
+  assert.deepEqual(accumulator.snapshot().history, []);
+});
+
+test("confirmed detector rejects a five-observation transient and confirms sustained shift within six", () => {
+  const detector = new ConfirmedResidualShiftDetector();
+  const baseline = [0.05, 0.12, 0.08, 0.18, 0.10, 0.04, 0.14, 0.07, 0.09, 0.11, 0.06, 0.13];
+  for (const value of baseline) detector.update(value);
+  for (const value of [0.35, 0.42, 0.38, 0.45, 0.40]) {
+    assert.equal(detector.update(value).signal, false);
+  }
+  detector.reset();
+  for (const value of baseline) detector.update(value);
+  const sustained = [0.35, 0.42, 0.38, 0.45, 0.40, 0.37];
+  const signalIndex = sustained.findIndex(value => detector.update(value).signal);
+  assert.ok(signalIndex >= 0 && signalIndex <= 5, "sustained shift should confirm within six observations");
+});
 
 test("confirmed detector ignores stable stationary residual blocks", () => {
   const detector = new ConfirmedResidualShiftDetector();
