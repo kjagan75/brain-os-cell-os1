@@ -49,7 +49,7 @@ export class SharedKnowledgeLearningCycle {
         typeof classificationStore?.addRecord !== "function") {
       throw new TypeError("shared classificationStore is required");
     }
-    for (const method of ["getCurrent", "bootstrapBelief", "recordDecision", "reviseBelief"]) {
+    for (const method of ["getCurrent", "bootstrapBelief", "recordDecision", "reviseBelief", "appendLearningEvent", "listLearningJournal"]) {
       if (typeof revisionRepository?.[method] !== "function") {
         throw new TypeError("revisionRepository." + method + " is required");
       }
@@ -70,6 +70,31 @@ export class SharedKnowledgeLearningCycle {
     if (typeof idFactory !== "function" || typeof clock !== "function") throw new TypeError("idFactory and clock must be functions");
     this.idFactory = idFactory;
     this.clock = clock;
+    // Restore the durable audit trail and any prediction that has not yet received an observation.
+    const journal = this.#revisions.listLearningJournal();
+    const consumed = new Set(journal.filter(item => item.type === "observation").map(item => item.predictionId));
+    for (const item of journal) {
+      this.#trace.push({ type: item.type, ...item.payload });
+      if (item.type === "prediction" && !consumed.has(item.predictionId)) {
+        this.#predictions.set(item.predictionId, Object.freeze({ ...item.payload }));
+      }
+      if (item.type === "observation" && item.payload.decision !== "unresolved") {
+        const lineageSet = this.#lineages.get(item.beliefKey) ?? new Set();
+        lineageSet.add(item.payload.lineageId);
+        this.#lineages.set(item.beliefKey, lineageSet);
+      }
+    }
+  }
+
+  #recordTrace(type, payload) {
+    this.#revisions.appendLearningEvent({
+      eventType: type,
+      beliefKey: payload.beliefKey,
+      predictionId: payload.predictionId ?? null,
+      payload,
+      occurredAt: payload.recordedAt ?? payload.observedAt ?? this.clock().toISOString()
+    });
+    this.#trace.push({ type, ...payload });
   }
 
   /** Explicitly binds an existing E004 knowledge record to a stable belief key. */
@@ -104,6 +129,7 @@ export class SharedKnowledgeLearningCycle {
       version: head.version, context, target: required(target, "target"),
       probability, dueAt, recordedAt: this.clock().toISOString()
     });
+    this.#revisions.appendLearningEvent({ eventType: "prediction", beliefKey, predictionId: prediction.predictionId, payload: prediction, occurredAt: prediction.recordedAt });
     this.#predictions.set(prediction.predictionId, prediction);
     this.#trace.push({ type: "prediction", ...prediction });
     return prediction;
@@ -181,7 +207,7 @@ export class SharedKnowledgeLearningCycle {
       informationGainPerCost: best?.informationGainPerCost ?? 0,
       candidateScores
     };
-    this.#trace.push({ type: "verification-selection", ...result });
+    this.#recordTrace("verification-selection", result);
     return structuredClone(result);
   }
 
@@ -221,7 +247,7 @@ export class SharedKnowledgeLearningCycle {
 
     if (rejection) {
       const result = { ...baseTrace, decision: "unresolved", reason: rejection };
-      this.#trace.push({ type: "observation", ...result });
+      this.#recordTrace("observation", result);
       return result;
     }
 
@@ -229,7 +255,7 @@ export class SharedKnowledgeLearningCycle {
     if (!current) throw new Error("belief head disappeared during observation");
     if (current.record.id !== prediction.recordId) {
       const result = { ...baseTrace, decision: "unresolved", reason: "stale-prediction" };
-      this.#trace.push({ type: "observation", ...result });
+      this.#recordTrace("observation", result);
       return result;
     }
     const lineageSet = this.#lineages.get(prediction.beliefKey) ?? new Set();
@@ -290,7 +316,7 @@ export class SharedKnowledgeLearningCycle {
       this.#classification.addRecord(classified);
       this.#pending.set(key, []);
       const result = { ...baseTrace, decision: "revised", currentRecordId: revised.record.id, probability: nextProbability };
-      this.#trace.push({ type: "observation", ...result });
+      this.#recordTrace("observation", result);
       return result;
     }
 
@@ -311,7 +337,7 @@ export class SharedKnowledgeLearningCycle {
       independentObservations: pending.length,
       independentContradictions: contradictionCount
     };
-    this.#trace.push({ type: "observation", ...result });
+    this.#recordTrace("observation", result);
     return result;
   }
 
