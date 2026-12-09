@@ -28,6 +28,19 @@
 - **Deferred:** Thirukkural/language work, coding applications, A1.3/A1.4/A1.5 and unrelated historical reruns remain deferred and are not E005 gates.
 - **Workflow policy:** exactly three automated workflows — BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. CI success is not scientific acceptance. Explicit user approval is required before merging implementation PRs or authorising another efficacy run.
 
+## Current execution priority update (2026-12-09 — supersedes older priority statements)
+
+- **Strategic priority:** deliver **BRAIN-OS v0.1**, a lightweight, CPU-first end-to-end vertical slice, before deepening every individual capability. The repository's canonical master plan now records the approved strategy.
+- **E005.3.11:** independent evidence audit completed on draft PR [#70](https://github.com/kjagan75/brain-os-cell-os1/pull/70), stacked on draft PR [#69](https://github.com/kjagan75/brain-os-cell-os1/pull/69). Both remain open and unmerged.
+- **E005 detector status:** configured E005.3.10 gates passed, but the E005.3.11 audit found the near-boundary scenario was not sustained, recovery was unscored, candidate moderate-shift detection was slower than the prior confirmed detector, and the original validator was not fully independent. Candidate is not approved for integration.
+- **Minimum E005 closure:** E005.3.12 design correction; E005.3.13 fresh development-only evaluation proposal/execution only after explicit user approval; E005.3.14 independent evidence review and integration decision. Do not access held-out data. Seeds 59000–59019 remain closed.
+- **Safe prototype path:** retain the previously confirmed detector behind an interface if needed; isolate the unaccepted candidate. This is not an E005 acceptance or merge decision.
+- **BRAIN-OS v0.1 increments:** V0.1-1 goal/task contract; V0.1-2 cognitive cycle; V0.1-3 learning and memory; V0.1-4 bounded execution; V0.1-5 evaluation and recovery; V0.1-6 integrated demonstration.
+- **First demonstration:** a purpose-built Node.js booking-workflow sample, with a complete goal-to-result cycle, inspectable trace, evidence-backed retrieval, restart-persistent knowledge, sandboxed action and honest uncertainty/resource reporting. No employer-confidential code.
+- **Architecture guardrails:** preserve the shared, model-independent cognitive core; reuse accepted E003/E004 components; external LLMs remain optional; CPU-first; no separate application-specific authoritative memory or reasoning engines.
+- **After v0.1:** deepen E005, then E006 collective intelligence, E007 autonomy and E008 real-world transfer based on measured bottlenecks. This workstream does not renumber or bypass canonical milestones.
+- **Governance:** three workflows only (BRAIN-OS CI, BRAIN-OS Release Validation, BRAIN-OS Monitor); CI success is not scientific acceptance; explicit approval remains required for merges and efficacy benchmark execution.
+
 ## Historical status snapshot (retained for audit; superseded by the latest dated status)
 
 - **E002.18 — Selective Experiment Acquisition:** code and unit tests passed in Node.js experiments run #216 at commit `ea0f4f40852b69df67d8eebb08ad88d06255b720`. The evidence pipeline reruns its tests and 25-seed benchmark in three environments and stores a 90-day artifact. Scientific acceptance review remains separate from a green CI result.

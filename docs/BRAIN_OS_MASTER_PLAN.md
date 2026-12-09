@@ -2,7 +2,7 @@
 
 **Version:** 1.1  
 **Last reviewed:** 2026-12-09  
-**Status:** E005 active; E005.1 and E005.2 merged; E005.3.4 stale evidence-window correction implemented and CI-validated on draft PR #59; prior development benchmark failed efficacy gates; E005 acceptance not achieved  
+**Status:** E005 detector candidate under independent design review; new priority is the BRAIN-OS v0.1 end-to-end vertical slice (strategy recorded 2026-12-09)
 **Canonical rule:** This document is the long-range product and architecture plan. `docs/EXPERIMENT_ROADMAP.md` tracks experiment evidence and current status; each milestone plan defines its detailed implementation and acceptance gates.
 
 ## 1. Mission
@@ -185,3 +185,70 @@ This section supersedes stale execution statements in earlier sections where the
 - Preserve the original E005.4 failure, raw evidence, manifest and closed seeds unchanged.
 - The repository master plan, experiment roadmap and E005 plan must agree on active milestone, PR, commit, test result, blockers and next action.
 
+
+
+## 14. Authoritative strategy update — 2026-12-09: BRAIN-OS v0.1 end-to-end first
+
+This section supersedes earlier execution-priority statements in this document where they conflict. It does not erase historical evidence, renumber E001–E008, declare E005 accepted, or authorise held-out access.
+
+### Delivery strategy
+
+Change the immediate delivery strategy from depth-first component refinement to **breadth-first end-to-end integration**:
+
+1. Close only the minimum E005 detector design/evidence work required to choose a safe implementation for the prototype.
+2. Build a lightweight, real, connected BRAIN-OS vertical slice across the shared cognitive architecture.
+3. Demonstrate one complete goal-to-result cycle on a purpose-built, non-confidential Node.js application.
+4. Improve individual capabilities incrementally after the complete cycle is working.
+
+The first integrated release target is **BRAIN-OS v0.1**: a CPU-first, standard-computer prototype that can receive a goal, structure the task, reason over evidence, retrieve and persist knowledge, perform a bounded action, evaluate the outcome, learn from justified feedback, and explain its result with provenance and uncertainty.
+
+### E005 containment and minimum closure
+
+- E005.3.10 configured gates passed on development seeds 59000–59019, but the independent E005.3.11 audit found a mislabeled near-boundary scenario, unscored recovery behaviour, a moderate-shift latency regression and limitations in the original validator.
+- The current detector candidate is **not approved for integration**. Keep it isolated.
+- E005.3.12: correct the scenario contract; define recovery/reversal scoring; propose a defensible, pre-registered moderate-shift latency/non-inferiority rule; strengthen independent evidence validation.
+- E005.3.13: only after design review, propose a genuinely fresh development-only range and frozen protocol. User approval is required before execution. No held-out data access.
+- E005.3.14: independently review the evidence and decide whether the candidate is suitable for integration.
+- To avoid blocking the vertical slice, the prototype may use the previously confirmed detector implementation behind a stable interface, with its limitations documented. Do not silently substitute the unaccepted candidate or weaken safety gates.
+- E005.4 held-out acceptance remains a separate, blocked decision. No E005 merge or benchmark approval is implied by this strategy update.
+
+### BRAIN-OS v0.1 vertical-slice workstream
+
+This is a cross-cutting integration workstream, **not a renumbering of E006 or a replacement for the canonical milestones**. It reuses accepted E003/E004 capabilities and keeps the original mission, model-independent core and shared-memory architecture.
+
+| Increment | Scope | Minimum demonstrable outcome |
+|---|---|---|
+| V0.1-1 — Goal and task contract | Goal intake, structured task, constraints, success criteria and task state | A natural-language goal becomes a validated, inspectable task record |
+| V0.1-2 — Cognitive cycle | Attention/routing, knowledge retrieval, hypotheses, reasoning and evidence assessment | The system can identify what it knows, what it does not know and what to test |
+| V0.1-3 — Learning and memory | Reuse E004 persistence/classification; record observations, provenance and justified updates | A validated discovery survives process restart and can be retrieved |
+| V0.1-4 — Bounded execution | Planner, tool/action interface, sandbox boundary, execution journal and human approval boundary | A small task is executed with inputs, outputs and decisions recorded |
+| V0.1-5 — Evaluation and recovery | Compare expected/actual outcomes, detect errors, assess confidence and recover safely | Failed or changed assumptions are surfaced; justified learning is persisted |
+| V0.1-6 — Integrated v0.1 demonstration | Connect the preceding increments into one goal-to-result loop | Repeatable end-to-end run, trace, persisted knowledge, tests and limitations report |
+
+### First demonstration and acceptance
+
+Use a purpose-built Node.js sample application, not employer-confidential code. The first bounded task is to inspect an unfamiliar booking workflow, infer its documented behaviour from supplied source and tests, answer structured questions, and make one small, reversible change or generate a verified change proposal.
+
+Minimum acceptance:
+- one command or chat entry point starts a complete goal-to-result cycle;
+- each stage emits structured, inspectable state and a trace;
+- retrieval distinguishes validated knowledge from hypotheses and unsupported claims;
+- evidence and provenance accompany material conclusions;
+- persistence survives a fresh process restart;
+- actions execute only inside the approved sandbox and consequential changes require explicit human approval;
+- tests verify both a successful path and at least one misleading-evidence or execution-failure path;
+- report task success, correctness, latency, memory/resource use, interventions, uncertainty and known limitations;
+- the core remains operational with external LLM adapters disabled. An LLM may optionally assist language input/output but is not the authoritative reasoning or memory engine.
+
+### What remains after v0.1
+
+After the vertical slice is demonstrated, deepen capabilities in this order based on measured bottlenecks: knowledge improvement and calibration (E005), collective verification/sharing (E006), autonomous planning and recovery (E007), and broader real-world transfer (E008). Language, coding, web research, robotics, Quick BRAIN and cluster/Intelligence Grid remain applications or later scale targets over the same shared core, not separate authoritative brains.
+
+### Operating rules for the new priority
+
+- Keep the three-workflow GitHub Actions policy: BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor.
+- Reuse accepted code and tests; do not rerun historical experiments without a specific evidence reason.
+- Keep the prototype small, typed, modular and CPU-first. Avoid introducing heavyweight infrastructure or mandatory external model services.
+- Each increment must be runnable and tested; integration is continuous, not postponed until all components are built.
+- Preserve explicit status labels: implemented, simplified, experimental, deferred. Never present a stub as a working capability.
+- The repository remains the durable source of truth. Update this plan, the experiment roadmap and the active workstream tracker together.
