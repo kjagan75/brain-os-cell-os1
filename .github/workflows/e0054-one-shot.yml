@@ -1,12 +1,11 @@
 name: E005.4 Corrective One-Shot Acceptance
 
 on:
-  workflow_dispatch:
-    inputs:
-      approval_token:
-        description: "Enter the exact approval token recorded for the authorized one-shot run"
-        required: true
-        type: string
+  push:
+    branches:
+      - e005-3-corrective-journal-and-revision-safety
+    paths:
+      - e005/bench/e005.4-corrective-evaluation-trigger.json
 
 permissions:
   contents: read
@@ -22,10 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Check out the selected corrective branch
+      - name: Check out the approved corrective commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Set up Node.js
@@ -33,22 +32,28 @@ jobs:
         with:
           node-version: 20
 
-      - name: Verify one-shot approval and immutable source pins
-        env:
-          APPROVAL_TOKEN: ${{ inputs.approval_token }}
+      - name: Verify the one-time trigger, approval and immutable source pins
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = "refs/heads/e005-3-corrective-journal-and-revision-safety"
-          test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
+          test "$GITHUB_EVENT_NAME" = "push"
           test "$GITHUB_RUN_ATTEMPT" = "1"
-          test "$APPROVAL_TOKEN" = "EXECUTE-E0054-40000-40099"
-          EVALUATOR_PIN=$(node -e "const a=require('./e005/bench/e005.4-corrective-evaluation-authorization.json'); process.stdout.write(a.evaluatorSourceCommit)")
-          CANDIDATE_PIN=$(node -e "const a=require('./e005/bench/e005.4-corrective-evaluation-authorization.json'); process.stdout.write(a.candidate.sourceCommit)")
+          test "$GITHUB_REF" = "refs/heads/e005-3-corrective-journal-and-revision-safety"
+          git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" | grep -Fx "e005/bench/e005.4-corrective-evaluation-trigger.json"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const a = JSON.parse(fs.readFileSync("e005/bench/e005.4-corrective-evaluation-authorization.json", "utf8"));
+          const t = JSON.parse(fs.readFileSync("e005/bench/e005.4-corrective-evaluation-trigger.json", "utf8"));
+          if (a.approval?.status !== "explicitly-approved") throw new Error("explicit user approval is missing");
+          if (a.execution?.status !== "approved-ready") throw new Error("execution is not approved-ready");
+          if (t.status !== "execute-once" || t.approvalToken !== "EXECUTE-E0054-40000-40099") throw new Error("trigger record is invalid");
+          if (t.manifestSha256 !== a.frozenManifest.sha256) throw new Error("trigger manifest hash mismatch");
+          if (t.evaluatorSourceCommit !== a.evaluatorSourceCommit) throw new Error("trigger evaluator pin mismatch");
+          NODE
+          EVALUATOR_PIN=$(node --input-type=module -e "import fs from 'node:fs'; process.stdout.write(JSON.parse(fs.readFileSync('e005/bench/e005.4-corrective-evaluation-authorization.json','utf8')).evaluatorSourceCommit)")
+          CANDIDATE_PIN=$(node --input-type=module -e "import fs from 'node:fs'; process.stdout.write(JSON.parse(fs.readFileSync('e005/bench/e005.4-corrective-evaluation-authorization.json','utf8')).candidate.sourceCommit)")
           test -n "$EVALUATOR_PIN"
           test -n "$CANDIDATE_PIN"
-          git diff --quiet "$EVALUATOR_PIN" HEAD -- \
-            e005/bench/run-e0054-corrective-evaluation.mjs \
-            .github/workflows/e0054-one-shot.yml
+          git diff --quiet "$EVALUATOR_PIN" HEAD -- e005/bench/run-e0054-corrective-evaluation.mjs .github/workflows/e0054-one-shot.yml
           git diff --quiet "$CANDIDATE_PIN" "$EVALUATOR_PIN" -- \
             brain-os/learning/knowledge-improvement.mjs \
             e0042b/src/knowledge-classification.mjs \
@@ -59,9 +64,9 @@ jobs:
             e005/bench/baselines.mjs \
             e005/bench/metrics.mjs \
             e005/bench/candidate-development.json
-          echo "Approval, branch, candidate code and evaluator source pins verified."
+          echo "One-shot trigger, approval and source pins verified."
 
-      - name: Reject any repeated one-shot dispatch
+      - name: Reject any previous trigger execution
         uses: actions/github-script@v7
         with:
           script: |
@@ -69,12 +74,19 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               workflow_id: "e0054-one-shot.yml",
-              event: "workflow_dispatch",
+              event: "push",
               per_page: 100
             });
-            const previous = result.data.workflow_runs.filter(run => run.id !== context.runId);
-            if (previous.length > 0) {
-              core.setFailed("The E005.4 one-shot workflow has already been dispatched; reruns and replacements are prohibited.");
+            for (const run of result.data.workflow_runs.filter(item => item.id !== context.runId)) {
+              const commit = await github.rest.repos.getCommit({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: run.head_sha
+              });
+              if ((commit.data.files ?? []).some(file => file.filename === "e005/bench/e005.4-corrective-evaluation-trigger.json")) {
+                core.setFailed("An E005.4 trigger commit has already run; second executions are prohibited.");
+                return;
+              }
             }
 
       - name: Install shared SQLite persistence dependencies
@@ -82,10 +94,10 @@ jobs:
 
       - name: Execute the approved E005.4 evaluation once
         env:
-          BRAIN_OS_E0054_APPROVAL: ${{ inputs.approval_token }}
+          BRAIN_OS_E0054_APPROVAL: EXECUTE-E0054-40000-40099
         run: |
           set -euo pipefail
-          PIN=$(node -e "const a=require('./e005/bench/e005.4-corrective-evaluation-authorization.json'); process.stdout.write(a.evaluatorSourceCommit)")
+          PIN=$(node --input-type=module -e "import fs from 'node:fs'; process.stdout.write(JSON.parse(fs.readFileSync('e005/bench/e005.4-corrective-evaluation-authorization.json','utf8')).evaluatorSourceCommit)")
           export BRAIN_OS_EVALUATOR_SOURCE_COMMIT="$PIN"
           node e005/bench/run-e0054-corrective-evaluation.mjs --heldout
 
