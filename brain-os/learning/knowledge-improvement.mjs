@@ -131,8 +131,7 @@ export class SharedKnowledgeLearningCycle {
               probability: observation.value ? 1 : 0,
               contradicts: Boolean(observation.contradicts)
             });
-            const head = this.#revisions.getCurrent(item.beliefKey);
-            const windowSize = this.#minimumIndependentEvidence * (head?.version > 1 ? 2 : 1);
+            const windowSize = this.#minimumIndependentEvidence * 2;
             while (pending.length > windowSize) pending.shift();
             this.#pending.set(key, pending);
           }
@@ -501,21 +500,17 @@ export class SharedKnowledgeLearningCycle {
     const currentProbability = current.record.metadata?.learningState?.probability ?? prediction.probability;
     const contradicts = (observation.value ? 1 : 0) !== (currentProbability >= 0.5 ? 1 : 0);
     const pending = [...(this.#pending.get(key) ?? [])];
-    const confirmationWindowSize = this.#minimumIndependentEvidence * (current.version > 1 ? 2 : 1);
+    const confirmationWindowSize = this.#minimumIndependentEvidence * 2;
     pending.push({ ...baseTrace, predictionId, probability: observation.value ? 1 : 0, contradicts });
     while (pending.length > confirmationWindowSize) pending.shift();
     const contradictionCount = pending.filter(item => item.contradicts).length;
     const firstWindowContradictions = pending.slice(0, this.#minimumIndependentEvidence).filter(item => item.contradicts).length;
     const secondWindowContradictions = pending.slice(this.#minimumIndependentEvidence).filter(item => item.contradicts).length;
-    const confirmationPassed = current.version > 1
-      ? pending.length === confirmationWindowSize
-        && firstWindowContradictions >= this.minimumContradictions
-        && secondWindowContradictions >= this.minimumContradictions
-      : pending.length === confirmationWindowSize && contradictionCount >= this.minimumContradictions;
-    const reaffirmationPassed = current.version > 1
-      ? pending.length === confirmationWindowSize
-        && firstWindowContradictions <= 1 && secondWindowContradictions <= 1
-      : pending.length === confirmationWindowSize && contradictionCount <= 1;
+    const confirmationPassed = pending.length === confirmationWindowSize
+      && firstWindowContradictions >= this.minimumContradictions
+      && secondWindowContradictions >= this.minimumContradictions;
+    const reaffirmationPassed = pending.length === confirmationWindowSize
+      && firstWindowContradictions <= 1 && secondWindowContradictions <= 1;
 
     // First contradiction only challenges the belief. A fresh, non-overlapping
     // confirmation window is required before the first revision. Later revisions
@@ -613,7 +608,7 @@ export class SharedKnowledgeLearningCycle {
       independentObservations: pending.length,
       independentContradictions: contradictionCount,
       requiredIndependentEvidence: confirmationWindowSize,
-      requiredContradictions: current.version > 1 ? this.minimumContradictions * 2 : this.minimumContradictions
+      requiredContradictions: this.minimumContradictions * 2
     };
     if (decision) {
       this.#revisions.recordDecisionWithLearningEvent({
