@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { normalizeKnowledgeRecord, knowledgeClassificationMetadata } from "../../e0042b/src/knowledge-classification.mjs";
+import { PageHinkleyResidualDetector } from "./sequential-drift-detector.mjs";
 
 const unit = (value, label) => {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
@@ -40,6 +41,9 @@ export class SharedKnowledgeLearningCycle {
   #forecast = new Map();
   #predictionLearningRate;
   #trace = [];
+  #driftDetectors = new Map();
+  #driftChallenges = new Set();
+  #driftDetectorOptions;
 
   constructor({
     classificationStore,
@@ -54,7 +58,8 @@ export class SharedKnowledgeLearningCycle {
     predictionLearningRate = 0.25,
     beliefKeyPrefix = null,
     idFactory = randomUUID,
-    clock = () => new Date()
+    clock = () => new Date(),
+    driftDetectorOptions = {}
   } = {}) {
     if (typeof classificationStore?.getRecord !== "function" ||
         typeof classificationStore?.addRecord !== "function") {
@@ -97,6 +102,10 @@ export class SharedKnowledgeLearningCycle {
     if (typeof idFactory !== "function" || typeof clock !== "function") throw new TypeError("idFactory and clock must be functions");
     this.idFactory = idFactory;
     this.clock = clock;
+    if (!driftDetectorOptions || typeof driftDetectorOptions !== "object" || Array.isArray(driftDetectorOptions)) {
+      throw new TypeError("driftDetectorOptions must be an object");
+    }
+    this.#driftDetectorOptions = structuredClone(driftDetectorOptions);
     // Restore the complete scoped audit trail using keyset pages. Never silently
     // truncate recovery at the repository's per-query page limit.
     const journal = [];
@@ -115,6 +124,7 @@ export class SharedKnowledgeLearningCycle {
     }
     const consumed = new Set(journal.filter(item => item.type === "observation").map(item => item.predictionId));
     for (const item of journal) {
+      if (item.type === "drift-detector") this.#restoreDriftEvent(item);
       this.#trace.push({ type: item.type, eventId: item.eventId, sequence: item.sequence, ...item.payload });
       if (item.type === "prediction") {
         const prediction = item.payload;
@@ -159,6 +169,79 @@ export class SharedKnowledgeLearningCycle {
         }
       }
     }
+  }
+
+  #driftKey(beliefKey, context) {
+    return beliefKey + "::" + context;
+  }
+
+  #getDriftDetector(key, options = this.#driftDetectorOptions) {
+    let detector = this.#driftDetectors.get(key);
+    if (!detector) {
+      detector = new PageHinkleyResidualDetector(options);
+      this.#driftDetectors.set(key, detector);
+    }
+    return detector;
+  }
+
+  #restoreDriftEvent(item) {
+    const payload = item.payload;
+    const key = this.#driftKey(item.beliefKey, required(payload.context, "drift event context"));
+    const detector = this.#getDriftDetector(key, payload.options ?? this.#driftDetectorOptions);
+    if (payload.kind === "reset") {
+      detector.reset();
+      this.#driftChallenges.delete(key);
+      return;
+    }
+    if (payload.kind !== "update" || !Number.isFinite(payload.residual)) {
+      throw new Error("invalid persisted drift-detector event");
+    }
+    const result = detector.update(payload.residual);
+    if (JSON.stringify(result) !== JSON.stringify(payload.result)
+        || JSON.stringify(detector.snapshot()) !== JSON.stringify(payload.snapshot)) {
+      throw new Error("drift detector journal replay diverged for " + item.eventId);
+    }
+    if (result.signal) this.#driftChallenges.add(key);
+  }
+
+  #recordDriftReset(prediction, reason, occurredAt) {
+    const key = this.#driftKey(prediction.beliefKey, prediction.context);
+    const detector = this.#getDriftDetector(key);
+    detector.reset();
+    this.#driftChallenges.delete(key);
+    const payload = {
+      kind: "reset", detector: "page-hinkley-residual", context: prediction.context,
+      predictionId: prediction.predictionId, reason, recordedAt: occurredAt,
+      options: this.#driftDetectorOptions
+    };
+    this.#revisions.appendLearningEvent({
+      eventId: "drift:" + prediction.predictionId + ":reset",
+      eventType: "drift-detector", beliefKey: prediction.beliefKey,
+      payload, occurredAt
+    });
+    this.#trace.push({ type: "drift-detector", ...payload });
+  }
+
+  #recordDriftObservation(prediction, observation, occurredAt) {
+    const key = this.#driftKey(prediction.beliefKey, prediction.context);
+    const detector = this.#getDriftDetector(key);
+    // Absolute forecast residual uses only the probability fixed before this
+    // observation was revealed. No scenario labels or evaluator metadata enter.
+    const residual = Math.abs((observation.value ? 1 : 0) - prediction.probability);
+    const result = detector.update(residual);
+    const payload = {
+      kind: "update", detector: "page-hinkley-residual", context: prediction.context,
+      predictionId: prediction.predictionId, residual, result, snapshot: detector.snapshot(),
+      options: this.#driftDetectorOptions, signal: result.signal, recordedAt: occurredAt
+    };
+    this.#revisions.appendLearningEvent({
+      eventId: "drift:" + prediction.predictionId + ":update",
+      eventType: "drift-detector", beliefKey: prediction.beliefKey,
+      payload, occurredAt
+    });
+    if (result.signal) this.#driftChallenges.add(key);
+    this.#trace.push({ type: "drift-detector", ...payload });
+    return { ...result, context: prediction.context, challengeOpen: this.#driftChallenges.has(key) };
   }
 
   #recordTrace(type, payload) {
@@ -490,6 +573,7 @@ export class SharedKnowledgeLearningCycle {
         this.#forecast.set(prediction.beliefKey + "::" + prediction.context, result.forecastProbability);
       }
       this.#predictions.delete(predictionId);
+      this.#recordDriftObservation(prediction, observation, occurredAt);
       this.#trace.push({ type: "observation", ...result });
       return result;
     };
@@ -506,6 +590,7 @@ export class SharedKnowledgeLearningCycle {
       // Do not combine old evidence with observations after a rejected or
       // interrupted evidence interval.
       this.#pending.set(key, []);
+      this.#recordDriftReset(prediction, rejection, occurredAt);
       return commitState(result);
     }
 
@@ -515,6 +600,7 @@ export class SharedKnowledgeLearningCycle {
       const result = { ...baseTrace, decision: "unresolved", reason: "stale-prediction" };
       this.#revisions.appendLearningEvent(journalEvent(result));
       this.#pending.set(key, []);
+      this.#recordDriftReset(prediction, "stale-prediction", occurredAt);
       return commitState(result);
     }
 
@@ -647,7 +733,16 @@ export class SharedKnowledgeLearningCycle {
     } else {
       this.#revisions.appendLearningEvent(journalEvent(result));
     }
+    this.#recordDriftObservation(prediction, observation, occurredAt);
+    result.driftSignal = this.#driftChallenges.has(key);
     return commitState(result, challengeStarted || reaffirmed || windowRejected ? [] : pending, true);
+  }
+
+  getDriftChallenges() {
+    return structuredClone([...this.#driftChallenges].map(key => {
+      const separator = key.indexOf("::");
+      return { beliefKey: key.slice(0, separator), context: key.slice(separator + 2) };
+    }));
   }
 
   getTrace() { return structuredClone(this.#trace); }
