@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, e005-3-shared-cognitive-learning-cycle]
   workflow_dispatch:
 
 permissions:
