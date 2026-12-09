@@ -39,6 +39,19 @@ for (let seed = firstSeed; seed <= lastSeed; seed += 1) {
 if (firstSeed !== 53000 || lastSeed !== 53099) {
   throw new Error("this development runner is pinned to seeds 53000–53099");
 }
+const expectedPolicyEpisodes = manifest.data.scenarios.length
+  * (lastSeed - firstSeed + 1) * (manifest.data.baselines.length + 2);
+if (manifest.data.expectedPolicyEpisodes !== expectedPolicyEpisodes) {
+  throw new Error("development manifest policy-episode count is inconsistent");
+}
+if (process.env.BRAIN_OS_E00534_DRY_RUN === "1") {
+  process.stdout.write(JSON.stringify({
+    dryRun: true, experiment: manifest.experiment, seedRange: [firstSeed, lastSeed],
+    scenarios: manifest.data.scenarios, policyCount: manifest.data.baselines.length + 2,
+    expectedPolicyEpisodes, manifestSha256, configSha256
+  }, null, 2) + "\\n");
+  process.exit(0);
+}
 
 const directory = await mkdtemp(join(tmpdir(), "brain-os-e00534-"));
 const filePath = join(directory, "shared.sqlite");
