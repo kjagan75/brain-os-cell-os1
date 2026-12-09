@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "experiment": "E005 corrective independent held-out evaluation proposal",
+  "status": "proposal-not-frozen",
+  "executionAllowed": false,
+  "requiresExplicitUserApproval": true,
+  "candidate": {
+    "branch": "e005-3-corrective-journal-and-revision-safety",
+    "sourceCommit": "PIN_AFTER_CORRECTIVE_CI_PASSES",
+    "implementation": "SharedKnowledgeLearningCycle + E004.2B classification + E004.1P SQLite + E005.2 revision repository",
+    "separateKnowledgeStore": false,
+    "learningParameters": {
+      "minimumIndependentEvidence": 4,
+      "minimumContradictions": 3,
+      "priorWeight": 1,
+      "predictionLearningRate": 0.25,
+      "minimumQuality": 0.8
+    },
+    "configurationPath": "e005/bench/candidate-development.json",
+    "configurationSha256": "759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2"
+  },
+  "data": {
+    "stepsPerEpisode": 60,
+    "proposedHeldOutSeeds": [
+      40000,
+      40099
+    ],
+    "previouslyUsedSeedRanges": {
+      "training": [
+        10000,
+        10019
+      ],
+      "validation": [
+        20000,
+        20019
+      ],
+      "closedHeldOut": [
+        30000,
+        30019
+      ]
+    },
+    "scenarios": [
+      "stationary-noise",
+      "reliable-contradiction",
+      "distribution-shift",
+      "transient-noise",
+      "misleading-dependent-evidence",
+      "context-definition-mismatch"
+    ],
+    "baselines": [
+      "no-update",
+      "naive-overwrite",
+      "majority-recency"
+    ],
+    "majorityWindow": 7,
+    "majorityPriorWeight": 3,
+    "plannedRuns": {
+      "episodesPerScenario": 100,
+      "scenarios": 6,
+      "policies": 4,
+      "totalPolicyEpisodes": 2400,
+      "candidateObservationEvents": 36000
+    }
+  },
+  "leakageControls": [
+    "Candidate receives only public observations and context.",
+    "Candidate receives no scenario labels, evaluator truth, future change points, or scoring values.",
+    "Proposed seeds are disjoint from all previously used training, validation and held-out ranges.",
+    "Every policy receives identical public observations and evaluation budgets.",
+    "Evaluator truth is passed only to the scorer after policy execution.",
+    "Candidate and baseline outputs are paired by identical scenario and seed."
+  ],
+  "statistics": {
+    "unitOfAnalysis": "one complete seeded episode",
+    "pairedComparisons": "candidate minus baseline, paired by scenario and seed",
+    "continuousMetricInterval": "two-sided 95% Student-t confidence interval over paired episode differences",
+    "rateInterval": "one-sided 95% Wilson score upper confidence bound",
+    "multiplicity": "intersection-union acceptance: every confirmatory gate must pass; descriptive metrics are not independent confirmatory claims",
+    "missingData": "no seed replacement; any incomplete episode invalidates the run and is reported",
+    "reruns": "one execution only after source/configuration/protocol freeze; no interim peeking, stopping, seed replacement, parameter tuning or rerun"
+  },
+  "acceptanceCriteria": {
+    "efficacy": {
+      "combinedScenarios": [
+        "reliable-contradiction",
+        "distribution-shift"
+      ],
+      "versusNoUpdateAndNaiveOverwrite": {
+        "expectedBrierDifferenceMeanAtMost": -0.005,
+        "expectedBrierDifferenceCiUpperBelow": 0,
+        "expectedUtilityDifferenceMeanAtLeast": 0.02,
+        "expectedUtilityDifferenceCiLowerAbove": 0
+      },
+      "versusMajorityRecency": {
+        "expectedBrierDifferenceMeanAtMost": -0.002,
+        "expectedBrierDifferenceCiUpperBelow": 0,
+        "expectedUtilityDifferenceCiLowerAbove": -0.01
+      }
+    },
+    "revisionSafety": {
+      "stationaryNoise": {
+        "falseRevisionRateMaximum": 0.05,
+        "oneSidedWilsonUpperMaximum": 0.05
+      },
+      "transientNoise": {
+        "falseRevisionRateMaximum": 0.05,
+        "oneSidedWilsonUpperMaximum": 0.05
+      },
+      "distributionShift": {
+        "regressionRateMaximum": 0.05,
+        "oneSidedWilsonUpperMaximum": 0.05,
+        "postShiftReversionCountMaximum": 0
+      },
+      "contextMismatch": {
+        "falseRevisionRateMaximum": 0.05,
+        "oneSidedWilsonUpperMaximum": 0.05
+      },
+      "misleadingDependentEvidence": {
+        "committedRevisionCountMaximum": 0,
+        "oneSidedWilsonUpperMaximum": 0.05
+      },
+      "provenance": "Every committed revision must use only distinct independent lineages with quality >= 0.8 and integrity=verified; no rejected observation may appear in its evidence references."
+    },
+    "persistenceAndAudit": {
+      "observationEventsPerEpisode": 60,
+      "totalCandidateObservationEvents": 36000,
+      "uniqueEventIdsRequired": true,
+      "auditCompletenessRate": 1,
+      "requiredFields": [
+        "predictionId",
+        "sourceId",
+        "lineageId",
+        "evidenceRef",
+        "quality",
+        "integrity",
+        "observedAt"
+      ],
+      "paginationRegression": "Automated tests must prove gap-free keyset recovery beyond 10,000 rows and scoped namespace restoration.",
+      "restartRegression": "Automated tests must prove outstanding predictions and partially completed confirmation windows survive SQLite close/reopen and can be consumed exactly once."
+    },
+    "completeness": {
+      "allScenariosRequired": 6,
+      "allSeedsPerScenarioRequired": 100,
+      "allPoliciesRequired": 4,
+      "rawEpisodeResultsRequired": true,
+      "reportAndArtifactRequired": true
+    }
+  },
+  "freezeAndExecutionConditions": [
+    "Corrective PR CI and all regression tests pass.",
+    "Corrective PR reviewed; candidate source commit and exact configuration hash are pinned.",
+    "This proposal is reviewed and converted to a frozen manifest with a recorded hash.",
+    "User explicitly approves the one-shot evaluation.",
+    "Only then may seeds 40000-40099 be executed once."
+  ]
+}
