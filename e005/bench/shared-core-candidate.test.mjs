@@ -10,7 +10,7 @@ import { SharedCoreCandidatePolicy } from "./shared-core-candidate.mjs";
 import { SharedKnowledgeLearningCycle } from "../../brain-os/learning/knowledge-improvement.mjs";
 import { knowledgeClassificationMetadata } from "../../e0042b/src/knowledge-classification.mjs";
 
-async function setup(t, episode) {
+async function setup(t, episode, candidateOptions = {}) {
   const directory = await mkdtemp(join(tmpdir(), "brain-os-e005-candidate-"));
   const filePath = join(directory, "shared.sqlite");
   const knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
@@ -18,7 +18,8 @@ async function setup(t, episode) {
   const classificationStore = new KnowledgeClassification();
   const candidate = new SharedCoreCandidatePolicy({
     episode, classificationStore, knowledgeStore, revisionRepository, namespace: "candidate-test",
-    learningParameters: { minimumIndependentEvidence: 4, minimumContradictions: 3, priorWeight: 1 }
+    learningParameters: { minimumIndependentEvidence: 4, minimumContradictions: 3, priorWeight: 1 },
+    ...candidateOptions
   });
   t.after(async () => {
     await revisionRepository.close();
@@ -36,6 +37,20 @@ function observation(index, value, overrides = {}) {
     ...overrides
   };
 }
+
+test("E005.3.3 control mode disables detector telemetry without changing the shared revision gate", async t => {
+  const episode = { episodeId: "candidate-no-drift-control", initialBeliefs: { "region-a": 0.9 }, observations: [] };
+  const { candidate, revisionRepository } = await setup(t, episode, { driftDetectionEnabled: false });
+  for (let index = 0; index < 3; index += 1) {
+    await candidate.predict("region-a");
+    await candidate.observe(observation(index, false));
+  }
+  assert.equal(revisionRepository.getCurrent("e005:candidate-test:region-a").version, 1);
+  assert.equal(revisionRepository.listLearningJournal({
+    beliefKey: "e005:candidate-test:region-a", eventType: "drift-detector"
+  }).length, 0);
+  assert.deepEqual(candidate.getTrace().filter(item => item.type === "drift-detector"), []);
+});
 
 test("benchmark candidate uses shared SQLite revision lifecycle and only revises after its evidence gate", async t => {
   const episode = { episodeId: "candidate-smoke", initialBeliefs: { "region-a": 0.9 }, observations: [] };
