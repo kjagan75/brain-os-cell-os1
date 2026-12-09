@@ -39,13 +39,13 @@ jobs:
           node --check e005/bench/validate-e005310-report.mjs
       - name: Verify frozen protocol, source pins and approval
         env:
-          EXPECTED_RUNNER_BLOB_SHA: "fbac3c0479d3eb7f56715d781f8adef57f6bcacc"
-          EXPECTED_VALIDATOR_BLOB_SHA: "85222c9b29eeb0cf90d7af7b1b2dad6b3da5b095"
+          EXPECTED_RUNNER_BLOB_SHA: "b777be211c629a7cc809f9a7a5ccfa4107ff2178"
+          EXPECTED_VALIDATOR_BLOB_SHA: "80f218ac185fb925892b9ae59e09e7c88e7d01bc"
         run: node e005/bench/run-e005310-three-arm-once.mjs --preflight
       - name: Validate deterministic fixture contracts without consuming seeds
         env:
-          EXPECTED_RUNNER_BLOB_SHA: "fbac3c0479d3eb7f56715d781f8adef57f6bcacc"
-          EXPECTED_VALIDATOR_BLOB_SHA: "85222c9b29eeb0cf90d7af7b1b2dad6b3da5b095"
+          EXPECTED_RUNNER_BLOB_SHA: "b777be211c629a7cc809f9a7a5ccfa4107ff2178"
+          EXPECTED_VALIDATOR_BLOB_SHA: "80f218ac185fb925892b9ae59e09e7c88e7d01bc"
         run: node e005/bench/run-e005310-three-arm-once.mjs --fixture-test
 
   one_shot_execution:
@@ -84,8 +84,8 @@ jobs:
       - name: Execute the single approved development comparison
         env:
           BRAIN_OS_E005310_TRIGGER: "[E005-59000-ONE-SHOT]"
-          EXPECTED_RUNNER_BLOB_SHA: "fbac3c0479d3eb7f56715d781f8adef57f6bcacc"
-          EXPECTED_VALIDATOR_BLOB_SHA: "85222c9b29eeb0cf90d7af7b1b2dad6b3da5b095"
+          EXPECTED_RUNNER_BLOB_SHA: "b777be211c629a7cc809f9a7a5ccfa4107ff2178"
+          EXPECTED_VALIDATOR_BLOB_SHA: "80f218ac185fb925892b9ae59e09e7c88e7d01bc"
         run: node e005/bench/run-e005310-three-arm-once.mjs
       - name: Independently validate the completed report
         run: node e005/bench/validate-e005310-report.mjs
