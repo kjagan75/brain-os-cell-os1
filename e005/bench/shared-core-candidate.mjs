@@ -1,4 +1,5 @@
 import { SharedKnowledgeLearningCycle } from "../../brain-os/learning/knowledge-improvement.mjs";
+import { knowledgeClassificationMetadata } from "../../e0042b/src/knowledge-classification.mjs";
 
 /**
  * Benchmark adapter for the real shared E004/E005 lifecycle.
@@ -77,6 +78,7 @@ export class SharedCoreCandidatePolicy {
       provenance: { sourceType: "experiment", sourceRef: "E005-public-benchmark-initial", recordedAt: createdAt },
       evidenceRefs: ["initial:" + this.namespace + ":" + context]
     };
+    record.metadata.classification = knowledgeClassificationMetadata(classified);
     await this.#knowledgeStore.add(record);
     this.#classification.addRecord(classified);
     this.#cycle.bootstrap({ beliefKey, recordId: record.id, reason: "Explicit benchmark episode bootstrap" });
