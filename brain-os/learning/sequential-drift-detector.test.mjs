@@ -107,7 +107,7 @@ test("sequential evidence accumulator requires two consistent comparisons out of
   assert.deepEqual(accumulator.snapshot().history, []);
 });
 
-test("confirmed detector rejects a five-observation transient and confirms sustained shift within six", () => {
+test("confirmed detector rejects a five-observation transient and confirms sustained shift within eight", () => {
   const detector = new ConfirmedResidualShiftDetector();
   const baseline = [0.05, 0.12, 0.08, 0.18, 0.10, 0.04, 0.14, 0.07, 0.09, 0.11, 0.06, 0.13];
   for (const value of baseline) detector.update(value);
@@ -116,12 +116,12 @@ test("confirmed detector rejects a five-observation transient and confirms susta
   }
   detector.reset();
   for (const value of baseline) detector.update(value);
-  const sustained = [0.35, 0.42, 0.38, 0.45, 0.40, 0.37];
+  const sustained = [0.35, 0.42, 0.38, 0.45, 0.40, 0.37, 0.44, 0.39];
   let signalIndex = -1;
   for (let index = 0; index < sustained.length; index += 1) {
     if (detector.update(sustained[index]).signal) { signalIndex = index; break; }
   }
-  assert.equal(signalIndex, 5, "two complete three-observation windows should confirm at observation six");
+  assert.equal(signalIndex, 7, "two complete four-observation windows should confirm at observation eight");
 });
 
 test("confirmed detector ignores stable stationary residual blocks", () => {
