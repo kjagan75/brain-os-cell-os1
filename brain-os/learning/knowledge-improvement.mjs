@@ -662,11 +662,12 @@ export class SharedKnowledgeLearningCycle {
           revision: { priorRecordId: current.record.id, observationCount: pending.length }
         }
       };
+      const priorClassification = current.record.metadata?.classification?.record ?? {};
       const classified = {
         id: nextRecord.id, content: nextRecord.content,
-        kind: current.record.kind ?? "hypothesis", status: "validated",
+        kind: current.record.kind ?? priorClassification.kind ?? "hypothesis", status: "validated",
         confidence: Math.min(0.99, Math.max(0.8, baseTrace.quality)),
-        tags: current.record.tags ?? [],
+        tags: current.record.tags ?? priorClassification.tags ?? [],
         provenance: { sourceType: "experiment", sourceRef: "E005-shared-learning-cycle", recordedAt: nextRecord.createdAt },
         evidenceRefs
       };
@@ -684,7 +685,7 @@ export class SharedKnowledgeLearningCycle {
         newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
         observationRefs: pending.map(item => item.predictionId), evidenceRefs,
         evaluatorDecision: { gate: "passed", independentLineages: pending.length, contradictionCount, minimumRequired: confirmationWindowEvidenceSize, minimumContradictions: windowContradictionThreshold, confirmationWindowsRequired: confirmationWindowCount, confirmationWindowEvidenceSize, priorWeight: this.priorWeight },
-        confidenceBefore: current.record.confidence, confidenceAfter: classified.confidence,
+        confidenceBefore: current.record.confidence ?? priorClassification.confidence, confidenceAfter: classified.confidence,
         occurredAt, learningEvent: journalEvent(result)
       });
       result.currentRecordId = committed.head.record.id;
