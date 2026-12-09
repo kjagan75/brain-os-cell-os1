@@ -611,9 +611,10 @@ test("rejected evidence interrupts the confirmation window and cannot combine wi
   assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 0);
 });
 
-test("distribution-shift revisions require two fresh confirmation windows before reversing again", async t => {
+test("distribution-shift revisions require three fresh confirmation windows before reversing again", async t => {
   const { cycle, revisions } = await setup(t, 0.9, {
-    minimumIndependentEvidence: 4, minimumContradictions: 3, priorWeight: 1
+    minimumIndependentEvidence: 4, minimumContradictions: 3,
+    subsequentConfirmationWindows: 3, priorWeight: 1
   });
   const submit = (index, value) => {
     const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
@@ -626,19 +627,27 @@ test("distribution-shift revisions require two fresh confirmation windows before
   assert.ok(revisions.getCurrent("claim:region-a").record.metadata.learningState.probability < 0.5);
 
   assert.equal(submit(5, true).decision, "challenge");
-  const noisyReverseWindow = [true, true, true, false, true, true, false, false];
-  for (const [offset, value] of noisyReverseWindow.entries()) submit(6 + offset, value);
+  const noisyReverseWindows = [
+    true, true, true, false,
+    true, true, false, false,
+    true, false, false, false
+  ];
+  for (const [offset, value] of noisyReverseWindows.entries()) submit(6 + offset, value);
 
   assert.equal(revisions.getCurrent("claim:region-a").version, 2,
-    "one inconclusive pair of windows must not reverse a revised belief");
+    "two strong windows followed by an inconclusive third window must not reverse a revised belief");
   assert.equal(revisions.getCurrent("claim:region-a").status, "challenged");
   assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 1);
 
-  const sustainedReverse = [true, true, true, false, true, true, true, false];
+  const sustainedReverseWindows = [
+    true, true, true, false,
+    true, true, true, false,
+    true, true, true, false
+  ];
   let secondRevision;
-  for (const [offset, value] of sustainedReverse.entries()) secondRevision = submit(14 + offset, value);
+  for (const [offset, value] of sustainedReverseWindows.entries()) secondRevision = submit(18 + offset, value);
   assert.equal(secondRevision.decision, "revised",
-    "two separate confirmation windows should still permit a sustained genuine reversal");
+    "three separate confirmation windows should still permit a sustained genuine reversal");
   const finalHead = revisions.getCurrent("claim:region-a");
   assert.equal(finalHead.version, 3);
   assert.equal(finalHead.record.metadata.learningState.priorProbability, 0.18,
@@ -646,7 +655,6 @@ test("distribution-shift revisions require two fresh confirmation windows before
   assert.ok(finalHead.record.metadata.learningState.probability > 0.5);
   assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 2);
 });
-
 
 
 test("misleading syndicated evidence is rejected and cannot bridge a long evidence interruption", async t => {
