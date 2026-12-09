@@ -1,3 +1,17 @@
+# Current continuation status — 2026-12-09 (E005.3.12 design / BRAIN-OS v0.1 priority)
+
+The immediate product priority is now the lightweight BRAIN-OS v0.1 end-to-end vertical slice. The canonical master plan and roadmap were updated on draft PR #71 (stacked on PR #70). PR #71 is documentation-only, open and unmerged.
+
+- **E005.3.12 design proposal:** `e005/bench/E005.3.12-SCENARIO-AND-GATE-DESIGN.md` on branch `e005-3.12-scenario-gate-redesign`. It separates near-boundary sustained shift, near-boundary shift with recovery, and intermittent bursts; scores premature reversals and recovery; proposes a +1-observation moderate-shift latency non-inferiority margin; and requires raw observations plus independent gate recomputation.
+- The E005.3.12 design is not frozen or execution-authorized. No fresh seed range is selected/reserved. Do not run a benchmark, tune detectors, access held-out data or merge without the required explicit approvals.
+- E005.3.10 artifact and seeds 59000–59019 remain immutable and permanently closed. E005.3.11 found the candidate is not ready for integration. Keep the candidate isolated; the prior confirmed detector is the safe fallback for a prototype behind a stable interface.
+- Draft PR #70 records the independent audit; PR #69 contains the one-shot benchmark implementation. Both remain open/unmerged. PR #71 records the new v0.1 strategy and remains open/unmerged.
+- **Next action:** obtain user review of the E005.3.12 scenario contracts, reversal/recovery gates and +1-observation latency margin. Once approved, implement the corrected generator/independent validator, audit a fresh development-only range, and request approval before a one-shot evaluation.
+- **BRAIN-OS v0.1 workstream:** V0.1-1 goal/task contract; V0.1-2 cognitive cycle; V0.1-3 learning/memory; V0.1-4 bounded execution; V0.1-5 evaluation/recovery; V0.1-6 integrated demonstration. First demonstration is a purpose-built Node.js booking-workflow sample, CPU-first, with an inspectable trace, restart-persistent evidence-backed knowledge, sandboxed action and honest uncertainty/resource reporting.
+- Preserve E001–E008 numbering, the shared model-independent core, optional LLM interface, three-workflow CI policy and all held-out restrictions.
+
+---
+
 # Current continuation status — 2026-12-09
 
 The repository's authoritative current milestone is E005.3.11. The historical handover below is retained; use the current execution status in `docs/EXPERIMENT_ROADMAP.md` for the latest plan.
