@@ -365,3 +365,20 @@ This section supersedes earlier E005.4 execution-status notes above.
 - **No rerun:** the one-shot run completed exactly once. Seeds 40000–40099 are permanently closed and must not be used for tuning, validation, replacement, or another acceptance attempt. The original 30000–30019 set remains closed as well.
 
 **Next planning gate:** do not tune this candidate against the held-out results. If development continues, define a new candidate cycle using separate development data, then freeze a new protocol and a completely untouched acceptance seed range before any new run. This next candidate cycle has not started. PR #55 and PR #57 remain draft/open/unmerged.
+
+
+---
+
+## E005.3.1 distribution-shift safety remediation — development only
+
+**Status: implementation in progress; no acceptance run authorized or scheduled.**
+
+- The E005.4 acceptance result is final for candidate `ff869188915e08839d154d6e11085766740f172b`: failed distribution-shift safety; see `e005/bench/e005.4-distribution-shift-postmortem.md`.
+- The failed held-out ranges `30000–30019` and `40000–40099` are permanently closed.
+- New development branch: `e005-3-distribution-shift-safety-v2`.
+- Candidate change: preserve the first revision's one-window gate; require three consecutive non-overlapping evidence windows for subsequent reversals. Each window independently requires at least three contradictions among four independent observations.
+- Added a unit test that rejects a noisy two-window reversal and still permits a sustained genuine reversal after three windows.
+- New development-only seed range: `50000–50099`; it is not eligible for future acceptance.
+- CI now runs the new candidate only in development mode and retains a separate development report. The frozen E005.4 manifest, candidate pin, authorization, result and raw evidence are not changed.
+- Next gate: run shared-core tests and the six-scenario development benchmark on seeds `50000–50099`; review false-revision, distribution-shift regression, genuine-reversal detection delay, provenance, journal recovery and audit completeness. If this candidate is inadequate, revise only using development data.
+- Any future acceptance attempt requires a new candidate, a new frozen protocol/evaluator, a completely untouched acceptance seed range, and explicit user approval. No acceptance run is authorized by this development branch.
