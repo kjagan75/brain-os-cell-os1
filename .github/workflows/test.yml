@@ -19,7 +19,14 @@ jobs:
       - name: Test E005.1 deterministic knowledge-improvement benchmark
         run: npm --prefix e005 test
       - name: Run E005.1 deterministic baseline benchmark
-        run: npm --prefix e005 run benchmark
+        run: npm --prefix e005 run benchmark > e005/bench/report.json
+      - name: Retain E005.1 baseline report
+        uses: actions/upload-artifact@v4
+        with:
+          name: e005.1-baseline-report
+          path: e005/bench/report.json
+          if-no-files-found: error
+          retention-days: 90
 
       # Run the baseline first, then the new local-learning experiment.
       - name: Test E001
