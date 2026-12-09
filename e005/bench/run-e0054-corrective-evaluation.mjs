@@ -28,12 +28,15 @@ const canonicalManifest = JSON.stringify(manifestPayload, null, 2) + "\n";
 const manifestSha256 = createHash("sha256").update(canonicalManifest).digest("hex");
 const configSha256 = createHash("sha256").update(configText).digest("hex");
 if (manifestSha256 !== manifest.manifestSha256) throw new Error("frozen manifest hash mismatch");
-if (configSha256 !== manifest.candidate.configurationSha256) throw new Error("candidate configuration hash mismatch");
-if (manifest.status !== "frozen" || manifest.candidate.sourceCommit !== "ff869188915e08839d154d6e11085766740f172b") {
-  throw new Error("unexpected frozen candidate identity");
-}
-if (JSON.stringify(config.learningParameters) !== JSON.stringify(manifest.candidate.learningParameters)) {
-  throw new Error("candidate learning parameters differ from frozen manifest");
+if (manifest.status !== "frozen") throw new Error("frozen scenario and baseline definitions are required");
+if (mode === "--heldout") {
+  if (configSha256 !== manifest.candidate.configurationSha256) throw new Error("candidate configuration hash mismatch");
+  if (manifest.candidate.sourceCommit !== "ff869188915e08839d154d6e11085766740f172b") throw new Error("unexpected frozen candidate identity");
+  if (JSON.stringify(config.learningParameters) !== JSON.stringify(manifest.candidate.learningParameters)) {
+    throw new Error("candidate learning parameters differ from frozen manifest");
+  }
+} else if (!config.purpose?.includes("development only")) {
+  throw new Error("development mode requires a development-only candidate configuration");
 }
 if (SCENARIO_IDS.length !== manifest.data.scenarios.length || manifest.data.scenarios.some(x => !SCENARIO_IDS.includes(x))) {
   throw new Error("scenario set differs from frozen manifest");
