@@ -26,7 +26,8 @@ if (JSON.stringify(manifest.data.scenarios) !== JSON.stringify(SCENARIO_IDS)) {
 if (JSON.stringify(manifest.data.baselines) !== JSON.stringify(BASELINE_IDS)) {
   throw new Error("baseline set differs from the E005.3.4 development manifest");
 }
-const [firstSeed, lastSeed] = manifest.data.developmentSeeds;
+const smokeMode = process.env.BRAIN_OS_E00534_SMOKE === "1";
+const [firstSeed, lastSeed] = smokeMode ? [9000, 9000] : manifest.data.developmentSeeds;
 if (!Number.isInteger(firstSeed) || !Number.isInteger(lastSeed) || firstSeed > lastSeed) {
   throw new Error("invalid development seed range");
 }
@@ -36,12 +37,12 @@ for (let seed = firstSeed; seed <= lastSeed; seed += 1) {
     throw new Error("development seed overlaps a permanently closed range: " + seed);
   }
 }
-if (firstSeed !== 53000 || lastSeed !== 53099) {
+if (!smokeMode && (firstSeed !== 53000 || lastSeed !== 53099)) {
   throw new Error("this development runner is pinned to seeds 53000–53099");
 }
 const expectedPolicyEpisodes = manifest.data.scenarios.length
   * (lastSeed - firstSeed + 1) * (manifest.data.baselines.length + 2);
-if (manifest.data.expectedPolicyEpisodes !== expectedPolicyEpisodes) {
+if (!smokeMode && manifest.data.expectedPolicyEpisodes !== expectedPolicyEpisodes) {
   throw new Error("development manifest policy-episode count is inconsistent");
 }
 if (process.env.BRAIN_OS_E00534_DRY_RUN === "1") {
@@ -274,7 +275,8 @@ const overallPass = reliableRecall >= 0.9 && moderateRecall >= 0.9 && returnReca
 
 const report = {
   experiment: manifest.experiment,
-  status: "development-complete",
+  status: smokeMode ? "smoke-test" : "development-complete",
+  mode: smokeMode ? "non-consuming-smoke" : "development-only",
   overallPass,
   sourceCommit: process.env.BRAIN_OS_SOURCE_COMMIT ?? null,
   manifestSha256, configSha256,
