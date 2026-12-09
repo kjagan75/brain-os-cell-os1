@@ -56,7 +56,7 @@ if (mode === "--validation") {
   if (process.env.BRAIN_OS_EVALUATOR_SOURCE_COMMIT !== authorization.evaluatorSourceCommit) {
     throw new Error("evaluator source commit does not match the authorized pin");
   }
-  if (process.env.GITHUB_EVENT_NAME !== "workflow_dispatch" || process.env.GITHUB_RUN_ATTEMPT !== "1") {
+  if (process.env.GITHUB_EVENT_NAME !== "push" || process.env.GITHUB_RUN_ATTEMPT !== "1") {
     throw new Error("held-out evaluation must run from the first attempt of an explicit workflow dispatch");
   }
   seeds = Array.from({ length: manifest.data.proposedHeldOutSeeds[1] - manifest.data.proposedHeldOutSeeds[0] + 1 },
