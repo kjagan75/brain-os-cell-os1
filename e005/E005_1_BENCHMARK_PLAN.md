@@ -38,12 +38,12 @@ Record predictions before observations. Report by scenario and in aggregate:
 - observed Brier score, expected Brier score and ten-bin calibration summaries;
 - expected decision utility under the frozen symmetric correct/incorrect reward contract;
 - correction precision/recall, false-revision count/rate and detection delay;
-- high-confidence error rate and regression rate by context;
+- high-confidence error rate and revision-caused regression count/rate (a regression occurs only when a revision turns a previously correct decision into an incorrect decision against evaluator truth at that revision);
 - independent source-lineage counts and audit completeness;
 - verification-step and evidence-acquisition cost (zero for the simple baseline controls; candidate measurement is added with S3);
 - reproducibility metadata: source commit, Node version and manifest SHA-256.
 
-Never compress all measures into a single score. Include denominators, raw counts and paired confidence intervals.
+Never compress all measures into a single score. Include denominators, raw counts and episode-level descriptive confidence intervals in the S1 report; paired confidence intervals for policy differences are required in S3/S4.
 
 ## Split and leakage controls
 
@@ -73,4 +73,4 @@ Never compress all measures into a single score. Include denominators, raw count
 - `e005/test/*.test.mjs` — generator, leakage, baseline and metric tests.
 - `e005/bench/manifest.json` — versioned scenario and seed contract.
 
-S1 establishes the measurement system; it does not implement E005 belief revision or claim BRAIN-OS has passed the benchmark.
+S1 establishes the measurement system; its confidence intervals are descriptive normal approximations over held-out episodes, not paired policy-comparison intervals or acceptance evidence. It does not implement E005 belief revision or claim BRAIN-OS has passed the benchmark.
