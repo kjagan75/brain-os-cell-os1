@@ -12,6 +12,40 @@ function finiteUnit(value, label) {
   return value;
 }
 
+/** Three-of-four sequential confirmation over rolling comparisons. */
+export class SequentialEvidenceAccumulator {
+  #windowSize;
+  #requiredEvidence;
+  #history = [];
+  constructor({ windowSize = 4, requiredEvidence = 3 } = {}) {
+    if (!Number.isInteger(windowSize) || windowSize < 2) throw new TypeError("windowSize must be an integer >= 2");
+    if (!Number.isInteger(requiredEvidence) || requiredEvidence < 2 || requiredEvidence > windowSize) {
+      throw new TypeError("requiredEvidence must be between 2 and windowSize");
+    }
+    this.#windowSize = windowSize;
+    this.#requiredEvidence = requiredEvidence;
+  }
+  update({ qualifies, direction = null } = {}) {
+    if (typeof qualifies !== "boolean") throw new TypeError("qualifies must be boolean");
+    if (qualifies && !["residual-increase", "residual-decrease"].includes(direction)) {
+      throw new TypeError("a qualifying comparison requires a valid direction");
+    }
+    this.#history.push(qualifies ? direction : null);
+    if (this.#history.length > this.#windowSize) this.#history.shift();
+    const increaseEvidence = this.#history.filter(x => x === "residual-increase").length;
+    const decreaseEvidence = this.#history.filter(x => x === "residual-decrease").length;
+    const signalDirection = increaseEvidence >= this.#requiredEvidence ? "residual-increase"
+      : decreaseEvidence >= this.#requiredEvidence ? "residual-decrease" : null;
+    return Object.freeze({ observations: this.#history.length, increaseEvidence, decreaseEvidence,
+      signal: signalDirection !== null, direction: signalDirection });
+  }
+  reset() { this.#history = []; }
+  snapshot() {
+    return Object.freeze({ detector: "sequential-evidence-accumulator", windowSize: this.#windowSize,
+      requiredEvidence: this.#requiredEvidence, history: [...this.#history] });
+  }
+}
+
 export class PageHinkleyResidualDetector {
   #delta;
   #threshold;
@@ -197,6 +231,9 @@ export class ConfirmedResidualShiftDetector {
   #confirmationSamples = [];
   #confirmations = 0;
   #observations = 0;
+  #rollingWindowSize = 4;
+  #regimeSamples = [];
+  #evidence = new SequentialEvidenceAccumulator({ windowSize: 4, requiredEvidence: 3 });
 
   constructor({
     baselineWindowSize = 12,
@@ -240,83 +277,42 @@ export class ConfirmedResidualShiftDetector {
     this.#observations += 1;
     if (!this.#baselineEstablished && this.#baseline.length < this.#baselineWindowSize) {
       this.#baseline.push(residual);
-      return Object.freeze({
-        detector: "confirmed-residual-shift",
-        observations: this.#observations,
-        phase: "baseline",
-        baselineMean: this.#mean(this.#baseline),
-        recentMean: null,
-        difference: null,
-        threshold: null,
-        confirmations: 0,
-        direction: null,
-        signal: false
-      });
+      return Object.freeze({ detector: "confirmed-residual-shift", observations: this.#observations,
+        phase: "baseline", baselineMean: this.#mean(this.#baseline), recentMean: null,
+        difference: null, threshold: null, confirmations: 0, direction: null, signal: false });
     }
-
     this.#recent.push(residual);
-    if (this.#recent.length < this.#comparisonWindowSize) {
-      return Object.freeze({
-        detector: "confirmed-residual-shift",
-        observations: this.#observations,
-        phase: "comparison",
-        baselineMean: this.#mean(this.#baseline),
-        recentMean: null,
-        difference: null,
-        threshold: null,
-        confirmations: this.#confirmations,
-        direction: null,
-        signal: false
-      });
+    if (this.#recent.length > this.#rollingWindowSize) this.#recent.shift();
+    this.#regimeSamples.push(residual);
+    if (this.#regimeSamples.length > this.#baselineWindowSize) this.#regimeSamples.shift();
+    if (this.#recent.length < this.#rollingWindowSize) {
+      return Object.freeze({ detector: "confirmed-residual-shift", observations: this.#observations,
+        phase: "sequential-evidence", baselineMean: this.#mean(this.#baseline), recentMean: null,
+        difference: null, threshold: null, evidence: this.#evidence.snapshot(),
+        confirmations: 0, direction: null, signal: false });
     }
-
     const baselineMean = this.#mean(this.#baseline);
     const recentMean = this.#mean(this.#recent);
     const difference = recentMean - baselineMean;
-    const standardError = Math.sqrt(
-      this.#variance(this.#baseline) / this.#baseline.length
-      + this.#variance(this.#recent) / this.#recent.length
-    );
-    const threshold = Math.max(
-      this.#minimumEffect,
-      this.#confidenceMultiplier * standardError
-    );
+    const standardError = Math.sqrt(this.#variance(this.#baseline) / this.#baseline.length
+      + this.#variance(this.#recent) / this.#recent.length);
+    const threshold = Math.max(this.#minimumEffect, this.#confidenceMultiplier * standardError);
     const qualifies = Math.abs(difference) >= threshold;
-    if (qualifies) {
-      this.#confirmations += 1;
-      this.#confirmationSamples.push(...this.#recent);
-    } else {
-      this.#confirmations = 0;
-      this.#confirmationSamples = [];
-    }
-    this.#recent = [];
-
-    const signal = this.#confirmations >= this.#confirmationsRequired;
-    const direction = signal
-      ? (difference > 0 ? "residual-increase" : "residual-decrease")
-      : null;
+    const direction = qualifies ? (difference > 0 ? "residual-increase" : "residual-decrease") : null;
+    const evidence = this.#evidence.update({ qualifies, direction });
+    const signal = evidence.signal;
     if (signal) {
-      // The confirmed regime, not the triggering single block, becomes the
-      // next reference. This supports genuine reversals without oscillation.
-      this.#baseline = this.#confirmationSamples.slice(-this.#comparisonWindowSize * this.#confirmationsRequired);
+      // Only samples from the newly confirmed regime become the next baseline.
+      this.#baseline = [...this.#regimeSamples];
       this.#baselineEstablished = true;
-      this.#confirmations = 0;
-      this.#confirmationSamples = [];
+      this.#recent = [];
+      this.#regimeSamples = [];
+      this.#evidence.reset();
     }
-
-    return Object.freeze({
-      detector: "confirmed-residual-shift",
-      observations: this.#observations,
-      phase: "comparison",
-      baselineMean,
-      recentMean,
-      difference,
-      threshold,
-      standardError,
-      confirmations: signal ? this.#confirmationsRequired : this.#confirmations,
-      direction,
-      signal
-    });
+    return Object.freeze({ detector: "confirmed-residual-shift", observations: this.#observations,
+      phase: "sequential-evidence", baselineMean, recentMean, difference, threshold, standardError,
+      evidence, confirmations: evidence.increaseEvidence + evidence.decreaseEvidence,
+      direction: signal ? evidence.direction : null, signal });
   }
 
   reset() {
@@ -326,6 +322,8 @@ export class ConfirmedResidualShiftDetector {
     this.#confirmationSamples = [];
     this.#confirmations = 0;
     this.#observations = 0;
+    this.#regimeSamples = [];
+    this.#evidence.reset();
   }
 
   snapshot() {
@@ -336,6 +334,9 @@ export class ConfirmedResidualShiftDetector {
       minimumEffect: this.#minimumEffect,
       confidenceMultiplier: this.#confidenceMultiplier,
       confirmationsRequired: this.#confirmationsRequired,
+      rollingWindowSize: this.#rollingWindowSize,
+      evidence: this.#evidence.snapshot(),
+      regimeSamples: [...this.#regimeSamples],
       baseline: [...this.#baseline],
       baselineEstablished: this.#baselineEstablished,
       recent: [...this.#recent],
