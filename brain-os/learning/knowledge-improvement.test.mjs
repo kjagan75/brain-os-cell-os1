@@ -525,8 +525,8 @@ test("P0.4 fresh Node.js process restores pending evidence and commits a revisio
     const result = cycle.observe({
       predictionId,
       observation: {
-        value: false, context: "region-a", sourceId: "process-source-b",
-        lineageId: "process-lineage-b", quality: 0.95, integrity: "verified",
+        value: false, context: "region-a", sourceId: "process-source-c",
+        lineageId: "process-lineage-c", quality: 0.95, integrity: "verified",
         observedAt: "2026-12-09T08:02:00.000Z"
       }
     });
