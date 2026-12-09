@@ -1,12 +1,15 @@
 {
-  "version": 2,
+  "version": 5,
   "purpose": "E005.3 training and validation development only; never use as a held-out acceptance manifest",
-  "changeNote": "Development-only sensitivity trial: four-observation window with three agreeing contradictions. Retain only if validation improves change detection without unacceptable false revisions or context regressions.",
+  "changeNote": "E005.3.3 development candidate: first revision requires at least six contradictions in one fresh eight-observation window; subsequent reversals require three consecutive non-overlapping four-observation windows, each with at least three contradictions. This increases moderate-shift detection power while retaining strict false-revision control. Development only.",
   "learningParameters": {
     "minimumIndependentEvidence": 4,
     "minimumContradictions": 3,
     "priorWeight": 1,
     "predictionLearningRate": 0.25,
-    "minimumQuality": 0.8
+    "minimumQuality": 0.8,
+    "subsequentConfirmationWindows": 3,
+    "firstRevisionMinimumContradictions": 6,
+    "firstRevisionEvidenceWindowSize": 8
   }
 }

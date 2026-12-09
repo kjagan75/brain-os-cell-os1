@@ -1,0 +1,142 @@
+name: E005.4 Corrective One-Shot Acceptance
+
+on:
+  push:
+    branches:
+      - e005-3-corrective-journal-and-revision-safety
+    paths:
+      - e005/bench/e005.4-corrective-evaluation-trigger.json
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e0054-corrective-one-shot
+  cancel-in-progress: false
+
+jobs:
+  one-shot-heldout:
+    name: Execute frozen E005.4 held-out evaluation exactly once
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out the approved corrective commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verify the one-time trigger, approval and immutable source pins
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = "push"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          test "$GITHUB_REF" = "refs/heads/e005-3-corrective-journal-and-revision-safety"
+          git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" | grep -Fx "e005/bench/e005.4-corrective-evaluation-trigger.json"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const a = JSON.parse(fs.readFileSync("e005/bench/e005.4-corrective-evaluation-authorization.json", "utf8"));
+          const t = JSON.parse(fs.readFileSync("e005/bench/e005.4-corrective-evaluation-trigger.json", "utf8"));
+          if (a.approval?.status !== "explicitly-approved") throw new Error("explicit user approval is missing");
+          if (a.execution?.status !== "approved-ready") throw new Error("execution is not approved-ready");
+          if (t.status !== "execute-once" || t.approvalToken !== "EXECUTE-E0054-40000-40099") throw new Error("trigger record is invalid");
+          if (t.manifestSha256 !== a.frozenManifest.sha256) throw new Error("trigger manifest hash mismatch");
+          if (JSON.stringify(t.heldOutSeeds) !== JSON.stringify([40000, 40099])) throw new Error("trigger seed range mismatch");
+          if (t.candidateSourceCommit !== a.candidate.sourceCommit) throw new Error("trigger candidate pin mismatch");
+          if (t.evaluatorSourceCommit !== a.evaluatorSourceCommit) throw new Error("trigger evaluator pin mismatch");
+          NODE
+          EVALUATOR_PIN=$(node --input-type=module -e "import fs from 'node:fs'; process.stdout.write(JSON.parse(fs.readFileSync('e005/bench/e005.4-corrective-evaluation-authorization.json','utf8')).evaluatorSourceCommit)")
+          CANDIDATE_PIN=$(node --input-type=module -e "import fs from 'node:fs'; process.stdout.write(JSON.parse(fs.readFileSync('e005/bench/e005.4-corrective-evaluation-authorization.json','utf8')).candidate.sourceCommit)")
+          test -n "$EVALUATOR_PIN"
+          test -n "$CANDIDATE_PIN"
+          git diff --quiet "$EVALUATOR_PIN" HEAD -- e005/bench/run-e0054-corrective-evaluation.mjs .github/workflows/e0054-one-shot.yml
+          git diff --quiet "$CANDIDATE_PIN" "$EVALUATOR_PIN" -- \
+            brain-os/learning/knowledge-improvement.mjs \
+            e0042b/src/knowledge-classification.mjs \
+            e0041p/src/sqlite-knowledge-store.mjs \
+            e0041p/src/sqlite-knowledge-revision-repository.mjs \
+            e005/bench/shared-core-candidate.mjs \
+            e005/bench/scenarios.mjs \
+            e005/bench/baselines.mjs \
+            e005/bench/metrics.mjs \
+            e005/bench/candidate-development.json
+          echo "One-shot trigger, approval and source pins verified."
+
+      - name: Reject any previous trigger execution
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const result = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: "e0054-one-shot.yml",
+              event: "push",
+              per_page: 100
+            });
+            for (const run of result.data.workflow_runs.filter(item => item.id !== context.runId)) {
+              const commit = await github.rest.repos.getCommit({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: run.head_sha
+              });
+              if ((commit.data.files ?? []).some(file => file.filename === "e005/bench/e005.4-corrective-evaluation-trigger.json")) {
+                core.setFailed("An E005.4 trigger commit has already run; second executions are prohibited.");
+                return;
+              }
+            }
+
+      - name: Wait for BRAIN-OS CI on this exact commit to pass
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branch = context.ref.replace("refs/heads/", "");
+            const deadline = Date.now() + 30 * 60 * 1000;
+            while (Date.now() < deadline) {
+              const result = await github.rest.actions.listWorkflowRuns({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                workflow_id: "test.yml",
+                branch,
+                event: "pull_request",
+                per_page: 100
+              });
+              const matching = result.data.workflow_runs.filter(run => run.head_sha === context.sha);
+              const completed = matching.find(run => run.status === "completed");
+              if (completed) {
+                if (completed.conclusion !== "success") {
+                  core.setFailed("BRAIN-OS CI did not pass for the exact trigger commit.");
+                  return;
+                }
+                core.info("BRAIN-OS CI passed for " + context.sha);
+                return;
+              }
+              await new Promise(resolve => setTimeout(resolve, 15000));
+            }
+            core.setFailed("Timed out waiting for BRAIN-OS CI on the exact trigger commit.");
+
+      - name: Install shared SQLite persistence dependencies
+        run: npm install --prefix e0041p --no-audit --no-fund
+
+      - name: Execute the approved E005.4 evaluation once
+        env:
+          BRAIN_OS_E0054_APPROVAL: EXECUTE-E0054-40000-40099
+        run: |
+          set -euo pipefail
+          PIN=$(node --input-type=module -e "import fs from 'node:fs'; process.stdout.write(JSON.parse(fs.readFileSync('e005/bench/e005.4-corrective-evaluation-authorization.json','utf8')).evaluatorSourceCommit)")
+          export BRAIN_OS_EVALUATOR_SOURCE_COMMIT="$PIN"
+          node e005/bench/run-e0054-corrective-evaluation.mjs --heldout
+
+      - name: Retain immutable one-shot acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e005.4-corrective-heldout-${{ github.sha }}
+          path: e005/bench/e005.4-heldout-report.json
+          if-no-files-found: error
+          retention-days: 90

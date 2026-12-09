@@ -231,3 +231,176 @@ The candidate clearly beats no-update and naive-overwrite on the combined change
 The audit result exposed an evaluation/recovery limitation: the cycle reconstructs its trace using `listLearningJournal()` with the default 10,000-event limit, while this experiment creates more than 10,000 prediction/observation journal events. The evaluator then sums cumulative snapshots as if they were per-episode counts. The reported 396,360 is therefore not a valid unique-event count. Before any future acceptance work, journal replay must be paginated or scoped by belief key, and audit accounting must count unique event IDs exactly once. This finding does not authorize another run on seeds 30000–30019.
 
 **Disposition:** E005.3 remains unaccepted; PR #55 stays draft/open/unmerged. Do not tune against, replace, or rerun this held-out set. Next work is a separate corrective increment addressing revision regressions under distribution shift, the misleading-evidence outcome, and bounded/paginated journal recovery. A new independent evaluation requires a new pre-registered held-out set and explicit approval.
+
+
+## E005 corrective implementation — journal recovery and revision safety (2026-12-09)
+
+This corrective increment is isolated in PR #57 and does not rewrite the E005.4 one-shot result or alter PR #55's historical candidate.
+
+### Root causes addressed
+
+1. **Journal truncation:** `listLearningJournal()` used a 10,000-row default with no continuation cursor. A reconstructed cycle silently restored only the first page.
+2. **Cross-episode restoration:** the benchmark reused one SQLite repository across episodes, while each candidate cycle restored the entire database journal. This caused old episode traces to be counted again and could restore unrelated pending predictions.
+3. **Revision oscillation:** one contradictory observation immediately challenged a belief, and the same rolling window could revise it. Later 3-of-4 samples could reverse the revision; the original pre-revision prior was also reused instead of the current probability.
+4. **Stale evidence across interruptions:** unresolved low-quality, unverified, dependent, context-mismatched or stale observations did not clear the pending evidence window. Older evidence could therefore be combined with observations after a long interruption.
+
+### Corrective changes
+
+- Add keyset pagination using the immutable journal `sequence` value (`afterSequence`) and optional exact belief-key or belief-key-prefix scoping. Preserve the existing array-returning API and 100,000 maximum explicit query limit.
+- Restore journal history in 10,000-row pages; recovery fails closed if a page cursor does not advance.
+- Scope benchmark cycle restoration to `e005:<episode-namespace>:`, preventing cross-episode trace and prediction recovery.
+- Make the first contradictory observation challenge-only. The first revision requires one fresh, non-overlapping independent confirmation window; each subsequent reversal requires two fresh, non-overlapping windows, each meeting the configured contradiction threshold. Failed windows are discarded rather than rolled forward.
+- Clear pending evidence on rejected or stale observations and after challenge, reaffirmation, revision or a failed confirmation window.
+- Calculate each new revision from the current belief probability, not the original probability from before earlier revisions.
+- Add regression tests for pagination beyond 10,000 events, namespace isolation, interrupted/unverified evidence, revision oscillation and restart recovery of partially completed confirmation windows.
+
+### Corrective validation status
+
+PR #57 is draft/open/unmerged. CI is pending; no claim of passing tests or acceptance is made yet. The historical held-out seeds 30000–30019 remain closed and are not reused. The corrective branch runs ordinary regression and development validation only; it does not run a held-out evaluation.
+
+### Proposed next acceptance protocol — not frozen and not executed
+
+The proposal is stored in `e005/bench/e005.4-corrective-evaluation-proposal.json`.
+
+- **Proposed independent seeds:** 40000–40099 (100 per scenario), disjoint from the previously used training (10000–10019), validation (20000–20019) and closed held-out (30000–30019) ranges.
+- **Scope:** six existing scenarios × 100 seeds × 60 observations × four policies = 2,400 policy-episodes and 36,000 candidate observation events.
+- **Controls:** no-update, naive-overwrite and majority/recency; paired by identical scenario and seed.
+- **Statistics:** two-sided 95% Student-t intervals for paired continuous-metric differences; one-sided 95% Wilson upper bounds for revision-rate gates; intersection-union decision requiring every confirmatory gate to pass.
+- **Revision gate:** every revision requires two fresh, non-overlapping confirmation windows after a challenge; each window must independently meet the minimum contradiction threshold. Inconclusive pairs are discarded.
+- **New safety gates:** misleading/dependent-evidence revisions = 0; distribution-shift revision regression <=5%; no post-shift reversion after the first correct shift revision; stationary/transient/context-mismatch false-revision rates <=5%; every revision must cite only independent, verified, quality-qualified evidence.
+- **Persistence gates:** exactly 60 unique observation journal events per episode, 100% complete audit fields, gap-free pagination and restart recovery tests.
+
+This is a proposal only. The source commit and configuration hash must be pinned after corrective CI passes, the proposal must be frozen and hashed, and explicit user approval is required before executing seeds 40000–40099 once. No evaluation has been started or authorized by this proposal.
+
+
+### Corrective CI and development validation — 2026-12-09
+
+**CI:** BRAIN-OS CI #629 passed on corrective source commit `fafa1386b5868fc63d4fa69befb09b433638d7e6`. The active shared-core regression suite passed, the E005.1 baseline benchmark passed, and the E005.3 development benchmark completed. [Run #629](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48295808082).
+
+**Development report artifact:** `e005.3-development-report`, artifact ID `16279604078`, SHA-256 `8b0df9509e3394e873d6061d89a5c7d4da606a77c1a1c18f5e233b838cc14ede`. It used 20 validation episodes per scenario (seeds 20000–20019); held-out seeds were not read or executed.
+
+| Validation scenario | Expected Brier | Expected utility | False revision rate | Regression rate | Revisions / episode | Audit completeness |
+|---|---:|---:|---:|---:|---:|---:|
+| Stationary noise | 0.1034 | 0.7960 | 0% | 0% | 0 | 100% |
+| Reliable contradiction | 0.1271 | 0.7107 | 0% | 0% | 1 | 100% |
+| Distribution shift | 0.1920 | 0.4363 | 0% | 0% | 1 | 100% |
+| Transient noise | 0.1033 | 0.7973 | 0% | 0% | 0 | 100% |
+| Misleading/dependent evidence | 0.1036 | 0.7960 | 0% | 0% | 0 | 100% |
+| Context-definition mismatch | 0.1096 | 0.7587 | 0% | 0% | 1 | 100% |
+
+These are development/validation results only, not held-out acceptance evidence. The 20-episode validation split is too small to establish rare-event safety rates or general robustness. The results are encouraging: the targeted distribution-shift and misleading-evidence regressions did not reproduce on this split, and audit completeness is now 100% with episode-scoped recovery. Independent held-out evaluation remains unexecuted.
+
+**Current candidate pin:** `fafa1386b5868fc63d4fa69befb09b433638d7e6`; configuration SHA-256 remains `759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2`. The proposed 40000–40099 seed range is documented but not frozen or executed. A separate approval is required before one-shot evaluation.
+
+
+**Final corrective CI confirmation:** After adding the sustained-reversal regression test, BRAIN-OS CI #633 passed on branch head `1f7b2db8d9bc31f109f372cb6ef9238f891f2fb8`. The first attempt encountered a transient failure in the existing two-process SQLite writer test; rerunning the failed job passed the complete workflow. The candidate implementation itself remains pinned to `fafa1386b5868fc63d4fa69befb09b433638d7e6`; the later `1f7b2db` change adds regression-test coverage. [CI #633](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48296268570).
+
+
+**Revision-gate refinement before any new held-out run:** The first contradictory observation only challenges the belief. A first revision requires one fresh, non-overlapping confirmation window. After a revision, a later reversal requires two fresh, non-overlapping windows, each independently meeting the configured 3-of-4 contradiction threshold. Failed windows are discarded; evidence is not slid into overlapping windows. This balances adaptation speed after a genuine distribution shift with stronger protection against oscillation. The proposal manifest records this rule. Candidate source used by the latest development report is pinned to `ff869188915e08839d154d6e11085766740f172b`. No held-out evaluation has been run.
+
+
+**Latest corrective validation:** BRAIN-OS CI #644 passed on source `ff869188915e08839d154d6e11085766740f172b`; all shared-core tests, baseline benchmark and development benchmark passed. [CI #644](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48297872548). Development artifact `16280227279` (SHA-256 `d7a356a4f6b687c99558e0d90dad113c0d2f88d657968417ddff13abc3f548af`) reports 20 validation episodes per scenario: zero false revisions/regressions in stationary, transient, misleading and distribution-shift scenarios; one correct revision per episode in reliable contradiction, distribution shift and context mismatch; 100% audit completeness. These are development results only, not held-out acceptance.
+
+
+---
+
+## Authoritative current status — E005 corrective protocol freeze (2026-12-09)
+
+This section supersedes earlier status statements in this document where they conflict with the latest corrective PR and frozen manifest.
+
+- **PR #55:** draft/open/unmerged; the original E005.4 failure record and seeds 30000–30019 remain immutable.
+- **PR #57:** draft/open/unmerged; corrective implementation. Latest PR head is `0296987d67afeab4aadffb343a79b9221656e445`. BRAIN-OS CI #645 passed on this head.
+- **Candidate implementation pin:** `ff869188915e08839d154d6e11085766740f172b`.
+- **Development-only evidence:** CI #644/#645 passed; the 20-episode-per-scenario development report is not independent acceptance evidence.
+- **Corrective revision gate:** the first contradictory observation only challenges. The first revision requires one fresh, non-overlapping independent confirmation window. Each subsequent reversal requires two consecutive fresh, non-overlapping windows, each independently meeting the configured contradiction threshold. Inconclusive windows are discarded; rejected/stale observations clear pending evidence.
+- **Frozen E005.4 corrective protocol:** `e005/bench/e005.4-corrective-evaluation-frozen.json`.
+- **Manifest SHA-256:** `fd7d91e91f28af673596c6b730e0db157417fb044bafac341f4db6d07ec500ed`.
+- **Pinned configuration:** `e005/bench/candidate-development.json`, SHA-256 `759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2`.
+- **Proposed independent held-out set:** seeds 40000–40099; six scenarios; four policies; 2,400 policy-episodes. Seeds 30000–30019 are closed and must never be reused.
+- **Execution gate:** `executionAllowed=false`. The protocol is frozen, but the one-shot held-out evaluation has **not** been authorized or run. Explicit user approval is still required before execution.
+
+**Next gate:** obtain explicit approval for the one-shot evaluation on seeds 40000–40099. Do not tune, peek, replace seeds, or rerun after execution begins. A failed acceptance gate is a valid result, not permission to rerun.
+
+
+## E005.4 one-shot evaluation authorization — 2026-12-09
+
+**User approval received:** one execution only, seeds 40000–40099, six frozen scenarios and four policies; no tuning, interim peeking, seed replacement, stopping or rerun. Approval record: `e005/bench/e005.4-corrective-evaluation-authorization.json`.
+
+**Execution status: BLOCKED BEFORE START.** The current `e005/bench/run-heldout-evaluation.mjs` still consumes the legacy `heldout-acceptance-manifest.json`, which pins the retired 30000–30019 range and old candidate. It also uses the older interval implementation rather than the frozen Student-t paired intervals and Wilson rate bounds. The current BRAIN-OS CI workflow runs only baseline and development validation; it does not dispatch the corrective held-out evaluation. No available GitHub action in this session can dispatch a workflow.
+
+No seeds 40000–40099 have been accessed, and the one-shot run has not started. Before execution, implement a new evaluator that reads the frozen corrective manifest, implement the specified Student-t/Wilson calculations and safety gates, test it only with non-held-out validation seeds, pin the evaluator source, and provide a controlled one-shot workflow. Preserve the frozen manifest and its hash; record any evaluator implementation pin in a separate immutable execution record. Then execute the already-approved run once.
+
+
+---
+
+## E005.4 evaluator implementation and final pre-run gate — 2026-12-09
+
+This section supersedes earlier E005.4 execution-status notes above.
+
+- **User authorization:** explicitly received for exactly one run on seeds 40000–40099, with no tuning, interim peeking, stopping, seed replacement or rerun. Authorization record: `e005/bench/e005.4-corrective-evaluation-authorization.json`.
+- **Correct frozen-manifest SHA-256:** `fd7d91e91f28af673596c6b730e0db157417fb044bafac341f4db6d07ec500ed`. This corrects the earlier incorrectly calculated digest; the frozen protocol contents and seed range are unchanged.
+- **Candidate implementation pin:** `ff869188915e08839d154d6e11085766740f172b`.
+- **Evaluator source pin:** `cb1ac8a8111f3207d88a2daad3b58a845eeea4f4`. Candidate implementation files were verified unchanged between the candidate pin and evaluator pin.
+- **Configuration SHA-256:** `759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2`.
+- **Evaluator:** `e005/bench/run-e0054-corrective-evaluation.mjs`. It reads the frozen manifest, uses paired Student-t confidence intervals and one-sided Wilson upper bounds, audits complete journal IDs and revision provenance, reports region-a/region-b outcomes, checks all expected policy episodes, and does not pass scenario labels or seed labels into the candidate.
+- **Validation-only CI:** BRAIN-OS CI run [#673](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48311799084) passed on evaluator pin `cb1ac8a8111f3207d88a2daad3b58a845eeea4f4`.
+- **Validation data:** only previously used seeds 20000–20019; 480 policy-episode runs; 7,200 candidate observations; 7,200/7,200 complete audit records; unique journal event IDs; zero revision-provenance failures; all expected policy runs present. These are evaluator validation checks, not independent acceptance evidence. The 20-episode Wilson upper bounds are not used to make an acceptance decision.
+- **One-shot workflow:** `.github/workflows/e0054-one-shot.yml` is guarded by a unique trigger-file commit, source/configuration pins, a duplicate-trigger check, and a requirement that BRAIN-OS CI pass on the exact trigger commit.
+- **Current execution state:** approved-ready, but not started. No seed in 40000–40099 has been accessed. The next action is to create the one-time trigger record; that commit will start the approved evaluation automatically. Do not edit the trigger record or rerun after it starts.
+
+
+---
+
+## E005.4 one-shot result — completed once, acceptance failed (2026-12-09)
+
+- **Run:** [GitHub Actions run 48312495492](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48312495492), attempt 1.
+- **Full raw report artifact:** [E005.4 held-out evidence](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48312495492/artifacts/16291366275).
+- **Report SHA-256:** `6b2d53ba83575e0f2990c8b7355d57661a19abd232d6258befd03ba71629f729`.
+- **Result summary:** `e005/bench/e005.4-corrective-evaluation-result.json`.
+- **Coverage:** 2,400 policy-episode runs; six scenarios; 100 seeds per scenario; four policies. Candidate audit contained 36,000/36,000 complete observation events, unique journal event IDs, zero provenance failures, and all expected policy runs.
+- **Efficacy:** all three comparisons passed (no-update, naive-overwrite and majority-recency).
+- **Other safety gates:** stationary noise, transient noise, misleading/dependent evidence, context mismatch and revision provenance passed.
+- **Failed gate — distribution shift:** 3 regression events across 105 committed revisions (2.86%); three of 100 episodes had a regression, with one-sided Wilson upper bound 7.271% against a 5% maximum; post-shift reversion count was 3 against a maximum of zero. The affected seeds are retained in the raw report and result summary.
+- **Acceptance decision:** `overallPass=false`. The corrective candidate is **not accepted** for E005.3/E005.4.
+- **No rerun:** the one-shot run completed exactly once. Seeds 40000–40099 are permanently closed and must not be used for tuning, validation, replacement, or another acceptance attempt. The original 30000–30019 set remains closed as well.
+
+**Next planning gate:** do not tune this candidate against the held-out results. If development continues, define a new candidate cycle using separate development data, then freeze a new protocol and a completely untouched acceptance seed range before any new run. This next candidate cycle has not started. PR #55 and PR #57 remain draft/open/unmerged.
+
+
+---
+
+## E005.3.1 distribution-shift safety remediation — development only
+
+**Status: implementation in progress; no acceptance run authorized or scheduled.**
+
+- The E005.4 acceptance result is final for candidate `ff869188915e08839d154d6e11085766740f172b`: failed distribution-shift safety; see `e005/bench/e005.4-distribution-shift-postmortem.md`.
+- The failed held-out ranges `30000–30019` and `40000–40099` are permanently closed.
+- New development branch: `e005-3-distribution-shift-safety-v2`.
+- Candidate change: preserve the first revision's one-window gate; require three consecutive non-overlapping evidence windows for subsequent reversals. Each window independently requires at least three contradictions among four independent observations.
+- Added a unit test that rejects a noisy two-window reversal and still permits a sustained genuine reversal after three windows.
+- New development-only seed range: `50000–50099`; it is not eligible for future acceptance.
+- CI now runs the new candidate only in development mode and retains a separate development report. The frozen E005.4 manifest, candidate pin, authorization, result and raw evidence are not changed.
+- Next gate: run shared-core tests and the six-scenario development benchmark on seeds `50000–50099`; review false-revision, distribution-shift regression, genuine-reversal detection delay, provenance, journal recovery and audit completeness. If this candidate is inadequate, revise only using development data.
+- Any future acceptance attempt requires a new candidate, a new frozen protocol/evaluator, a completely untouched acceptance seed range, and explicit user approval. No acceptance run is authorized by this development branch.
+
+
+### E005.3.1 development finding and E005.3.2 follow-up
+
+- E005.3.1 CI run [48315758043](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48315758043) passed the shared-core suite and completed 2,400 policy-episode runs on development seeds 50000–50099.
+- Three-window subsequent-reversal control removed post-shift reversions in this sample; distribution-shift safety metrics passed (one regression episode, Wilson upper bound 4.36%, zero post-shift reversion count).
+- The first-revision gate remained too permissive in this development sample: two false-revision episodes in stationary and transient-noise scenarios, and three committed revisions across two misleading-evidence episodes. The corresponding episode Wilson upper bound was 5.86%, so those development gates failed. The same two seeds, 50061 and 50076, account for the false first revisions across the affected scenarios.
+- Development seeds 50000–50099 are now consumed and permanently designated development-only; they cannot be used for future acceptance.
+- E005.3.2 tightens the first-revision gate to four contradictory observations out of four, while retaining three subsequent non-overlapping windows with at least three contradictions each.
+- E005.3.2 uses a separate fresh development-only range, 51000–51099. It is not an acceptance range. No future acceptance run is authorized.
+- Next gate: complete shared-core tests and the six-scenario E005.3.2 development benchmark; assess stationary/transient/misleading false revisions alongside reliable-contradiction and moderate distribution-shift detection delay. Do not select an acceptance set until a candidate is stable on separate development data.
+
+
+### E005.3.2 development finding and E005.3.3 sensitivity follow-up
+
+- E005.3.2 CI run [48316876054](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48316876054) passed shared-core tests and all frozen E005.4-style development safety/efficacy checks on seeds 51000–51099.
+- Three-window subsequent-reversal control had zero post-shift reversions; stationary, transient, misleading-evidence, context, provenance, audit and completeness checks all passed.
+- However, the first-revision 4-of-4 rule detected only 78/100 moderate distribution shifts (78% correction recall; mean detection delay 10.38 among detected episodes). The existing efficacy gates passed, but this sensitivity was judged too weak for the intended learning capability.
+- Seeds 51000–51099 are consumed development-only data and cannot be used for future acceptance.
+- E005.3.3 introduces a separate first-revision window of eight observations, requiring at least six contradictions. Subsequent reversals retain three fresh non-overlapping four-observation windows with at least three contradictions each.
+- A development-only minimum correction-recall gate of 90% is added for reliable contradiction and moderate distribution shift. This gate is not part of the old frozen E005.4 protocol and will need to be explicitly included in any new future acceptance protocol.
+- E005.3.3 uses fresh development-only seeds 52000–52099. No acceptance run is authorized.

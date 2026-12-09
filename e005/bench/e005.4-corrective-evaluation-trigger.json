@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "experiment": "E005.4 corrective independent held-out evaluation",
+  "status": "execute-once",
+  "approvalToken": "EXECUTE-E0054-40000-40099",
+  "approvalRecord": "e005/bench/e005.4-corrective-evaluation-authorization.json",
+  "manifestPath": "e005/bench/e005.4-corrective-evaluation-frozen.json",
+  "manifestSha256": "fd7d91e91f28af673596c6b730e0db157417fb044bafac341f4db6d07ec500ed",
+  "candidateSourceCommit": "ff869188915e08839d154d6e11085766740f172b",
+  "evaluatorSourceCommit": "cb1ac8a8111f3207d88a2daad3b58a845eeea4f4",
+  "configurationSha256": "759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2",
+  "heldOutSeeds": [
+    40000,
+    40099
+  ],
+  "validationCi": {
+    "runId": 48312073874,
+    "runUrl": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48312073874",
+    "validatedCommit": "1448fcb969441c5736fa642df0c24b9166857e97",
+    "conclusion": "success",
+    "validationSeeds": [
+      20000,
+      20019
+    ]
+  },
+  "executionPolicy": {
+    "runs": "one execution only",
+    "interimPeeking": false,
+    "parameterTuning": false,
+    "seedReplacement": false,
+    "rerun": false,
+    "stopEarly": false
+  }
+}

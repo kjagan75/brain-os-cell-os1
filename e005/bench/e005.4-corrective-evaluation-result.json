@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "experiment": "E005.4 corrective independent held-out evaluation",
+  "status": "completed-once-acceptance-failed",
+  "execution": {
+    "runId": 48312495492,
+    "runUrl": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48312495492",
+    "runAttempt": 1,
+    "triggerCommit": "594ed59a7655704dbdc1b75ceda6ee6690b15114",
+    "reportArtifactId": 16291366275,
+    "reportArtifactUrl": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48312495492/artifacts/16291366275",
+    "reportSha256": "6b2d53ba83575e0f2990c8b7355d57661a19abd232d6258befd03ba71629f729"
+  },
+  "pins": {
+    "frozenManifestSha256": "fd7d91e91f28af673596c6b730e0db157417fb044bafac341f4db6d07ec500ed",
+    "candidateSourceCommit": "ff869188915e08839d154d6e11085766740f172b",
+    "evaluatorSourceCommit": "cb1ac8a8111f3207d88a2daad3b58a845eeea4f4",
+    "configurationSha256": "759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2"
+  },
+  "data": {
+    "heldOutSeeds": [
+      40000,
+      40099
+    ],
+    "seedsPermanentlyClosed": true,
+    "scenarios": 6,
+    "episodesPerScenario": 100,
+    "policies": 4,
+    "totalPolicyEpisodeRuns": 2400
+  },
+  "efficacy": {
+    "noUpdate": {
+      "pass": true,
+      "expectedBrierDifferenceMean": -0.20108352578468852,
+      "expectedBrierCi95": [
+        -0.21263857291309166,
+        -0.1895284786562854
+      ],
+      "expectedUtilityDifferenceMean": 0.455483333333331,
+      "expectedUtilityCi95": [
+        0.4196519673970774,
+        0.49131469926958465
+      ]
+    },
+    "naiveOverwrite": {
+      "pass": true,
+      "expectedBrierDifferenceMean": -0.08998352578468842,
+      "expectedBrierCi95": [
+        -0.09590863592609013,
+        -0.08405841564328671
+      ],
+      "expectedUtilityDifferenceMean": 0.07861666666666638,
+      "expectedUtilityCi95": [
+        0.07098880185797468,
+        0.08624453147535807
+      ]
+    },
+    "majorityRecency": {
+      "pass": true,
+      "expectedBrierDifferenceMean": -0.0044031699645826075,
+      "expectedBrierCi95": [
+        -0.004931291471303031,
+        -0.003875048457862184
+      ],
+      "expectedUtilityDifferenceCi95": [
+        0.006890827178885034,
+        0.011909172821114936
+      ]
+    }
+  },
+  "revisionSafety": {
+    "stationaryNoise": {
+      "pass": true,
+      "falseRevisionCount": 0,
+      "episodesWithFalseRevision": 0,
+      "wilsonUpper95": 0.026342720783174324
+    },
+    "transientNoise": {
+      "pass": true,
+      "falseRevisionCount": 0,
+      "episodesWithFalseRevision": 0,
+      "wilsonUpper95": 0.026342720783174324
+    },
+    "misleadingDependentEvidence": {
+      "pass": true,
+      "committedRevisionCount": 0,
+      "episodesWithRevision": 0,
+      "wilsonUpper95": 0.026342720783174324
+    },
+    "contextMismatch": {
+      "pass": true,
+      "falseRevisionCount": 0,
+      "episodesWithFalseRevision": 0,
+      "wilsonUpper95": 0.026342720783174324
+    },
+    "distributionShift": {
+      "pass": false,
+      "regressionCount": 3,
+      "committedRevisions": 105,
+      "regressionRate": 0.02857142857142857,
+      "episodesWithRegression": 3,
+      "episodes": 100,
+      "wilsonUpper95": 0.07271034328690394,
+      "maximumWilsonUpper95": 0.05,
+      "postShiftReversionCount": 3,
+      "maximumPostShiftReversionCount": 0,
+      "affectedSeeds": [
+        40045,
+        40056,
+        40094
+      ]
+    },
+    "provenance": {
+      "pass": true,
+      "failedRevisionEvidenceSets": 0
+    }
+  },
+  "audit": {
+    "expectedCandidateObservationEvents": 36000,
+    "traceObservationEvents": 36000,
+    "journalObservationEvents": 36000,
+    "completeAuditEvents": 36000,
+    "uniqueJournalEventIds": true,
+    "pass": true
+  },
+  "completeness": {
+    "expectedPolicyRuns": 2400,
+    "observedPolicyRuns": 2400,
+    "missingPolicyRuns": 0,
+    "uniquePolicyRuns": true,
+    "pass": true
+  },
+  "overallPass": false,
+  "protocolDisposition": "One execution only; no rerun, seed replacement, interim peeking or tuning against seeds 40000-40099. Future candidate development must use separate development data and a newly frozen independent acceptance set."
+}

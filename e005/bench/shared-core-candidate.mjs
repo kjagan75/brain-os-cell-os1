@@ -39,15 +39,21 @@ export class SharedCoreCandidatePolicy {
     const {
       minimumIndependentEvidence = 5,
       minimumContradictions = 4,
+      firstRevisionEvidenceWindowSize = minimumIndependentEvidence,
+      firstRevisionMinimumContradictions = minimumContradictions,
+      subsequentConfirmationWindows = 3,
       priorWeight = 1,
       predictionLearningRate = 0.25,
       minimumQuality = 0.8
     } = learningParameters;
-    this.learningParameters = { minimumIndependentEvidence, minimumContradictions, priorWeight, predictionLearningRate, minimumQuality };
+    this.learningParameters = { minimumIndependentEvidence, minimumContradictions, firstRevisionEvidenceWindowSize, firstRevisionMinimumContradictions, subsequentConfirmationWindows, priorWeight, predictionLearningRate, minimumQuality };
     this.#cycle = new SharedKnowledgeLearningCycle({
       classificationStore,
       revisionRepository,
       ...this.learningParameters,
+      // Each benchmark episode restores only its own belief journal, while the
+      // shared SQLite repository continues to serve every episode.
+      beliefKeyPrefix: "e005:" + this.namespace + ":",
       idFactory: () => this.#nextId(),
       clock: () => new Date(Date.UTC(2026, 0, 1) + this.#clockCounter++ * 1000)
     });
