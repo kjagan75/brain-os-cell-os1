@@ -215,9 +215,9 @@ export class BidirectionalPageHinkleyResidualDetector {
  * Confirmed sequential residual shift detector.
  *
  * It estimates a stable context baseline, evaluates non-overlapping
- * four-observation micro-windows, and requires two of the latest three
- * comparisons to support the same direction with a material, variance-aware
- * change before opening a challenge. A five-observation transient can supply
+ * non-overlapping micro-windows (half of comparisonWindowSize), and requires
+ * confirmationsRequired of the latest three comparisons to support the same
+ * direction with a material, variance-aware change before opening a challenge. A five-observation transient can supply
  * only one complete micro-window. On a confirmed signal, observations from
  * the new regime become the next baseline.
  */
@@ -244,7 +244,7 @@ export class ConfirmedResidualShiftDetector {
     comparisonWindowSize = 8,
     minimumEffect = 0.2,
     confidenceMultiplier = 1.8,
-    confirmationsRequired = 1
+    confirmationsRequired = 2
   } = {}) {
     if (!Number.isInteger(baselineWindowSize) || baselineWindowSize < 8) {
       throw new TypeError("baselineWindowSize must be an integer >= 8");
