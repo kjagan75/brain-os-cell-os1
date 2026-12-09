@@ -1,8 +1,8 @@
 {
   "version": 1,
   "experiment": "E005.3.4 sequential drift detector paired development comparison",
-  "status": "development-only",
-  "executionAllowed": true,
+  "status": "development-run-completed-report-not-retained",
+  "executionAllowed": false,
   "requiresExplicitUserApproval": false,
   "data": {
     "developmentSeeds": [
@@ -86,10 +86,31 @@
       [
         52000,
         52099
+      ],
+      [
+        53000,
+        53099
       ]
     ],
     "developmentRangeOnly": true,
     "noHeldOutAcceptance": true,
-    "noSeedReplacementOrReuse": true
+    "noSeedReplacementOrReuse": true,
+    "consumedDevelopmentRanges": [
+      [
+        53000,
+        53099
+      ]
+    ],
+    "noReuse": true
+  },
+  "executionRecord": {
+    "workflowRunId": 48333319399,
+    "sourceCommit": "62b56b8e67a89aaec3f09065c44852e2fd63f17c",
+    "runAttempt": 1,
+    "runnerStepConclusion": "success",
+    "artifactRetentionStepConclusion": "skipped",
+    "reportAvailable": false,
+    "reason": "artifact upload condition did not match the one-time trigger",
+    "seedsConsumed": true
   }
 }
