@@ -1,0 +1,230 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
+import { normalizeKnowledgeRecord } from "../../e0042b/src/knowledge-classification.mjs";
+import { runCognitiveCycle } from "../runtime/cognitive-cycle.mjs";
+import { createSqliteKnowledgeRetriever } from "../runtime/sqlite-knowledge-retriever.mjs";
+import { createActionRegistry, runBoundedExecution } from "../runtime/bounded-executor.mjs";
+import { evaluateTaskAndPlanRecovery } from "../runtime/task-evaluator.mjs";
+
+const taskFor = bookingId => ({
+  schemaVersion: 1,
+  id: "booking-task:" + bookingId,
+  goal: "Create a booking and verify its persistence and confirmation",
+  status: "ready",
+  successCriteria: [
+    "Booking record is persisted in SQLite",
+    "Confirmation event is emitted after persistence"
+  ]
+});
+
+function asStoreOptions(record) {
+  const normalized = normalizeKnowledgeRecord(record);
+  return {
+    id: normalized.id,
+    content: normalized.content,
+    createdAt: normalized.provenance.recordedAt,
+    metadata: {
+      kind: normalized.kind, status: normalized.status, confidence: normalized.confidence,
+      tags: normalized.tags, provenance: normalized.provenance, evidenceRefs: normalized.evidenceRefs
+    }
+  };
+}
+
+async function ensureKnowledge(store, record) {
+  const options = asStoreOptions(record);
+  const existing = store.get(options.id);
+  if (existing) {
+    if (existing.content !== options.content ||
+        JSON.stringify(existing.metadata) !== JSON.stringify(options.metadata)) {
+      throw new Error("persistent knowledge ID conflicts with existing content: " + options.id);
+    }
+    return existing;
+  }
+  return store.add(options);
+}
+
+function observedRecord({ id, content, kind, bookingId, runId, recordedAt }) {
+  return {
+    id, content, kind, status: "observed", confidence: 1,
+    tags: ["booking", bookingId],
+    provenance: { sourceType: "experiment", sourceRef: runId, recordedAt },
+    evidenceRefs: []
+  };
+}
+
+function verifiedRecord({ id, content, kind, bookingId, runId, recordedAt, evidenceRef }) {
+  return {
+    id, content, kind, status: "validated", confidence: 1,
+    tags: ["booking", bookingId, "verified"],
+    provenance: { sourceType: "experiment", sourceRef: runId + ":independent-check", recordedAt },
+    evidenceRefs: [evidenceRef]
+  };
+}
+
+/**
+ * CPU-first, deterministic, local-only vertical-slice demonstration.
+ * It persists a synthetic booking and confirmation event in the shared SQLite store,
+ * verifies both records independently, then records evidence-backed verification.
+ */
+export async function runBookingWorkflowDemo({
+  databasePath = ".brain-os-demo/booking-workflow.sqlite",
+  reportPath,
+  bookingId = "BOOKING-DEMO-001"
+} = {}) {
+  if (typeof databasePath !== "string" || !databasePath.trim()) throw new TypeError("databasePath is required");
+  if (typeof bookingId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(bookingId)) {
+    throw new TypeError("bookingId must be 1-64 safe identifier characters");
+  }
+  const database = resolve(databasePath);
+  const report = resolve(reportPath ?? database + ".report.json");
+  const verificationReport = report + ".verification.json";
+  const runId = "booking-demo:" + bookingId;
+  const recordedAt = "2026-12-09T12:00:00.000Z";
+  const task = taskFor(bookingId);
+  const bookingRecordId = "booking:" + bookingId;
+  const confirmationRecordId = "booking-confirmation:" + bookingId;
+  const store = await new SqliteKnowledgeStore({ filePath: database }).open();
+
+  try {
+    await ensureKnowledge(store, {
+      id: "booking-policy:persist-before-confirm",
+      content: "A booking record must be persisted before its confirmation event is emitted.",
+      kind: "rule", status: "validated", confidence: 1,
+      tags: ["booking", "persistence", "confirmation"],
+      provenance: { sourceType: "external_reference", sourceRef: "brain-os-v0.1-6-demo-contract", recordedAt },
+      evidenceRefs: ["brain-os/runtime/V0.1-6-INTEGRATED-DEMO.md"]
+    });
+
+    const retrieveKnowledge = createSqliteKnowledgeRetriever({ store });
+    const cognitive = await runCognitiveCycle({ task, retrieveKnowledge });
+
+    const registry = createActionRegistry([
+      {
+        actionId: "booking.persist",
+        risk: "low",
+        validateInput: input => input.bookingId === bookingId,
+        execute: async ({ input }) => {
+          await ensureKnowledge(store, observedRecord({
+            id: bookingRecordId,
+            content: "Booking record " + input.bookingId + " is persisted in SQLite.",
+            kind: "entity", bookingId, runId, recordedAt
+          }));
+          return { bookingId: input.bookingId, persisted: Boolean(store.get(bookingRecordId)) };
+        }
+      },
+      {
+        actionId: "booking.emit_confirmation",
+        risk: "low",
+        validateInput: input => input.bookingId === bookingId,
+        execute: async ({ input }) => {
+          if (!store.get(bookingRecordId)) throw new Error("booking must be persisted before confirmation");
+          await ensureKnowledge(store, observedRecord({
+            id: confirmationRecordId,
+            content: "Confirmation event emitted after booking " + input.bookingId + " was persisted.",
+            kind: "event", bookingId, runId, recordedAt
+          }));
+          return { bookingId: input.bookingId, emitted: Boolean(store.get(confirmationRecordId)) };
+        }
+      }
+    ]);
+
+    const execution = await runBoundedExecution({
+      plan: {
+        schemaVersion: 1, taskId: task.id,
+        actions: [
+          { stepId: "persist-booking", actionId: "booking.persist", input: { bookingId } },
+          { stepId: "emit-confirmation", actionId: "booking.emit_confirmation", input: { bookingId } }
+        ]
+      },
+      registry,
+      policy: {
+        mode: "execute",
+        allowedActionIds: ["booking.persist", "booking.emit_confirmation"],
+        maxActions: 2,
+        timeoutMs: 2_000
+      }
+    });
+
+    const booking = store.get(bookingRecordId);
+    const confirmation = store.get(confirmationRecordId);
+    const verification = {
+      schemaVersion: 1,
+      runId,
+      bookingId,
+      checks: {
+        bookingPersisted: Boolean(booking && booking.metadata.status === "observed" && booking.content.includes("persisted in SQLite")),
+        confirmationEmitted: Boolean(confirmation && confirmation.metadata.status === "observed" && confirmation.content.includes("emitted after booking"))
+      },
+      checkedAt: new Date().toISOString()
+    };
+    if (!verification.checks.bookingPersisted || !verification.checks.confirmationEmitted ||
+        execution.stopReason !== "completed" || execution.results.some(result => result.status !== "completed")) {
+      throw new Error("booking workflow verification failed; task will not be marked complete");
+    }
+
+    await mkdir(dirname(verificationReport), { recursive: true });
+    await writeFile(verificationReport, JSON.stringify(verification, null, 2) + "\n", "utf8");
+
+    await ensureKnowledge(store, verifiedRecord({
+      id: "booking-verified:" + bookingId,
+      content: "Booking record " + bookingId + " is independently verified as persisted in SQLite.",
+      kind: "observation", bookingId, runId, recordedAt, evidenceRef: verificationReport
+    }));
+    await ensureKnowledge(store, verifiedRecord({
+      id: "confirmation-verified:" + bookingId,
+      content: "Confirmation event for booking " + bookingId + " is independently verified as emitted after persistence.",
+      kind: "event", bookingId, runId, recordedAt, evidenceRef: verificationReport
+    }));
+
+    const evaluation = await evaluateTaskAndPlanRecovery({
+      task,
+      retrieveKnowledge,
+      execution,
+      assessCriterion: async ({ criterion, availableEvidence }) => {
+        const expectedId = criterion.startsWith("Booking record") ?
+          "booking-verified:" + bookingId : "confirmation-verified:" + bookingId;
+        const proof = availableEvidence.find(record => record.id === expectedId);
+        return proof ?
+          { status: "satisfied", evidenceRecordIds: [proof.id], reason: "Matched deterministic SQLite verification evidence." } :
+          { status: "unknown", evidenceRecordIds: [], reason: "No validated verification record was found." };
+      }
+    });
+
+    const result = {
+      schemaVersion: 1,
+      runId,
+      bookingId,
+      databasePath: database,
+      verificationReportPath: verificationReport,
+      task,
+      cognitive,
+      execution,
+      verification,
+      evaluation
+    };
+    await writeFile(report, JSON.stringify(result, null, 2) + "\n", "utf8");
+    return result;
+  } finally {
+    await store.close();
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
+  runBookingWorkflowDemo({
+    databasePath: process.argv[2] ?? ".brain-os-demo/booking-workflow.sqlite",
+    bookingId: process.argv[3] ?? "BOOKING-DEMO-001"
+  }).then(result => {
+    process.stdout.write(JSON.stringify({
+      bookingId: result.bookingId,
+      cognitiveStages: result.cognitive.stages,
+      execution: result.execution.results,
+      verification: result.verification.checks,
+      evaluation: result.evaluation.completion
+    }, null, 2) + "\n");
+  }).catch(error => {
+    process.stderr.write(error.stack + "\n");
+    process.exitCode = 1;
+  });
+}
