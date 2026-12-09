@@ -6,8 +6,8 @@
   "requiresExplicitUserApproval": false,
   "data": {
     "developmentSeeds": [
-      54000,
-      54099
+      55000,
+      55099
     ],
     "stepsPerEpisode": 60,
     "scenarios": [
@@ -110,29 +110,22 @@
       ]
     ],
     "noReuse": true,
-    "reservedDevelopmentRanges": []
+    "reservedDevelopmentRanges": [
+      [
+        55000,
+        55099
+      ]
+    ]
   },
   "executionRecord": {
-    "status": "development-run-completed-failed-gates",
+    "status": "approved-ready",
     "seedRange": [
-      54000,
-      54099
+      55000,
+      55099
     ],
-    "triggerToken": "[E00534-DEV-ONCE-54000-54099]",
-    "reportValidationRequiredBeforeArtifactUpload": true,
+    "triggerToken": "[E00534-DEV-ONCE-55000-55099]",
+    "runAttemptMustEqual": 1,
     "previousRun": {
-      "workflowRunId": 48333319399,
-      "sourceCommit": "62b56b8e67a89aaec3f09065c44852e2fd63f17c",
-      "runAttempt": 1,
-      "runnerStepConclusion": "success",
-      "artifactRetentionStepConclusion": "skipped",
-      "reportAvailable": false,
-      "reason": "The benchmark runner and artifact-retention conditions evaluated different commit-message predicates.",
-      "seedsConsumed": true
-    },
-    "triggerCommitAuthorized": true,
-    "reportRetentionValidation": "preflight-and-smoke-validation-passed-on-current-branch-head",
-    "completedRun": {
       "workflowRunId": 48335873541,
       "runAttempt": 1,
       "sourceCommit": "9c4321ebc998956920fabcada04615e2b7f4ad5e",
@@ -159,6 +152,21 @@
         "regressionPass": false
       },
       "failedReason": "Nine regression events/post-shift reversions in return-to-baseline candidate episodes; detector-only alerts did not alter revision decisions. Detector false-challenge episodes were high across stationary and transient/no-change scenarios."
-    }
+    },
+    "previousRangePermanentlyClosed": [
+      54000,
+      54099
+    ],
+    "independentEvaluationData": "untouched"
+  },
+  "executionAuthorization": {
+    "status": "explicitly-approved",
+    "approvedSeedRange": [
+      55000,
+      55099
+    ],
+    "approvalSource": "User approval in ChatGPT conversation on 2026-12-09",
+    "approvalScope": "One paired E005.3.4 development benchmark only; no held-out acceptance",
+    "triggerToken": "[E00534-DEV-ONCE-55000-55099]"
   }
 }
