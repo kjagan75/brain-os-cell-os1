@@ -19,7 +19,7 @@ jobs:
       - name: Test E005.1 deterministic knowledge-improvement benchmark
         run: npm --prefix e005 test
       - name: Run E005.1 deterministic baseline benchmark
-        run: npm --prefix e005 run benchmark > e005/bench/report.json
+        run: node e005/bench/run-benchmark.mjs > e005/bench/report.json
       - name: Retain E005.1 baseline report
         uses: actions/upload-artifact@v4
         with:
