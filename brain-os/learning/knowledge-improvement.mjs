@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { normalizeKnowledgeRecord, knowledgeClassificationMetadata } from "../../e0042b/src/knowledge-classification.mjs";
-import { BidirectionalPageHinkleyResidualDetector } from "./sequential-drift-detector.mjs";
+import { BidirectionalPageHinkleyResidualDetector, ConfirmedResidualShiftDetector } from "./sequential-drift-detector.mjs";
 
 const unit = (value, label) => {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
@@ -179,19 +179,22 @@ export class SharedKnowledgeLearningCycle {
     return beliefKey + "::" + context;
   }
 
-  #getDriftDetector(key, options = this.#driftDetectorOptions) {
-    let detector = this.#driftDetectors.get(key);
-    if (!detector) {
-      detector = new BidirectionalPageHinkleyResidualDetector(options);
-      this.#driftDetectors.set(key, detector);
-    }
+  #getDriftDetector(key, options = this.#driftDetectorOptions, detectorName = "confirmed-residual-shift") {
+    const current = this.#driftDetectors.get(key);
+    if (current?.detectorName === detectorName) return current.detector;
+    // A detector-version change starts a fresh, explicit reference regime.
+    // The next journal event records the selected algorithm and its snapshot.
+    const detector = detectorName === "bidirectional-page-hinkley-residual"
+      ? new BidirectionalPageHinkleyResidualDetector(options)
+      : new ConfirmedResidualShiftDetector(options);
+    this.#driftDetectors.set(key, { detectorName, detector });
     return detector;
   }
 
   #restoreDriftEvent(item) {
     const payload = item.payload;
     const key = this.#driftKey(item.beliefKey, required(payload.context, "drift event context"));
-    const detector = this.#getDriftDetector(key, payload.options ?? this.#driftDetectorOptions);
+    const detector = this.#getDriftDetector(key, payload.options ?? this.#driftDetectorOptions, payload.detector ?? "bidirectional-page-hinkley-residual");
     if (payload.kind === "reset") {
       detector.reset();
       this.#driftChallenges.delete(key);
@@ -212,11 +215,11 @@ export class SharedKnowledgeLearningCycle {
   #recordDriftReset(prediction, reason, occurredAt, observationIndex = null) {
     if (!this.#driftDetectionEnabled) return;
     const key = this.#driftKey(prediction.beliefKey, prediction.context);
-    const detector = this.#getDriftDetector(key);
+    const detector = this.#getDriftDetector(key, this.#driftDetectorOptions, "confirmed-residual-shift");
     detector.reset();
     this.#driftChallenges.delete(key);
     const payload = {
-      kind: "reset", detector: "bidirectional-page-hinkley-residual", context: prediction.context,
+      kind: "reset", detector: "confirmed-residual-shift", context: prediction.context,
       predictionId: prediction.predictionId, observationIndex, reason, recordedAt: occurredAt,
       options: this.#driftDetectorOptions
     };
@@ -238,9 +241,9 @@ export class SharedKnowledgeLearningCycle {
     const result = detector.update(residual);
     const snapshot = detector.snapshot();
     const payload = {
-      kind: "update", detector: "bidirectional-page-hinkley-residual", context: prediction.context,
+      kind: "update", detector: "confirmed-residual-shift", context: prediction.context,
       predictionId: prediction.predictionId, observationIndex: observation.index ?? null,
-      residual, result, snapshot, resetAfterSignal: result.signal,
+      residual, result, snapshot, resetAfterSignal: false,
       options: this.#driftDetectorOptions, signal: result.signal, recordedAt: occurredAt
     };
     this.#revisions.appendLearningEvent({
