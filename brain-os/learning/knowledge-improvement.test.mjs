@@ -103,7 +103,7 @@ test("failed atomic challenge commit preserves prediction for retry", async t =>
   assert.equal(revisions.listEvents("claim:region-a").filter(event => event.eventType === "challenge").length, 1);
 });
 
-test("two fresh independent confirmation windows are required after the initial challenge", async t => {
+test("a fresh independent confirmation window is required after the initial challenge", async t => {
   const { cycle, revisions, classification } = await setup(t, 0.9, {
     minimumIndependentEvidence: 5, minimumContradictions: 4, priorWeight: 3
   });
@@ -158,16 +158,16 @@ test("failed revision persistence preserves prediction and confirmation window f
   }), /injected revision transaction failure/);
   assert.equal(revisions.getCurrent("claim:region-a").record.id, "belief-v1");
   assert.equal(revisions.getCurrent("claim:region-a").version, 1);
-  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" }).length, 8);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" }).length, 4);
 
   const retried = cycle.observe({
-    predictionId: ninthPrediction.predictionId,
-    observation: ninthObservation
+    predictionId: fifthPrediction.predictionId,
+    observation: fifthObservation
   });
   assert.equal(retried.decision, "revised");
   assert.equal(revisions.getCurrent("claim:region-a").version, 2);
   assert.equal(revisions.listEvents("claim:region-a").filter(event => event.eventType === "revise").length, 1);
-  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" }).length, 9);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" }).length, 5);
   assert.equal(classification.getRecord(revisions.getCurrent("claim:region-a").record.id).status, "validated");
 });
 
