@@ -1,4 +1,5 @@
 import test from "node:test";
+import Database from "better-sqlite3";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -173,4 +174,36 @@ test("hypothesis-comparison journal events are accepted and survive reopen", asy
   assert.equal(journal[0].payload.selectedHypothesisId, "h-a");
   await revisions.close();
   await store.close();
+});
+
+
+test("upgrades the existing learning journal schema without losing prior events", async t => {
+  const filePath = await fixture(t);
+  const legacy = new Database(filePath);
+  legacy.exec(`
+    CREATE TABLE knowledge_learning_journal(
+      sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_id TEXT NOT NULL UNIQUE,
+      event_type TEXT NOT NULL CHECK(event_type IN ('prediction','observation','verification-selection')),
+      belief_key TEXT NOT NULL,
+      prediction_id TEXT,
+      payload_json TEXT NOT NULL,
+      occurred_at TEXT NOT NULL
+    );
+    INSERT INTO knowledge_learning_journal(event_id,event_type,belief_key,prediction_id,payload_json,occurred_at)
+    VALUES('legacy-event','verification-selection','claim:legacy',NULL,'{"decision":"selected"}','2026-12-09T10:00:00.000Z');
+  `);
+  legacy.close();
+
+  const revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  const prior = revisions.listLearningJournal({ beliefKey: "claim:legacy" });
+  assert.equal(prior.length, 1);
+  assert.equal(prior[0].type, "verification-selection");
+  assert.equal(prior[0].payload.decision, "selected");
+  revisions.appendLearningEvent({
+    eventType: "hypothesis-comparison", beliefKey: "claim:legacy",
+    payload: { decision: "ambiguous" }
+  });
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:legacy" }).length, 2);
+  await revisions.close();
 });
