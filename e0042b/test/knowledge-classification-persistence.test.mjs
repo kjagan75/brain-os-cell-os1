@@ -36,10 +36,41 @@ test("classification projection round-trips all epistemic fields from shared rec
   assert.equal(restored.snapshot().schemaVersion, 1);
 });
 
-test("restoration fails closed for legacy records without explicit classification", () => {
+test("restoration skips legacy generic rows without fabricating classification", () => {
+  const restored = restoreKnowledgeClassification(storeFor([
+    {
+      id: record.id, content: record.content,
+      metadata: { classification: knowledgeClassificationMetadata(record) }
+    },
+    {
+      id: "legacy-generic", content: "An older shared knowledge row",
+      metadata: { learningState: { probability: 0.7 } }
+    }
+  ]));
+  assert.deepEqual(restored.listRecords(), [record]);
+  assert.equal(restored.recordCount, 1);
+});
+
+test("restoration fails closed for unsupported classification envelopes", () => {
   assert.throws(() => restoreKnowledgeClassification(storeFor([{
-    id: record.id, content: record.content, metadata: { learningState: { probability: 0.7 } }
-  }])), /lacks a supported classification projection/);
+    id: record.id, content: record.content,
+    metadata: { classification: { schemaVersion: 99, record } }
+  }])), /unsupported classification projection/);
+});
+
+test("restoration fails closed when a semantic relation points to a legacy generic row", () => {
+  const relation = {
+    id: "relation-legacy", from: record.id, to: "legacy-generic",
+    type: "supports", status: "proposed", confidence: 0.7,
+    provenance: record.provenance, evidenceRefs: []
+  };
+  assert.throws(() => restoreKnowledgeClassification(storeFor([
+    {
+      id: record.id, content: record.content,
+      metadata: { classification: knowledgeClassificationMetadata(record) }
+    },
+    { id: "legacy-generic", content: "Legacy row", metadata: {} }
+  ], [relation])), /relation references a record without a supported classification projection/);
 });
 
 test("restoration rejects projection identity mismatches and invalid epistemic data", () => {
