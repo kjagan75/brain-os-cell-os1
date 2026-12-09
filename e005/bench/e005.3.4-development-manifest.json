@@ -1,13 +1,13 @@
 {
   "version": 1,
   "experiment": "E005.3.4 sequential drift detector paired development comparison",
-  "status": "development-run-completed-report-not-retained",
-  "executionAllowed": false,
+  "status": "development-only",
+  "executionAllowed": true,
   "requiresExplicitUserApproval": false,
   "data": {
     "developmentSeeds": [
-      53000,
-      53099
+      54000,
+      54099
     ],
     "stepsPerEpisode": 60,
     "scenarios": [
@@ -101,16 +101,31 @@
         53099
       ]
     ],
-    "noReuse": true
+    "noReuse": true,
+    "reservedDevelopmentRanges": [
+      [
+        54000,
+        54099
+      ]
+    ]
   },
   "executionRecord": {
-    "workflowRunId": 48333319399,
-    "sourceCommit": "62b56b8e67a89aaec3f09065c44852e2fd63f17c",
-    "runAttempt": 1,
-    "runnerStepConclusion": "success",
-    "artifactRetentionStepConclusion": "skipped",
-    "reportAvailable": false,
-    "reason": "artifact upload condition did not match the one-time trigger",
-    "seedsConsumed": true
+    "status": "reserved-awaiting-report-validation-and-one-time-trigger",
+    "seedRange": [
+      54000,
+      54099
+    ],
+    "triggerToken": "[E00534-DEV-ONCE-54000-54099]",
+    "reportValidationRequiredBeforeArtifactUpload": true,
+    "previousRun": {
+      "workflowRunId": 48333319399,
+      "sourceCommit": "62b56b8e67a89aaec3f09065c44852e2fd63f17c",
+      "runAttempt": 1,
+      "runnerStepConclusion": "success",
+      "artifactRetentionStepConclusion": "skipped",
+      "reportAvailable": false,
+      "reason": "The benchmark runner and artifact-retention conditions evaluated different commit-message predicates.",
+      "seedsConsumed": true
+    }
   }
 }
