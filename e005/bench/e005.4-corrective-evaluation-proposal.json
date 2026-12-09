@@ -6,7 +6,7 @@
   "requiresExplicitUserApproval": true,
   "candidate": {
     "branch": "e005-3-corrective-journal-and-revision-safety",
-    "sourceCommit": "PIN_AFTER_CORRECTIVE_CI_PASSES",
+    "sourceCommit": "fafa1386b5868fc63d4fa69befb09b433638d7e6",
     "implementation": "SharedKnowledgeLearningCycle + E004.2B classification + E004.1P SQLite + E005.2 revision repository",
     "separateKnowledgeStore": false,
     "learningParameters": {
