@@ -6,7 +6,7 @@
   "requiresExplicitUserApproval": true,
   "candidate": {
     "branch": "e005-3-corrective-journal-and-revision-safety",
-    "sourceCommit": "fafa1386b5868fc63d4fa69befb09b433638d7e6",
+    "sourceCommit": "22d1260668001b86eef84b8354f9f8a3f1d2f736",
     "implementation": "SharedKnowledgeLearningCycle + E004.2B classification + E004.1P SQLite + E005.2 revision repository",
     "separateKnowledgeStore": false,
     "learningParameters": {
@@ -119,7 +119,8 @@
         "committedRevisionCountMaximum": 0,
         "oneSidedWilsonUpperMaximum": 0.05
       },
-      "provenance": "Every committed revision must use only distinct independent lineages with quality >= 0.8 and integrity=verified; no rejected observation may appear in its evidence references."
+      "provenance": "Every committed revision must use only distinct independent lineages with quality >= 0.8 and integrity=verified; no rejected observation may appear in its evidence references.",
+      "revisionGate": "Every revision, including the first, requires a preceding challenge and two fresh non-overlapping independent windows; each window must contain at least minimumContradictions contradictory observations. Inconclusive completed window pairs are discarded."
     },
     "persistenceAndAudit": {
       "observationEventsPerEpisode": 60,
