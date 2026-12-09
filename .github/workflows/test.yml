@@ -30,6 +30,8 @@ jobs:
         run: npm run test:core
       - name: Run BRAIN-OS cognitive-cycle contract tests
         run: node --test brain-os/runtime/cognitive-cycle.test.mjs
+      - name: Run BRAIN-OS persistent-memory contract tests
+        run: node --test brain-os/runtime/sqlite-knowledge-retriever.test.mjs
       - name: Run E005.1 deterministic baseline benchmark
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
