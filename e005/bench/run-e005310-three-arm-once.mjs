@@ -16,6 +16,12 @@ const preflight=process.argv.includes("--preflight");
 const fixture=process.argv.includes("--fixture-test");
 const [seedStart,seedEnd]=manifest.data.developmentSeeds;
 const fail=m=>{throw new Error(m);};
+function gitBlobSha(file){
+ const bytes=fs.readFileSync(file);
+ return crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob "+bytes.length+"\\0"),bytes])).digest("hex");
+}
+if(manifest.protocol?.runnerBlobSha!==gitBlobSha(fileURLToPath(import.meta.url))) fail("runner source hash does not match frozen manifest");
+if(manifest.protocol?.validatorBlobSha!==gitBlobSha(path.join(here,"validate-e005310-report.mjs"))) fail("validator source hash does not match frozen manifest");
 if(manifest.experiment!=="E005.3.10 corrected sequential detector paired development evaluation") fail("experiment identity mismatch");
 if(approval.approvalStatus!=="explicitly-approved") fail("approval record missing");
 if(JSON.stringify([seedStart,seedEnd])!=="[59000,59019]") fail("seed range mismatch");
