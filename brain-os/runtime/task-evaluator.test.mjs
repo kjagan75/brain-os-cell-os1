@@ -1,11 +1,14 @@
+import { createGoalTask } from "./goal-task.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { evaluateTaskAndPlanRecovery } from "./task-evaluator.mjs";
 
-const task = {
-  schemaVersion: 1, id: "booking-eval-1", goal: "Verify booking confirmation",
-  status: "ready", successCriteria: ["Booking is persisted", "Confirmation is emitted"]
-};
+const task = createGoalTask({
+  id: "booking-eval-1", goal: "Verify booking confirmation",
+  constraints: ["Use only persisted verification evidence"],
+  successCriteria: ["Booking is persisted", "Confirmation is emitted"],
+  createdAt: "2026-12-09T12:00:00.000Z"
+});
 const provenance = { sourceType: "experiment", sourceRef: "fixture:evaluation", recordedAt: "2026-12-09T12:00:00.000Z" };
 const evidence = [
   { id: "persisted", content: "Booking record persisted", kind: "observation", status: "validated", confidence: 0.99, tags: [], provenance, evidenceRefs: ["booking/store.test.mjs"] },
@@ -70,10 +73,11 @@ test("rejects mismatched execution traces and oversized criterion sets", async (
     task, retrieveKnowledge, assessCriterion: async () => ({ status: "unknown" }),
     execution: { taskId: "another-task" }
   }), /taskId must match/);
-  await assert.rejects(() => evaluateTaskAndPlanRecovery({
-    task: { ...task, successCriteria: Array.from({ length: 21 }, (_, i) => "criterion " + i) },
-    retrieveKnowledge, assessCriterion: async () => ({ status: "unknown" })
-  }), /20-criterion/);
+  assert.throws(() => createGoalTask({
+    id: task.id, goal: task.goal, constraints: [...task.constraints],
+    successCriteria: Array.from({ length: 21 }, (_, i) => "criterion " + i),
+    createdAt: task.createdAt
+  }), /at most 20 items/);
 });
 
 test("rejects missing adapters and malformed retrieved evidence", async () => {
