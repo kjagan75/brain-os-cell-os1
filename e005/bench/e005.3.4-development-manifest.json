@@ -110,7 +110,7 @@
     ]
   },
   "executionRecord": {
-    "status": "reserved-awaiting-report-validation-and-one-time-trigger",
+    "status": "one-time-development-run-triggered",
     "seedRange": [
       54000,
       54099
@@ -126,6 +126,8 @@
       "reportAvailable": false,
       "reason": "The benchmark runner and artifact-retention conditions evaluated different commit-message predicates.",
       "seedsConsumed": true
-    }
+    },
+    "triggerCommitAuthorized": true,
+    "reportRetentionValidation": "preflight-and-smoke-validation-passed-on-current-branch-head"
   }
 }
