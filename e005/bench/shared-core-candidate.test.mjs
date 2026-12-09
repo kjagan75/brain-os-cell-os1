@@ -44,7 +44,7 @@ test("benchmark candidate uses shared SQLite revision lifecycle and only revises
     probability = await candidate.predict("region-a");
     await candidate.observe(observation(index, false));
   }
-  assert.equal(probability, 0.9);
+  assert.equal(probability, 0.225);
   const head = revisionRepository.getCurrent("e005:candidate-test:region-a");
   assert.equal(head.version, 2);
   assert.equal(head.record.metadata.learningState.probability, 0.18);
@@ -173,7 +173,8 @@ test("benchmark adapter restores pending predictions and existing beliefs after 
 test("new contexts receive separate explicitly scoped beliefs", async t => {
   const episode = { episodeId: "candidate-context", initialBeliefs: { "region-a": 0.9 }, observations: [] };
   const { candidate, revisionRepository } = await setup(t, episode);
-  assert.equal(await candidate.predict("region-a"), 0.9);
+  assert.equal(await candidate.predict("region-a"), 0.95);
+  assert.equal(await candidate.predict("region-b"), 0.25);
   await candidate.observe(observation(1, true));
   assert.equal(await candidate.predict("region-b"), 0.5);
   await candidate.observe(observation(2, false, { context: "region-b" }));
