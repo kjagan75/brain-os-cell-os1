@@ -30,6 +30,8 @@ jobs:
         run: npm run test:core
       - name: Run E005.3.4 sequential drift detector unit tests
         run: node --test brain-os/learning/sequential-drift-detector.test.mjs
+      - name: Check E005.3.4 development benchmark syntax
+        run: node --check e005/bench/run-e00534-development-benchmark.mjs
       - name: Run E005.1 deterministic baseline benchmark
         if: github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2'
         env:
