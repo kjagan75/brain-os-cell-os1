@@ -392,7 +392,6 @@ export class SharedKnowledgeLearningCycle {
   observe({ predictionId, observation } = {}) {
     const prediction = this.#predictions.get(required(predictionId, "predictionId"));
     if (!prediction) throw new Error("prediction not found or already consumed");
-    this.#predictions.delete(predictionId);
     if (!observation || typeof observation !== "object" || Array.isArray(observation)) {
       throw new TypeError("observation is required");
     }
@@ -411,6 +410,9 @@ export class SharedKnowledgeLearningCycle {
       quality: unit(observation.quality, "observation.quality"),
       integrity: observation.integrity, observedAt
     };
+    // Consume only after all caller-controlled fields have passed validation.
+    // Durable processing/recovery boundaries are handled separately by P0.3.
+    this.#predictions.delete(predictionId);
 
     let rejection = null;
     if (context !== prediction.context) rejection = "context-mismatch";
