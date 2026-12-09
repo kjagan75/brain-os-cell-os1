@@ -478,6 +478,9 @@ export class SharedKnowledgeLearningCycle {
         evidenceRefs
       };
       normalizeKnowledgeRecord(classified);
+      if (this.#classification.getRecord(classified.id)) {
+        throw new Error("duplicate knowledge id in shared classification: " + classified.id);
+      }
       nextRecord.metadata.classification = knowledgeClassificationMetadata(classified);
       const result = { ...baseTrace, decision: "revised", probability: nextProbability };
       const committed = this.#revisions.reviseBeliefWithLearningEvent({
