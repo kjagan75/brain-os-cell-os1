@@ -237,6 +237,8 @@ test("confirmed residual alerts replay from the append-only journal without revi
   const revisionEventsBefore = revisions.listEvents("claim:region-a");
   const persist = (residual, index) => {
     const result = detector.update(residual);
+    const snapshot = { ...detector.snapshot(), confirmationsRequired: 1 };
+    delete snapshot.confirmationWindowSize;
     revisions.appendLearningEvent({
       eventId: "drift:confirmed:" + index,
       eventType: "drift-detector",
