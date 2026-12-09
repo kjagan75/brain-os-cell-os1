@@ -249,8 +249,7 @@ This corrective increment is isolated in PR #57 and does not rewrite the E005.4 
 - Add keyset pagination using the immutable journal `sequence` value (`afterSequence`) and optional exact belief-key or belief-key-prefix scoping. Preserve the existing array-returning API and 100,000 maximum explicit query limit.
 - Restore journal history in 10,000-row pages; recovery fails closed if a page cursor does not advance.
 - Scope benchmark cycle restoration to `e005:<episode-namespace>:`, preventing cross-episode trace and prediction recovery.
-- Make the first contradictory observation challenge-only. A separate fresh confirmation window is required before the first revision.
-- After a revision, require two consecutive, non-overlapping confirmation windows before a subsequent reversal. Failed full windows are discarded rather than rolled forward.
+- Make the first contradictory observation challenge-only. Every revision, including the first, requires two fresh, non-overlapping independent confirmation windows; each must contain at least the configured minimum number of contradictions. Failed window pairs are discarded rather than rolled forward.
 - Clear pending evidence on rejected or stale observations and after challenge, reaffirmation, revision or a failed confirmation window.
 - Calculate each new revision from the current belief probability, not the original probability from before earlier revisions.
 - Add regression tests for pagination beyond 10,000 events, namespace isolation, interrupted/unverified evidence, revision oscillation and restart recovery of partially completed confirmation windows.
@@ -267,6 +266,7 @@ The proposal is stored in `e005/bench/e005.4-corrective-evaluation-proposal.json
 - **Scope:** six existing scenarios × 100 seeds × 60 observations × four policies = 2,400 policy-episodes and 36,000 candidate observation events.
 - **Controls:** no-update, naive-overwrite and majority/recency; paired by identical scenario and seed.
 - **Statistics:** two-sided 95% Student-t intervals for paired continuous-metric differences; one-sided 95% Wilson upper bounds for revision-rate gates; intersection-union decision requiring every confirmatory gate to pass.
+- **Revision gate:** every revision requires two fresh, non-overlapping confirmation windows after a challenge; each window must independently meet the minimum contradiction threshold. Inconclusive pairs are discarded.
 - **New safety gates:** misleading/dependent-evidence revisions = 0; distribution-shift revision regression <=5%; no post-shift reversion after the first correct shift revision; stationary/transient/context-mismatch false-revision rates <=5%; every revision must cite only independent, verified, quality-qualified evidence.
 - **Persistence gates:** exactly 60 unique observation journal events per episode, 100% complete audit fields, gap-free pagination and restart recovery tests.
 
@@ -294,3 +294,6 @@ These are development/validation results only, not held-out acceptance evidence.
 
 
 **Final corrective CI confirmation:** After adding the sustained-reversal regression test, BRAIN-OS CI #633 passed on branch head `1f7b2db8d9bc31f109f372cb6ef9238f891f2fb8`. The first attempt encountered a transient failure in the existing two-process SQLite writer test; rerunning the failed job passed the complete workflow. The candidate implementation itself remains pinned to `fafa1386b5868fc63d4fa69befb09b433638d7e6`; the later `1f7b2db` change adds regression-test coverage. [CI #633](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48296268570).
+
+
+**Revision-gate refinement before any new held-out run:** The corrective implementation now requires two fresh, non-overlapping confirmation windows for *every* revision, including the first. Each four-observation window must independently meet the configured 3-of-4 contradiction threshold. This sharply reduces the probability that a single random 3-of-4 cluster in stationary noise can trigger a false revision. Failed window pairs are discarded; evidence is not slid into overlapping windows. The proposal manifest records this stricter rule. Candidate implementation is now pinned to `22d1260668001b86eef84b8354f9f8a3f1d2f736`. No held-out evaluation has been run.
