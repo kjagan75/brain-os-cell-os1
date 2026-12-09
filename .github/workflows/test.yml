@@ -28,7 +28,7 @@ jobs:
           node-version: 20
       - name: Run active shared-core regression suite
         run: npm run test:core
-      - name: Run E005.3.4a sequential drift detector unit tests
+      - name: Run E005.3.4 sequential drift detector unit tests
         run: node --test brain-os/learning/sequential-drift-detector.test.mjs
       - name: Run E005.1 deterministic baseline benchmark
         if: github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2'
