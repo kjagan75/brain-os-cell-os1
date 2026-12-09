@@ -638,3 +638,40 @@ test("distribution-shift revisions require two fresh confirmation windows before
   assert.equal(revisions.getCurrent("claim:region-a").status, "challenged");
   assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 1);
 });
+
+
+
+test("misleading syndicated evidence is rejected and cannot bridge a long evidence interruption", async t => {
+  const { cycle, revisions } = await setup(t, 0.9, {
+    minimumIndependentEvidence: 4, minimumContradictions: 3, priorWeight: 1
+  });
+  const submit = (index, value, overrides = {}) => {
+    const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+    return cycle.observe({
+      predictionId: prediction.predictionId,
+      observation: observation(index, value, overrides)
+    });
+  };
+
+  assert.equal(submit(0, false).decision, "challenge");
+  submit(1, false);
+  submit(2, false);
+  for (let index = 30; index < 45; index += 1) {
+    const result = submit(index, false, {
+      sourceId: "syndicated-copy-" + index,
+      lineageId: "single-origin-misleading-report",
+      quality: 0.35,
+      integrity: "unverified"
+    });
+    assert.equal(result.decision, "unresolved");
+    assert.equal(result.reason, "insufficient-quality");
+  }
+  for (let index = 45; index < 49; index += 1) submit(index, true);
+
+  assert.equal(revisions.getCurrent("claim:region-a").version, 1);
+  assert.equal(revisions.getCurrent("claim:region-a").status, "active");
+  assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 0);
+  const journal = revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" });
+  assert.equal(journal.filter(item => item.payload.integrity === "unverified").length, 15);
+  assert.ok(journal.filter(item => item.payload.integrity === "unverified").every(item => item.payload.decision === "unresolved"));
+});
