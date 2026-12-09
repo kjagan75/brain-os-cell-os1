@@ -34,17 +34,14 @@ All controls receive identical observation streams and evaluation opportunities.
 ## Evaluation and metrics
 
 Record predictions before observations. Report by scenario and in aggregate:
-- prediction accuracy and held-out prediction loss;
-- Brier score and calibration bins where policies emit probabilities;
-- decision utility using a cost matrix frozen before held-out evaluation;
-- correction precision/recall for invalidated beliefs;
-- false-revision rate on stationary and transient-noise episodes;
-- false-confidence rate;
-- regression rate on claims previously predicted correctly;
-- detection delay after reliable changes;
-- verification-step and evidence-acquisition cost;
-- independent source-lineage counts and rejection of duplicate/syndicated sources;
-- audit completeness and reproducibility.
+- observed accuracy, expected accuracy and held-out prediction loss;
+- observed Brier score, expected Brier score and ten-bin calibration summaries;
+- expected decision utility under the frozen symmetric correct/incorrect reward contract;
+- correction precision/recall, false-revision count/rate and detection delay;
+- high-confidence error rate and regression rate by context;
+- independent source-lineage counts and audit completeness;
+- verification-step and evidence-acquisition cost (zero for the simple baseline controls; candidate measurement is added with S3);
+- reproducibility metadata: source commit, Node version and manifest SHA-256.
 
 Never compress all measures into a single score. Include denominators, raw counts and paired confidence intervals.
 
@@ -61,10 +58,10 @@ Never compress all measures into a single score. Include denominators, raw count
 1. Same seed and manifest reproduce byte-equivalent episode observations and baseline outputs, excluding explicitly variable runtime metadata.
 2. Learner-facing episode objects contain no hidden labels, truth schedules or future change points.
 3. All six scenario fixtures are covered.
-4. Baseline behavior is tested, including known failure modes on transient noise, misleading evidence and context mismatch.
+4. Baseline behavior is tested, including known failure modes on transient noise, misleading evidence and context mismatch; baselines maintain separate state per context to avoid accidental cross-context contamination.
 5. Metrics are verified against hand-calculated fixtures.
 6. BRAIN-OS candidate adapter is clearly marked pending S3; no result is fabricated.
-7. Dedicated tests and root regression CI pass.
+7. Dedicated tests and root regression CI pass; CI retains the JSON benchmark report as an artifact.
 8. Publish a baseline report with limitations and the exact next dependency.
 
 ## Planned package layout
