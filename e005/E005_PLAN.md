@@ -580,3 +580,12 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 - **Return-to-baseline:** both detectors detected the upward and downward transitions in 20/20 episodes. Confirmed detector mean delays were 7 and 11 steps, versus 3.4 and 3.75 for legacy.
 - **Decision:** all six focused diagnostic gates passed. Keep the confirmed detector as the safer candidate for transient-noise handling, but do **not** call it a replacement-ready winner: the reduced false-challenge rate comes with materially slower detection. Context-keyed routing must be an explicit invariant in the shared learning cycle.
 - **Next focused engineering task:** improve detection latency without reintroducing single-block transient sensitivity. Prefer a small sequential evidence accumulator over lowering the fixed effect threshold. Add context-keyed routing assertions to the learning-cycle integration tests. Any efficacy comparison of a changed detector must use a separately verified fresh development range and explicit approval. Do not revisit seeds 56000–56019 or touch held-out acceptance data.
+
+
+### E005.3.4g — sequential evidence and context isolation (2026-12-09)
+
+- **Sequential evidence accumulator:** added a rolling four-observation comparison and a three-of-four same-direction evidence rule. The confirmed detector can now signal a sustained shift within six anomalous observations, rather than waiting for a complete non-overlapping eight-observation block.
+- **Transient guard:** a five-observation interruption can produce at most two fully anomalous rolling comparisons and therefore cannot satisfy the three-of-four confirmation rule. The variance-aware threshold and material-effect floor remain in force.
+- **Context identity:** shared-cycle detector keys now use an unambiguous serialized beliefKey/context tuple instead of delimiter concatenation. This prevents accidental key collisions and keeps interleaved contexts isolated.
+- **Tests:** added accumulator unit coverage, five-point transient rejection and six-point sustained-shift timing, plus shared-cycle interleaved-context and journal-replay assertions. Existing challenge-only replay tests continue to assert no knowledge-head/version/status or revision-event changes from detector alerts.
+- **Validation boundary:** run detector unit tests and shared-cycle integration/replay tests, then full BRAIN-OS CI. This is code validation only; no benchmark seeds, development efficacy data or held-out acceptance data are accessed.
