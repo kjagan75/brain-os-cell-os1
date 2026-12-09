@@ -204,3 +204,22 @@ test("verification selector reports no informative check and rejects invalid lik
     }]
   }), /must sum to one/);
 });
+
+
+test("learning cycle restores outstanding predictions and audit history from the shared journal", async t => {
+  const { cycle, revisions, classification } = await setup(t);
+  const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  const restartedCycle = new SharedKnowledgeLearningCycle({
+    classificationStore: classification,
+    revisionRepository: revisions
+  });
+  assert.equal(restartedCycle.getTrace()[0].type, "prediction");
+  const result = restartedCycle.observe({
+    predictionId: prediction.predictionId,
+    observation: observation(90, true)
+  });
+  assert.equal(result.decision, "retain");
+  const journal = revisions.listLearningJournal({ beliefKey: "claim:region-a" });
+  assert.deepEqual(journal.map(item => item.type), ["prediction", "observation"]);
+  assert.equal(journal[1].payload.decision, "retain");
+});
