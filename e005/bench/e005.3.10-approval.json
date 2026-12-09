@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "experiment": "E005.3.10 corrected sequential detector paired development evaluation",
+  "approvalStatus": "explicitly-approved",
+  "approvedAt": "2026-12-09",
+  "approvalScope": {
+    "developmentSeeds": [
+      59000,
+      59019
+    ],
+    "scenarios": 7,
+    "episodesPerScenario": 20,
+    "pairedEpisodes": 140,
+    "detectorArms": 3,
+    "detectorEpisodeRuns": 420,
+    "gates": [
+      "stationaryFalseChallengeEpisodesAtMost",
+      "transientFalseChallengeEpisodesAtMost",
+      "contextMismatchRoutedFalseChallengeEpisodesAtMost",
+      "moderateShiftDetectionEpisodesAtLeast",
+      "nearBoundarySustainedShiftDetectionEpisodesAtLeast",
+      "intermittentBoundaryFalseChallengeEpisodesAtMost",
+      "returnToBaselineIncreaseDetectionEpisodesAtLeast",
+      "returnToBaselineDecreaseDetectionEpisodesAtLeast"
+    ]
+  },
+  "userInstruction": "I approve E005.3.10 using fresh development seeds 59000–59019, all seven scenarios, three arms, 140 paired episodes and 420 detector episode runs. Proceed with the frozen protocol, dedicated one-shot runner and validator. Preserve all six existing gates and two additional boundary gates. Development data only; no held-out access, no merge.",
+  "restrictions": {
+    "developmentDataOnly": true,
+    "heldOutDataAccess": false,
+    "mergeAuthorized": false,
+    "retriesRerunsOrSeedReplacement": false,
+    "interimPeekingOrTuning": false,
+    "oneShotRunAttempt": 1
+  },
+  "execution": {
+    "status": "approved-awaiting-runner-and-validator-freeze",
+    "rangeReserved": false,
+    "seedsAllocated": false,
+    "seedsConsumed": false,
+    "benchmarkExecuted": false
+  }
+}
