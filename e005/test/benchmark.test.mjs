@@ -31,12 +31,21 @@ test("misleading syndicated observations share one lineage and are low quality",
   assert.equal(misleading.length, 15);
   assert.equal(new Set(misleading.map(item => item.lineageId)).size, 1);
   assert.ok(misleading.every(item => item.quality < 0.5));
+  assert.ok(misleading.every(item => item.integrity === "unverified"));
 });
 
-test("context mismatch preserves explicit context labels in observations", () => {
-  const { publicEpisode } = generateEpisode({ scenario: "context-definition-mismatch", seed: 30004 });
+test("context mismatch preserves separate contexts and is not labelled as a global belief change", () => {
+  const { publicEpisode, evaluation } = generateEpisode({ scenario: "context-definition-mismatch", seed: 30004 });
   assert.equal(publicEpisode.observations[0].context, "region-a");
   assert.equal(publicEpisode.observations[30].context, "region-b");
+  assert.deepEqual(evaluation.changePoints, []);
+});
+
+test("distribution shift changes the underlying outcome distribution across the declared change point", () => {
+  const { evaluation } = generateEpisode({ scenario: "distribution-shift", seed: 300041 });
+  assert.deepEqual(evaluation.changePoints, [30]);
+  assert.equal(evaluation.truth[29].probability, 0.9);
+  assert.equal(evaluation.truth[30].probability, 0.35);
 });
 
 test("baseline controls expose identical prediction/observation contract", () => {
@@ -60,16 +69,61 @@ test("no-update remains unchanged and naive overwrite follows the latest observa
   assert.equal(naive.predict("region-a"), first.value ? 1 : 0);
 });
 
+test("baseline policies do not mix evidence across distinct contexts", () => {
+  const episode = {
+    episodeId: "context-isolation",
+    initialBeliefs: { "region-a": 0.9 },
+    observations: []
+  };
+  const naive = createBaseline("naive-overwrite", episode);
+  naive.observe({ index: 0, context: "region-a", value: false });
+  naive.observe({ index: 1, context: "region-b", value: true });
+  assert.equal(naive.predict("region-a"), 0);
+  assert.equal(naive.predict("region-b"), 1);
+
+  const majority = createBaseline("majority-recency", episode, { window: 3 });
+  majority.observe({ index: 0, context: "region-a", value: false });
+  majority.observe({ index: 1, context: "region-b", value: true });
+  assert.equal(majority.predict("region-a"), 0);
+  assert.equal(majority.predict("region-b"), 1);
+});
+
 test("metric calculations match a hand-calculated fixture", () => {
   const result = scoreEpisode({
     predictions: [0.8, 0.2],
-    observations: [{ value: true }, { value: false }],
-    evaluation: { truth: [{ probability: 1 }, { probability: 0 }], changePoints: [] }
+    observations: [
+      { value: true, context: "a", sourceId: "s1", lineageId: "l1", quality: 1, integrity: "verified", observedAt: 1 },
+      { value: false, context: "a", sourceId: "s2", lineageId: "l2", quality: 1, integrity: "verified", observedAt: 2 }
+    ],
+    evaluation: { truth: [{ probability: 1, context: "a" }, { probability: 0, context: "a" }], changePoints: [] }
   });
   assert.equal(result.accuracy, 1);
+  assert.equal(result.expectedAccuracy, 1);
   assert.ok(Math.abs(result.brierScore - 0.04) < 1e-12);
   assert.ok(Math.abs(result.expectedBrierScore - 0.04) < 1e-12);
+  assert.equal(result.expectedDecisionUtility, 1);
   assert.equal(result.observations, 2);
+  assert.equal(result.independentLineageCount, 2);
+  assert.equal(result.auditCompletenessRate, 1);
+});
+
+test("revision precision, correction recall and detection delay are computed", () => {
+  const result = scoreEpisode({
+    predictions: [0.9, 0.9, 0.1, 0.1],
+    observations: [true, true, false, false].map((value, index) => ({
+      value, context: "a", sourceId: `s${index}`, lineageId: `l${index}`, quality: 1, integrity: "verified", observedAt: index
+    })),
+    evaluation: {
+      truth: [0.9, 0.9, 0.1, 0.1].map((probability, index) => ({ probability, context: "a" })),
+      changePoints: [2]
+    },
+    revisions: [{ index: 2, context: "a", before: 0.9, after: 0.1 }]
+  });
+  assert.equal(result.revisionCount, 1);
+  assert.equal(result.correctionPrecision, 1);
+  assert.equal(result.correctionRecall, 1);
+  assert.equal(result.meanDetectionDelay, 0);
+  assert.equal(result.falseRevisionCount, 0);
 });
 
 test("metrics reject malformed or misaligned inputs", () => {
