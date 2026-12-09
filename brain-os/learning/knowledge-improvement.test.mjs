@@ -40,6 +40,22 @@ function observation(index, value, overrides = {}) {
   };
 }
 
+test("invalid observation validation does not consume its pending prediction", async t => {
+  const { cycle, revisions } = await setup(t);
+  const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  assert.throws(() => cycle.observe({
+    predictionId: prediction.predictionId,
+    observation: observation(1, true, { sourceId: "" })
+  }), /observation.sourceId is required/);
+  const result = cycle.observe({
+    predictionId: prediction.predictionId,
+    observation: observation(1, true)
+  });
+  assert.equal(result.decision, "retain");
+  assert.deepEqual(revisions.listLearningJournal({ beliefKey: "claim:region-a" }).map(item => item.type),
+    ["prediction", "observation"]);
+});
+
 test("prediction is recorded before observation and carries current shared belief version", async t => {
   const { cycle } = await setup(t);
   const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
