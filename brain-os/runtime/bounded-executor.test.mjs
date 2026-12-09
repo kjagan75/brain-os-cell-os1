@@ -76,10 +76,9 @@ test("enforces action count, payload size, timeout and output serialization boun
   await assert.rejects(() => runBoundedExecution({
     plan: plan(Array.from({ length: 21 }, (_, i) => ({ stepId: "s" + i, actionId: "slow" }))), registry
   }), /20-action limit/);
-  const payload = await runBoundedExecution({
+  await assert.rejects(() => runBoundedExecution({
     plan: plan([{ stepId: "s1", actionId: "slow", input: { value: "x".repeat(70_000) } }]), registry
-  });
-  assert.equal(payload.results.length, 0);
+  }), /64 KiB limit/);
   const timeout = await runBoundedExecution({
     plan: plan([{ stepId: "s1", actionId: "slow" }]), registry,
     policy: { mode: "execute", allowedActionIds: ["slow"], timeoutMs: 5 }
