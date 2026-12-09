@@ -40,6 +40,7 @@ export class SharedCoreCandidatePolicy {
       minimumIndependentEvidence = 5,
       minimumContradictions = 4,
       priorWeight = 1,
+      predictionPriorWeight = 2,
       minimumQuality = 0.8
     } = learningParameters;
     this.learningParameters = { minimumIndependentEvidence, minimumContradictions, priorWeight, minimumQuality };
