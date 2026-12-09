@@ -1,11 +1,14 @@
+import { createGoalTask } from "./goal-task.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runCognitiveCycle } from "./cognitive-cycle.mjs";
 
-const task = {
-  schemaVersion: 1, id: "booking-review-1", goal: "Understand the booking workflow",
-  status: "ready", successCriteria: ["Identify booking entry point", "Trace confirmation path"]
-};
+const task = createGoalTask({
+  id: "booking-review-1", goal: "Understand the booking workflow",
+  constraints: ["Use the supplied evidence only"],
+  successCriteria: ["Identify booking entry point", "Trace confirmation path"],
+  createdAt: "2026-12-09T12:00:00.000Z"
+});
 const provenance = { sourceType: "experiment", sourceRef: "fixture:test", recordedAt: "2026-12-09T12:00:00.000Z" };
 const records = [
   { id: "h1", content: "A possible booking entry point", kind: "hypothesis", status: "hypothesis", confidence: 0.9, tags: [], provenance, evidenceRefs: [] },
@@ -36,7 +39,7 @@ test("does not claim completion or silently close success criteria", async () =>
 
 test("rejects a task without explicit success criteria", async () => {
   await assert.rejects(() => runCognitiveCycle({
-    task: { ...task, status: "needs_definition", successCriteria: [] },
+    task: createGoalTask({ id: task.id, goal: task.goal, constraints: [...task.constraints], successCriteria: [], createdAt: task.createdAt }),
     retrieveKnowledge: async () => []
   }), /explicit success criteria/);
 });
