@@ -344,3 +344,6 @@ Five measured summary-cache trials on 250 nodes and 249 edges verified canonical
 - No benchmark or seed allocation occurred and held-out data remained untouched. The dedicated one-shot runner/validator must be implemented and pinned before any execution.
 - Separate E005.4 full-cycle held-out run #48312495492 on 40000–40099 failed distribution-shift safety (three post-shift reversions); the range is permanently closed.
 - Next: obtain explicit user approval of the proposed range and protocol before preparing the one-shot execution trigger or running a benchmark.
+
+
+E005.3.10 CI #48389191470 passed: detector unit tests 21/21, shared learning tests 70/70, E005.3.5 protocol tests 4/4, and non-consuming preflights/smoke validation passed. Efficacy execution was skipped and no proposed seeds were consumed.
