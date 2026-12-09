@@ -141,32 +141,32 @@ test("accepted observations append residual telemetry and rejected evidence jour
 
 test("a replayed drift alert alone cannot change the knowledge head or revision status", async t => {
   const { cycle, revisions, classification } = await setup(t);
-  const detector = new PageHinkleyResidualDetector({
-    delta: 0.02, threshold: 0.8, minimumObservations: 6
-  });
-  for (let index = 0; index < 12; index += 1) detector.update(0.05);
-  let signal = null;
-  for (let index = 0; index < 12 && !signal; index += 1) {
-    const result = detector.update(0.9);
-    if (result.signal) signal = { result, snapshot: detector.snapshot() };
-  }
-  assert.ok(signal, "fixture must produce a detector alert");
-
+  const options = { delta: 0.02, threshold: 0.8, minimumObservations: 6 };
+  const detector = new PageHinkleyResidualDetector(options);
   const before = revisions.getCurrent("claim:region-a");
   const revisionEventsBefore = revisions.listEvents("claim:region-a");
-  revisions.appendLearningEvent({
-    eventId: "drift:detector-only:signal",
-    eventType: "drift-detector",
-    beliefKey: "claim:region-a",
-    payload: {
-      kind: "update", detector: "page-hinkley-residual", context: "region-a",
-      predictionId: "detector-only", residual: 0.9,
-      result: signal.result, snapshot: signal.snapshot,
-      options: { delta: 0.02, threshold: 0.8, minimumObservations: 6 },
-      signal: true, recordedAt: "2026-12-09T12:00:00.000Z"
-    },
-    occurredAt: "2026-12-09T12:00:00.000Z"
-  });
+  let signal = false;
+  let index = 0;
+  const persistResidual = residual => {
+    const result = detector.update(residual);
+    revisions.appendLearningEvent({
+      eventId: "drift:detector-only:" + index,
+      eventType: "drift-detector",
+      beliefKey: "claim:region-a",
+      payload: {
+        kind: "update", detector: "page-hinkley-residual", context: "region-a",
+        predictionId: "detector-only-" + index, residual,
+        result, snapshot: detector.snapshot(), options,
+        signal: result.signal, recordedAt: "2026-12-09T12:00:00.000Z"
+      },
+      occurredAt: "2026-12-09T12:00:00.000Z"
+    });
+    index += 1;
+    return result.signal;
+  };
+  for (let count = 0; count < 12; count += 1) persistResidual(0.05);
+  for (let count = 0; count < 12 && !signal; count += 1) signal = persistResidual(0.9);
+  assert.equal(signal, true, "fixture must produce and persist a detector alert");
 
   const restarted = new SharedKnowledgeLearningCycle({
     classificationStore: classification, revisionRepository: revisions
@@ -194,7 +194,7 @@ test("invalid observation validation does not consume its pending prediction", a
   });
   assert.equal(result.decision, "retain");
   assert.deepEqual(revisions.listLearningJournal({ beliefKey: "claim:region-a" }).map(item => item.type),
-    ["prediction", "observation"]);
+    ["prediction", "observation", "drift-detector"]);
 });
 
 test("prediction is recorded before observation and carries current shared belief version", async t => {
@@ -458,7 +458,7 @@ test("learning cycle restores outstanding predictions and audit history from the
   });
   assert.equal(result.decision, "retain");
   const journal = revisions.listLearningJournal({ beliefKey: "claim:region-a" });
-  assert.deepEqual(journal.map(item => item.type), ["prediction", "observation"]);
+  assert.deepEqual(journal.map(item => item.type), ["prediction", "observation", "drift-detector"]);
   assert.equal(journal[1].payload.decision, "retain");
 });
 
