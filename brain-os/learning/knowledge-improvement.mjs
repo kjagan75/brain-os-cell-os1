@@ -144,9 +144,6 @@ export class SharedKnowledgeLearningCycle {
       return result;
     }
 
-    const lineageSet = this.#lineages.get(prediction.beliefKey) ?? new Set();
-    lineageSet.add(lineageId);
-    this.#lineages.set(prediction.beliefKey, lineageSet);
     const current = this.#revisions.getCurrent(prediction.beliefKey);
     if (!current) throw new Error("belief head disappeared during observation");
     if (current.record.id !== prediction.recordId) {
@@ -154,6 +151,9 @@ export class SharedKnowledgeLearningCycle {
       this.#trace.push({ type: "observation", ...result });
       return result;
     }
+    const lineageSet = this.#lineages.get(prediction.beliefKey) ?? new Set();
+    lineageSet.add(lineageId);
+    this.#lineages.set(prediction.beliefKey, lineageSet);
 
     const currentProbability = current.record.metadata?.learningState?.probability ?? prediction.probability;
     const contradicts = (observation.value ? 1 : 0) !== (currentProbability >= 0.5 ? 1 : 0);
