@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { normalizeKnowledgeRecord } from "../../e0042b/src/knowledge-classification.mjs";
+import { normalizeKnowledgeRecord, knowledgeClassificationMetadata } from "../../e0042b/src/knowledge-classification.mjs";
 
 const unit = (value, label) => {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
@@ -480,6 +480,7 @@ export class SharedKnowledgeLearningCycle {
       };
       // Validate the new immutable E004 record before committing its shared-store version.
       normalizeKnowledgeRecord(classified);
+      nextRecord.metadata.classification = knowledgeClassificationMetadata(classified);
       const revised = this.#revisions.reviseBelief({
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
         newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
