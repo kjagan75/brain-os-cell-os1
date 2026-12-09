@@ -571,9 +571,11 @@ export class SharedKnowledgeLearningCycle {
         this.#lineages.set(prediction.beliefKey, lineageSet);
         if (nextPending) this.#pending.set(prediction.beliefKey + "::" + prediction.context, nextPending);
         this.#forecast.set(prediction.beliefKey + "::" + prediction.context, result.forecastProbability);
+        const drift = this.#recordDriftObservation(prediction, observation, occurredAt);
+        result.driftSignal = drift.signal;
+        result.driftChallengeOpen = drift.challengeOpen;
       }
       this.#predictions.delete(predictionId);
-      this.#recordDriftObservation(prediction, observation, occurredAt);
       this.#trace.push({ type: "observation", ...result });
       return result;
     };
@@ -682,6 +684,9 @@ export class SharedKnowledgeLearningCycle {
       this.#pending.set(key, []);
       this.#forecast.set(key, result.forecastProbability);
       this.#predictions.delete(predictionId);
+      const drift = this.#recordDriftObservation(prediction, observation, occurredAt);
+      result.driftSignal = drift.signal;
+      result.driftChallengeOpen = drift.challengeOpen;
       this.#trace.push({ type: "observation", ...result });
       return result;
     }
@@ -733,8 +738,6 @@ export class SharedKnowledgeLearningCycle {
     } else {
       this.#revisions.appendLearningEvent(journalEvent(result));
     }
-    this.#recordDriftObservation(prediction, observation, occurredAt);
-    result.driftSignal = this.#driftChallenges.has(key);
     return commitState(result, challengeStarted || reaffirmed || windowRejected ? [] : pending, true);
   }
 
