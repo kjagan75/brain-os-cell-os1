@@ -53,7 +53,13 @@ export class MajorityRecencyPolicy extends BasePolicy {
   predict(context) {
     const values = this.valuesByContext.get(context) ?? [];
     if (values.length === 0) return this.initialBelief(context);
-    return values.reduce((sum, value) => sum + value, 0) / values.length;
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+    if (Math.abs(mean - 0.5) < Number.EPSILON * 4) {
+      // Preserve the documented deterministic tie-break without materially
+      // changing the probability score used for calibration.
+      return values.at(-1) === 1 ? 0.5 + 1e-12 : 0.5 - 1e-12;
+    }
+    return mean;
   }
 
   observe(observation) {
