@@ -1,0 +1,81 @@
+name: E005.4 Corrective One-Shot Acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval_token:
+        description: "Enter the exact approval token recorded for the authorized one-shot run"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e0054-corrective-one-shot
+  cancel-in-progress: false
+
+jobs:
+  one-shot-heldout:
+    name: Execute frozen E005.4 held-out evaluation exactly once
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out the selected corrective branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verify one-shot approval and immutable source pins
+        env:
+          APPROVAL_TOKEN: ${{ inputs.approval_token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/e005-3-corrective-journal-and-revision-safety"
+          test "$GITHUB_RUN_NUMBER" = "1"
+          test "$APPROVAL_TOKEN" = "EXECUTE-E0054-40000-40099"
+          EVALUATOR_PIN=$(node -e "const a=require('./e005/bench/e005.4-corrective-evaluation-authorization.json'); process.stdout.write(a.evaluatorSourceCommit)")
+          CANDIDATE_PIN=$(node -e "const a=require('./e005/bench/e005.4-corrective-evaluation-authorization.json'); process.stdout.write(a.candidate.sourceCommit)")
+          test -n "$EVALUATOR_PIN"
+          test -n "$CANDIDATE_PIN"
+          git diff --quiet "$EVALUATOR_PIN" HEAD -- \
+            e005/bench/run-e0054-corrective-evaluation.mjs \
+            .github/workflows/e0054-one-shot.yml
+          git diff --quiet "$CANDIDATE_PIN" "$EVALUATOR_PIN" -- \
+            brain-os/learning/knowledge-improvement.mjs \
+            e0042b/src/knowledge-classification.mjs \
+            e0041p/src/sqlite-knowledge-store.mjs \
+            e0041p/src/sqlite-knowledge-revision-repository.mjs \
+            e005/bench/shared-core-candidate.mjs \
+            e005/bench/scenarios.mjs \
+            e005/bench/baselines.mjs \
+            e005/bench/metrics.mjs \
+            e005/bench/candidate-development.json
+          echo "Approval, branch, candidate code and evaluator source pins verified."
+
+      - name: Install shared SQLite persistence dependencies
+        run: npm install --prefix e0041p --no-audit --no-fund
+
+      - name: Execute the approved E005.4 evaluation once
+        env:
+          BRAIN_OS_E0054_APPROVAL: ${{ inputs.approval_token }}
+          BRAIN_OS_EVALUATOR_SOURCE_COMMIT: ${{ fromJSON('"' + github.event.repository.default_branch + '"') }}
+        run: |
+          set -euo pipefail
+          PIN=$(node -e "const a=require('./e005/bench/e005.4-corrective-evaluation-authorization.json'); process.stdout.write(a.evaluatorSourceCommit)")
+          export BRAIN_OS_EVALUATOR_SOURCE_COMMIT="$PIN"
+          node e005/bench/run-e0054-corrective-evaluation.mjs --heldout > e005/bench/e005.4-heldout-report.json
+
+      - name: Retain immutable one-shot acceptance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e005.4-corrective-heldout-${{ github.sha }}
+          path: e005/bench/e005.4-heldout-report.json
+          if-no-files-found: error
+          retention-days: 90
