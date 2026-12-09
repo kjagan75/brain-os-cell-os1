@@ -142,15 +142,12 @@ export class SharedCoreCandidatePolicy {
     });
     this.#pendingPredictions.delete(observation.context);
     if (result.decision === "revised") {
-      const after = result.probability;
-      if ((prediction.probability >= 0.5) !== (after >= 0.5)) {
-        this.revisions.push({
-          index: observation.index,
-          context: observation.context,
-          before: prediction.probability,
-          after
-        });
-      }
+      this.revisions.push({
+        index: observation.index,
+        context: observation.context,
+        before: result.probabilityBefore ?? prediction.probability,
+        after: result.probability
+      });
     }
     return result;
   }
