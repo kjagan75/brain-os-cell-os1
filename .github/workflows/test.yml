@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2]
+    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery]
   workflow_dispatch:
 
 permissions:
