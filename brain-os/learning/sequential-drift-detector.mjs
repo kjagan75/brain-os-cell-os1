@@ -231,7 +231,7 @@ export class ConfirmedResidualShiftDetector {
   #confirmationSamples = [];
   #confirmations = 0;
   #observations = 0;
-  #rollingWindowSize = 3;
+  #rollingWindowSize = 4;
   #regimeSamples = [];
   #evidence = new SequentialEvidenceAccumulator({ windowSize: 3, requiredEvidence: 2 });
 
@@ -239,7 +239,7 @@ export class ConfirmedResidualShiftDetector {
     baselineWindowSize = 12,
     comparisonWindowSize = 8,
     minimumEffect = 0.2,
-    confidenceMultiplier = 1.65,
+    confidenceMultiplier = 2.0,
     confirmationsRequired = 1
   } = {}) {
     if (!Number.isInteger(baselineWindowSize) || baselineWindowSize < 8) {
