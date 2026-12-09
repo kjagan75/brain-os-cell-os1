@@ -71,6 +71,7 @@ export class FixedWindowResidualDetector {
   #windowSize;
   #minimumDifference;
   #baseline = [];
+  #baselineEstablished = false;
   #recent = [];
 
   constructor({ windowSize = 8, minimumDifference = 0.2 } = {}) {
@@ -119,6 +120,7 @@ export class FixedWindowResidualDetector {
 
   reset() {
     this.#baseline = [];
+    this.#baselineEstablished = false;
     this.#recent = [];
   }
 
@@ -237,7 +239,7 @@ export class ConfirmedResidualShiftDetector {
   update(residual) {
     residual = finiteUnit(residual, "residual");
     this.#observations += 1;
-    if (this.#baseline.length < this.#baselineWindowSize) {
+    if (!this.#baselineEstablished && this.#baseline.length < this.#baselineWindowSize) {
       this.#baseline.push(residual);
       return Object.freeze({
         detector: "confirmed-residual-shift",
@@ -298,6 +300,7 @@ export class ConfirmedResidualShiftDetector {
       // The confirmed regime, not the triggering single block, becomes the
       // next reference. This supports genuine reversals without oscillation.
       this.#baseline = this.#confirmationSamples.slice(-this.#comparisonWindowSize * this.#confirmationsRequired);
+      this.#baselineEstablished = true;
       this.#confirmations = 0;
       this.#confirmationSamples = [];
     }
@@ -334,6 +337,7 @@ export class ConfirmedResidualShiftDetector {
       confidenceMultiplier: this.#confidenceMultiplier,
       confirmationsRequired: this.#confirmationsRequired,
       baseline: [...this.#baseline],
+      baselineEstablished: this.#baselineEstablished,
       recent: [...this.#recent],
       confirmationSamples: [...this.#confirmationSamples],
       confirmations: this.#confirmations,
