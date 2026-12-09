@@ -34,6 +34,8 @@ jobs:
         run: node --test brain-os/runtime/sqlite-knowledge-retriever.test.mjs
       - name: Run BRAIN-OS bounded-execution contract tests
         run: node --test brain-os/runtime/bounded-executor.test.mjs
+      - name: Run BRAIN-OS evaluation and recovery contract tests
+        run: node --test brain-os/runtime/task-evaluator.test.mjs
       - name: Run E005.1 deterministic baseline benchmark
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
