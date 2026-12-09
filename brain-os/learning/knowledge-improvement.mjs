@@ -639,12 +639,12 @@ export class SharedKnowledgeLearningCycle {
     // A complete historical window is not sufficient if the newest evidence
     // has already returned to the current belief. Require a short, independent
     // tail from the same regime before either revising or reaffirming.
-    const recentEvidenceWindowSize = Math.min(3, confirmationWindowEvidenceSize);
+    const recentEvidenceWindowSize = Math.min(2, confirmationWindowEvidenceSize);
     const recentEvidence = pending.slice(-recentEvidenceWindowSize);
     const recentContradictions = recentEvidence.filter(item => item.contradicts).length;
     const recentWindowComplete = recentEvidence.length === recentEvidenceWindowSize;
     const recentRevisionMinimum = current.version > 1
-      ? recentEvidenceWindowSize - 1 : recentEvidenceWindowSize;
+      ? 1 : recentEvidenceWindowSize;
     const recentRevisionSupport = recentWindowComplete
       && recentContradictions >= recentRevisionMinimum;
     const recentReaffirmationSupport = recentWindowComplete
