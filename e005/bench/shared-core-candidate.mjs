@@ -18,7 +18,7 @@ export class SharedCoreCandidatePolicy {
   #clockCounter = 0;
   revisions = [];
 
-  constructor({ episode, classificationStore, knowledgeStore, revisionRepository, namespace, learningParameters = {} } = {}) {
+  constructor({ episode, classificationStore, knowledgeStore, revisionRepository, namespace, learningParameters = {}, driftDetectorOptions = {}, driftDetectionEnabled = true } = {}) {
     if (!episode || !Array.isArray(episode.observations) || !episode.initialBeliefs) {
       throw new TypeError("public benchmark episode is required");
     }
@@ -54,6 +54,8 @@ export class SharedCoreCandidatePolicy {
       // Each benchmark episode restores only its own belief journal, while the
       // shared SQLite repository continues to serve every episode.
       beliefKeyPrefix: "e005:" + this.namespace + ":",
+      driftDetectorOptions,
+      driftDetectionEnabled,
       idFactory: () => this.#nextId(),
       clock: () => new Date(Date.UTC(2026, 0, 1) + this.#clockCounter++ * 1000)
     });
@@ -142,7 +144,8 @@ export class SharedCoreCandidatePolicy {
         evidenceRef: observation.sourceId,
         quality: observation.quality,
         integrity: observation.integrity,
-        observedAt: observation.observedAt
+        observedAt: observation.observedAt,
+        index: observation.index
       }
     });
     this.#pendingPredictions.delete(observation.context);
@@ -151,7 +154,13 @@ export class SharedCoreCandidatePolicy {
         index: observation.index,
         context: observation.context,
         before: result.probabilityBefore ?? prediction.probability,
-        after: result.probability
+        after: result.probability,
+        confirmationEvidence: result.confirmationEvidence ?? [],
+        confirmationWindowContradictionCounts: result.confirmationWindowContradictionCounts ?? [],
+        confirmationWindowEvidenceSize: result.confirmationWindowEvidenceSize ?? null,
+        confirmationWindowsRequired: result.confirmationWindowsRequired ?? null,
+        recentEvidenceWindowSize: result.recentEvidenceWindowSize ?? null,
+        recentEvidenceContradictionCount: result.recentEvidenceContradictionCount ?? null
       });
     }
     return result;

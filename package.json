@@ -51,7 +51,7 @@
     "test:e0042b": "npm --prefix e0042b test",
     "test:civ001": "npm --prefix civ001 test",
     "test:thirukkural": "npm --prefix thirukkural test",
-    "test:brain-os-ingestion": "node --test brain-os/learning/*.test.mjs",
+    "test:brain-os-ingestion": "node --test brain-os/learning/*.test.mjs e005/bench/shared-core-candidate.test.mjs",
     "test:e0041p": "npm install --prefix e0041p --no-audit --no-fund && npm --prefix e0041p test",
     "brain-os:translate": "node thirukkural/brain-os-translate.mjs",
     "test:e0041": "npm --prefix e0041 test",

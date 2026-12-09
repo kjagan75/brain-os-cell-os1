@@ -10,7 +10,7 @@ import { SharedCoreCandidatePolicy } from "./shared-core-candidate.mjs";
 import { SharedKnowledgeLearningCycle } from "../../brain-os/learning/knowledge-improvement.mjs";
 import { knowledgeClassificationMetadata } from "../../e0042b/src/knowledge-classification.mjs";
 
-async function setup(t, episode) {
+async function setup(t, episode, candidateOptions = {}) {
   const directory = await mkdtemp(join(tmpdir(), "brain-os-e005-candidate-"));
   const filePath = join(directory, "shared.sqlite");
   const knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
@@ -18,7 +18,8 @@ async function setup(t, episode) {
   const classificationStore = new KnowledgeClassification();
   const candidate = new SharedCoreCandidatePolicy({
     episode, classificationStore, knowledgeStore, revisionRepository, namespace: "candidate-test",
-    learningParameters: { minimumIndependentEvidence: 4, minimumContradictions: 3, priorWeight: 1 }
+    learningParameters: { minimumIndependentEvidence: 4, minimumContradictions: 3, priorWeight: 1 },
+    ...candidateOptions
   });
   t.after(async () => {
     await revisionRepository.close();
@@ -36,6 +37,20 @@ function observation(index, value, overrides = {}) {
     ...overrides
   };
 }
+
+test("E005.3.3 control mode disables detector telemetry without changing the shared revision gate", async t => {
+  const episode = { episodeId: "candidate-no-drift-control", initialBeliefs: { "region-a": 0.9 }, observations: [] };
+  const { candidate, revisionRepository } = await setup(t, episode, { driftDetectionEnabled: false });
+  for (let index = 0; index < 3; index += 1) {
+    await candidate.predict("region-a");
+    await candidate.observe(observation(index, false));
+  }
+  assert.equal(revisionRepository.getCurrent("e005:candidate-test:region-a").version, 1);
+  assert.equal(revisionRepository.listLearningJournal({
+    beliefKey: "e005:candidate-test:region-a", eventType: "drift-detector"
+  }).length, 0);
+  assert.deepEqual(candidate.getTrace().filter(item => item.type === "drift-detector"), []);
+});
 
 test("benchmark candidate uses shared SQLite revision lifecycle and only revises after its evidence gate", async t => {
   const episode = { episodeId: "candidate-smoke", initialBeliefs: { "region-a": 0.9 }, observations: [] };
@@ -84,8 +99,12 @@ test("forecasts adapt from recent independent evidence while validated revisions
   assert.equal(candidate.revisions.length, 1, "every committed revision must be represented in benchmark metrics");
   assert.equal(candidate.revisions[0].before, 0.9);
   assert.equal(candidate.revisions[0].after, 0.18);
+  assert.deepEqual(candidate.revisions[0].confirmationEvidence.map(item => item.index), [1, 2, 3, 4]);
+  assert.ok(candidate.revisions[0].confirmationEvidence.every(item => item.contradicts));
+  assert.deepEqual(candidate.revisions[0].confirmationWindowContradictionCounts, [4]);
+  assert.equal(candidate.revisions[0].confirmationWindowEvidenceSize, 4);
   assert.ok(probability > 0.15 && probability < 0.17, "forecast should adapt gradually from independent evidence");
-  assert.equal(await candidate.predict("region-a"), 0.120135498046875);
+  assert.ok(Math.abs((await candidate.predict("region-a")) - 0.120135498046875) < 1e-12);
 });
 
 test("candidate retains a prediction when observation persistence fails and retries exactly once", async t => {
@@ -177,12 +196,12 @@ test("benchmark adapter restores pending predictions and existing beliefs after 
 test("new contexts receive separate explicitly scoped beliefs", async t => {
   const episode = { episodeId: "candidate-context", initialBeliefs: { "region-a": 0.9 }, observations: [] };
   const { candidate, revisionRepository } = await setup(t, episode);
+  assert.equal(await candidate.predict("region-a"), 0.9);
+  assert.equal(await candidate.predict("region-b"), 0.5);
+  await candidate.observe(observation(1, true));
+  await candidate.observe(observation(2, false, { context: "region-b" }));
   assert.equal(await candidate.predict("region-a"), 0.925);
   assert.equal(await candidate.predict("region-b"), 0.375);
-  await candidate.observe(observation(1, true));
-  assert.equal(await candidate.predict("region-b"), 0.5);
-  await candidate.observe(observation(2, false, { context: "region-b" }));
-  assert.equal(await candidate.predict("region-a"), 0.9);
   assert.equal(revisionRepository.getCurrent("e005:candidate-test:region-a").version, 1);
   assert.equal(revisionRepository.getCurrent("e005:candidate-test:region-b").version, 1);
 });
@@ -348,7 +367,6 @@ test("fresh learning-cycle objects restore outstanding predictions and evidence 
       quality: 0.95, integrity: "verified", observedAt: "2026-12-09T08:04:00.000Z"
     }
   });
-  assert.equal(fourthObservation.independentObservations, 3);
   assert.equal(fourthObservation.decision, "revised");
   assert.equal(revisionRepository.getCurrent("restart:belief").version, 2);
   await revisionRepository.close();

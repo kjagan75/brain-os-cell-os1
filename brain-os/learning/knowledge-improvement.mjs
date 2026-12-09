@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { normalizeKnowledgeRecord, knowledgeClassificationMetadata } from "../../e0042b/src/knowledge-classification.mjs";
+import { BidirectionalPageHinkleyResidualDetector } from "./sequential-drift-detector.mjs";
 
 const unit = (value, label) => {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
@@ -40,6 +41,10 @@ export class SharedKnowledgeLearningCycle {
   #forecast = new Map();
   #predictionLearningRate;
   #trace = [];
+  #driftDetectors = new Map();
+  #driftChallenges = new Set();
+  #driftDetectorOptions;
+  #driftDetectionEnabled;
 
   constructor({
     classificationStore,
@@ -54,7 +59,9 @@ export class SharedKnowledgeLearningCycle {
     predictionLearningRate = 0.25,
     beliefKeyPrefix = null,
     idFactory = randomUUID,
-    clock = () => new Date()
+    clock = () => new Date(),
+    driftDetectorOptions = {},
+    driftDetectionEnabled = true
   } = {}) {
     if (typeof classificationStore?.getRecord !== "function" ||
         typeof classificationStore?.addRecord !== "function") {
@@ -97,6 +104,12 @@ export class SharedKnowledgeLearningCycle {
     if (typeof idFactory !== "function" || typeof clock !== "function") throw new TypeError("idFactory and clock must be functions");
     this.idFactory = idFactory;
     this.clock = clock;
+    if (!driftDetectorOptions || typeof driftDetectorOptions !== "object" || Array.isArray(driftDetectorOptions)) {
+      throw new TypeError("driftDetectorOptions must be an object");
+    }
+    this.#driftDetectorOptions = structuredClone(driftDetectorOptions);
+    if (typeof driftDetectionEnabled !== "boolean") throw new TypeError("driftDetectionEnabled must be boolean");
+    this.#driftDetectionEnabled = driftDetectionEnabled;
     // Restore the complete scoped audit trail using keyset pages. Never silently
     // truncate recovery at the repository's per-query page limit.
     const journal = [];
@@ -115,6 +128,7 @@ export class SharedKnowledgeLearningCycle {
     }
     const consumed = new Set(journal.filter(item => item.type === "observation").map(item => item.predictionId));
     for (const item of journal) {
+      if (item.type === "drift-detector") this.#restoreDriftEvent(item);
       this.#trace.push({ type: item.type, eventId: item.eventId, sequence: item.sequence, ...item.payload });
       if (item.type === "prediction") {
         const prediction = item.payload;
@@ -159,6 +173,88 @@ export class SharedKnowledgeLearningCycle {
         }
       }
     }
+  }
+
+  #driftKey(beliefKey, context) {
+    return beliefKey + "::" + context;
+  }
+
+  #getDriftDetector(key, options = this.#driftDetectorOptions) {
+    let detector = this.#driftDetectors.get(key);
+    if (!detector) {
+      detector = new BidirectionalPageHinkleyResidualDetector(options);
+      this.#driftDetectors.set(key, detector);
+    }
+    return detector;
+  }
+
+  #restoreDriftEvent(item) {
+    const payload = item.payload;
+    const key = this.#driftKey(item.beliefKey, required(payload.context, "drift event context"));
+    const detector = this.#getDriftDetector(key, payload.options ?? this.#driftDetectorOptions);
+    if (payload.kind === "reset") {
+      detector.reset();
+      this.#driftChallenges.delete(key);
+      return;
+    }
+    if (payload.kind !== "update" || !Number.isFinite(payload.residual)) {
+      throw new Error("invalid persisted drift-detector event");
+    }
+    const result = detector.update(payload.residual);
+    if (JSON.stringify(result) !== JSON.stringify(payload.result)
+        || JSON.stringify(detector.snapshot()) !== JSON.stringify(payload.snapshot)) {
+      throw new Error("drift detector journal replay diverged for " + item.eventId);
+    }
+    if (result.signal) this.#driftChallenges.add(key);
+    if (payload.resetAfterSignal) detector.reset();
+  }
+
+  #recordDriftReset(prediction, reason, occurredAt, observationIndex = null) {
+    if (!this.#driftDetectionEnabled) return;
+    const key = this.#driftKey(prediction.beliefKey, prediction.context);
+    const detector = this.#getDriftDetector(key);
+    detector.reset();
+    this.#driftChallenges.delete(key);
+    const payload = {
+      kind: "reset", detector: "bidirectional-page-hinkley-residual", context: prediction.context,
+      predictionId: prediction.predictionId, observationIndex, reason, recordedAt: occurredAt,
+      options: this.#driftDetectorOptions
+    };
+    this.#revisions.appendLearningEvent({
+      eventId: "drift:" + prediction.predictionId + ":reset",
+      eventType: "drift-detector", beliefKey: prediction.beliefKey,
+      payload, occurredAt
+    });
+    this.#trace.push({ type: "drift-detector", ...payload });
+  }
+
+  #recordDriftObservation(prediction, observation, occurredAt) {
+    if (!this.#driftDetectionEnabled) return { signal: false, challengeOpen: false };
+    const key = this.#driftKey(prediction.beliefKey, prediction.context);
+    const detector = this.#getDriftDetector(key);
+    // Absolute forecast residual uses only the probability fixed before this
+    // observation was revealed. No scenario labels or evaluator metadata enter.
+    const residual = Math.abs((observation.value ? 1 : 0) - prediction.probability);
+    const result = detector.update(residual);
+    const snapshot = detector.snapshot();
+    const payload = {
+      kind: "update", detector: "bidirectional-page-hinkley-residual", context: prediction.context,
+      predictionId: prediction.predictionId, observationIndex: observation.index ?? null,
+      residual, result, snapshot, resetAfterSignal: result.signal,
+      options: this.#driftDetectorOptions, signal: result.signal, recordedAt: occurredAt
+    };
+    this.#revisions.appendLearningEvent({
+      eventId: "drift:" + prediction.predictionId + ":update",
+      eventType: "drift-detector", beliefKey: prediction.beliefKey,
+      payload, occurredAt
+    });
+    if (result.signal) {
+      this.#driftChallenges.add(key);
+      // Re-arm on the new regime so a later return/change can be detected.
+      detector.reset();
+    }
+    this.#trace.push({ type: "drift-detector", ...payload });
+    return { ...result, context: prediction.context, challengeOpen: this.#driftChallenges.has(key) };
   }
 
   #recordTrace(type, payload) {
@@ -471,7 +567,7 @@ export class SharedKnowledgeLearningCycle {
       predictionId, beliefKey: prediction.beliefKey, recordId: prediction.recordId,
       context, sourceId, lineageId, evidenceRef, value: observation.value,
       quality: unit(observation.quality, "observation.quality"),
-      integrity: observation.integrity, observedAt
+      integrity: observation.integrity, observedAt, index: observation.index ?? null
     };
     const occurredAt = new Date(observedAt).toISOString();
     const forecastBefore = this.#forecast.get(prediction.beliefKey + "::" + prediction.context) ?? prediction.probability;
@@ -488,6 +584,9 @@ export class SharedKnowledgeLearningCycle {
         this.#lineages.set(prediction.beliefKey, lineageSet);
         if (nextPending) this.#pending.set(prediction.beliefKey + "::" + prediction.context, nextPending);
         this.#forecast.set(prediction.beliefKey + "::" + prediction.context, result.forecastProbability);
+        const drift = this.#recordDriftObservation(prediction, observation, occurredAt);
+        result.driftSignal = drift.signal;
+        result.driftChallengeOpen = drift.challengeOpen;
       }
       this.#predictions.delete(predictionId);
       this.#trace.push({ type: "observation", ...result });
@@ -506,6 +605,7 @@ export class SharedKnowledgeLearningCycle {
       // Do not combine old evidence with observations after a rejected or
       // interrupted evidence interval.
       this.#pending.set(key, []);
+      this.#recordDriftReset(prediction, rejection, occurredAt, observation.index ?? null);
       return commitState(result);
     }
 
@@ -515,6 +615,7 @@ export class SharedKnowledgeLearningCycle {
       const result = { ...baseTrace, decision: "unresolved", reason: "stale-prediction" };
       this.#revisions.appendLearningEvent(journalEvent(result));
       this.#pending.set(key, []);
+      this.#recordDriftReset(prediction, "stale-prediction", occurredAt, observation.index ?? null);
       return commitState(result);
     }
 
@@ -535,10 +636,31 @@ export class SharedKnowledgeLearningCycle {
     const completeWindows = pending.length === confirmationWindowSize;
     const windowContradictionThreshold = current.version > 1
       ? this.minimumContradictions : this.#firstRevisionMinimumContradictions;
+    // A complete historical window is not sufficient if the newest evidence
+    // has already returned to the current belief. Require a short, independent
+    // tail from the same regime before either revising or reaffirming.
+    const recentEvidenceWindowSize = Math.min(2, confirmationWindowEvidenceSize);
+    const recentEvidence = pending.slice(-recentEvidenceWindowSize);
+    const recentContradictions = recentEvidence.filter(item => item.contradicts).length;
+    const recentWindowComplete = recentEvidence.length === recentEvidenceWindowSize;
+    const recentRevisionMinimum = current.version > 1
+      ? 1 : recentEvidenceWindowSize;
+    const recentRevisionSupport = recentWindowComplete
+      && recentContradictions >= recentRevisionMinimum;
+    const recentReaffirmationSupport = recentWindowComplete
+      && recentContradictions <= 1;
     const confirmationPassed = completeWindows
-      && windowContradictionCounts.every(count => count >= windowContradictionThreshold);
+      && windowContradictionCounts.every(count => count >= windowContradictionThreshold)
+      && recentRevisionSupport;
     const reaffirmationPassed = completeWindows
-      && windowContradictionCounts.every(count => count <= 1);
+      && windowContradictionCounts.every(count => count <= 1)
+      && recentReaffirmationSupport;
+    // Persist the exact independent evidence window used by the revision gate.
+    // This is diagnostic provenance only; it does not change the gate decision.
+    const confirmationEvidence = pending.map(item => ({
+      index: item.index, predictionId: item.predictionId, value: item.value,
+      contradicts: item.contradicts, lineageId: item.lineageId, evidenceRef: item.evidenceRef
+    }));
 
     // The initial revision uses one fresh, non-overlapping confirmation window.
     // Every later reversal requires the configured number of consecutive,
@@ -561,11 +683,12 @@ export class SharedKnowledgeLearningCycle {
           revision: { priorRecordId: current.record.id, observationCount: pending.length }
         }
       };
+      const priorClassification = current.record.metadata?.classification?.record ?? {};
       const classified = {
         id: nextRecord.id, content: nextRecord.content,
-        kind: current.record.kind ?? "hypothesis", status: "validated",
+        kind: current.record.kind ?? priorClassification.kind ?? "hypothesis", status: "validated",
         confidence: Math.min(0.99, Math.max(0.8, baseTrace.quality)),
-        tags: current.record.tags ?? [],
+        tags: current.record.tags ?? priorClassification.tags ?? [],
         provenance: { sourceType: "experiment", sourceRef: "E005-shared-learning-cycle", recordedAt: nextRecord.createdAt },
         evidenceRefs
       };
@@ -576,14 +699,17 @@ export class SharedKnowledgeLearningCycle {
       nextRecord.metadata.classification = knowledgeClassificationMetadata(classified);
       const result = {
         ...baseTrace, decision: "revised", evidenceGate: "revised", probability: nextProbability,
-        probabilityBefore: currentProbability, forecastProbability: forecastAfter, contradicts
+        probabilityBefore: currentProbability, forecastProbability: forecastAfter, contradicts,
+        confirmationEvidence, confirmationWindowContradictionCounts: windowContradictionCounts,
+        confirmationWindowEvidenceSize, confirmationWindowsRequired: confirmationWindowCount,
+        recentEvidenceWindowSize, recentEvidenceContradictionCount: recentContradictions
       };
       const committed = this.#revisions.reviseBeliefWithLearningEvent({
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
         newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
         observationRefs: pending.map(item => item.predictionId), evidenceRefs,
         evaluatorDecision: { gate: "passed", independentLineages: pending.length, contradictionCount, minimumRequired: confirmationWindowEvidenceSize, minimumContradictions: windowContradictionThreshold, confirmationWindowsRequired: confirmationWindowCount, confirmationWindowEvidenceSize, priorWeight: this.priorWeight },
-        confidenceBefore: current.record.confidence, confidenceAfter: classified.confidence,
+        confidenceBefore: current.record.confidence ?? priorClassification.confidence, confidenceAfter: classified.confidence,
         occurredAt, learningEvent: journalEvent(result)
       });
       result.currentRecordId = committed.head.record.id;
@@ -595,6 +721,9 @@ export class SharedKnowledgeLearningCycle {
       this.#lineages.set(prediction.beliefKey, lineageSet);
       this.#pending.set(key, []);
       this.#forecast.set(key, result.forecastProbability);
+      const drift = this.#recordDriftObservation(prediction, observation, occurredAt);
+      result.driftSignal = drift.signal;
+      result.driftChallengeOpen = drift.challengeOpen;
       this.#predictions.delete(predictionId);
       this.#trace.push({ type: "observation", ...result });
       return result;
@@ -636,7 +765,10 @@ export class SharedKnowledgeLearningCycle {
       independentObservations: pending.length,
       independentContradictions: contradictionCount,
       requiredIndependentEvidence: confirmationWindowSize,
-      requiredContradictions: windowContradictionThreshold * confirmationWindowCount
+      requiredContradictions: windowContradictionThreshold * confirmationWindowCount,
+      confirmationEvidence, confirmationWindowContradictionCounts: windowContradictionCounts,
+      confirmationWindowEvidenceSize, confirmationWindowsRequired: confirmationWindowCount,
+      recentEvidenceWindowSize, recentEvidenceContradictionCount: recentContradictions
     };
     if (decision) {
       this.#revisions.recordDecisionWithLearningEvent({
@@ -648,6 +780,13 @@ export class SharedKnowledgeLearningCycle {
       this.#revisions.appendLearningEvent(journalEvent(result));
     }
     return commitState(result, challengeStarted || reaffirmed || windowRejected ? [] : pending, true);
+  }
+
+  getDriftChallenges() {
+    return structuredClone([...this.#driftChallenges].map(key => {
+      const separator = key.indexOf("::");
+      return { beliefKey: key.slice(0, separator), context: key.slice(separator + 2) };
+    }));
   }
 
   getTrace() { return structuredClone(this.#trace); }

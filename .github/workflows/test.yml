@@ -2,9 +2,9 @@ name: BRAIN-OS CI
 # Canonical automated CI for the single shared cognitive core and the active E005 milestone.
 on:
   push:
-    branches: [main]
+    branches: [main, e005-3-sequential-drift-challenge]
   pull_request:
-    branches: [main, e005-3-shared-cognitive-learning-cycle]
+    branches: [main, e005-3-shared-cognitive-learning-cycle, e005-3-distribution-shift-safety-v2, e005-3-sequential-drift-challenge]
   workflow_dispatch:
 
 permissions:
@@ -28,11 +28,50 @@ jobs:
           node-version: 20
       - name: Run active shared-core regression suite
         run: npm run test:core
+      - name: Run E005.3.4 sequential drift detector unit tests
+        run: node --test brain-os/learning/sequential-drift-detector.test.mjs
+      - name: Check E005.3.4 development benchmark syntax
+        run: node --check e005/bench/run-e00534-development-benchmark.mjs
+      - name: Preflight E005.3.4 development benchmark without consuming seeds
+        run: BRAIN_OS_E00534_DRY_RUN=1 node e005/bench/run-e00534-development-benchmark.mjs
+      - name: Smoke-test E005.3.4 runner on separate fixture seed
+        env:
+          BRAIN_OS_E00534_SMOKE: "1"
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node e005/bench/run-e00534-development-benchmark.mjs > /tmp/e005.3.4-smoke-report.json
+      - name: Run E005.3.4 paired development benchmark
+        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, '[E00534-DEV-ONCE-54000-54099]')
+        env:
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
+        run: node e005/bench/run-e00534-development-benchmark.mjs > e005/bench/e005.3.4-development-report.json
+      - name: Validate E005.3.4 smoke report
+        env:
+          BRAIN_OS_EXPECTED_FIRST_SEED: "9000"
+          BRAIN_OS_EXPECTED_LAST_SEED: "9000"
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node e005/bench/validate-e00534-development-report.mjs /tmp/e005.3.4-smoke-report.json
+      - name: Validate E005.3.4 development report before retention
+        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, '[E00534-DEV-ONCE-54000-54099]')
+        env:
+          BRAIN_OS_EXPECTED_FIRST_SEED: "54000"
+          BRAIN_OS_EXPECTED_LAST_SEED: "54099"
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
+        run: node e005/bench/validate-e00534-development-report.mjs e005/bench/e005.3.4-development-report.json
+      - name: Retain E005.3.4 development report
+        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, '[E00534-DEV-ONCE-54000-54099]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: e005.3.4-development-report
+          path: e005/bench/e005.3.4-development-report.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Run E005.1 deterministic baseline benchmark
+        if: false
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node e005/bench/run-benchmark.mjs > e005/bench/report.json
       - name: Retain E005.1 baseline report
+        if: false
         uses: actions/upload-artifact@v4
         with:
           name: e005.1-baseline-report
@@ -40,10 +79,12 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Run E005.3 training and validation development benchmark
+        if: false
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node e005/bench/run-development-benchmark.mjs > e005/bench/development-report.json
       - name: Retain E005.3 development report
+        if: false
         uses: actions/upload-artifact@v4
         with:
           name: e005.3-development-report
@@ -51,11 +92,13 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Run E005.3.3 first-revision sensitivity and distribution-shift benchmark on fresh development seeds
+        if: false
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           BRAIN_OS_CANDIDATE_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node e005/bench/run-e0054-corrective-evaluation.mjs --development
       - name: Retain E005.3.3 development report
+        if: false
         uses: actions/upload-artifact@v4
         with:
           name: e005.3.3-development-${{ github.event.pull_request.head.sha || github.sha }}

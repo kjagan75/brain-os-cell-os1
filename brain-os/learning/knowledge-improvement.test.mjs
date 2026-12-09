@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -9,6 +10,10 @@ import { KnowledgeClassification, restoreKnowledgeClassification, knowledgeClass
 import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { SqliteKnowledgeRevisionRepository } from "../../e0041p/src/sqlite-knowledge-revision-repository.mjs";
 import { SharedKnowledgeLearningCycle } from "./knowledge-improvement.mjs";
+import { BidirectionalPageHinkleyResidualDetector } from "./sequential-drift-detector.mjs";
+
+const requireFromPersistence = createRequire(new URL("../../e0041p/package.json", import.meta.url));
+const Database = requireFromPersistence("better-sqlite3");
 
 async function setup(t, probability = 0.9, learningParameters = {}) {
   const dir = await mkdtemp(join(tmpdir(), "brain-os-e005-cycle-"));
@@ -42,6 +47,140 @@ function observation(index, value, overrides = {}) {
   };
 }
 
+test("SQLite journal migration preserves existing events and keeps drift telemetry append-only", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "brain-os-e005-journal-migration-"));
+  const filePath = join(dir, "legacy.sqlite");
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const legacy = new Database(filePath);
+  legacy.exec(`
+    CREATE TABLE store_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+    INSERT INTO store_meta(key,value) VALUES('revision','0');
+    INSERT INTO store_meta(key,value) VALUES('e005_revision_schema_version','3');
+    CREATE TABLE knowledge_learning_journal(
+      sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_id TEXT NOT NULL UNIQUE,
+      event_type TEXT NOT NULL CHECK(event_type IN ('prediction','observation','verification-selection','hypothesis-comparison','verification-execution')),
+      belief_key TEXT NOT NULL,
+      prediction_id TEXT,
+      payload_json TEXT NOT NULL,
+      occurred_at TEXT NOT NULL
+    );
+    CREATE INDEX knowledge_learning_journal_belief
+      ON knowledge_learning_journal(belief_key, sequence);
+    CREATE UNIQUE INDEX knowledge_learning_journal_prediction
+      ON knowledge_learning_journal(prediction_id, event_type)
+      WHERE prediction_id IS NOT NULL AND event_type IN ('prediction','observation');
+    CREATE TRIGGER knowledge_learning_journal_no_update
+      BEFORE UPDATE ON knowledge_learning_journal BEGIN
+        SELECT RAISE(ABORT, 'knowledge learning journal is append-only');
+      END;
+    CREATE TRIGGER knowledge_learning_journal_no_delete
+      BEFORE DELETE ON knowledge_learning_journal BEGIN
+        SELECT RAISE(ABORT, 'knowledge learning journal is append-only');
+      END;
+    INSERT INTO knowledge_learning_journal(event_id,event_type,belief_key,prediction_id,payload_json,occurred_at)
+      VALUES('legacy-observation','observation','claim:legacy','legacy-prediction','{"decision":"retain"}','2026-12-09T12:00:00.000Z');
+  `);
+  legacy.close();
+
+  const repository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  t.after(async () => { await repository.close(); });
+  const historical = repository.listLearningJournal({ beliefKey: "claim:legacy" });
+  assert.equal(historical.length, 1);
+  assert.equal(historical[0].eventId, "legacy-observation");
+  assert.equal(historical[0].sequence, 1);
+
+  repository.appendLearningEvent({
+    eventId: "drift:legacy:reset", eventType: "drift-detector",
+    beliefKey: "claim:legacy",
+    payload: { kind: "reset", context: "legacy", reason: "migration-test" },
+    occurredAt: "2026-12-09T12:01:00.000Z"
+  });
+  const events = repository.listLearningJournal({ beliefKey: "claim:legacy" });
+  assert.deepEqual(events.map(item => item.type), ["observation", "drift-detector"]);
+  assert.deepEqual(events.map(item => item.sequence), [1, 2]);
+  assert.throws(() => repository.appendLearningEvent({
+    eventId: "drift:legacy:reset", eventType: "drift-detector",
+    beliefKey: "claim:legacy",
+    payload: { kind: "reset", context: "legacy", reason: "different-payload" },
+    occurredAt: "2026-12-09T12:01:00.000Z"
+  }), /conflicting reuse/);
+});
+
+test("accepted observations append residual telemetry and rejected evidence journals a detector reset", async t => {
+  const { cycle, revisions, classification } = await setup(t, 0.9, {
+    driftDetectorOptions: { delta: 0.02, threshold: 0.8, minimumObservations: 3 }
+  });
+  let prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  const accepted = cycle.observe({
+    predictionId: prediction.predictionId,
+    observation: observation(1, true)
+  });
+  assert.equal(accepted.decision, "retain");
+  prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  const rejected = cycle.observe({
+    predictionId: prediction.predictionId,
+    observation: observation(2, false, { quality: 0.2 })
+  });
+  assert.equal(rejected.reason, "insufficient-quality");
+
+  const events = revisions.listLearningJournal({
+    beliefKey: "claim:region-a", eventType: "drift-detector"
+  });
+  assert.deepEqual(events.map(item => item.payload.kind), ["update", "reset"]);
+  assert.equal(events[0].payload.residual, Math.abs(1 - 0.9));
+  assert.equal(events[1].payload.reason, "insufficient-quality");
+  assert.deepEqual(cycle.getDriftChallenges(), []);
+
+  const restarted = new SharedKnowledgeLearningCycle({
+    classificationStore: classification, revisionRepository: revisions,
+    driftDetectorOptions: { delta: 0.02, threshold: 0.8, minimumObservations: 3 }
+  });
+  assert.deepEqual(restarted.getDriftChallenges(), []);
+});
+
+test("a replayed drift alert alone cannot change the knowledge head or revision status", async t => {
+  const { cycle, revisions, classification } = await setup(t);
+  const options = { delta: 0.02, threshold: 0.8, minimumObservations: 6 };
+  const detector = new BidirectionalPageHinkleyResidualDetector(options);
+  const before = revisions.getCurrent("claim:region-a");
+  const revisionEventsBefore = revisions.listEvents("claim:region-a");
+  let signal = false;
+  let index = 0;
+  const persistResidual = residual => {
+    const result = detector.update(residual);
+    revisions.appendLearningEvent({
+      eventId: "drift:detector-only:" + index,
+      eventType: "drift-detector",
+      beliefKey: "claim:region-a",
+      payload: {
+        kind: "update", detector: "bidirectional-page-hinkley-residual", context: "region-a",
+        predictionId: "detector-only-" + index, observationIndex: index, residual,
+        result, snapshot: detector.snapshot(), resetAfterSignal: result.signal, options,
+        signal: result.signal, recordedAt: "2026-12-09T12:00:00.000Z"
+      },
+      occurredAt: "2026-12-09T12:00:00.000Z"
+    });
+    index += 1;
+    return result.signal;
+  };
+  for (let count = 0; count < 12; count += 1) persistResidual(0.05);
+  for (let count = 0; count < 12 && !signal; count += 1) signal = persistResidual(0.9);
+  assert.equal(signal, true, "fixture must produce and persist a detector alert");
+
+  const restarted = new SharedKnowledgeLearningCycle({
+    classificationStore: classification, revisionRepository: revisions
+  });
+  const after = revisions.getCurrent("claim:region-a");
+  assert.deepEqual(restarted.getDriftChallenges(), [
+    { beliefKey: "claim:region-a", context: "region-a" }
+  ]);
+  assert.equal(after.record.id, before.record.id);
+  assert.equal(after.version, before.version);
+  assert.equal(after.status, before.status);
+  assert.deepEqual(revisions.listEvents("claim:region-a"), revisionEventsBefore);
+});
+
 test("invalid observation validation does not consume its pending prediction", async t => {
   const { cycle, revisions } = await setup(t);
   const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
@@ -55,7 +194,7 @@ test("invalid observation validation does not consume its pending prediction", a
   });
   assert.equal(result.decision, "retain");
   assert.deepEqual(revisions.listLearningJournal({ beliefKey: "claim:region-a" }).map(item => item.type),
-    ["prediction", "observation"]);
+    ["prediction", "observation", "drift-detector"]);
 });
 
 test("prediction is recorded before observation and carries current shared belief version", async t => {
@@ -319,7 +458,7 @@ test("learning cycle restores outstanding predictions and audit history from the
   });
   assert.equal(result.decision, "retain");
   const journal = revisions.listLearningJournal({ beliefKey: "claim:region-a" });
-  assert.deepEqual(journal.map(item => item.type), ["prediction", "observation"]);
+  assert.deepEqual(journal.map(item => item.type), ["prediction", "observation", "drift-detector"]);
   assert.equal(journal[1].payload.decision, "retain");
 });
 
@@ -611,6 +750,43 @@ test("rejected evidence interrupts the confirmation window and cannot combine wi
   assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 0);
 });
 
+test("stale contradictory evidence cannot revise after the stream has returned to baseline", async t => {
+  const { cycle, revisions } = await setup(t, 0.9, {
+    minimumIndependentEvidence: 4, minimumContradictions: 3,
+    firstRevisionEvidenceWindowSize: 8, firstRevisionMinimumContradictions: 4,
+    priorWeight: 1
+  });
+  const submit = (index, value) => {
+    const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+    return cycle.observe({ predictionId: prediction.predictionId, observation: observation(index, value) });
+  };
+
+  assert.equal(submit(0, false).decision, "challenge");
+  for (const [offset, value] of [false, false, false, false, false, false, true, true].entries()) {
+    submit(1 + offset, value);
+  }
+  assert.equal(revisions.getCurrent("claim:region-a").version, 1,
+    "six old-regime contradictions must not override two newest baseline observations");
+
+  for (let index = 9; index < 12; index += 1) submit(index, true);
+  assert.equal(revisions.getCurrent("claim:region-a").version, 1,
+    "continued baseline evidence must keep the original belief active");
+  assert.equal(revisions.getCurrent("claim:region-a").status, "challenged");
+
+  // The inconclusive full window is discarded; a new sustained shift must
+  // independently fill a fresh window after that reset.
+  let finalResult;
+  for (let index = 12; index < 28; index += 1) {
+    finalResult = submit(index, false);
+    if (revisions.getCurrent("claim:region-a").version === 2) break;
+  }
+  assert.equal(finalResult.decision, "revised",
+    "a later sustained shift with a fresh recent tail must still be learnable");
+  assert.equal(revisions.getCurrent("claim:region-a").version, 2);
+  assert.equal(finalResult.recentEvidenceWindowSize, 2);
+  assert.equal(finalResult.recentEvidenceContradictionCount, 2);
+});
+
 test("first revision uses a larger evidence window to retain moderate-shift sensitivity", async t => {
   const { cycle, revisions } = await setup(t, 0.9, {
     minimumIndependentEvidence: 4, minimumContradictions: 3,
@@ -626,7 +802,7 @@ test("first revision uses a larger evidence window to retain moderate-shift sens
   assert.equal(revisions.getCurrent("claim:region-a").version, 1,
     "five contradictions in an eight-observation window must not pass a six-of-eight gate");
 
-  for (const [offset, value] of [false, false, false, false, false, false, true, true].entries()) submit(9 + offset, value);
+  for (const [offset, value] of [true, true, false, false, false, false, false, false].entries()) submit(9 + offset, value);
   assert.equal(revisions.getCurrent("claim:region-a").version, 2,
     "six contradictions in a fresh eight-observation window should permit a genuine first revision");
 });

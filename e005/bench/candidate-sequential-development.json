@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "purpose": "E005.3.4 sequential detector development only; never use as a held-out acceptance configuration",
+  "learningParameters": {
+    "minimumIndependentEvidence": 4,
+    "minimumContradictions": 3,
+    "priorWeight": 1,
+    "predictionLearningRate": 0.25,
+    "minimumQuality": 0.8,
+    "subsequentConfirmationWindows": 3,
+    "firstRevisionMinimumContradictions": 6,
+    "firstRevisionEvidenceWindowSize": 8
+  },
+  "driftDetectorOptions": {
+    "delta": 0.02,
+    "threshold": 0.8,
+    "minimumObservations": 6
+  },
+  "fixedWindowOptions": {
+    "windowSize": 8,
+    "minimumDifference": 0.2
+  }
+}

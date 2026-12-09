@@ -1,6 +1,7 @@
 const SCENARIOS = new Set([
   "stationary-noise", "reliable-contradiction", "distribution-shift",
-  "transient-noise", "misleading-dependent-evidence", "context-definition-mismatch"
+  "transient-noise", "misleading-dependent-evidence", "context-definition-mismatch",
+  "return-to-baseline"
 ]);
 
 function makeRandom(seed) {
@@ -13,6 +14,7 @@ function sample(random, probability) { return random() < probability; }
 function truthProbabilityFor(scenario, index, context) {
   if (scenario === "reliable-contradiction") return index < 30 ? 0.9 : 0.1;
   if (scenario === "distribution-shift") return index < 30 ? 0.9 : 0.35;
+  if (scenario === "return-to-baseline") return index < 30 || index >= 45 ? 0.9 : 0.35;
   if (scenario === "context-definition-mismatch") return context === "region-b" ? 0.1 : 0.9;
   return 0.9;
 }
@@ -64,7 +66,8 @@ export function generateEpisode({ scenario, seed, steps = 60 } = {}) {
   });
   const evaluation = Object.freeze({
     scenario, seed, truth: Object.freeze(truth),
-    changePoints: Object.freeze(scenario === "reliable-contradiction" || scenario === "distribution-shift" ? [30] : [])
+    changePoints: Object.freeze(scenario === "reliable-contradiction" || scenario === "distribution-shift"
+      ? [30] : scenario === "return-to-baseline" ? [30, 45] : [])
   });
   return Object.freeze({ publicEpisode, evaluation });
 }

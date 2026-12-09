@@ -2,7 +2,7 @@
 
 **Version:** 1.1  
 **Last reviewed:** 2026-12-09  
-**Status:** E005 active; E005.1 benchmark sprint in progress; application-specific and historical experiment reruns deferred  
+**Status:** E005 active; E005.1 and E005.2 merged; E005.3.4 stale evidence-window correction implemented and CI-validated on draft PR #59; prior development benchmark failed efficacy gates; E005 acceptance not achieved  
 **Canonical rule:** This document is the long-range product and architecture plan. `docs/EXPERIMENT_ROADMAP.md` tracks experiment evidence and current status; each milestone plan defines its detailed implementation and acceptance gates.
 
 ## 1. Mission
@@ -156,3 +156,32 @@ In chat, status responses should show the same active milestone, last verified r
 - **Release Validation:** repeat the active shared-core suite and deterministic E005 benchmark, retaining an immutable evidence artifact.
 - **Monitor:** read-only hourly status of the latest BRAIN-OS CI and Release Validation runs; it does not edit, rerun, merge or change thresholds.
 - A green CI run is necessary but not sufficient for scientific acceptance. S1 still requires artifact review and all pre-registered benchmark-contract checks.
+
+---
+
+## 13. Authoritative execution update — 2026-12-09
+
+This section supersedes stale execution statements in earlier sections where they conflict. The mission, shared-core architecture, E001–E014 strategic sequence, application neutrality, Quick BRAIN and Intelligence Grid target remain unchanged.
+
+### Current verified milestone state
+
+- **E001–E003:** historical experiment foundations retained; accepted results remain bounded by their documented synthetic environments.
+- **E004:** shared persistence, SQLite reference store, graph/activation foundations, typed knowledge classification and CIV-001 integration are established. SQLite remains the embedded reference; Neo4j is not a mandatory runtime dependency.
+- **E005.1:** benchmark foundation accepted and merged (PR #53).
+- **E005.2:** append-only revision persistence accepted and merged (PR #54); uses the existing SQLite knowledge store.
+- **E005.3:** shared cognitive learning implementation and corrective work remain draft/unmerged (PRs #55, #57, #58). The one-shot E005.4 held-out acceptance failed and is immutable; do not describe E005 as accepted.
+- **E005.3.4:** active development increment on PR #59, branch `e005-3-sequential-drift-challenge`. The 54000–54099 development benchmark completed with `overallPass=false`: nine first-revision regressions on return-to-baseline and excessive false detector challenges in stationary/transient scenarios. Root cause was stale contradictory evidence in a confirmation window. The learning gate now requires the latest two observations to support a first revision; later reversals retain three complete windows plus a latest-two recency check. Detector alerts remain challenge-only. BRAIN-OS CI run [48340741159](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48340741159) passed on exact head `efeb2eb0bf04632dcb3fe3c584e64ca8678c7077`: shared-core 54/54, detector 7/7, preflight and fixture smoke/report validation passed. Full benchmark was skipped.
+- **Next:** identify and verify a genuinely fresh development-only seed range, then obtain explicit approval before one new paired benchmark. Review per-scenario regressions and false challenges before any further tuning. PR #59 remains draft/open/unmerged.
+- **Acceptance safety:** E005 is not accepted. Seed ranges 30000–30019, 40000–40099, 50000–50099, 51000–51099, 52000–52099, 53000–53099 and 54000–54099 are closed and must never be reused. No held-out rerun is authorized.
+- **E006–E008:** remain planned and blocked by E005 completion/review. Do not start E006 while E005 is unaccepted.
+- **Deferred:** Thirukkural, language/application validation, coding application work, A1.3/A1.4/A1.5 and historical experiment reruns remain deferred and are not E005 gates.
+
+### Current operating rules
+
+- One active experiment at a time: E005.3.4.
+- Keep PR #59 draft until integration and fresh development evidence are reviewed. No merge is implied by a green unit/CI run.
+- Keep the three-workflow policy: BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor.
+- CI green means code checks passed; it does not mean benchmark efficacy or milestone acceptance passed.
+- Preserve the original E005.4 failure, raw evidence, manifest and closed seeds unchanged.
+- The repository master plan, experiment roadmap and E005 plan must agree on active milestone, PR, commit, test result, blockers and next action.
+

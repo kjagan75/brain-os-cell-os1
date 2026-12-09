@@ -175,7 +175,7 @@ Humanoid robotics is one application. Its real-time motor control, balance, actu
 
 The canonical experiment sequence in [EXPERIMENT_ROADMAP.md](../docs/EXPERIMENT_ROADMAP.md) remains authoritative for E002–E008. Do not renumber or bypass existing experiments to accommodate long-term ambitions.
 
-Immediate priority remains closing E004.1G abstraction-summary and cache correctness gates. E004.2 activation work follows only after those gates are complete and reviewed. Existing E005–E008 stages continue to cover knowledge improvement, collective intelligence, autonomous agent integration and real-world validation.
+The E004 persistence, graph/activation, classification and integrated validation foundations are established. The active execution priority is E005 knowledge improvement; E005.1 benchmark foundation and E005.2 revision persistence are merged, while E005.3 corrective work remains unaccepted after a failed one-shot held-out evaluation. Current development is E005.3.4: sequential prediction-error drift detection separated from evidence-gated knowledge revision. E006–E008 remain blocked until E005 is accepted and reviewed. See the canonical master plan and experiment roadmap for live status.
 
 The following are **provisional post-E008 capability workstreams**, not approved numbered milestones or claims of implementation:
 
