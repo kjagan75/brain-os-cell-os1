@@ -566,7 +566,7 @@ test("learning journal keyset pagination reads beyond 10,000 rows without gaps o
   assert.equal(second.at(-1).payload.index, 10004);
   assert.equal(new Set([...first, ...second].map(item => item.eventId)).size, 10006);
   assert.ok([...first, ...second].every(item => item.beliefKey === "page:one"));
-  assert.throws(() => revisions.listLearningJournal({ limit: 10001 }), /limit must be an integer from 1 to 10000/);
+  assert.throws(() => revisions.listLearningJournal({ limit: 100001 }), /limit must be an integer from 1 to 100000/);
   assert.throws(() => revisions.listLearningJournal({ afterSequence: -1 }), /afterSequence must be a non-negative safe integer/);
 
   await revisions.close();
