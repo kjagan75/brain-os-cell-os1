@@ -1,10 +1,7 @@
 name: E003.1 independent knowledge discovery
 
 on:
-  push:
-    branches: [e003-1-independent-discovery]
   workflow_dispatch:
-
 permissions:
   contents: read
 
