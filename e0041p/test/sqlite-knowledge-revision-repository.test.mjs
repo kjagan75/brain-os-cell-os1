@@ -369,7 +369,7 @@ test("learning journal retries are idempotent and conflicting event ID reuse is 
     beliefKey: "claim:idempotent", expectedCurrentRecordId: "v1",
     newRecord: revisedRecord, reason: "verified evidence",
     observationRefs: ["prediction:atomic-idempotent"], evidenceRefs: ["ev-2"],
-    learningEvent: revisionEvent
+    occurredAt: revisionEvent.occurredAt, learningEvent: revisionEvent
   });
   const committed = commit();
   const retried = commit();
