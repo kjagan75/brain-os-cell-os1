@@ -365,3 +365,14 @@ This section supersedes earlier E005.4 execution-status notes above.
 - **No rerun:** the one-shot run completed exactly once. Seeds 40000–40099 are permanently closed and must not be used for tuning, validation, replacement, or another acceptance attempt. The original 30000–30019 set remains closed as well.
 
 **Next planning gate:** do not tune this candidate against the held-out results. If development continues, define a new candidate cycle using separate development data, then freeze a new protocol and a completely untouched acceptance seed range before any new run. This next candidate cycle has not started. PR #55 and PR #57 remain draft/open/unmerged.
+
+
+## E005.5 next candidate cycle proposal — not started
+
+E005.4 is closed as a one-time failed acceptance result. The held-out range 40000–40099 and the earlier 30000–30019 range remain permanently closed; neither may be used for tuning, validation, replacement, or another acceptance attempt. No merge or E005.3 acceptance is implied.
+
+The next safe step is a separately versioned E005.5 development cycle using a newly audited development seed allocation. The new cycle must preserve the shared cognitive learning engine and evaluate both genuine adaptation and revision restraint. It must not inspect or tune against the closed held-out episode traces. No new candidate code, seed allocation, acceptance manifest, or held-out run is authorized yet.
+
+Proposal: `e005/bench/e005.5-development-cycle-proposal.md`.
+
+**Current Git state:** PR #55 and PR #57 remain draft/open/unmerged. The E005.4 candidate remains unaccepted. New acceptance requires a separately frozen candidate, configuration, evaluator, untouched held-out range, and explicit user approval.
