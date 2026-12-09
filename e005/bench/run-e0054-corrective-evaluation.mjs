@@ -75,6 +75,7 @@ const knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
 const revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
 const classificationStore = new KnowledgeClassification();
 const rawResults = [];
+let episodeOrdinal = 0;
 const baselineOptions = { window: manifest.data.majorityWindow, priorWeight: manifest.data.majorityPriorWeight };
 
 async function runPolicy(policy, observations) {
@@ -102,9 +103,9 @@ try {
           metrics: scoreEpisode({ predictions, observations: publicEpisode.observations, evaluation, revisions: policy.revisions })
         });
       }
-      const namespace = (mode === "--validation" ? "validation-" : "heldout-") + scenario + "-" + seed;
+      const namespace = "e0054-episode-" + (++episodeOrdinal);
       const candidate = new SharedCoreCandidatePolicy({
-        episode: publicEpisode, classificationStore, knowledgeStore, revisionRepository,
+        episode: { initialBeliefs: publicEpisode.initialBeliefs, observations: publicEpisode.observations }, classificationStore, knowledgeStore, revisionRepository,
         namespace, learningParameters: config.learningParameters
       });
       const predictions = await runPolicy(candidate, publicEpisode.observations);
