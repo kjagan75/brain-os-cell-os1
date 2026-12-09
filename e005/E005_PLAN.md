@@ -12,7 +12,7 @@
 | S0 — Design and contract | Complete | Plan and append-only ADR accepted in PR #52 |
 | S1 — E005.1 benchmark foundation | Accepted and merged | PR #53; 360 deterministic baseline episodes; CI #500 passed. This is baseline-control evidence only |
 | S2 — E005.2 revision persistence | Accepted and merged | PR #54; merge commit `d5663ff`; CI #506 and post-merge #507 passed |
-| S3 — E005.3 shared cognitive learning cycle | In progress (draft PR #55) | Shared E004 classification + E004.1P revision adapter; candidate adapter, training/validation runner, evidence-gated SQLite smoke tests, expected-information-gain selector, append-only prediction/observation journal, bounded hypothesis comparison and executable verification adapter in the shared SQLite store. Journal restores outstanding predictions, lineages and rolling evidence windows after adapter reconstruction. Hypothesis comparison is limited to 2–8 alternatives and 1–100 verified, independent, context-matched observations; it ranks alternatives but never revises the current belief. PR remains draft; the selector is now connected to an asynchronous deterministic executor adapter with verified/unavailable/failed outcomes, and execution results are appended to the shared journal; CI validation is pending |
+| S3 — E005.3 shared cognitive learning cycle | In progress (draft PR #55) | Shared E004 classification + E004.1P revision adapter; candidate adapter, training/validation runner, evidence-gated SQLite smoke tests, expected-information-gain selector, append-only prediction/observation journal, bounded hypothesis comparison and executable verification adapter in the shared SQLite store. Journal restores outstanding predictions, lineages and rolling evidence windows after adapter reconstruction. P0 observation-retry fix now retains the benchmark adapter's pending prediction until the shared cycle returns successfully; an injected journal-write failure test proves same-input retry is accepted once and duplicate replay is rejected. Existing cycle tests cover failed challenge/revision commits, SQLite rollback, fresh-object reconstruction and fresh-process recovery. Current head CI is required before this fix is accepted. |
 | S4 — E005.4 independent held-out evaluation | Not started | Freeze thresholds and held-out manifest before test run |
 | S5 — E005.5 integration/release | Not started | Restart/reload, ingestion compatibility, active shared-core regression and Release Validation |
 
@@ -145,3 +145,10 @@ No separate research/reasoning/learning engine, no application-specific knowledg
 ## 10. Honest completion statement
 
 E005 completion means BRAIN-OS demonstrates measurable, repeatable improvement in this bounded benchmark while preserving evidence integrity and revision history. It does not prove open-ended reasoning, general intelligence, consciousness or AGI.
+
+
+## P0 observation retry and persistence recovery (2026-12-09)
+
+- The benchmark adapter now retains its pending prediction if the shared learning cycle throws before accepting the observation. It removes the prediction only after the cycle returns successfully.
+- Regression test injects a transient observation-journal write failure, retries the same observation, verifies exactly one durable observation entry, and verifies a subsequent duplicate attempt is rejected.
+- Persistence recovery remains a separate acceptance gate: verify the exact PR head with the shared-core suite, including injected revision transaction rollback, fresh adapter reconstruction, SQLite close/reopen, and fresh-process recovery. A passing retry test alone does not establish restart acceptance.
