@@ -163,3 +163,12 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - Criteria are evaluated individually by an injected domain assessor. Satisfied/not-satisfied decisions require references to existing validated E004 knowledge with source evidence; otherwise the result is unknown.
 - Completion requires all criteria satisfied. Incomplete/unknown criteria produce proposed plan-revision/evidence-collection actions only; no automatic memory mutation or action execution.
 - Dedicated CI step runs task-evaluator tests. CI run #48413979932 passed, including task-evaluator tests and all earlier vertical-slice/core suites. V0.1-5 implementation is CI-validated; domain assessor quality still needs application-level validation.
+
+
+## V0.1-6 handover update — 2026-12-09
+
+- Integrated booking workflow demo implemented on branch brain-os-v0.1-6-integrated-demo-v2; draft PR #77 targets PR #76 branch.
+- Composition: cognitive cycle -> shared SQLite retrieval -> bounded local synthetic booking persistence and confirmation actions -> persisted-state verifier -> evidence-backed task evaluator -> JSON report.
+- The verifier checks the booking row exists before confirmation and both records persist. Only after writing the verification artifact does the demo add validated evidence records referencing it.
+- Repeat runs using the same database and booking ID are intended to be idempotent. No external booking provider, payment or messaging integration is connected.
+- Dedicated CI step runs integration/restart tests. Inspect PR #77 CI before declaring V0.1-6 complete.
