@@ -223,3 +223,67 @@ test("learning cycle restores outstanding predictions and audit history from the
   assert.deepEqual(journal.map(item => item.type), ["prediction", "observation"]);
   assert.equal(journal[1].payload.decision, "retain");
 });
+
+
+test("bounded hypothesis comparison ranks alternatives and persists its evidence audit", async t => {
+  const { cycle, revisions } = await setup(t);
+  const result = cycle.compareHypotheses({
+    beliefKey: "claim:region-a", context: "region-a",
+    minimumPosteriorMargin: 0.2,
+    hypotheses: [
+      { id: "mostly-positive", priorProbability: 0.5, likelihoods: { positive: 0.9, negative: 0.1 } },
+      { id: "mostly-negative", priorProbability: 0.5, likelihoods: { positive: 0.1, negative: 0.9 } }
+    ],
+    observations: [1, 2, 3].map(index => ({
+      id: "obs-" + index, outcome: "positive", lineageId: "lineage-" + index,
+      context: "region-a", quality: 0.95, integrity: "verified"
+    }))
+  });
+  assert.equal(result.decision, "distinguished");
+  assert.equal(result.selectedHypothesisId, "mostly-positive");
+  assert.ok(result.ranking[0].posteriorProbability > 0.98);
+  assert.equal(revisions.getCurrent("claim:region-a").version, 1);
+  assert.equal(revisions.listLearningJournal().at(-1).type, "hypothesis-comparison");
+});
+
+test("hypothesis comparison remains ambiguous when evidence does not distinguish alternatives", async t => {
+  const { cycle } = await setup(t);
+  const result = cycle.compareHypotheses({
+    beliefKey: "claim:region-a", context: "region-a",
+    hypotheses: [
+      { id: "h-a", priorProbability: 0.5, likelihoods: { yes: 0.8, no: 0.2 } },
+      { id: "h-b", priorProbability: 0.5, likelihoods: { yes: 0.2, no: 0.8 } }
+    ],
+    observations: [
+      { id: "o-1", outcome: "yes", lineageId: "l-1", context: "region-a", quality: 0.95, integrity: "verified" },
+      { id: "o-2", outcome: "no", lineageId: "l-2", context: "region-a", quality: 0.95, integrity: "verified" }
+    ]
+  });
+  assert.equal(result.decision, "ambiguous");
+  assert.equal(result.selectedHypothesisId, null);
+});
+
+test("hypothesis comparison rejects unbounded, dependent, unverified and context-mismatched evidence", async t => {
+  const { cycle } = await setup(t);
+  const hypotheses = [
+    { id: "h-a", priorProbability: 0.5, likelihoods: { yes: 0.8 } },
+    { id: "h-b", priorProbability: 0.5, likelihoods: { yes: 0.2 } }
+  ];
+  const base = { id: "o-1", outcome: "yes", lineageId: "l-1", context: "region-a", quality: 0.95, integrity: "verified" };
+  assert.throws(() => cycle.compareHypotheses({
+    beliefKey: "claim:region-a", context: "region-a", hypotheses: Array(9).fill(hypotheses[0]),
+    observations: [base]
+  }), /between 2 and 8/);
+  assert.throws(() => cycle.compareHypotheses({
+    beliefKey: "claim:region-a", context: "region-a", hypotheses,
+    observations: [base, { ...base, id: "o-2" }]
+  }), /independent evidence lineages/);
+  assert.throws(() => cycle.compareHypotheses({
+    beliefKey: "claim:region-a", context: "region-a", hypotheses,
+    observations: [{ ...base, integrity: "unverified" }]
+  }), /verified evidence/);
+  assert.throws(() => cycle.compareHypotheses({
+    beliefKey: "claim:region-a", context: "region-a", hypotheses,
+    observations: [{ ...base, context: "region-b" }]
+  }), /context mismatch/);
+});
