@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "experiment": "E005.4 corrective independent held-out evaluation",
+  "approval": {
+    "status": "explicitly-approved",
+    "userResponse": "Yes",
+    "recordedDate": "2026-12-09",
+    "scope": "One execution only; seeds 40000-40099; six frozen scenarios; four policies; no tuning, interim peeking, seed replacement, stopping, or rerun."
+  },
+  "frozenManifest": {
+    "path": "e005/bench/e005.4-corrective-evaluation-frozen.json",
+    "sha256": "3684a28709c1e7ab24c70e54deb40d351c707cd951b2f9501b4dcaf7cf85fffb"
+  },
+  "candidate": {
+    "sourceCommit": "ff869188915e08839d154d6e11085766740f172b",
+    "configurationSha256": "759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2"
+  },
+  "execution": {
+    "status": "blocked-before-start",
+    "reason": [
+      "Existing e005/bench/run-heldout-evaluation.mjs reads the legacy e005/bench/heldout-acceptance-manifest.json, which pins the retired 30000-30019 seed range and prior candidate.",
+      "The existing runner implements the older statistical protocol and does not implement the frozen Student-t and Wilson-bound protocol.",
+      "No available GitHub action in this session can dispatch a workflow; the current BRAIN-OS CI workflow runs development validation only."
+    ],
+    "heldOutSeedsTouched": false,
+    "runStarted": false,
+    "rerunCount": 0
+  },
+  "nextRequirement": "Implement and test a new evaluator/workflow against the frozen manifest using validation-only seeds, pin evaluator source, then execute the approved one-shot run exactly once."
+}
