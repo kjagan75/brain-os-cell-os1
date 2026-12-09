@@ -189,6 +189,7 @@ test("confirmed residual alerts replay from the append-only journal without revi
   };
   const detector = new ConfirmedResidualShiftDetector(options);
   const before = revisions.getCurrent("claim:region-a");
+  const revisionEventsBefore = revisions.listEvents("claim:region-a");
   const persist = (residual, index) => {
     const result = detector.update(residual);
     revisions.appendLearningEvent({
@@ -223,7 +224,7 @@ test("confirmed residual alerts replay from the append-only journal without revi
   assert.equal(after.record.id, before.record.id);
   assert.equal(after.version, before.version);
   assert.equal(after.status, before.status);
-  assert.deepEqual(revisions.listEvents("claim:region-a"), []);
+  assert.deepEqual(revisions.listEvents("claim:region-a"), revisionEventsBefore);
 });
 
 test("invalid observation validation does not consume its pending prediction", async t => {
