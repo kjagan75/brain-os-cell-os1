@@ -13,21 +13,21 @@
 - Keep low-quality, unverified, dependent and context-mismatched evidence unresolved. Reaffirm a challenged belief when a later independent window supports the current belief.
 - Select a discriminating verification check by expected information gain per unit cost when candidate checks and their likelihood models are supplied.
 - Append a new immutable knowledge version through the existing E005 revision repository after the evidence gate is met.
-- Keep an auditable episode trace. Prediction/observation traces are in-memory in this increment; durable revision lineage remains in the shared SQLite store.
+- Keep an auditable append-only prediction/observation/verification journal in the existing E004.1P SQLite file. Restore outstanding predictions, lineage checks, rolling evidence windows and the audit trace when the learning-cycle adapter is reconstructed.
 
 ## Explicit limitations
 
 - This increment uses a conservative deterministic rolling evidence threshold and prior-weighted estimate, not a learned causal model or calibrated Bayesian posterior.
 - It does not autonomously discover new context keys. A context mismatch remains unresolved until a separately registered scoped belief exists.
 - The deterministic information-gain selector is implemented and unit-tested, but it is not yet connected to an executor that performs real verification checks.
-- Prediction/observation traces remain episode-local and are not durably journaled.
+- Prediction, observation and verification-selection traces are append-only in the shared SQLite file. The cycle restores outstanding predictions, lineage checks and rolling evidence windows from this journal after reconstruction.
 - A benchmark adapter now invokes this actual shared lifecycle through the existing E004.1P SQLite store and E005.2 revision repository. Its development runner uses training and validation seeds only; held-out candidate evaluation and pre-registered acceptance thresholds remain E005.4 work.
 - The current development parameters use five independent observations, at least four agreeing contradictions, prior weight 1 and minimum source quality 0.8. They are development parameters only and must be frozen before held-out evaluation.
 - No live web acquisition, LLM self-validation, Thirukkural, coding application or A1.3/A1.4/A1.5 integration.
 
 ## Validation
 
-Dedicated tests cover explicit bootstrap, prediction-before-observation, challenge/revision/reaffirmation, rolling independent-lineage gating, context isolation, prior-weighted immutable version creation, stale prediction handling and expected-information-gain verification selection. Candidate-adapter tests exercise the real shared SQLite lifecycle. BRAIN-OS CI #532 passed with 20 E005 tests and retained both the E005.1 baseline and E005.3 development reports; it does not run candidate evaluation on held-out seeds.
+Dedicated tests cover explicit bootstrap, prediction-before-observation, challenge/revision/reaffirmation, rolling independent-lineage gating, context isolation, prior-weighted immutable version creation, stale prediction handling, expected-information-gain verification selection, journal immutability, SQLite close/reopen persistence and learning-cycle reconstruction. Candidate-adapter tests exercise the real shared SQLite lifecycle. BRAIN-OS CI #532 passed with 20 E005 tests and retained both the E005.1 baseline and E005.3 development reports; it does not run candidate evaluation on held-out seeds.
 
 ## Training and validation development evidence (not acceptance)
 
