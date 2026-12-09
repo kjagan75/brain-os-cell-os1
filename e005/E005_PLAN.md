@@ -1,6 +1,6 @@
 # E005 — Knowledge Improvement
 
-**Status (2026-12-09):** E005.1 benchmark foundation merged in PR #53; E005.2 append-only revision persistence merged in PR #54 (merge commit `d5663ffab55fc1e0358975dd37ffb68a928d9d75`, CI #506/#507 passed). E005.3 shared cognitive learning cycle is in draft PR #55; CI #508 is running. No BRAIN-OS candidate evaluation result is claimed yet.
+**Status (2026-12-09):** E005.1 benchmark foundation merged in PR #53; E005.2 append-only revision persistence merged in PR #54 (merge commit `d5663ffab55fc1e0358975dd37ffb68a928d9d75`, CI #506/#507 passed). E005.3 shared cognitive learning cycle is in draft PR #55. CI #520 passed the shared-core test suite; the training/validation candidate adapter and development report are now included in the CI workflow. Candidate benchmark results are pending the latest CI run. No held-out candidate evaluation result is claimed.
 **Active branch:** `e005-3-shared-cognitive-learning-cycle` (PR #55, draft).
 **Canonical milestone:** E005 in `docs/EXPERIMENT_ROADMAP.md`.
 **Architecture rule:** One shared BRAIN-OS cognitive system. E005 extends the existing knowledge, evidence, prediction, activation and memory lifecycle. It must not create a domain-specific intelligence engine, private application memory or a second knowledge graph.
@@ -12,7 +12,7 @@
 | S0 — Design and contract | Complete | Plan and append-only ADR accepted in PR #52 |
 | S1 — E005.1 benchmark foundation | Accepted and merged | PR #53; 360 deterministic baseline episodes; CI #500 passed. This is baseline-control evidence only |
 | S2 — E005.2 revision persistence | Accepted and merged | PR #54; merge commit `d5663ff`; CI #506 and post-merge #507 passed |
-| S3 — E005.3 shared cognitive learning cycle | In progress (draft PR #55) | Shared E004 classification + E004.1P revision adapter. BRAIN-OS CI #518 passed on head `8a14668`; 112 shared-core tests passed and the E005.1 baseline report artifact was retained. PR remains draft pending review |
+| S3 — E005.3 shared cognitive learning cycle | In progress (draft PR #55) | Shared E004 classification + E004.1P revision adapter; candidate adapter, training/validation runner and smoke tests added. BRAIN-OS CI #520 passed on earlier head `544c28a`; latest CI will validate the new adapter and retain the development report. PR remains draft pending review |
 | S4 — E005.4 independent held-out evaluation | Not started | Freeze thresholds and held-out manifest before test run |
 | S5 — E005.5 integration/release | Not started | Restart/reload, ingestion compatibility, active shared-core regression and Release Validation |
 
