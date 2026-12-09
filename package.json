@@ -55,6 +55,10 @@
     "test:e0041p": "npm install --prefix e0041p --no-audit --no-fund && npm --prefix e0041p test",
     "brain-os:translate": "node thirukkural/brain-os-translate.mjs",
     "test:e0041": "npm --prefix e0041 test",
-    "test:core": "npm run test:e005 && npm run test:e0041 && npm run test:e0041p && npm run test:e0042a && npm run test:e0042b && npm run test:civ001 && npm run test:brain-os-ingestion"
+    "test:core": "npm run test:e005 && npm run test:e0041 && npm run test:e0041p && npm run test:e0042a && npm run test:e0042b && npm run test:civ001 && npm run test:brain-os-ingestion",
+    "prebrain-os:demo": "npm install --prefix e0041p --no-audit --no-fund",
+    "brain-os:demo": "node brain-os/demo/booking-workflow.mjs",
+    "pretest:brain-os-demo": "npm install --prefix e0041p --no-audit --no-fund",
+    "test:brain-os-demo": "node --test brain-os/demo/*.test.mjs"
   }
 }
