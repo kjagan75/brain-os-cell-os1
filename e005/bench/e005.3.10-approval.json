@@ -34,10 +34,15 @@
     "oneShotRunAttempt": 1
   },
   "execution": {
-    "status": "approved-awaiting-runner-and-validator-freeze",
+    "status": "approved-frozen-preflight-passed-awaiting-one-shot-workflow-dispatch",
     "rangeReserved": false,
     "seedsAllocated": false,
     "seedsConsumed": false,
-    "benchmarkExecuted": false
+    "benchmarkExecuted": false,
+    "preflightWorkflowRunId": 48399087064,
+    "runnerBlobSha": "b777be211c629a7cc809f9a7a5ccfa4107ff2178",
+    "validatorBlobSha": "80f218ac185fb925892b9ae59e09e7c88e7d01bc",
+    "workflowPath": ".github/workflows/e005-3.10-one-shot.yml",
+    "requiredDispatchInput": "RUN E005.3.10 ONCE"
   }
 }
