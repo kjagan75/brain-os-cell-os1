@@ -1,7 +1,7 @@
 {
   "version": 1,
   "experiment": "E005 corrective independent held-out evaluation proposal",
-  "status": "proposal-not-frozen",
+  "status": "frozen",
   "executionAllowed": false,
   "requiresExplicitUserApproval": true,
   "candidate": {
@@ -153,5 +153,17 @@
     "This proposal is reviewed and converted to a frozen manifest with a recorded hash.",
     "User explicitly approves the one-shot evaluation.",
     "Only then may seeds 40000-40099 be executed once."
-  ]
+  ],
+  "frozenAt": "2026-12-09",
+  "freezeRecord": {
+    "candidateSourceCommit": "ff869188915e08839d154d6e11085766740f172b",
+    "configurationPath": "e005/bench/candidate-development.json",
+    "configurationSha256": "759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2",
+    "heldOutSeeds": [
+      40000,
+      40099
+    ],
+    "execution": "not-authorized; awaiting explicit user approval"
+  },
+  "manifestSha256": "3684a28709c1e7ab24c70e54deb40d351c707cd951b2f9501b4dcaf7cf85fffb"
 }
