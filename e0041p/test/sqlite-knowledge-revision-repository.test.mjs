@@ -121,3 +121,35 @@ test("challenge and reaffirm events append without changing the current version"
   await revisions.close();
   await store.close();
 });
+
+
+test("learning journal is append-only and survives closing and reopening the shared SQLite store", async t => {
+  const filePath = await fixture(t);
+  const store = await new SqliteKnowledgeStore({ filePath }).open();
+  await store.add(record("v1", "Original belief"));
+  let revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  revisions.bootstrapBelief({ beliefKey: "claim:journal", recordId: "v1", reason: "test" });
+  revisions.appendLearningEvent({
+    eventType: "prediction", beliefKey: "claim:journal", predictionId: "prediction-1",
+    payload: { predictionId: "prediction-1", probability: 0.8, context: "region-a" },
+    occurredAt: "2026-12-09T10:00:00.000Z"
+  });
+  revisions.appendLearningEvent({
+    eventType: "observation", beliefKey: "claim:journal", predictionId: "prediction-1",
+    payload: { predictionId: "prediction-1", value: true, decision: "retain" },
+    occurredAt: "2026-12-09T10:01:00.000Z"
+  });
+  assert.throws(() => revisions.appendLearningEvent({
+    eventType: "observation", beliefKey: "claim:journal", predictionId: "prediction-1",
+    payload: { value: false }
+  }), /UNIQUE constraint/);
+  assert.equal(revisions.listLearningJournal().length, 2);
+  await revisions.close();
+  revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  const journal = revisions.listLearningJournal({ beliefKey: "claim:journal" });
+  assert.deepEqual(journal.map(item => item.type), ["prediction", "observation"]);
+  assert.equal(journal[0].payload.probability, 0.8);
+  assert.equal(journal[1].payload.value, true);
+  await revisions.close();
+  await store.close();
+});
