@@ -158,16 +158,16 @@ test("failed revision persistence preserves prediction and confirmation window f
   }), /injected revision transaction failure/);
   assert.equal(revisions.getCurrent("claim:region-a").record.id, "belief-v1");
   assert.equal(revisions.getCurrent("claim:region-a").version, 1);
-  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" }).length, 4);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" }).length, 8);
 
   const retried = cycle.observe({
-    predictionId: fifthPrediction.predictionId,
-    observation: fifthObservation
+    predictionId: ninthPrediction.predictionId,
+    observation: ninthObservation
   });
   assert.equal(retried.decision, "revised");
   assert.equal(revisions.getCurrent("claim:region-a").version, 2);
   assert.equal(revisions.listEvents("claim:region-a").filter(event => event.eventType === "revise").length, 1);
-  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" }).length, 5);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" }).length, 9);
   assert.equal(classification.getRecord(revisions.getCurrent("claim:region-a").record.id).status, "validated");
 });
 
