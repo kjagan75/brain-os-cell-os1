@@ -134,6 +134,51 @@ const gateDefs={
  returnToBaselineDecreaseDetection:[values.returnToBaselineDecreaseDetection,limits.returnToBaselineDecreaseDetectionEpisodesAtLeast,"min"]
 };
 const gates=Object.fromEntries(Object.entries(gateDefs).map(([k,[actual,limit,mode]])=>[k,{actual,limit,passed:mode==="max"?actual<=limit:actual>=limit}]));
+function mean(xs){return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;}
+function median(xs){if(!xs.length)return null;const a=[...xs].sort((x,y)=>x-y),m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;}
+function delay(rows,arm,start,end,direction){
+ return rows.map(row=>{const signal=row.armSignals[arm].find(s=>s.index>=start&&s.index<end&&s.direction===direction);return signal?signal.index-start:null;});
+}
+function paired(candidateDelays,priorDelays){
+ const pairs=candidateDelays.map((v,i)=>({c:v,p:priorDelays[i]})).filter(x=>Number.isFinite(x.c)&&Number.isFinite(x.p));
+ const diffs=pairs.map(x=>x.c-x.p),m=mean(diffs);
+ const sd=diffs.length>1?Math.sqrt(diffs.reduce((s,x)=>s+(x-m)**2,0)/(diffs.length-1)):null;
+ const half=sd===null?null:1.96*sd/Math.sqrt(diffs.length);
+ return {pairedDetectionCount:pairs.length,candidateOnlyDetections:candidateDelays.filter(Number.isFinite).length-pairs.length,
+  priorOnlyDetections:priorDelays.filter(Number.isFinite).length-pairs.length,meanCandidateDelay:mean(pairs.map(x=>x.c)),
+  meanPriorDelay:mean(pairs.map(x=>x.p)),meanPairedDelayDifference:m,medianPairedDelayDifference:median(diffs),
+  approximate95PercentMeanDifferenceCI:half===null?null:[m-half,m+half],
+  interpretation:"Negative candidate-minus-prior values mean the current sequential detector is faster."};
+}
+const eventDefinitions={
+ "moderate-sustained-shift":{start:30,end:60,direction:"residual-increase"},
+ "near-boundary-sustained-shift":{start:16,end:60,direction:"residual-increase"},
+ "return-to-baseline-increase":{start:24,end:40,direction:"residual-increase"},
+ "return-to-baseline-decrease":{start:40,end:60,direction:"residual-decrease"}
+};
+const armSummaries={};
+for(const scenario of expectedScenarios){
+ const rows=episodes[scenario];
+ armSummaries[scenario]={};
+ for(const arm of arms){
+  const summary={episodes:rows.length,episodesWithAnySignal:hasSignal(rows,arm),totalSignals:rows.reduce((n,r)=>n+r.armSignals[arm].length,0)};
+  const event=eventDefinitions[scenario];
+  if(event){
+   const ds=delay(rows,arm,event.start,event.end,event.direction);
+   summary.detectionEpisodes=ds.filter(Number.isFinite).length;
+   summary.meanDetectionDelay=mean(ds.filter(Number.isFinite));
+   summary.medianDetectionDelay=median(ds.filter(Number.isFinite));
+   summary.delaysBySeed=rows.map((r,i)=>({seed:r.seed,delay:ds[i]}));
+  }
+  armSummaries[scenario][arm]=summary;
+ }
+}
+const pairedLatency={
+ moderate:paired(delay(episodes["moderate-sustained-shift"],seq,30,60,"residual-increase"),delay(episodes["moderate-sustained-shift"],"priorConfirmed",30,60,"residual-increase")),
+ nearBoundary:paired(delay(episodes["near-boundary-sustained-shift"],seq,16,60,"residual-increase"),delay(episodes["near-boundary-sustained-shift"],"priorConfirmed",16,60,"residual-increase")),
+ returnToBaselineIncrease:paired(delay(episodes["return-to-baseline"],seq,24,40,"residual-increase"),delay(episodes["return-to-baseline"],"priorConfirmed",24,40,"residual-increase")),
+ returnToBaselineDecrease:paired(delay(episodes["return-to-baseline"],seq,40,60,"residual-decrease"),delay(episodes["return-to-baseline"],"priorConfirmed",40,60,"residual-decrease"))
+};
 const report={
  schemaVersion:1,experiment:manifest.experiment,status:"development-diagnostic-complete",
  overallPass:Object.values(gates).every(x=>x.passed),
@@ -144,7 +189,7 @@ const report={
  candidateConfigSha256:crypto.createHash("sha256").update(fs.readFileSync(path.join(here,"candidate-sequential-development.json"))).digest("hex"),
  priorDetectorSha256:crypto.createHash("sha256").update(fs.readFileSync(path.join(here,"prior-confirmed-detector.mjs"))).digest("hex"),
  inputSha256:digest.digest("hex")},
- gates,values,episodeEvidence:episodes,
+ gates,values,armSummaries,pairedLatency,episodeEvidence:episodes,
  armDefinitions:{legacy:"bidirectional Page-Hinkley historical reference",priorConfirmed:"historical confirmed detector pinned to 0878c56",sequential:"current two-of-three sequential evidence candidate"}
 };
 const out=path.join(here,"output","e005.3.10-development-59000-59019.json");
