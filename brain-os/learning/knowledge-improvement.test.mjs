@@ -1,5 +1,7 @@
 import test from "node:test";
-import Database from "better-sqlite3";
+import { createRequire } from "node:module";
+const requireFromPersistence = createRequire(new URL("../../e0041p/package.json", import.meta.url));
+const Database = requireFromPersistence("better-sqlite3");
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
