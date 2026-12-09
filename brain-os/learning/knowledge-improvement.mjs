@@ -643,10 +643,12 @@ export class SharedKnowledgeLearningCycle {
     const recentEvidence = pending.slice(-recentEvidenceWindowSize);
     const recentContradictions = recentEvidence.filter(item => item.contradicts).length;
     const recentWindowComplete = recentEvidence.length === recentEvidenceWindowSize;
+    const recentRevisionMinimum = current.version > 1
+      ? recentEvidenceWindowSize - 1 : recentEvidenceWindowSize;
     const recentRevisionSupport = recentWindowComplete
-      && recentContradictions === recentEvidenceWindowSize;
+      && recentContradictions >= recentRevisionMinimum;
     const recentReaffirmationSupport = recentWindowComplete
-      && recentContradictions === 0;
+      && recentContradictions <= 1;
     const confirmationPassed = completeWindows
       && windowContradictionCounts.every(count => count >= windowContradictionThreshold)
       && recentRevisionSupport;
