@@ -254,6 +254,79 @@ export class SqliteKnowledgeRevisionRepository {
     return this.getCurrent(beliefKey);
   }
 
+  /**
+   * Atomically commits a belief revision and the observation that caused it.
+   * Either the immutable record, revision event, head update and journal event
+   * all become durable, or none of them do.
+   */
+  reviseBeliefWithLearningEvent({
+    beliefKey, expectedCurrentRecordId, newRecord, reason,
+    observationRefs = [], evidenceRefs = [], evaluatorDecision = {},
+    confidenceBefore = null, confidenceAfter = null, eventType = "revise",
+    occurredAt = new Date().toISOString(), learningEvent
+  } = {}) {
+    this.#assertOpen();
+    beliefKey = required(beliefKey, "beliefKey");
+    expectedCurrentRecordId = required(expectedCurrentRecordId, "expectedCurrentRecordId");
+    reason = required(reason, "reason");
+    if (!["revise", "supersede", "context_split"].includes(eventType)) throw new Error("eventType must be revise, supersede or context_split");
+    if (!newRecord || typeof newRecord !== "object") throw new Error("newRecord is required");
+    const id = required(newRecord.id, "newRecord.id");
+    const content = required(newRecord.content, "newRecord.content");
+    const createdAt = newRecord.createdAt ?? occurredAt;
+    if (!Number.isFinite(Date.parse(createdAt)) || !Number.isFinite(Date.parse(occurredAt))) throw new Error("record and event timestamps must be valid");
+    const metadataJson = jsonObject(newRecord.metadata ?? {}, "newRecord.metadata");
+    observationRefs = stringArray(observationRefs, "observationRefs");
+    evidenceRefs = stringArray(evidenceRefs, "evidenceRefs");
+    confidenceBefore = CONFIDENCE(confidenceBefore);
+    confidenceAfter = CONFIDENCE(confidenceAfter);
+    const decisionJson = jsonObject(evaluatorDecision, "evaluatorDecision");
+    if (!learningEvent || typeof learningEvent !== "object") throw new Error("learningEvent is required");
+    const journal = this.#normalizeLearningEvent(learningEvent);
+    const revisionEventId = randomUUID();
+    const tx = this.#db.transaction(() => {
+      const head = this.#db.prepare("SELECT current_record_id,version FROM knowledge_revision_heads WHERE belief_key=?").get(beliefKey);
+      if (!head) throw new Error("beliefKey is not registered");
+      if (head.current_record_id !== expectedCurrentRecordId) throw new Error("stale revision: current belief head has changed");
+      if (journal.beliefKey !== beliefKey) throw new Error("learning event beliefKey must match revision beliefKey");
+      this.#db.prepare("INSERT INTO knowledge_records(id,content,created_at,metadata_json) VALUES(?,?,?,?)")
+        .run(id, content, new Date(createdAt).toISOString(), metadataJson);
+      this.#insertEvent.run(revisionEventId, beliefKey, eventType, head.current_record_id, id, reason,
+        JSON.stringify(observationRefs), JSON.stringify(evidenceRefs), decisionJson,
+        confidenceBefore, confidenceAfter, new Date(occurredAt).toISOString());
+      const changed = this.#db.prepare(`
+        UPDATE knowledge_revision_heads
+        SET current_record_id=?, version=version+1, head_status='active', updated_at=?
+        WHERE belief_key=? AND current_record_id=?
+      `).run(id, new Date(occurredAt).toISOString(), beliefKey, expectedCurrentRecordId);
+      if (changed.changes !== 1) throw new Error("concurrent revision conflict");
+      this.#insertLearningEvent(journal);
+      this.#bumpRevision();
+    });
+    tx();
+    return { head: this.getCurrent(beliefKey), learningEvent: journal };
+  }
+
+  #normalizeLearningEvent({ eventId = randomUUID(), eventType, beliefKey, predictionId = null, payload, occurredAt = new Date().toISOString() } = {}) {
+    eventId = required(eventId, "eventId");
+    beliefKey = required(beliefKey, "beliefKey");
+    if (!["prediction", "observation", "verification-selection", "hypothesis-comparison", "verification-execution"].includes(eventType)) {
+      throw new Error("eventType must be a supported learning journal event");
+    }
+    if (predictionId !== null) predictionId = required(predictionId, "predictionId");
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("payload must be an object");
+    const payloadJson = jsonObject(payload, "payload");
+    if (!Number.isFinite(Date.parse(occurredAt))) throw new Error("occurredAt must be a valid timestamp");
+    return { eventId, eventType, beliefKey, predictionId, payload: JSON.parse(payloadJson), payloadJson, occurredAt: new Date(occurredAt).toISOString() };
+  }
+
+  #insertLearningEvent(event) {
+    this.#db.prepare(`
+      INSERT INTO knowledge_learning_journal(event_id,event_type,belief_key,prediction_id,payload_json,occurred_at)
+      VALUES(?,?,?,?,?,?)
+    `).run(event.eventId, event.eventType, event.beliefKey, event.predictionId, event.payloadJson, event.occurredAt);
+  }
+
   recordDecision({ beliefKey, expectedCurrentRecordId, eventType, reason, observationRefs = [], evidenceRefs = [], evaluatorDecision = {}, confidenceBefore = null, confidenceAfter = null, occurredAt = new Date().toISOString() } = {}) {
     this.#assertOpen();
     beliefKey = required(beliefKey, "beliefKey");
@@ -286,21 +359,10 @@ export class SqliteKnowledgeRevisionRepository {
   /** Append an immutable prediction/observation/verification trace to the shared SQLite file. */
   appendLearningEvent({ eventId = randomUUID(), eventType, beliefKey, predictionId = null, payload, occurredAt = new Date().toISOString() } = {}) {
     this.#assertOpen();
-    eventId = required(eventId, "eventId");
-    beliefKey = required(beliefKey, "beliefKey");
-    if (!["prediction", "observation", "verification-selection", "hypothesis-comparison", "verification-execution"].includes(eventType)) {
-      throw new Error("eventType must be a supported learning journal event");
-    }
-    if (predictionId !== null) predictionId = required(predictionId, "predictionId");
-    if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("payload must be an object");
-    const payloadJson = jsonObject(payload, "payload");
-    if (!Number.isFinite(Date.parse(occurredAt))) throw new Error("occurredAt must be a valid timestamp");
-    this.#db.prepare(`
-      INSERT INTO knowledge_learning_journal(event_id,event_type,belief_key,prediction_id,payload_json,occurred_at)
-      VALUES(?,?,?,?,?,?)
-    `).run(eventId, eventType, beliefKey, predictionId, payloadJson, new Date(occurredAt).toISOString());
+    const event = this.#normalizeLearningEvent({ eventId, eventType, beliefKey, predictionId, payload, occurredAt });
+    this.#insertLearningEvent(event);
     this.#bumpRevision();
-    return { eventId, eventType, beliefKey, predictionId, payload: JSON.parse(payloadJson), occurredAt: new Date(occurredAt).toISOString() };
+    return { eventId: event.eventId, eventType: event.eventType, beliefKey: event.beliefKey, predictionId: event.predictionId, payload: event.payload, occurredAt: event.occurredAt };
   }
 
   listLearningJournal({ beliefKey = null, eventType = null, limit = 10000 } = {}) {
