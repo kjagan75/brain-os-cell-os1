@@ -33,7 +33,7 @@ Verified current project state for this plan:
 - E004.2A activation substrate and E004.2B knowledge classification are merged.
 - CIV-001 integrated cognitive validation and the Thirukkural application foundation are merged.
 - A1.3/A1.4 web research and claim-level evidence work are deferred; neither is an E005 prerequisite. Live Brave-provider verification is not part of the active sprint.
-- E005 design and append-only revision ADR are merged via plan-only PR #52. Sprint S1 implementation is open in draft PR #53. Earlier CI runs included legacy/application workflows and are superseded by the consolidated workflow configuration now being added to PR #53; the consolidated BRAIN-OS CI passed on commit `a7e5e015f6083082288186ae3da2629370372f5a` (run #48221160272). The E005.1 baseline artifact is retained as #16246075064. Runtime E005 learning/revision implementation has not yet been accepted.
+- E005 design and append-only revision ADR are merged via plan-only PR #52. Sprint S1 implementation is open in draft PR #53. Earlier CI runs included legacy/application workflows and are superseded by the consolidated workflow configuration now being added to PR #53; the consolidated BRAIN-OS CI passed on commit `926371449c6ac4e91d0348d940edd7b9b09988ab` (run #48221315871). The latest E005.1 baseline artifact is #16244344611. Runtime E005 learning/revision implementation has not yet been accepted.
 - A1.3, A1.4 and A1.5 are deferred. Live web access is optional and is not an E005 prerequisite.
 - Thirukkural and other application-specific validations are deferred; their code remains in the repository but they are not current E005 gates.
 
