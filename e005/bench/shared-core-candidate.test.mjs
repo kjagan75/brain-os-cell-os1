@@ -313,7 +313,7 @@ test("P0.4 restores and continues learning in a genuinely fresh Node.js process 
       }
     });
     if (result.decision !== "revised") throw new Error("fresh process did not continue the evidence window: " + JSON.stringify(result));
-    process.stdout.write(JSON.stringify({ decision: result.decision, currentRecordId: result.currentRecordId }));
+    await new Promise(resolve => process.stdout.write(JSON.stringify({ decision: result.decision, currentRecordId: result.currentRecordId }), resolve));
     // Intentionally terminate without closing SQLite handles: the next process
     // must recover from committed durable state, not inherited in-memory objects.
     process.exit(0);
