@@ -1,7 +1,7 @@
 # E005 — Knowledge Improvement
 
-**Status:** E005.1 benchmark foundation accepted and merged via PR #53 (merge commit `6f81ec8aa8e134e0ba19ddbc2abad238f6556651`). CI run #500 passed on the exact PR head `df0e9eb35159a56393f28e19715f5bc49f158293`; baseline artifact #16246766797 contains 360 episodes and descriptive intervals. This accepts the benchmark harness and controls, not BRAIN-OS candidate performance; the candidate remains pending the shared cognitive-loop adapter and later held-out evaluation.
-**Branch:** `e005-knowledge-improvement`
+**Status (2026-12-09):** E005.1 benchmark foundation merged in PR #53; E005.2 append-only revision persistence merged in PR #54 (merge commit `d5663ffab55fc1e0358975dd37ffb68a928d9d75`, CI #506/#507 passed). E005.3 shared cognitive learning cycle is in draft PR #55; CI #508 is running. No BRAIN-OS candidate evaluation result is claimed yet.
+**Active branch:** `e005-3-shared-cognitive-learning-cycle` (PR #55, draft).
 **Canonical milestone:** E005 in `docs/EXPERIMENT_ROADMAP.md`.
 **Architecture rule:** One shared BRAIN-OS cognitive system. E005 extends the existing knowledge, evidence, prediction, activation and memory lifecycle. It must not create a domain-specific intelligence engine, private application memory or a second knowledge graph.
 
@@ -16,7 +16,7 @@
 | S4 — E005.3 independent evaluation | Not started | Freeze thresholds and held-out manifest before test run |
 | S5 — E005.4 integration/release | Not started | Root shared-core regression and release validation |
 
-The E005.1 BRAIN-OS candidate adapter remains pending the shared cognitive-loop integration sprint. Baseline results must not be presented as BRAIN-OS cognitive-learning results.
+The E005.1 baseline report contains controls only. The E005.3 adapter is not yet accepted and must not be presented as a validated candidate. Baseline results must not be presented as BRAIN-OS cognitive-learning results.
 
 ## 1. Research question
 
@@ -28,11 +28,11 @@ This experiment tests bounded knowledge improvement. Passing it is not evidence 
 
 The current repository provides:
 - **E004.2B `KnowledgeClassification`:** immutable `addRecord` / `addRelation`, typed knowledge, epistemic status, confidence, provenance and evidence references. It has no knowledge-record update/delete or revision API.
-- **E004.1P `SqliteKnowledgeStore`:** durable `knowledge_records` and semantic relations, unique record IDs, transactional inserts and revision counter. It does not currently expose a transaction API for atomic multi-table belief revision.
+- **E004.1P `SqliteKnowledgeStore` + E005.2 revision repository:** durable shared `knowledge_records`, semantic relations, append-only revision events and current-belief heads. E005.2 supplies atomic multi-table belief revision without a second knowledge database.
 - **P2 shared ingestion:** persists accepted knowledge in the same SQLite database and restores it into the shared E004.2B classification view. It is an ingestion lifecycle, not a belief-revision lifecycle.
 - **E004.2A / CIV-001:** deterministic activation and evidence-gated retrieval, but no demonstrated autonomous contradiction-resolution or calibrated belief-revision capability.
 
-Therefore E005 must not assume that a revision lifecycle already exists. It will add a narrowly scoped, append-only revision capability that consumes and writes the existing shared E004 knowledge records.
+E005.2 has now supplied the narrowly scoped append-only revision capability. E005.3 connects that capability to the shared cognitive lifecycle and must continue to consume and write the existing E004 knowledge records.
 
 ### Required design
 
@@ -104,7 +104,7 @@ Do not collapse these into one score. Publish raw counts, denominators, scenario
 
 Freeze the scenario generator, seeds, scoring code, baselines and thresholds in the experiment manifest before the final held-out run. Do not tune thresholds after viewing held-out results.
 
-E005.1 is accepted only if:
+The E005 candidate is accepted only if:
 1. BRAIN-OS improves held-out prediction loss and decision utility over both no-update and naive-overwrite controls on combined contradiction and distribution-shift conditions; paired 95% confidence intervals for improvements exclude zero.
 2. It reduces false revisions versus naive overwrite on stationary and transient-noise conditions, with paired confidence intervals reported.
 3. Misleading/dependent evidence is not promoted as independent validation; insufficient evidence remains explicitly unresolved.
