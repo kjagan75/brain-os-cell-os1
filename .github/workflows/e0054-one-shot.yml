@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: e0054-corrective-one-shot
@@ -38,7 +39,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/e005-3-corrective-journal-and-revision-safety"
-          test "$GITHUB_RUN_NUMBER" = "1"
+          test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
           test "$APPROVAL_TOKEN" = "EXECUTE-E0054-40000-40099"
           EVALUATOR_PIN=$(node -e "const a=require('./e005/bench/e005.4-corrective-evaluation-authorization.json'); process.stdout.write(a.evaluatorSourceCommit)")
           CANDIDATE_PIN=$(node -e "const a=require('./e005/bench/e005.4-corrective-evaluation-authorization.json'); process.stdout.write(a.candidate.sourceCommit)")
@@ -58,6 +60,22 @@ jobs:
             e005/bench/metrics.mjs \
             e005/bench/candidate-development.json
           echo "Approval, branch, candidate code and evaluator source pins verified."
+
+      - name: Reject any repeated one-shot dispatch
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const result = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: "e0054-one-shot.yml",
+              event: "workflow_dispatch",
+              per_page: 100
+            });
+            const previous = result.data.workflow_runs.filter(run => run.id !== context.runId);
+            if (previous.length > 0) {
+              core.setFailed("The E005.4 one-shot workflow has already been dispatched; reruns and replacements are prohibited.");
+            }
 
       - name: Install shared SQLite persistence dependencies
         run: npm install --prefix e0041p --no-audit --no-fund
