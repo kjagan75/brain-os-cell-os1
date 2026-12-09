@@ -22,8 +22,8 @@ const required = (value, label) => {
  *
  * It coordinates the existing E004 classification view and E004.1P revision
  * repository. It owns no knowledge database, activation graph, or domain model.
- * Prediction traces are episode-local in this increment; accepted belief
- * revisions are persisted by the shared append-only revision repository.
+ * Prediction, observation and verification traces are persisted in the same
+ * shared SQLite file and restored when this adapter is reconstructed.
  */
 export class SharedKnowledgeLearningCycle {
   #classification;
