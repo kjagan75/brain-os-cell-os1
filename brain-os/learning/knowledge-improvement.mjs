@@ -253,8 +253,7 @@ export class SharedKnowledgeLearningCycle {
     });
     if (result.signal) {
       this.#driftChallenges.add(key);
-      // Re-arm on the new regime so a later return/change can be detected.
-      detector.reset();
+      // The confirmed detector has already adopted the new regime as its baseline.
     }
     this.#trace.push({ type: "drift-detector", ...payload });
     return { ...result, context: prediction.context, challengeOpen: this.#driftChallenges.has(key) };
