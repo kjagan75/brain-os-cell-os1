@@ -7,6 +7,8 @@ import { KnowledgeClassification, restoreKnowledgeClassification } from "../../e
 import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { SqliteKnowledgeRevisionRepository } from "../../e0041p/src/sqlite-knowledge-revision-repository.mjs";
 import { SharedCoreCandidatePolicy } from "./shared-core-candidate.mjs";
+import { SharedKnowledgeLearningCycle } from "../../brain-os/learning/knowledge-improvement.mjs";
+import { knowledgeClassificationMetadata } from "../../e0042b/src/knowledge-classification.mjs";
 
 async function setup(t, episode) {
   const directory = await mkdtemp(join(tmpdir(), "brain-os-e005-candidate-"));
@@ -128,6 +130,92 @@ test("classification projection survives closing and reopening the shared SQLite
     evidenceRefs: ["source-0", "source-1", "source-2", "source-3"]
   });
   assert.equal(headAfterReopen.version, 2);
+  await revisionRepository.close();
+  await knowledgeStore.close();
+  closed = true;
+});
+
+
+test("fresh learning-cycle objects restore outstanding predictions and evidence windows", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-e005-cycle-restart-"));
+  const filePath = join(directory, "shared.sqlite");
+  let knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
+  let revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  let closed = false;
+  t.after(async () => {
+    if (!closed) {
+      await revisionRepository.close();
+      await knowledgeStore.close();
+    }
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const initial = {
+    id: "restart-belief", content: "The service is available",
+    kind: "rule", status: "validated", confidence: 0.9, tags: ["restart"],
+    provenance: {
+      sourceType: "experiment", sourceRef: "restart-fixture",
+      recordedAt: "2026-12-09T08:00:00.000Z"
+    },
+    evidenceRefs: ["initial-proof"]
+  };
+  await knowledgeStore.add({
+    id: initial.id, content: initial.content, metadata: {
+      learningState: { probability: 0.9, context: "region-a" },
+      classification: knowledgeClassificationMetadata(initial)
+    }
+  });
+  const firstClassification = new KnowledgeClassification({ records: [initial] });
+  const firstCycle = new SharedKnowledgeLearningCycle({
+    classificationStore: firstClassification, revisionRepository,
+    minimumIndependentEvidence: 3, minimumContradictions: 2, priorWeight: 1
+  });
+  firstCycle.bootstrap({ beliefKey: "restart:belief", recordId: initial.id });
+  const firstPrediction = firstCycle.predict({ beliefKey: "restart:belief", context: "region-a" });
+  const firstObservation = firstCycle.observe({
+    predictionId: firstPrediction.predictionId,
+    observation: {
+      value: false, context: "region-a", sourceId: "source-a", lineageId: "lineage-a",
+      quality: 0.95, integrity: "verified", observedAt: "2026-12-09T08:01:00.000Z"
+    }
+  });
+  assert.equal(firstObservation.independentObservations, 1);
+
+  const outstanding = firstCycle.predict({ beliefKey: "restart:belief", context: "region-a" });
+  await revisionRepository.close();
+  await knowledgeStore.close();
+  closed = true;
+
+  knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
+  revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  const restoredClassification = restoreKnowledgeClassification(knowledgeStore);
+  const restoredCycle = new SharedKnowledgeLearningCycle({
+    classificationStore: restoredClassification, revisionRepository,
+    minimumIndependentEvidence: 3, minimumContradictions: 2, priorWeight: 1
+  });
+  assert.equal(
+    restoredCycle.getTrace().filter(item => item.type === "prediction").length, 2
+  );
+
+  const secondObservation = restoredCycle.observe({
+    predictionId: outstanding.predictionId,
+    observation: {
+      value: false, context: "region-a", sourceId: "source-b", lineageId: "lineage-b",
+      quality: 0.95, integrity: "verified", observedAt: "2026-12-09T08:02:00.000Z"
+    }
+  });
+  assert.equal(secondObservation.independentObservations, 2);
+
+  const thirdPrediction = restoredCycle.predict({ beliefKey: "restart:belief", context: "region-a" });
+  const thirdObservation = restoredCycle.observe({
+    predictionId: thirdPrediction.predictionId,
+    observation: {
+      value: false, context: "region-a", sourceId: "source-c", lineageId: "lineage-c",
+      quality: 0.95, integrity: "verified", observedAt: "2026-12-09T08:03:00.000Z"
+    }
+  });
+  assert.equal(thirdObservation.decision, "revised");
+  assert.equal(revisionRepository.getCurrent("restart:belief").version, 2);
   await revisionRepository.close();
   await knowledgeStore.close();
   closed = true;
