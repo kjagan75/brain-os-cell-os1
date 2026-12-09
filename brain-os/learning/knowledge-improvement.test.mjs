@@ -226,7 +226,7 @@ test("confirmed residual alerts replay from the append-only journal without revi
   const { cycle, revisions, classification } = await setup(t);
   const options = {
     baselineWindowSize: 12, comparisonWindowSize: 8,
-    minimumEffect: 0.2, confidenceMultiplier: 2.35, confirmationsRequired: 1
+    minimumEffect: 0.2, confidenceMultiplier: 2.35, confirmationsRequired: 2
   };
   const detector = new ConfirmedResidualShiftDetector(options);
   const before = revisions.getCurrent("claim:region-a");
