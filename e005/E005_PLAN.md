@@ -517,3 +517,9 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 - The active shared-core suite passed, including the 53-test learning/benchmark adapter suite; the detector suite passed (7/7); the development runner syntax check, non-consuming manifest preflight and 35-policy-episode smoke run on fixture seed 9000 all passed.
 - The smoke run used only fixture seed 9000. It did not consume the reserved development range 53000–53099.
 - The full 3,500-episode development benchmark has not yet run. The PR workflow now supports a one-time enhancement-label trigger for PR #59 as well as manual workflow dispatch; the old benchmark steps remain skipped on this PR base.
+
+### E005.3.4c manual-dispatch readiness — 2026-12-09
+
+- BRAIN-OS CI run [#760](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48332254009) passed on exact head e21b2a005a574e5e730d60f29ad4e5f7e9abd4b3. Shared-core regression, detector tests, runner syntax, non-consuming preflight and the separate-seed smoke run all passed.
+- The full development benchmark step was correctly skipped on ordinary PR CI. No seed in 53000–53099 has been consumed.
+- **Next action:** manually dispatch BRAIN-OS CI on branch e005-3-sequential-drift-challenge with input e00534_development=true. This will run only the new E005.3.4 development benchmark (the older benchmark steps are explicitly skipped for workflow_dispatch) and retain the report artifact. Review that report before E005.3.4d tuning.
