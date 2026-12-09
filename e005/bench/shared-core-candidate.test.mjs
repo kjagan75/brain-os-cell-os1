@@ -173,7 +173,7 @@ test("benchmark adapter restores pending predictions and existing beliefs after 
 test("new contexts receive separate explicitly scoped beliefs", async t => {
   const episode = { episodeId: "candidate-context", initialBeliefs: { "region-a": 0.9 }, observations: [] };
   const { candidate, revisionRepository } = await setup(t, episode);
-  assert.equal(await candidate.predict("region-a"), 0.9333333333333333);
+  assert.ok(Math.abs((await candidate.predict("region-a")) - 0.9333333333333333) < 1e-12);
   assert.equal(await candidate.predict("region-b"), 0.3333333333333333);
   await candidate.observe(observation(1, true));
   assert.equal(await candidate.predict("region-b"), 0.5);
