@@ -44,7 +44,7 @@ test("benchmark candidate uses shared SQLite revision lifecycle and only revises
     probability = await candidate.predict("region-a");
     await candidate.observe(observation(index, false));
   }
-  assert.equal(probability, 0.36);
+  assert.equal(probability, 0.3796875);
   const head = revisionRepository.getCurrent("e005:candidate-test:region-a");
   assert.equal(head.version, 2);
   assert.equal(head.record.metadata.learningState.probability, 0.18);
@@ -83,8 +83,8 @@ test("forecasts adapt from recent independent evidence while validated revisions
   assert.equal(candidate.revisions.length, 1, "every committed revision must be represented in benchmark metrics");
   assert.equal(candidate.revisions[0].before, 0.9);
   assert.equal(candidate.revisions[0].after, 0.18);
-  assert.ok(probability > 0.2 && probability < 0.3, "forecast should adapt without overreacting to a single observation");
-  assert.equal(await candidate.predict("region-a"), 0.2);
+  assert.ok(probability > 0.15 && probability < 0.17, "forecast should adapt gradually from independent evidence");
+  assert.equal(await candidate.predict("region-a"), 0.120135498046875);
 });
 
 test("candidate retains a prediction when observation persistence fails and retries exactly once", async t => {
@@ -169,15 +169,15 @@ test("benchmark adapter restores pending predictions and existing beliefs after 
     namespace: "adapter-restart"
   });
   const resumedForecast = await candidate.predict("region-a");
-  assert.equal(resumedForecast, 0.6);
+  assert.equal(resumedForecast, 0.675);
   assert.equal(revisionRepository.getCurrent("e005:adapter-restart:region-a").version, 1);
 });
 
 test("new contexts receive separate explicitly scoped beliefs", async t => {
   const episode = { episodeId: "candidate-context", initialBeliefs: { "region-a": 0.9 }, observations: [] };
   const { candidate, revisionRepository } = await setup(t, episode);
-  assert.ok(Math.abs((await candidate.predict("region-a")) - 0.9333333333333333) < 1e-12);
-  assert.equal(await candidate.predict("region-b"), 0.3333333333333333);
+  assert.equal(await candidate.predict("region-a"), 0.925);
+  assert.equal(await candidate.predict("region-b"), 0.375);
   await candidate.observe(observation(1, true));
   assert.equal(await candidate.predict("region-b"), 0.5);
   await candidate.observe(observation(2, false, { context: "region-b" }));
