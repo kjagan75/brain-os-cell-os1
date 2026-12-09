@@ -111,7 +111,7 @@ export class SharedKnowledgeLearningCycle {
         const key = item.beliefKey + "::" + observation.context;
         const legacyChallengeStart = !observation.evidenceGate && observation.decision === "challenge";
         if (observation.decision === "unresolved" || legacyChallengeStart
-            || ["challenge-started", "reaffirmed", "revised"].includes(observation.evidenceGate)) {
+            || ["challenge-started", "reaffirmed", "revised", "window-rejected"].includes(observation.evidenceGate)) {
           this.#pending.set(key, []);
         }
         if (observation.decision !== "unresolved") {
@@ -124,7 +124,7 @@ export class SharedKnowledgeLearningCycle {
           const lineageSet = this.#lineages.get(item.beliefKey) ?? new Set();
           lineageSet.add(observation.lineageId);
           this.#lineages.set(item.beliefKey, lineageSet);
-          if (!legacyChallengeStart && !["challenge-started", "reaffirmed", "revised"].includes(observation.evidenceGate)) {
+          if (!legacyChallengeStart && !["challenge-started", "reaffirmed", "revised", "window-rejected"].includes(observation.evidenceGate)) {
             const pending = this.#pending.get(key) ?? [];
             pending.push({
               ...observation,
@@ -597,10 +597,13 @@ export class SharedKnowledgeLearningCycle {
 
     const challengeStarted = Boolean(decision?.eventType === "challenge");
     const reaffirmed = Boolean(decision?.eventType === "reaffirm");
+    const windowRejected = current.status === "challenged"
+      && pending.length === confirmationWindowSize && !confirmationPassed && !reaffirmationPassed;
     const result = {
       ...baseTrace,
       decision: contradicts ? "challenge" : "retain",
-      evidenceGate: challengeStarted ? "challenge-started" : reaffirmed ? "reaffirmed" : "pending",
+      evidenceGate: challengeStarted ? "challenge-started"
+        : reaffirmed ? "reaffirmed" : windowRejected ? "window-rejected" : "pending",
       contradicts,
       reason: challengeStarted ? "awaiting-independent-confirmation"
         : reaffirmed ? "challenge-not-confirmed"
@@ -621,7 +624,7 @@ export class SharedKnowledgeLearningCycle {
     } else {
       this.#revisions.appendLearningEvent(journalEvent(result));
     }
-    return commitState(result, challengeStarted || reaffirmed ? [] : pending, true);
+    return commitState(result, challengeStarted || reaffirmed || windowRejected ? [] : pending, true);
   }
 
   getTrace() { return structuredClone(this.#trace); }
