@@ -1,0 +1,20 @@
+{
+  "experiment": "E005.3.6 one-shot three-arm paired detector development comparison",
+  "status": "execute-once",
+  "approvalToken": "[E005-58000-ONE-SHOT]",
+  "approvedSeedRange": [
+    58000,
+    58019
+  ],
+  "manifestPath": "e005/bench/e005.3.6-three-arm-manifest.json",
+  "runnerPath": "e005/bench/run-e00536-three-arm-once.mjs",
+  "oneShotAttempt": 1,
+  "guardrails": {
+    "noTuning": true,
+    "noHeldOutAcceptance": true,
+    "noRetries": true,
+    "noReruns": true,
+    "noSeedReplacement": true,
+    "challengeOnly": true
+  }
+}
