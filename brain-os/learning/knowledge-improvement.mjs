@@ -30,6 +30,7 @@ export class SharedKnowledgeLearningCycle {
   #revisions;
   #minimumIndependentEvidence;
   #minimumQuality;
+  #predictionPriorWeight;
   #pending = new Map();
   #lineages = new Map();
   #predictions = new Map();
@@ -44,6 +45,7 @@ export class SharedKnowledgeLearningCycle {
     minimumContradictions = 4,
     priorWeight = 3,
     minimumQuality = 0.8,
+    predictionPriorWeight = 2,
     predictionWindowSize = 7,
     idFactory = randomUUID,
     clock = () => new Date()
@@ -64,12 +66,14 @@ export class SharedKnowledgeLearningCycle {
       throw new TypeError("minimumContradictions must be between 2 and minimumIndependentEvidence");
     }
     if (!Number.isFinite(priorWeight) || priorWeight <= 0) throw new TypeError("priorWeight must be positive");
+    if (!Number.isFinite(predictionPriorWeight) || predictionPriorWeight <= 0) throw new TypeError("predictionPriorWeight must be positive");
     if (!Number.isInteger(predictionWindowSize) || predictionWindowSize < 1) throw new TypeError("predictionWindowSize must be a positive integer");
     this.#classification = classificationStore;
     this.#revisions = revisionRepository;
     this.#minimumIndependentEvidence = minimumIndependentEvidence;
     this.minimumContradictions = minimumContradictions;
     this.priorWeight = priorWeight;
+    this.#predictionPriorWeight = predictionPriorWeight;
     this.#minimumQuality = unit(minimumQuality, "minimumQuality");
     this.#predictionWindowSize = predictionWindowSize;
     if (typeof idFactory !== "function" || typeof clock !== "function") throw new TypeError("idFactory and clock must be functions");
@@ -157,7 +161,7 @@ export class SharedKnowledgeLearningCycle {
     const recent = this.#recentEvidence.get(beliefKey + "::" + context) ?? [];
     const recentTotal = recent.reduce((sum, item) => sum + item.probability, 0);
     probability = recent.length
-      ? (this.priorWeight * priorProbability + recentTotal) / (this.priorWeight + recent.length)
+      ? (this.#predictionPriorWeight * priorProbability + recentTotal) / (this.#predictionPriorWeight + recent.length)
       : baseProbability;
     if (dueAt !== null && !Number.isFinite(Date.parse(dueAt))) throw new TypeError("dueAt must be a valid timestamp");
     const prediction = Object.freeze({
