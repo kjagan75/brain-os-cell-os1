@@ -1,4 +1,5 @@
 import test from "node:test";
+import Database from "better-sqlite3";
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -42,6 +43,66 @@ function observation(index, value, overrides = {}) {
     ...overrides
   };
 }
+
+test("SQLite journal migration preserves existing events and keeps drift telemetry append-only", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "brain-os-e005-journal-migration-"));
+  const filePath = join(dir, "legacy.sqlite");
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const legacy = new Database(filePath);
+  legacy.exec(`
+    CREATE TABLE store_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+    INSERT INTO store_meta(key,value) VALUES('revision','0');
+    INSERT INTO store_meta(key,value) VALUES('e005_revision_schema_version','3');
+    CREATE TABLE knowledge_learning_journal(
+      sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_id TEXT NOT NULL UNIQUE,
+      event_type TEXT NOT NULL CHECK(event_type IN ('prediction','observation','verification-selection','hypothesis-comparison','verification-execution')),
+      belief_key TEXT NOT NULL,
+      prediction_id TEXT,
+      payload_json TEXT NOT NULL,
+      occurred_at TEXT NOT NULL
+    );
+    CREATE INDEX knowledge_learning_journal_belief
+      ON knowledge_learning_journal(belief_key, sequence);
+    CREATE UNIQUE INDEX knowledge_learning_journal_prediction
+      ON knowledge_learning_journal(prediction_id, event_type)
+      WHERE prediction_id IS NOT NULL AND event_type IN ('prediction','observation');
+    CREATE TRIGGER knowledge_learning_journal_no_update
+      BEFORE UPDATE ON knowledge_learning_journal BEGIN
+        SELECT RAISE(ABORT, 'knowledge learning journal is append-only');
+      END;
+    CREATE TRIGGER knowledge_learning_journal_no_delete
+      BEFORE DELETE ON knowledge_learning_journal BEGIN
+        SELECT RAISE(ABORT, 'knowledge learning journal is append-only');
+      END;
+    INSERT INTO knowledge_learning_journal(event_id,event_type,belief_key,prediction_id,payload_json,occurred_at)
+      VALUES('legacy-observation','observation','claim:legacy','legacy-prediction','{"decision":"retain"}','2026-12-09T12:00:00.000Z');
+  `);
+  legacy.close();
+
+  const repository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  t.after(async () => { await repository.close(); });
+  const historical = repository.listLearningJournal({ beliefKey: "claim:legacy" });
+  assert.equal(historical.length, 1);
+  assert.equal(historical[0].eventId, "legacy-observation");
+  assert.equal(historical[0].sequence, 1);
+
+  repository.appendLearningEvent({
+    eventId: "drift:legacy:reset", eventType: "drift-detector",
+    beliefKey: "claim:legacy",
+    payload: { kind: "reset", context: "legacy", reason: "migration-test" },
+    occurredAt: "2026-12-09T12:01:00.000Z"
+  });
+  const events = repository.listLearningJournal({ beliefKey: "claim:legacy" });
+  assert.deepEqual(events.map(item => item.type), ["observation", "drift-detector"]);
+  assert.deepEqual(events.map(item => item.sequence), [1, 2]);
+  assert.throws(() => repository.appendLearningEvent({
+    eventId: "drift:legacy:reset", eventType: "drift-detector",
+    beliefKey: "claim:legacy",
+    payload: { kind: "reset", context: "legacy", reason: "different-payload" },
+    occurredAt: "2026-12-09T12:01:00.000Z"
+  }), /conflicting reuse/);
+});
 
 test("accepted observations append residual telemetry and rejected evidence journals a detector reset", async t => {
   const { cycle, revisions, classification } = await setup(t, 0.9, {
