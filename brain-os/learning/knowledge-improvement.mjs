@@ -34,7 +34,9 @@ export class SharedKnowledgeLearningCycle {
     classificationStore,
     revisionRepository,
     minimumIndependentEvidence = 3,
-    minimumQuality = 0.8
+    minimumQuality = 0.8,
+    idFactory = randomUUID,
+    clock = () => new Date()
   } = {}) {
     if (typeof classificationStore?.getRecord !== "function" ||
         typeof classificationStore?.addRecord !== "function") {
@@ -51,7 +53,10 @@ export class SharedKnowledgeLearningCycle {
     this.#classification = classificationStore;
     this.#revisions = revisionRepository;
     this.#minimumIndependentEvidence = minimumIndependentEvidence;
-    this.#minimumQuality = unit(minimumQuality, "minimumQuality");\n    if (typeof idFactory !== "function" || typeof clock !== "function") throw new TypeError("idFactory and clock must be functions");\n    this.idFactory = idFactory;\n    this.clock = clock;
+    this.#minimumQuality = unit(minimumQuality, "minimumQuality");
+    if (typeof idFactory !== "function" || typeof clock !== "function") throw new TypeError("idFactory and clock must be functions");
+    this.idFactory = idFactory;
+    this.clock = clock;
   }
 
   /** Explicitly binds an existing E004 knowledge record to a stable belief key. */
