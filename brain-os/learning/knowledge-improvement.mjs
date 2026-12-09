@@ -106,7 +106,9 @@ export class SharedKnowledgeLearningCycle {
       beliefKey: payload.beliefKey,
       predictionId: payload.predictionId ?? null,
       payload,
-      occurredAt: payload.recordedAt ?? payload.observedAt ?? this.clock().toISOString()
+      occurredAt: payload.recordedAt
+        ?? (typeof payload.observedAt === "number" ? new Date(payload.observedAt).toISOString() : payload.observedAt)
+        ?? this.clock().toISOString()
     });
     this.#trace.push({ type, ...payload });
   }
