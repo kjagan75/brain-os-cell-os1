@@ -47,6 +47,8 @@ jobs:
           if (a.execution?.status !== "approved-ready") throw new Error("execution is not approved-ready");
           if (t.status !== "execute-once" || t.approvalToken !== "EXECUTE-E0054-40000-40099") throw new Error("trigger record is invalid");
           if (t.manifestSha256 !== a.frozenManifest.sha256) throw new Error("trigger manifest hash mismatch");
+          if (JSON.stringify(t.heldOutSeeds) !== JSON.stringify([40000, 40099])) throw new Error("trigger seed range mismatch");
+          if (t.candidateSourceCommit !== a.candidate.sourceCommit) throw new Error("trigger candidate pin mismatch");
           if (t.evaluatorSourceCommit !== a.evaluatorSourceCommit) throw new Error("trigger evaluator pin mismatch");
           NODE
           EVALUATOR_PIN=$(node --input-type=module -e "import fs from 'node:fs'; process.stdout.write(JSON.parse(fs.readFileSync('e005/bench/e005.4-corrective-evaluation-authorization.json','utf8')).evaluatorSourceCommit)")
