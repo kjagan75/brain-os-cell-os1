@@ -43,6 +43,21 @@ jobs:
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node e005/bench/run-development-benchmark.mjs > e005/bench/development-report.json
+      - name: Run one-shot E005.4 independent held-out evaluation
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'e005-4-heldout-evaluation'
+        env:
+          BRAIN_OS_SOURCE_COMMIT: 95083162d1ef62926f27b479ab1235d6a373c277
+        run: node e005/bench/run-heldout-evaluation.mjs > e005/bench/heldout-summary.json
+      - name: Retain E005.4 held-out report (including failed acceptance runs)
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'e005-4-heldout-evaluation'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e005.4-heldout-evaluation
+          path: |
+            e005/bench/heldout-report.json
+            e005/bench/heldout-summary.json
+          if-no-files-found: warn
+          retention-days: 90
       - name: Retain E005.3 development report
         uses: actions/upload-artifact@v4
         with:
