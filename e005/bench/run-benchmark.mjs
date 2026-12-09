@@ -77,7 +77,7 @@ const report = {
   manifest,
   source: {
     node: process.version,
-    commitSha: process.env.GITHUB_SHA ?? "local-uncommitted",
+    commitSha: process.env.BRAIN_OS_SOURCE_COMMIT ?? process.env.GITHUB_SHA ?? "local-uncommitted",
     manifestSha256
   },
   candidate: {
