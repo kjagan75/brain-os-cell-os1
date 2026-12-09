@@ -153,3 +153,24 @@ test("learning journal is append-only and survives closing and reopening the sha
   await revisions.close();
   await store.close();
 });
+
+
+test("hypothesis-comparison journal events are accepted and survive reopen", async t => {
+  const filePath = await fixture(t);
+  const store = await new SqliteKnowledgeStore({ filePath }).open();
+  await store.add(record("v1", "Original"));
+  let revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  revisions.bootstrapBelief({ beliefKey: "claim:hypothesis", recordId: "v1", reason: "test" });
+  revisions.appendLearningEvent({
+    eventType: "hypothesis-comparison", beliefKey: "claim:hypothesis",
+    payload: { decision: "distinguished", selectedHypothesisId: "h-a" },
+    occurredAt: "2026-12-09T10:00:00.000Z"
+  });
+  await revisions.close();
+  revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  const journal = revisions.listLearningJournal({ beliefKey: "claim:hypothesis" });
+  assert.equal(journal[0].type, "hypothesis-comparison");
+  assert.equal(journal[0].payload.selectedHypothesisId, "h-a");
+  await revisions.close();
+  await store.close();
+});
