@@ -266,6 +266,34 @@ test("two qualifying same-direction windows separated by one quiet window confir
   assert.deepEqual(detector.snapshot().baseline, [...Array(4).fill(0.36), ...Array(4).fill(0.36)]);
 });
 
+test("three-of-three confirmation re-baselines from exactly the latest two supporting windows", () => {
+  const detector = new ConfirmedResidualShiftDetector({
+    baselineWindowSize: 16,
+    comparisonWindowSize: 8,
+    confirmationsRequired: 3
+  });
+  for (const value of Array(16).fill(0.1)) detector.update(value);
+
+  const stream = [
+    ...Array(4).fill(0.34),
+    ...Array(4).fill(0.36),
+    ...Array(4).fill(0.38)
+  ];
+  const results = stream.map(value => detector.update(value));
+  assert.equal(results.at(-1).signal, true);
+  assert.equal(results.at(-1).evidence.increaseEvidence, 3);
+
+  const snapshot = detector.snapshot();
+  assert.equal(snapshot.baselineWindowSize, 16);
+  assert.equal(snapshot.confirmationsRequired, 3);
+  assert.equal(snapshot.rebaselineMicroWindowCount, 2);
+  assert.equal(snapshot.baseline.length, 8);
+  assert.deepEqual(snapshot.baseline, [
+    ...Array(4).fill(0.36),
+    ...Array(4).fill(0.38)
+  ]);
+});
+
 test("seed-58018 boundary pattern remains unresolved and does not invent a return challenge", () => {
   const detector = new ConfirmedResidualShiftDetector();
   const baseline = Array(16).fill(0.137555);
