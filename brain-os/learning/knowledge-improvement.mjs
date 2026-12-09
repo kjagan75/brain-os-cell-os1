@@ -89,6 +89,8 @@ export class SharedKnowledgeLearningCycle {
     const head = this.#revisions.getCurrent(beliefKey);
     if (!head) throw new Error("belief has not been bootstrapped: " + beliefKey);
     if (head.status === "refuted") throw new Error("cannot predict from a refuted belief");
+    const storedContext = head.record.metadata?.learningState?.context;
+    if (storedContext && storedContext !== context) throw new Error("belief context mismatch: register a separately scoped belief");
     const storedProbability = head.record.metadata?.learningState?.probability;
     probability = unit(probability ?? storedProbability, "probability");
     if (dueAt !== null && !Number.isFinite(Date.parse(dueAt))) throw new TypeError("dueAt must be a valid timestamp");
@@ -195,7 +197,7 @@ export class SharedKnowledgeLearningCycle {
         evidenceRefs
       };
       // Validate the new immutable E004 record before committing its shared-store version.
-      this.#classification.addRecord(classified);
+      normalizeKnowledgeRecord(classified);
       const revised = this.#revisions.reviseBelief({
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
         newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
@@ -204,6 +206,7 @@ export class SharedKnowledgeLearningCycle {
         evaluatorDecision: { gate: "passed", independentLineages: pending.length, contradictionCount, minimumRequired: this.#minimumIndependentEvidence, minimumContradictions: this.minimumContradictions, priorWeight: this.priorWeight },
         confidenceBefore: current.record.confidence, confidenceAfter: classified.confidence
       });
+      this.#classification.addRecord(classified);
       this.#pending.set(key, []);
       const result = { ...baseTrace, decision: "revised", currentRecordId: revised.record.id, probability: nextProbability };
       this.#trace.push({ type: "observation", ...result });
