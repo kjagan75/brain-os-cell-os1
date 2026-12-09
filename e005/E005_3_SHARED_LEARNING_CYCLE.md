@@ -9,14 +9,14 @@
 - Explicitly bootstrap a stable belief key from an existing E004 classified record.
 - Record a prediction against the current revision head before an observation is supplied.
 - Associate observations with context, source, lineage, integrity, quality and evidence references.
-- Challenge on an initial verified contradiction; do not revise until the configured minimum number of independent, verified, high-quality contradictory lineages is reached.
-- Keep low-quality, unverified, dependent and context-mismatched evidence unresolved.
+- Challenge on an initial verified contradiction; evaluate a rolling window of five independent, verified, high-quality observations and revise only when at least four contradict the current belief. Use a prior-weighted probability update rather than replacing the belief with one observation.
+- Keep low-quality, unverified, dependent and context-mismatched evidence unresolved. Reaffirm a challenged belief when a later independent window supports the current belief.
 - Append a new immutable knowledge version through the existing E005 revision repository after the evidence gate is met.
 - Keep an auditable episode trace. Prediction/observation traces are in-memory in this increment; durable revision lineage remains in the shared SQLite store.
 
 ## Explicit limitations
 
-- This increment uses a conservative deterministic evidence threshold, not a learned causal model or calibrated Bayesian posterior.
+- This increment uses a conservative deterministic rolling evidence threshold and prior-weighted estimate, not a learned causal model or calibrated Bayesian posterior.
 - It does not autonomously discover new context keys. A context mismatch remains unresolved until a separately registered scoped belief exists.
 - It does not yet implement active verification selection or a durable prediction/observation journal.
 - E005.4 held-out evaluation and pre-registered acceptance thresholds are not part of this implementation PR.
@@ -24,4 +24,4 @@
 
 ## Validation
 
-Dedicated tests cover explicit bootstrap, prediction-before-observation, challenge versus revision, independent lineage gating, context isolation, immutable version creation and stale prediction handling. Root BRAIN-OS CI is the integration gate.
+Dedicated tests cover explicit bootstrap, prediction-before-observation, challenge/revision/reaffirmation, rolling independent-lineage gating, context isolation, prior-weighted immutable version creation and stale prediction handling. Root BRAIN-OS CI is the integration gate.
