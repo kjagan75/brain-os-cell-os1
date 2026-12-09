@@ -53,6 +53,9 @@ if (mode === "--validation") {
   if (!approved || process.env.BRAIN_OS_E0054_APPROVAL !== "EXECUTE-E0054-40000-40099") {
     throw new Error("held-out execution requires the recorded approval and explicit workflow confirmation");
   }
+  if (process.env.BRAIN_OS_EVALUATOR_SOURCE_COMMIT !== authorization.evaluatorSourceCommit) {
+    throw new Error("evaluator source commit does not match the authorized pin");
+  }
   if (process.env.GITHUB_RUN_NUMBER !== "1") {
     throw new Error("one-shot workflow guard rejected a repeated or non-first workflow run");
   }
@@ -304,7 +307,7 @@ const misleadingRevisions=misleading.reduce((sum,row)=>sum+row.trace.revisionCou
 const misleadingEpisodes=episodeViolation(misleading,row=>row.trace.revisionCount>0);
 const mismatchFalseRevisions=rateAcrossRevisions(mismatch,"falseRevisionCount","revisionCount");
 const mismatchEpisodes=episodeViolation(mismatch,row=>row.metrics.falseRevisionCount>0);
-const postShiftReversions=shift.reduce((sum,row)=>sum+row.trace.revisions.filter(revision=>revision.index>=30&&revision.after<0.5).length,0);
+const postShiftReversions=shift.reduce((sum,row)=>sum+row.trace.revisions.filter(revision=>revision.index>=30&&revision.after>=0.5).length,0);
 const provenanceFailures=rawResults.filter(row=>row.policy==="brain-os-e005").reduce((sum,row)=>sum+row.trace.revisionProvenance.filter(item=>!item.pass).length,0);
 const allCandidate=rawResults.filter(row=>row.policy==="brain-os-e005");
 const totalObservationEvents=allCandidate.reduce((sum,row)=>sum+row.trace.observationCount,0);
