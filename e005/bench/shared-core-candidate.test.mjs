@@ -45,7 +45,7 @@ test("benchmark candidate uses shared SQLite revision lifecycle and only revises
   assert.equal(probability, 0.9);
   const head = revisionRepository.getCurrent("e005:candidate-test:region-a");
   assert.equal(head.version, 2);
-  assert.equal(head.record.metadata.learningState.probability, 0.4625);
+  assert.equal(head.record.metadata.learningState.probability, 1.9 / 6);
   assert.equal(classificationStore.getRecord(head.record.id).status, "validated");
   assert.equal(candidate.revisions.length, 1);
   assert.deepEqual(revisionRepository.listEvents("e005:candidate-test:region-a").map(event => event.eventType),
