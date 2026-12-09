@@ -483,3 +483,16 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 - **BRAIN-OS CI #704:** passed on commit `6f23be1d992493666225d282d1030589133add37`. Shared-core regression and E005.3.4a detector tests passed. Historical benchmark steps were skipped on this PR so no consumed development seed range was reused.
 - **Not yet complete:** detector integration into `SharedKnowledgeLearningCycle`, journal persistence/replay and structural proof that detector alerts cannot revise knowledge.
 - **Next:** E005.3.4b integration and recovery tests. Only after that, check whether proposed development seeds 53000–53099 are unused before running any expanded benchmark.
+
+
+### E005.3.4b implementation status — 2026-12-09
+
+- **Implementation committed on PR #59 branch:** sequential residual detection is now connected to `SharedKnowledgeLearningCycle`.
+- **Evidence boundary:** detector updates are produced only after the observation passes context, quality, integrity, lineage and current-head checks. Residual is the absolute error between the outcome and the probability recorded before the observation was revealed. Rejected, dependent, mismatched and stale observations journal a detector reset instead.
+- **Challenge isolation:** detector alerts are held in a separate drift-challenge projection. The detector has no call path to `recordDecision`, `recordDecisionWithLearningEvent`, `reviseBelief` or the revision-head API. Existing evidence-gated confirmation windows remain unchanged.
+- **Persistence:** a new `drift-detector` event type is added to the existing append-only SQLite learning journal. The schema migration rebuilds the constrained journal table transactionally, preserving event IDs, sequence numbers, payloads, indexes and append-only triggers. No second database or graph is introduced.
+- **Recovery:** the learning-cycle constructor replays detector update/reset events in journal order and checks that recomputed detector output and snapshots exactly match the persisted values.
+- **Tests added:** legacy journal migration and preservation; append-only/idempotency behavior; accepted-only residual input; rejected-evidence reset; drift-only alert replay without any change to knowledge record, version, status or revision events.
+- **Current validation:** implementation and tests have been committed; CI result is pending. Do not call E005.3.4b complete until the full BRAIN-OS CI run passes and the test results are reviewed.
+- **Known boundary:** this increment integrates the Page-Hinkley-style detector. The fixed-window comparator remains a separate pure component and is not yet integrated into the shared learning cycle or compared experimentally.
+- **Next:** review CI and fix any failures; then verify the detector replay/reset semantics and only then proceed to E005.3.4c development scenarios. No benchmark or acceptance run is authorized by this implementation.
