@@ -142,7 +142,7 @@ test("accepted observations append residual telemetry and rejected evidence jour
 test("a replayed drift alert alone cannot change the knowledge head or revision status", async t => {
   const { cycle, revisions, classification } = await setup(t);
   const options = { delta: 0.02, threshold: 0.8, minimumObservations: 6 };
-  const detector = new PageHinkleyResidualDetector(options);
+  const detector = new BidirectionalPageHinkleyResidualDetector(options);
   const before = revisions.getCurrent("claim:region-a");
   const revisionEventsBefore = revisions.listEvents("claim:region-a");
   let signal = false;
