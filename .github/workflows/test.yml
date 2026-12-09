@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main, e005-3-shared-cognitive-learning-cycle, e005-3-distribution-shift-safety-v2]
   workflow_dispatch:
+    inputs:
+      e00534_development:
+        description: "Run the E005.3.4 development benchmark once on seeds 53000–53099"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -34,13 +40,26 @@ jobs:
         run: node --check e005/bench/run-e00534-development-benchmark.mjs
       - name: Preflight E005.3.4 development benchmark without consuming seeds
         run: BRAIN_OS_E00534_DRY_RUN=1 node e005/bench/run-e00534-development-benchmark.mjs
+      - name: Run E005.3.4 paired development benchmark
+        if: github.event_name == 'workflow_dispatch' && inputs.e00534_development == true
+        env:
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
+        run: node e005/bench/run-e00534-development-benchmark.mjs > e005/bench/e005.3.4-development-report.json
+      - name: Retain E005.3.4 development report
+        if: github.event_name == 'workflow_dispatch' && inputs.e00534_development == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: e005.3.4-development-report
+          path: e005/bench/e005.3.4-development-report.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Run E005.1 deterministic baseline benchmark
-        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2'
+        if: github.event_name != 'workflow_dispatch' && (github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2')
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node e005/bench/run-benchmark.mjs > e005/bench/report.json
       - name: Retain E005.1 baseline report
-        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2'
+        if: github.event_name != 'workflow_dispatch' && (github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2')
         uses: actions/upload-artifact@v4
         with:
           name: e005.1-baseline-report
@@ -48,12 +67,12 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Run E005.3 training and validation development benchmark
-        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2'
+        if: github.event_name != 'workflow_dispatch' && (github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2')
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node e005/bench/run-development-benchmark.mjs > e005/bench/development-report.json
       - name: Retain E005.3 development report
-        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2'
+        if: github.event_name != 'workflow_dispatch' && (github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2')
         uses: actions/upload-artifact@v4
         with:
           name: e005.3-development-report
@@ -61,13 +80,13 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Run E005.3.3 first-revision sensitivity and distribution-shift benchmark on fresh development seeds
-        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2'
+        if: github.event_name != 'workflow_dispatch' && (github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2')
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           BRAIN_OS_CANDIDATE_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node e005/bench/run-e0054-corrective-evaluation.mjs --development
       - name: Retain E005.3.3 development report
-        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2'
+        if: github.event_name != 'workflow_dispatch' && (github.event_name != 'pull_request' || github.event.pull_request.base.ref != 'e005-3-distribution-shift-safety-v2')
         uses: actions/upload-artifact@v4
         with:
           name: e005.3.3-development-${{ github.event.pull_request.head.sha || github.sha }}
