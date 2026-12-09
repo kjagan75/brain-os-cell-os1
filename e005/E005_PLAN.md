@@ -584,8 +584,8 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 
 ### E005.3.4g — sequential evidence and context isolation (2026-12-09)
 
-- **Sequential evidence accumulator:** added a rolling four-observation comparison and a three-of-four same-direction evidence rule. The confirmed detector can now signal a sustained shift within six anomalous observations, rather than waiting for a complete non-overlapping eight-observation block.
-- **Transient guard:** a five-observation interruption can produce at most two fully anomalous rolling comparisons and therefore cannot satisfy the three-of-four confirmation rule. The variance-aware threshold and material-effect floor remain in force.
+- **Sequential evidence accumulator:** added non-overlapping three-observation micro-windows and a two-of-three same-direction evidence rule. The confirmed detector can now signal a sustained shift within six anomalous observations, rather than waiting for a complete eight-observation block.
+- **Transient guard:** a five-observation interruption can produce only one complete anomalous micro-window, so it cannot satisfy the two-of-three confirmation rule. The variance-aware threshold and material-effect floor remain in force.
 - **Context identity:** shared-cycle detector keys now use an unambiguous serialized beliefKey/context tuple instead of delimiter concatenation. This prevents accidental key collisions and keeps interleaved contexts isolated.
 - **Tests:** added accumulator unit coverage, five-point transient rejection and six-point sustained-shift timing, plus shared-cycle interleaved-context and journal-replay assertions. Existing challenge-only replay tests continue to assert no knowledge-head/version/status or revision-event changes from detector alerts.
 - **Validation boundary:** run detector unit tests and shared-cycle integration/replay tests, then full BRAIN-OS CI. This is code validation only; no benchmark seeds, development efficacy data or held-out acceptance data are accessed.
