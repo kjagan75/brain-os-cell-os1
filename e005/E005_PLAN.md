@@ -404,3 +404,72 @@ This section supersedes earlier E005.4 execution-status notes above.
 - E005.3.3 introduces a separate first-revision window of eight observations, requiring at least six contradictions. Subsequent reversals retain three fresh non-overlapping four-observation windows with at least three contradictions each.
 - A development-only minimum correction-recall gate of 90% is added for reliable contradiction and moderate distribution shift. This gate is not part of the old frozen E005.4 protocol and will need to be explicitly included in any new future acceptance protocol.
 - E005.3.3 uses fresh development-only seeds 52000–52099. No acceptance run is authorized.
+
+
+---
+
+## E005.3.4 — sequential change detection separated from knowledge revision (2026-12-09)
+
+**Status: approved for development; implementation branch `e005-3-sequential-drift-challenge`; no merge or acceptance run.**
+
+### Why this increment exists
+
+The one-shot E005.4 acceptance run failed distribution-shift safety: three post-shift reversions in 100 episodes, with the Wilson upper bound above the 5% limit. E005.3.3 development then achieved zero post-shift reversions, but only 84/100 moderate shifts were detected (84% recall), below its 90% development target. The remaining limitation is not solved safely by simply lowering contradiction thresholds.
+
+### Revised learning architecture
+
+Keep one shared cognitive learning lifecycle and one SQLite journal. Separate the lifecycle into two coupled but distinct decisions:
+
+1. **Forecast learning:** update the per-context prediction estimate from accepted observations; score prediction errors continuously.
+2. **Change detection:** use a lightweight sequential detector (Page-Hinkley/CUSUM-style, evaluated against a simple fixed-window comparator) over forecast residuals. A signal means *possible distribution change* only.
+3. **Challenge state:** record the detector signal and open/maintain a challenge for the relevant belief/context. This signal must never write a new knowledge record or advance a revision head.
+4. **Knowledge revision:** continue to require independent, verified, quality-qualified evidence and the existing explicit confirmation windows. Preserve the three-window subsequent-reversal guard until evidence justifies a change.
+5. **Recovery and audit:** persist detector inputs, state transitions, reset reasons and challenge events in the existing append-only learning journal; restore detector state by replaying the scoped journal after restart. No second database or graph.
+
+### Required safety semantics
+
+- A drift alert is not proof that the underlying belief is false.
+- The detector must not receive scenario labels, future observations, hidden truth, or evaluator metadata.
+- Context mismatch, stale predictions, rejected evidence and dependent source lineages must not contribute to the detector.
+- A rejected/interrupted evidence interval resets the detector window; reset is journaled.
+- The detector must support both a genuine later reversal and a return to the original distribution.
+- A detector alert alone cannot create, validate, refute, supersede or mutate knowledge.
+- Keep the existing immutable E004 classification records, atomic E005 revision transaction, provenance checks and shared SQLite persistence.
+
+### Development experiment E005.3.4
+
+Use only a fresh development range, proposed seeds **53000–53099**, after verifying they are unused in repository manifests and CI history. These seeds are permanently development-only once consumed. Do not reuse 30000–30019, 40000–40099, 50000–50099, 51000–51099 or 52000–52099.
+
+Compare on identical episodes:
+- existing E005.3.3 as control;
+- sequential residual detector + challenge-only behavior;
+- fixed-window residual detector + challenge-only behavior;
+- no-update, naive-overwrite and majority/recency controls.
+
+Required scenarios: stationary noise, transient noise, reliable contradiction, moderate distribution shift, strong shift, misleading/dependent evidence, context/definition mismatch, and genuine later reversal/return-to-baseline.
+
+Report per-scenario raw counts and denominators, correction recall, false challenge rate, false revision rate, post-shift reversion count, regression count/rate, detection delay, Brier score, calibration, utility, provenance failures, audit completeness and restart/replay correctness. Do not collapse these into one score.
+
+### Development exit gates
+
+- Reliable contradiction and moderate distribution-shift detection recall >=90% (separately reported).
+- Zero post-shift reversions in the development sample.
+- No detector-only knowledge revisions (must be structurally impossible and tested).
+- Stationary/transient false challenge and false revision rates reported separately; false revisions <=5%.
+- Misleading/dependent evidence and context mismatch must not trigger a knowledge revision.
+- Genuine sustained reversal must eventually revise; return-to-baseline must be detected without oscillatory revision.
+- 100% detector journal replay equivalence and complete audit records.
+- Shared-core tests, restart/recovery tests and BRAIN-OS CI pass.
+
+These are development gates, not acceptance thresholds. No held-out range is selected or executed here. A future acceptance protocol must be authored and frozen independently, with a new untouched range and separate explicit approval.
+
+### Updated agile sequence
+
+| Increment | Scope | Exit evidence |
+|---|---|---|
+| E005.3.4a | Add sequential residual detector as a pure component; define fixed-window comparator and hand-calculated fixtures | Deterministic unit tests; no database or revision side effects |
+| E005.3.4b | Integrate challenge-only detector signals into shared learning cycle and append-only journal; implement restart replay | Integration, rejection/reset, replay and no-revision-on-alert tests |
+| E005.3.4c | Add expanded scenario generator and paired development comparisons | Fresh development report with all denominators and scenario-level metrics |
+| E005.3.4d | Review result, tune only on development data, freeze candidate and document limitations | Stable candidate and reproducible CI evidence; still no acceptance run |
+
+**Next action:** implement E005.3.4a and b on this branch, then run focused unit/integration tests before the fresh development benchmark.
