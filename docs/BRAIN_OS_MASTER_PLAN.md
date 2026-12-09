@@ -2,7 +2,7 @@
 
 **Version:** 1.1  
 **Last reviewed:** 2026-12-09  
-**Status:** E005 active; E005.1 benchmark sprint in progress; application-specific and historical experiment reruns deferred  
+**Status:** E005 active; E005.1 and E005.2 merged; E005.3.4 development in progress on draft PR #59; E005 acceptance not achieved  
 **Canonical rule:** This document is the long-range product and architecture plan. `docs/EXPERIMENT_ROADMAP.md` tracks experiment evidence and current status; each milestone plan defines its detailed implementation and acceptance gates.
 
 ## 1. Mission
