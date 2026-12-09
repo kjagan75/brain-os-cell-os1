@@ -322,3 +322,10 @@ The active product-development strategy is to establish a complete, inspectable 
 **V0.1-3 boundary:** reuses E004.1P SQLite knowledge storage and E004.2B normalization; does not create a second graph or automatically promote knowledge. Retrieval is token-overlap lexical ranking, not semantic understanding. It is bounded to 10,000 records and has no relation-aware spreading activation or multi-writer coordination yet.
 
 **Governance:** PR #73 and PR #74 remain draft/open/unmerged pending explicit user approval. The prior confirmed detector remains the only permitted fallback; the E005 candidate remains isolated. No new efficacy benchmark or held-out data access without approval of exact protocol and seed range.
+
+
+### V0.1-4 — Bounded execution (2026-12-09)
+
+**Status:** implementation and dedicated tests added to draft PR #75; CI pending.
+
+The executor uses explicit registered adapters only; dry-run is default; execution requires allowlisting; consequential steps require approval tied to the exact step ID. It runs sequentially with a 20-step maximum, 30-second per-action timeout maximum and 64 KiB JSON input/output caps. It stops on the first failure/denial and leaves goal completion unevaluated. This is not an OS/container sandbox; adapters are trusted code and must honour cancellation. No real-world external actions are connected.
