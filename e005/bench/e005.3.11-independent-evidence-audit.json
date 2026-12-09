@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "milestone": "E005.3.11",
+  "status": "independent-development-evidence-audit-complete",
+  "source": {
+    "benchmarkRunId": 48407400203,
+    "seedRange": [59000, 59019],
+    "pairedEpisodes": 140,
+    "detectorEpisodeRuns": 420,
+    "heldOutDataAccessed": false
+  },
+  "audit": {
+    "gateMetricsRecomputedFromEpisodeSignals": true,
+    "pairedLatencyRecomputed": true,
+    "recomputedGates": {
+      "stationaryFalseChallenge": 0,
+      "transientFalseChallenge": 0,
+      "contextMismatchRoutedFalseChallenge": 0,
+      "moderateShiftDetection": 20,
+      "nearBoundarySustainedShiftDetection": 20,
+      "intermittentBoundaryFalseChallenge": 0,
+      "returnToBaselineIncreaseDetection": 20,
+      "returnToBaselineDecreaseDetection": 20
+    },
+    "nearBoundaryInputRegime": [
+      {"start": 0, "endExclusive": 16, "regime": "low baseline"},
+      {"start": 16, "endExclusive": 20, "regime": "near-threshold high"},
+      {"start": 20, "endExclusive": 24, "regime": "low"},
+      {"start": 24, "endExclusive": 28, "regime": "near-threshold high"},
+      {"start": 28, "endExclusive": 60, "regime": "low"}
+    ],
+    "nearBoundaryReverseSignalEpisodes": 20,
+    "pairedLatency": {
+      "moderate": {"pairedDetectionCount": 20, "meanCandidateDelay": 9, "meanPriorDelay": 5, "meanPairedDelayDifference": 4, "approximate95PercentMeanDifferenceCI": [4, 4], "uniqueDifferences": [4]},
+      "nearBoundary": {"pairedDetectionCount": 0, "candidateOnlyDetections": 20, "priorOnlyDetections": 0, "meanPairedDelayDifference": null, "approximate95PercentMeanDifferenceCI": null},
+      "returnToBaselineIncrease": {"pairedDetectionCount": 20, "meanCandidateDelay": 7, "meanPriorDelay": 11, "meanPairedDelayDifference": -4, "approximate95PercentMeanDifferenceCI": [-4, -4], "uniqueDifferences": [-4]},
+      "returnToBaselineDecrease": {"pairedDetectionCount": 20, "meanCandidateDelay": 7, "meanPriorDelay": 11, "meanPairedDelayDifference": -4, "approximate95PercentMeanDifferenceCI": [-4, -4], "uniqueDifferences": [-4]}
+    },
+    "findings": [
+      {"id": "F1", "severity": "blocking", "title": "Near-boundary scenario does not represent a sustained shift", "evidence": "Pinned runner generates high residuals only at indices 16–19 and 24–27; indices 28–59 return to the low regime.", "consequence": "The gate can pass a detector on a transient/reverting pattern rather than a persistent shift."},
+      {"id": "F2", "severity": "major", "title": "Reverse-direction response is unscored", "evidence": "20/20 episodes contain an increase then decrease signal (indices 27 and 35). The decrease may correctly reflect the generated return to low residuals.", "consequence": "The gate does not score recovery behaviour or distinguish it from an unwanted reversal under the intended sustained-shift contract."},
+      {"id": "F3", "severity": "major", "title": "Candidate is slower on moderate sustained shifts", "evidence": "Mean detection delay is 9 observations versus 5 for prior-confirmed; candidate-minus-prior is +4.", "consequence": "No latency or non-inferiority limit exists in the acceptance gates."},
+      {"id": "F4", "severity": "major", "title": "Paired intervals are zero-width", "evidence": "Paired differences are constant across all 20 seeds for moderate and return-to-baseline cases.", "consequence": "Intervals are descriptive of this fixture, not evidence of population-level uncertainty."},
+      {"id": "F5", "severity": "major", "title": "Original validator does not independently derive gates", "evidence": "It checks summary consistency and signal-array presence but does not recalculate gate counts from episodeEvidence.", "consequence": "A self-consistent incorrect summary could pass the original validator."}
+    ]
+  },
+  "decision": {
+    "integrationReady": false,
+    "mergeAuthorized": false,
+    "newBenchmarkAuthorized": false,
+    "recommendation": "Correct scenario semantics; add recovery/reversal and latency criteria; independently recompute gates from episode evidence before proposing a fresh development evaluation."
+  }
+}
