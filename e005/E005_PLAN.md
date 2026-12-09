@@ -1,7 +1,7 @@
 # E005 — Knowledge Improvement
 
-**Status (2026-12-09):** E005.1 benchmark foundation is merged in PR #53; E005.2 append-only revision persistence is merged in PR #54. E005.3 shared cognitive learning remains draft/unmerged (PR #55 and stacked detector increments #63/#64). The one-shot three-arm detector comparison on seeds 57000–57019 completed in CI #48373773445 but failed the return-to-baseline decrease gate (0/20). It exposed pre-shift baseline contamination; the corrective re-baselining change and regression passed BRAIN-OS CI #48374269223. A fresh development-only efficacy comparison is still required; no held-out candidate evaluation result is claimed.
-**Active branch:** `e005-3.6-return-to-baseline-58000` (new E005.3.6 increment, stacked on PR #64; unmerged).
+**Status (2026-12-09):** E005.1 benchmark foundation is merged in PR #53; E005.2 append-only revision persistence is merged in PR #54. E005.3 remains unaccepted and unmerged (PRs #55, #63, #64, #65). The corrected three-arm development comparison on seeds 58000–58019 completed once in CI #48379370148 and passed all six frozen development gates. E005.3.7 independent review found a boundary-sensitivity miss on seed 58018 and configuration-contract defects: the configured comparison window and confirmation count are not the effective hard-coded 4-sample / 2-of-3 behaviour. Integration readiness is therefore **not approved**. No held-out candidate evaluation result is claimed.
+**Active branch:** `e005-3.7-independent-detector-review` (review-only increment stacked on PR #65; unmerged).
 **Canonical milestone:** E005 in `docs/EXPERIMENT_ROADMAP.md`.
 **Architecture rule:** One shared BRAIN-OS cognitive system. E005 extends the existing knowledge, evidence, prediction, activation and memory lifecycle. It must not create a domain-specific intelligence engine, private application memory or a second knowledge graph.
 
@@ -611,3 +611,12 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 - **Correction:** current detector now rebuilds its baseline only from the two same-direction four-observation micro-windows that supported the confirmed challenge. Added a regression test with an intervening quiet window, a sustained increase and a subsequent return-to-baseline decrease.
 - **Post-fix validation:** BRAIN-OS CI run [#48374269223](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48374269223) passed the shared-core suite, detector unit tests, new delayed-shift regression, three-arm runner syntax/protocol tests and non-consuming preflight. The efficacy benchmark was skipped; no seeds were consumed by this validation.
 - **Decision / next gate:** keep PR #64 open and unmerged. The baseline correction is code/CI validated, not efficacy validated. Before another comparison, identify and verify a genuinely fresh development-only seed range and obtain explicit user approval. Do not rerun 57000–57019 or access held-out acceptance data.
+
+
+### E005.3.7 — independent corrected-detector review (2026-12-09)
+
+- **Review:** independent static review of PRs #64/#65 plus raw episode evidence from the retained E005.3.6 report. No benchmark was run and no seeds were consumed.
+- **Seed 58018:** the initial baseline mean is 0.137555. Under the 0.20 material-effect floor, only two of five high-regime micro-windows qualify, separated by non-qualifying windows. The two-of-three rule therefore does not confirm the upward transition. Without a high-regime re-baseline, the later return to low residuals cannot produce a downward challenge. The paired misses are one linked boundary-sensitivity case.
+- **Implementation review:** the baseline correction uses only past, same-direction supporting windows; no future-observation leakage was found. However, `comparisonWindowSize=8` is stored but the active micro-window size is fixed at four; `confirmationsRequired=1` is stored but the accumulator remains fixed at two-of-three. These constructor/manifest settings are misleading and need correction or removal.
+- **Decision:** **NOT READY FOR INTEGRATION.** Keep PRs #63/#64/#65 open and unmerged. Resolve configuration semantics, add boundary/state-transition regression tests, preserve challenge-only/evidence-gated revision semantics, and pass shared-core CI before proposing integration. Any new efficacy run requires a fresh unused development range and explicit approval. Held-out acceptance remains separate.
+- **Review record:** `e005/reviews/E005.3.7-independent-detector-review.md`.
