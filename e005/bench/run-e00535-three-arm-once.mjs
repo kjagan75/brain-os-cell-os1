@@ -26,6 +26,10 @@ if (manifest.comparison.primaryLatencyComparator !== "current-sequential-evidenc
 if (process.env.GITHUB_RUN_ATTEMPT && Number(process.env.GITHUB_RUN_ATTEMPT) !== 1) {
   throw new Error("One-shot comparison cannot run on an attempt other than 1");
 }
+if (process.argv.includes("--preflight")) {
+  console.log(JSON.stringify({preflight:true,seedRange:[seedStart,seedEnd],pairedEpisodes:manifest.data.pairedEpisodes,detectorEpisodeRuns:manifest.data.detectorEpisodeRuns,arms:manifest.data.detectorArms}));
+  process.exit(0);
+}
 const config = manifest.detectorConfig;
 const armNames = ["legacy","priorConfirmed","sequential"];
 const inputDigest = crypto.createHash("sha256");
