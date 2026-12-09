@@ -83,7 +83,7 @@ test("candidate retains a prediction when observation persistence fails and retr
   };
 
   const input = observation(1, false, { quality: 0.4 });
-  assert.throws(() => candidate.observe(input), /injected transient journal failure/);
+  await assert.rejects(candidate.observe(input), /injected transient journal failure/);
   const retried = await candidate.observe(input);
   assert.equal(retried.decision, "unresolved");
   assert.equal(retried.reason, "insufficient-quality");
