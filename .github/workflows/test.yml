@@ -50,3 +50,14 @@ jobs:
           path: e005/bench/development-report.json
           if-no-files-found: error
           retention-days: 90
+      - name: Validate E005.4 evaluator using previously used validation seeds only
+        env:
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node e005/bench/run-e0054-corrective-evaluation.mjs --validation > e005/bench/e005.4-validation-report.json
+      - name: Retain E005.4 evaluator validation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: e005.4-evaluator-validation-${{ github.event.pull_request.head.sha || github.sha }}
+          path: e005/bench/e005.4-validation-report.json
+          if-no-files-found: error
+          retention-days: 90
