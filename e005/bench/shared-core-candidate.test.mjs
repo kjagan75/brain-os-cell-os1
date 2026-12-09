@@ -41,14 +41,14 @@ test("benchmark candidate uses shared SQLite revision lifecycle and only revises
   const episode = { episodeId: "candidate-smoke", initialBeliefs: { "region-a": 0.9 }, observations: [] };
   const { candidate, revisionRepository, classificationStore } = await setup(t, episode);
   let probability;
-  for (let index = 0; index < 5; index += 1) {
+  for (let index = 0; index < 9; index += 1) {
     probability = await candidate.predict("region-a");
     await candidate.observe(observation(index, false));
   }
-  assert.equal(probability, 0.284765625);
+  assert.equal(probability, 0.09010162353515626);
   const head = revisionRepository.getCurrent("e005:candidate-test:region-a");
   assert.equal(head.version, 2);
-  assert.equal(head.record.metadata.learningState.probability, 0.18);
+  assert.equal(head.record.metadata.learningState.probability, 0.1);
   assert.equal(classificationStore.getRecord(head.record.id).status, "validated");
   assert.equal(candidate.revisions.length, 1);
   assert.deepEqual(revisionRepository.listEvents("e005:candidate-test:region-a").map(event => event.eventType),
@@ -73,7 +73,7 @@ test("forecasts adapt from recent independent evidence while validated revisions
   const episode = { episodeId: "candidate-adaptive-forecast", initialBeliefs: { "region-a": 0.9 }, observations: [] };
   const { candidate, revisionRepository } = await setup(t, episode);
   let probability = 0.9;
-  for (let index = 0; index < 7; index += 1) {
+  for (let index = 0; index < 10; index += 1) {
     probability = await candidate.predict("region-a");
     await candidate.observe(observation(index, false));
     if (index === 0) {
@@ -83,9 +83,9 @@ test("forecasts adapt from recent independent evidence while validated revisions
   assert.equal(revisionRepository.getCurrent("e005:candidate-test:region-a").version, 2);
   assert.equal(candidate.revisions.length, 1, "every committed revision must be represented in benchmark metrics");
   assert.equal(candidate.revisions[0].before, 0.9);
-  assert.equal(candidate.revisions[0].after, 0.18);
-  assert.ok(probability > 0.15 && probability < 0.17, "forecast should adapt gradually from independent evidence");
-  assert.equal(await candidate.predict("region-a"), 0.120135498046875);
+  assert.equal(candidate.revisions[0].after, 0.1);
+  assert.equal(probability, 0.06757621765136719);
+  assert.equal(await candidate.predict("region-a"), 0.05068216323852539);
 });
 
 test("candidate retains a prediction when observation persistence fails and retries exactly once", async t => {
@@ -205,9 +205,10 @@ test("classification projection survives closing and reopening the shared SQLite
   const classificationStore = new KnowledgeClassification();
   const candidate = new SharedCoreCandidatePolicy({
     episode: { episodeId: "restart-projection", initialBeliefs: { "region-a": 0.9 }, observations: [] },
-    classificationStore, knowledgeStore, revisionRepository, namespace: "restart-projection"
+    classificationStore, knowledgeStore, revisionRepository, namespace: "restart-projection",
+    learningParameters: { minimumIndependentEvidence: 4, minimumContradictions: 3, priorWeight: 1 }
   });
-  for (let index = 0; index < 5; index += 1) {
+  for (let index = 0; index < 9; index += 1) {
     await candidate.predict("region-a");
     await candidate.observe(observation(index, false));
   }
@@ -277,7 +278,7 @@ test("fresh learning-cycle objects restore outstanding predictions and evidence 
   const firstClassification = new KnowledgeClassification({ records: [initial] });
   const firstCycle = new SharedKnowledgeLearningCycle({
     classificationStore: firstClassification, revisionRepository,
-    minimumIndependentEvidence: 3, minimumContradictions: 2, priorWeight: 1
+    minimumIndependentEvidence: 2, minimumContradictions: 2, priorWeight: 1
   });
   firstCycle.bootstrap({ beliefKey: "restart:belief", recordId: initial.id });
   const firstPrediction = firstCycle.predict({ beliefKey: "restart:belief", context: "region-a" });
@@ -347,7 +348,18 @@ test("fresh learning-cycle objects restore outstanding predictions and evidence 
       quality: 0.95, integrity: "verified", observedAt: "2026-12-09T08:04:00.000Z"
     }
   });
-  assert.equal(fourthObservation.decision, "revised");
+  assert.equal(fourthObservation.independentObservations, 3);
+  assert.equal(fourthObservation.decision, "challenge");
+
+  const fifthPrediction = secondRestoredCycle.predict({ beliefKey: "restart:belief", context: "region-a" });
+  const fifthObservation = secondRestoredCycle.observe({
+    predictionId: fifthPrediction.predictionId,
+    observation: {
+      value: false, context: "region-a", sourceId: "source-e", lineageId: "lineage-e",
+      quality: 0.95, integrity: "verified", observedAt: "2026-12-09T08:05:00.000Z"
+    }
+  });
+  assert.equal(fifthObservation.decision, "revised");
   assert.equal(revisionRepository.getCurrent("restart:belief").version, 2);
   await revisionRepository.close();
   await knowledgeStore.close();
