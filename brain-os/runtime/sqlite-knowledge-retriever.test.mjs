@@ -1,3 +1,4 @@
+import { createGoalTask } from "./goal-task.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -7,10 +8,11 @@ import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mj
 import { createSqliteKnowledgeRetriever } from "./sqlite-knowledge-retriever.mjs";
 import { runCognitiveCycle } from "./cognitive-cycle.mjs";
 
-const task = {
-  schemaVersion: 1, id: "booking-memory-1", goal: "Understand booking confirmation",
-  status: "ready", successCriteria: ["Find the booking confirmation step"]
-};
+const task = createGoalTask({
+  id: "booking-memory-1", goal: "Understand booking confirmation",
+  successCriteria: ["Find the booking confirmation step"],
+  createdAt: "2026-12-09T12:00:00.000Z"
+});
 const provenance = { sourceType: "experiment", sourceRef: "fixture:booking-memory", recordedAt: "2026-12-09T12:00:00.000Z" };
 const fixture = [
   { id: "booking-confirmed", content: "The booking confirmation event is emitted after payment succeeds", metadata: {
