@@ -18,10 +18,11 @@ function validateTask(task) {
 }
 
 function rankKnowledge(records) {
-  return records.slice().sort((a, b) => {
-    const statusRank = Number(b.status === "validated") - Number(a.status === "validated");
-    return statusRank || b.confidence - a.confidence || a.id.localeCompare(b.id);
-  });
+  const rank = record => record.status === "validated" ? 2 :
+    ["observed", "inferred", "hypothesis"].includes(record.status) ? 1 : 0;
+  return records.slice().sort((a, b) =>
+    rank(b) - rank(a) || b.confidence - a.confidence || a.id.localeCompare(b.id)
+  );
 }
 
 /**
