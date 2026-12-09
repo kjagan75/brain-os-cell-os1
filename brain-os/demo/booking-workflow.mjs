@@ -94,7 +94,7 @@ export async function runBookingWorkflowDemo({
       kind: "rule", status: "validated", confidence: 1,
       tags: ["booking", "persistence", "confirmation"],
       provenance: { sourceType: "external_reference", sourceRef: "brain-os-v0.1-6-demo-contract", recordedAt },
-      evidenceRefs: ["brain-os/runtime/V0.1-6-INTEGRATED-DEMO.md"]
+      evidenceRefs: ["brain-os/demo/V0.1-6-INTEGRATED-DEMO.md"]
     });
 
     const retrieveKnowledge = createSqliteKnowledgeRetriever({ store });
