@@ -1,10 +1,18 @@
 {
   "experiment": "E005.3.5 one-shot three-arm paired detector development comparison",
   "triggerToken": "[E005-57000-ONE-SHOT]",
-  "approvedSeedRange": [57000, 57019],
+  "approvedSeedRange": [
+    57000,
+    57019
+  ],
   "approval": "explicit user approval received 2026-12-09",
   "oneShot": true,
   "runAttemptMustEqual": 1,
   "noRetryNoRerunNoSeedReplacement": true,
-  "heldOutAcceptanceAccess": false
+  "heldOutAcceptanceAccess": false,
+  "executionStatus": "completed-one-shot",
+  "workflowRunId": 48373773445,
+  "runAttempt": 1,
+  "seedRangeStatus": "consumed-and-closed",
+  "outcome": "diagnostic-complete-gates-failed"
 }
