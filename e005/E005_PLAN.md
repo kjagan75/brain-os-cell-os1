@@ -508,3 +508,5 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 - **Safety:** the runner is not an acceptance evaluator and cannot read or execute the frozen held-out set. It rejects any seed range other than 53000–53099 and checks all permanently closed ranges.
 - **Current validation:** detector unit tests, shared-cycle tests and runner syntax validation are pending CI after this harness commit. No development benchmark has yet been run; the 53000–53099 range remains unused.
 - **Next:** review CI and test results. If green, execute the single pre-registered development run on 53000–53099, retain the raw report and review per-scenario failures before any tuning. Any later tuning must use a different fresh development range.
+
+- **Preflight:** BRAIN-OS CI now syntax-checks the development runner and executes its non-consuming dry-run, which verifies the exact seed range, scenario/policy counts and manifest/config hashes without opening a database or consuming any episode.
