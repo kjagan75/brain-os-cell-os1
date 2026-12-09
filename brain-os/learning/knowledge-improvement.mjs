@@ -49,7 +49,7 @@ export class SharedKnowledgeLearningCycle {
         typeof classificationStore?.addRecord !== "function") {
       throw new TypeError("shared classificationStore is required");
     }
-    for (const method of ["getCurrent", "bootstrapBelief", "recordDecision", "reviseBelief", "appendLearningEvent", "listLearningJournal"]) {
+    for (const method of ["getCurrent", "bootstrapBelief", "recordDecision", "reviseBelief", "reviseBeliefWithLearningEvent", "appendLearningEvent", "listLearningJournal"]) {
       if (typeof revisionRepository?.[method] !== "function") {
         throw new TypeError("revisionRepository." + method + " is required");
       }
