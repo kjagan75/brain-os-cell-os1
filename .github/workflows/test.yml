@@ -40,6 +40,11 @@ jobs:
         run: node --check e005/bench/run-e00534-development-benchmark.mjs
       - name: Preflight E005.3.4 development benchmark without consuming seeds
         run: BRAIN_OS_E00534_DRY_RUN=1 node e005/bench/run-e00534-development-benchmark.mjs
+      - name: Smoke-test E005.3.4 runner on a separate fixture seed
+        env:
+          BRAIN_OS_E00534_SMOKE: "1"
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node e005/bench/run-e00534-development-benchmark.mjs > /tmp/e005.3.4-smoke-report.json
       - name: Run E005.3.4 paired development benchmark
         if: github.event_name == 'workflow_dispatch' && inputs.e00534_development == true
         env:
