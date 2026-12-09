@@ -33,7 +33,9 @@ export class SharedKnowledgeLearningCycle {
   constructor({
     classificationStore,
     revisionRepository,
-    minimumIndependentEvidence = 3,
+    minimumIndependentEvidence = 5,
+    minimumContradictions = 4,
+    priorWeight = 3,
     minimumQuality = 0.8,
     idFactory = randomUUID,
     clock = () => new Date()
@@ -50,9 +52,15 @@ export class SharedKnowledgeLearningCycle {
     if (!Number.isInteger(minimumIndependentEvidence) || minimumIndependentEvidence < 2) {
       throw new TypeError("minimumIndependentEvidence must be an integer >= 2");
     }
+    if (!Number.isInteger(minimumContradictions) || minimumContradictions < 2 || minimumContradictions > minimumIndependentEvidence) {
+      throw new TypeError("minimumContradictions must be between 2 and minimumIndependentEvidence");
+    }
+    if (!Number.isFinite(priorWeight) || priorWeight <= 0) throw new TypeError("priorWeight must be positive");
     this.#classification = classificationStore;
     this.#revisions = revisionRepository;
     this.#minimumIndependentEvidence = minimumIndependentEvidence;
+    this.minimumContradictions = minimumContradictions;
+    this.priorWeight = priorWeight;
     this.#minimumQuality = unit(minimumQuality, "minimumQuality");
     if (typeof idFactory !== "function" || typeof clock !== "function") throw new TypeError("idFactory and clock must be functions");
     this.idFactory = idFactory;
@@ -149,9 +157,10 @@ export class SharedKnowledgeLearningCycle {
     const contradicts = (observation.value ? 1 : 0) !== (currentProbability >= 0.5 ? 1 : 0);
     const key = prediction.beliefKey + "::" + prediction.context;
     const pending = this.#pending.get(key) ?? [];
-    if (contradicts) pending.push({ ...baseTrace, probability: observation.value ? 1 : 0 });
-    else pending.length = 0;
+    pending.push({ ...baseTrace, predictionId, probability: observation.value ? 1 : 0, contradicts });
+    if (pending.length > this.#minimumIndependentEvidence) pending.shift();
     this.#pending.set(key, pending);
+    const contradictionCount = pending.filter(item => item.contradicts).length;
 
     if (contradicts && current.status === "active") {
       this.#revisions.recordDecision({
@@ -163,9 +172,10 @@ export class SharedKnowledgeLearningCycle {
       });
     }
 
-    if (pending.length >= this.#minimumIndependentEvidence) {
+    if (pending.length === this.#minimumIndependentEvidence && contradictionCount >= this.minimumContradictions) {
       const evidenceRefs = [...new Set(pending.map(item => item.evidenceRef))];
-      const nextProbability = pending.reduce((sum, item) => sum + item.probability, 0) / pending.length;
+      const observedTotal = pending.reduce((sum, item) => sum + item.probability, 0);
+      const nextProbability = (this.priorWeight * currentProbability + observedTotal) / (this.priorWeight + pending.length);
       const nextRecord = {
         id: this.idFactory(),
         content: current.record.content + " [E005 revised from independent observations]",
@@ -189,9 +199,9 @@ export class SharedKnowledgeLearningCycle {
       const revised = this.#revisions.reviseBelief({
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
         newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
-        observationRefs: pending.map(item => item.predictionId ?? item.sourceId),
+        observationRefs: pending.map(item => item.predictionId),
         evidenceRefs,
-        evaluatorDecision: { gate: "passed", independentLineages: pending.length, minimumRequired: this.#minimumIndependentEvidence },
+        evaluatorDecision: { gate: "passed", independentLineages: pending.length, contradictionCount, minimumRequired: this.#minimumIndependentEvidence, minimumContradictions: this.minimumContradictions, priorWeight: this.priorWeight },
         confidenceBefore: current.record.confidence, confidenceAfter: classified.confidence
       });
       this.#pending.set(key, []);
@@ -200,11 +210,22 @@ export class SharedKnowledgeLearningCycle {
       return result;
     }
 
+    if (current.status === "challenged" && pending.length === this.#minimumIndependentEvidence && contradictionCount <= 1) {
+      this.#revisions.recordDecision({
+        beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
+        eventType: "reaffirm", reason: "Independent verified observations no longer support the challenge",
+        observationRefs: pending.map(item => item.predictionId),
+        evidenceRefs: [...new Set(pending.map(item => item.evidenceRef))],
+        evaluatorDecision: { gate: "reaffirmed", independentLineages: pending.length, contradictionCount },
+        confidenceBefore: current.record.confidence
+      });
+    }
     const result = {
       ...baseTrace,
       decision: contradicts ? "challenge" : "retain",
       reason: contradicts ? "awaiting-independent-confirmation" : "observation-consistent-with-current-belief",
-      independentContradictions: pending.length
+      independentObservations: pending.length,
+      independentContradictions: contradictionCount
     };
     this.#trace.push({ type: "observation", ...result });
     return result;
