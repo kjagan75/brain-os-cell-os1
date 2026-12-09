@@ -71,7 +71,6 @@ export class FixedWindowResidualDetector {
   #windowSize;
   #minimumDifference;
   #baseline = [];
-  #baselineEstablished = false;
   #recent = [];
 
   constructor({ windowSize = 8, minimumDifference = 0.2 } = {}) {
@@ -120,7 +119,6 @@ export class FixedWindowResidualDetector {
 
   reset() {
     this.#baseline = [];
-    this.#baselineEstablished = false;
     this.#recent = [];
   }
 
@@ -194,6 +192,7 @@ export class ConfirmedResidualShiftDetector {
   #confidenceMultiplier;
   #confirmationsRequired;
   #baseline = [];
+  #baselineEstablished = false;
   #recent = [];
   #confirmationSamples = [];
   #confirmations = 0;
@@ -322,6 +321,7 @@ export class ConfirmedResidualShiftDetector {
 
   reset() {
     this.#baseline = [];
+    this.#baselineEstablished = false;
     this.#recent = [];
     this.#confirmationSamples = [];
     this.#confirmations = 0;
