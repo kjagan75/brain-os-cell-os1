@@ -12,7 +12,7 @@
 | S0 — Design and contract | Complete | Plan and append-only ADR accepted in PR #52 |
 | S1 — E005.1 benchmark foundation | Accepted and merged | PR #53; 360 deterministic baseline episodes; CI #500 passed. This is baseline-control evidence only |
 | S2 — E005.2 revision persistence | Accepted and merged | PR #54; merge commit `d5663ff`; CI #506 and post-merge #507 passed |
-| S3 — E005.3 shared cognitive learning cycle | In progress (draft PR #55) | Shared E004 classification + E004.1P revision adapter. CI #511 exposed a duplicate-row fixture error; fix pushed, fresh CI pending |
+| S3 — E005.3 shared cognitive learning cycle | In progress (draft PR #55) | Shared E004 classification + E004.1P revision adapter. BRAIN-OS CI #518 passed on head `8a14668`; 112 shared-core tests passed and the E005.1 baseline report artifact was retained. PR remains draft pending review |
 | S4 — E005.4 independent held-out evaluation | Not started | Freeze thresholds and held-out manifest before test run |
 | S5 — E005.5 integration/release | Not started | Restart/reload, ingestion compatibility, active shared-core regression and Release Validation |
 
