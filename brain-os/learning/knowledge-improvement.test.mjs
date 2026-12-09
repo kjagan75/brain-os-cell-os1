@@ -182,7 +182,7 @@ test("a replayed drift alert alone cannot change the knowledge head or revision 
 });
 
 test("interleaved contexts use independent detector state and replay independently", async t => {
-  const { cycle, revisions, classification, sqlite } = await setup(t, 0.9);
+  const { cycle, revisions, classification, sqlite } = await setup(t, 0.9, { minimumIndependentEvidence: 24, minimumContradictions: 24, firstRevisionEvidenceWindowSize: 24, firstRevisionMinimumContradictions: 24 });
   const secondRecord = {
     id: "belief-v2", content: "The measured outcome is usually positive in region B",
     createdAt: "2026-12-09T10:00:00.000Z",
