@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { KnowledgeClassification } from "../../e0042b/src/knowledge-classification.mjs";
+import { KnowledgeClassification, restoreKnowledgeClassification } from "../../e0042b/src/knowledge-classification.mjs";
 import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { SqliteKnowledgeRevisionRepository } from "../../e0041p/src/sqlite-knowledge-revision-repository.mjs";
 import { SharedCoreCandidatePolicy } from "./shared-core-candidate.mjs";
@@ -75,4 +75,60 @@ test("new contexts receive separate explicitly scoped beliefs", async t => {
   assert.equal(await candidate.predict("region-a"), 0.9);
   assert.equal(revisionRepository.getCurrent("e005:candidate-test:region-a").version, 1);
   assert.equal(revisionRepository.getCurrent("e005:candidate-test:region-b").version, 1);
+});
+
+
+test("classification projection survives closing and reopening the shared SQLite database", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-e005-restart-"));
+  const filePath = join(directory, "shared.sqlite");
+  let knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
+  let revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  let closed = false;
+  t.after(async () => {
+    if (!closed) {
+      await revisionRepository.close();
+      await knowledgeStore.close();
+    }
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const classificationStore = new KnowledgeClassification();
+  const candidate = new SharedCoreCandidatePolicy({
+    episode: { episodeId: "restart-projection", initialBeliefs: { "region-a": 0.9 }, observations: [] },
+    classificationStore, knowledgeStore, revisionRepository, namespace: "restart-projection"
+  });
+  for (let index = 0; index < 4; index += 1) {
+    await candidate.predict("region-a");
+    await candidate.observe(observation(index, false));
+  }
+  const headBeforeClose = revisionRepository.getCurrent("e005:restart-projection:region-a");
+  assert.equal(headBeforeClose.version, 2);
+
+  await revisionRepository.close();
+  await knowledgeStore.close();
+  closed = true;
+
+  knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
+  revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  const restored = restoreKnowledgeClassification(knowledgeStore);
+  const headAfterReopen = revisionRepository.getCurrent("e005:restart-projection:region-a");
+
+  assert.deepEqual(restored.getRecord(headAfterReopen.record.id), {
+    id: headAfterReopen.record.id,
+    content: headAfterReopen.record.content,
+    kind: "rule",
+    status: "validated",
+    confidence: 0.8,
+    tags: ["e005-benchmark"],
+    provenance: {
+      sourceType: "experiment",
+      sourceRef: "E005-shared-learning-cycle",
+      recordedAt: headAfterReopen.record.createdAt
+    },
+    evidenceRefs: ["source-0", "source-1", "source-2", "source-3"]
+  });
+  assert.equal(headAfterReopen.version, 2);
+  await revisionRepository.close();
+  await knowledgeStore.close();
+  closed = true;
 });
