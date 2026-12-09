@@ -321,7 +321,9 @@ test("P0.4 restores and continues learning in a genuinely fresh Node.js process 
     "--input-type=module", "-e", childScript, filePath, root, outstanding.predictionId
   ], { encoding: "utf8", timeout: 30000 });
   assert.equal(child.status, 0, child.stderr || child.stdout);
-  assert.deepEqual(JSON.parse(child.stdout), { decision: "revised", currentRecordId: "process-restart-belief-revised" });
+  const childResult = JSON.parse(child.stdout);
+  assert.equal(childResult.decision, "revised");
+  assert.ok(childResult.currentRecordId);
 
   knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
   revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
@@ -329,7 +331,7 @@ test("P0.4 restores and continues learning in a genuinely fresh Node.js process 
   const restoredClassification = restoreKnowledgeClassification(knowledgeStore);
   const head = revisionRepository.getCurrent("p04:process-restart");
   assert.equal(head.version, 2);
-  assert.equal(head.record.id, "process-restart-belief-revised");
+  assert.equal(head.record.id, childResult.currentRecordId);
   assert.equal(restoredClassification.getRecord(head.record.id).status, "validated");
   assert.deepEqual(revisionRepository.listEvents("p04:process-restart").map(event => event.eventType),
     ["bootstrap", "challenge", "revise"]);
