@@ -1,6 +1,6 @@
 # E005 — Knowledge Improvement
 
-**Status:** E005.1 S1 implementation and benchmark review fixes are in draft PR #53. BRAIN-OS CI run #48222787671 passed on source commit `6c131eb586a28deedd77962ed69ede5b48f7e24f`; artifact #16246766797 contains 360 baseline episodes, episode-level descriptive confidence intervals, limitations and the S2 dependency. S1 is ready for acceptance review; PR remains unmerged. BRAIN-OS candidate remains pending S3.
+**Status:** E005.1 benchmark foundation accepted and merged via PR #53 (merge commit `6f81ec8aa8e134e0ba19ddbc2abad238f6556651`). CI run #500 passed on the exact PR head `df0e9eb35159a56393f28e19715f5bc49f158293`; baseline artifact #16246766797 contains 360 episodes and descriptive intervals. This accepts the benchmark harness and controls, not BRAIN-OS candidate performance; the candidate remains pending the shared cognitive-loop adapter and later held-out evaluation.
 **Branch:** `e005-knowledge-improvement`
 **Canonical milestone:** E005 in `docs/EXPERIMENT_ROADMAP.md`.
 **Architecture rule:** One shared BRAIN-OS cognitive system. E005 extends the existing knowledge, evidence, prediction, activation and memory lifecycle. It must not create a domain-specific intelligence engine, private application memory or a second knowledge graph.
@@ -10,13 +10,13 @@
 | Sprint | Status | Evidence / next gate |
 |---|---|---|
 | S0 — Design and contract | Complete (plan-only PR #52 merged) | Architecture constraints and append-only ADR recorded |
-| S1 — E005.1 benchmark | Ready for acceptance review | BRAIN-OS CI #48222787671 passed on commit `6c131eb586a28deedd77962ed69ede5b48f7e24f`; artifact #16246766797 contains 360 baseline episodes (6 scenarios × 20 held-out seeds × 3 controls), descriptive intervals and limitations. Review the report and S1 exit criteria before acceptance; candidate is pending S3 |
-| S2 — E005.2 revision persistence | Not started | Depends on S1 contract review |
+| S1 — E005.1 benchmark | Accepted (PR #53 merged) | CI #500 passed on exact PR head `df0e9eb`; artifact #16246766797 contains 360 baseline episodes. This accepts the benchmark harness and baseline controls only; no candidate result is claimed |
+| S2 — E005.2 revision persistence | Implementation and CI passed; review in progress | PR #54; BRAIN-OS CI #505 passed on head `8ff9b42`; dedicated revision persistence tests and full active shared-core regression suite passed. Awaiting acceptance review; PR remains draft and unmerged |
 | S3 — E005.2 cognitive loop | Not started | Depends on revision persistence and evidence gate |
 | S4 — E005.3 independent evaluation | Not started | Freeze thresholds and held-out manifest before test run |
 | S5 — E005.4 integration/release | Not started | Root shared-core regression and release validation |
 
-The S1 BRAIN-OS candidate adapter is deliberately pending S3. Baseline results must not be presented as BRAIN-OS cognitive-learning results.
+The E005.1 BRAIN-OS candidate adapter remains pending the shared cognitive-loop integration sprint. Baseline results must not be presented as BRAIN-OS cognitive-learning results.
 
 ## 1. Research question
 

@@ -1,6 +1,6 @@
 # ADR-E005-001 — Append-only knowledge revision in the shared store
 
-- **Status:** Proposed for review with E005 design
+- **Status:** Accepted design; implementation in progress on `e005-2-append-only-revision-persistence`
 - **Date:** 2026-12-08
 - **Decision scope:** E005 knowledge revision lifecycle
 
