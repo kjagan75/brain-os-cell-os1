@@ -21,7 +21,7 @@ function sample(random, probability) {
 
 function probabilityFor(scenario, index, context) {
   if (scenario === "reliable-contradiction") return index < 30 ? 0.9 : 0.1;
-  if (scenario === "distribution-shift") return index < 30 ? 0.9 : 0.65;
+  if (scenario === "distribution-shift") return index < 30 ? 0.9 : 0.35;
   if (scenario === "transient-noise" && index >= 20 && index < 25) return 0.1;
   if (scenario === "misleading-dependent-evidence" && index >= 30 && index < 45) return 0.1;
   if (scenario === "context-definition-mismatch") return context === "region-b" ? 0.1 : 0.9;
@@ -87,7 +87,7 @@ export function generateEpisode({ scenario, seed, steps = 60 } = {}) {
     changePoints: Object.freeze(
       scenario === "reliable-contradiction" || scenario === "distribution-shift"
         ? [30]
-        : scenario === "context-definition-mismatch" ? [30] : []
+        : scenario === "context-definition-mismatch" ? [] : []
     )
   });
   return Object.freeze({ publicEpisode, evaluation });
