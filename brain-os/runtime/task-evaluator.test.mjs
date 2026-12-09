@@ -73,13 +73,10 @@ test("rejects mismatched execution traces and oversized criterion sets", async (
     task, retrieveKnowledge, assessCriterion: async () => ({ status: "unknown" }),
     execution: { taskId: "another-task" }
   }), /taskId must match/);
-  await assert.rejects(() => evaluateTaskAndPlanRecovery({
-    task: createGoalTask({
-      id: task.id, goal: task.goal, constraints: [...task.constraints],
-      successCriteria: Array.from({ length: 21 }, (_, i) => "criterion " + i),
-      createdAt: task.createdAt
-    }),
-    retrieveKnowledge, assessCriterion: async () => ({ status: "unknown" })
+  assert.throws(() => createGoalTask({
+    id: task.id, goal: task.goal, constraints: [...task.constraints],
+    successCriteria: Array.from({ length: 21 }, (_, i) => "criterion " + i),
+    createdAt: task.createdAt
   }), /at most 20 items/);
 });
 
