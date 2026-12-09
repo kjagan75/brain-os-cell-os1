@@ -12,12 +12,12 @@ function finiteUnit(value, label) {
   return value;
 }
 
-/** Three-of-four sequential confirmation over rolling comparisons. */
+/** Two-of-three sequential confirmation over non-overlapping micro-windows. */
 export class SequentialEvidenceAccumulator {
   #windowSize;
   #requiredEvidence;
   #history = [];
-  constructor({ windowSize = 4, requiredEvidence = 3 } = {}) {
+  constructor({ windowSize = 3, requiredEvidence = 2 } = {}) {
     if (!Number.isInteger(windowSize) || windowSize < 2) throw new TypeError("windowSize must be an integer >= 2");
     if (!Number.isInteger(requiredEvidence) || requiredEvidence < 2 || requiredEvidence > windowSize) {
       throw new TypeError("requiredEvidence must be between 2 and windowSize");
@@ -231,9 +231,9 @@ export class ConfirmedResidualShiftDetector {
   #confirmationSamples = [];
   #confirmations = 0;
   #observations = 0;
-  #rollingWindowSize = 4;
+  #rollingWindowSize = 3;
   #regimeSamples = [];
-  #evidence = new SequentialEvidenceAccumulator({ windowSize: 4, requiredEvidence: 3 });
+  #evidence = new SequentialEvidenceAccumulator({ windowSize: 3, requiredEvidence: 2 });
 
   constructor({
     baselineWindowSize = 12,
@@ -282,7 +282,6 @@ export class ConfirmedResidualShiftDetector {
         difference: null, threshold: null, confirmations: 0, direction: null, signal: false });
     }
     this.#recent.push(residual);
-    if (this.#recent.length > this.#rollingWindowSize) this.#recent.shift();
     this.#regimeSamples.push(residual);
     if (this.#regimeSamples.length > this.#baselineWindowSize) this.#regimeSamples.shift();
     if (this.#recent.length < this.#rollingWindowSize) {
@@ -300,6 +299,7 @@ export class ConfirmedResidualShiftDetector {
     const qualifies = Math.abs(difference) >= threshold;
     const direction = qualifies ? (difference > 0 ? "residual-increase" : "residual-decrease") : null;
     const evidence = this.#evidence.update({ qualifies, direction });
+    this.#recent = [];
     const signal = evidence.signal;
     if (signal) {
       // Only samples from the newly confirmed regime become the next baseline.
