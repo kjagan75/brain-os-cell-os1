@@ -171,4 +171,4 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - Composition: cognitive cycle -> shared SQLite retrieval -> bounded local synthetic booking persistence and confirmation actions -> persisted-state verifier -> evidence-backed task evaluator -> JSON report.
 - The verifier checks the booking row exists before confirmation and both records persist. Only after writing the verification artifact does the demo add validated evidence records referencing it.
 - Repeat runs using the same database and booking ID are intended to be idempotent. No external booking provider, payment or messaging integration is connected.
-- Dedicated CI step runs integration/restart tests. Inspect PR #77 CI before declaring V0.1-6 complete.
+- Dedicated CI step runs integration/restart tests. CI run #48415042526 passed, including the end-to-end demo and restart/idempotency tests. V0.1-6 implementation is CI-validated; inspect the retained report/test evidence before release review.
