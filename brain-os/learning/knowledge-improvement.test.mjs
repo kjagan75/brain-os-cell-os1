@@ -10,7 +10,7 @@ import { KnowledgeClassification, restoreKnowledgeClassification, knowledgeClass
 import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { SqliteKnowledgeRevisionRepository } from "../../e0041p/src/sqlite-knowledge-revision-repository.mjs";
 import { SharedKnowledgeLearningCycle } from "./knowledge-improvement.mjs";
-import { PageHinkleyResidualDetector } from "./sequential-drift-detector.mjs";
+import { BidirectionalPageHinkleyResidualDetector } from "./sequential-drift-detector.mjs";
 
 const requireFromPersistence = createRequire(new URL("../../e0041p/package.json", import.meta.url));
 const Database = requireFromPersistence("better-sqlite3");
@@ -154,9 +154,9 @@ test("a replayed drift alert alone cannot change the knowledge head or revision 
       eventType: "drift-detector",
       beliefKey: "claim:region-a",
       payload: {
-        kind: "update", detector: "page-hinkley-residual", context: "region-a",
-        predictionId: "detector-only-" + index, residual,
-        result, snapshot: detector.snapshot(), options,
+        kind: "update", detector: "bidirectional-page-hinkley-residual", context: "region-a",
+        predictionId: "detector-only-" + index, observationIndex: index, residual,
+        result, snapshot: detector.snapshot(), resetAfterSignal: result.signal, options,
         signal: result.signal, recordedAt: "2026-12-09T12:00:00.000Z"
       },
       occurredAt: "2026-12-09T12:00:00.000Z"
