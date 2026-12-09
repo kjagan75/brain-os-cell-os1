@@ -139,6 +139,7 @@ async function runCandidate(publicEpisode, mode) {
       auditCompletenessRate: journalObservations.length === 0 ? 1 : completeAuditEvents / journalObservations.length,
       uniqueJournalEventIds,
       journalEventCount: journal.length,
+      revisionProvenancePass: revisionProvenance.every(event => event.pass),
       revisionProvenance
     },
     revisions: candidate.revisions
