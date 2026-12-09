@@ -65,7 +65,6 @@ jobs:
       - name: Execute the approved E005.4 evaluation once
         env:
           BRAIN_OS_E0054_APPROVAL: ${{ inputs.approval_token }}
-          BRAIN_OS_EVALUATOR_SOURCE_COMMIT: ${{ fromJSON('"' + github.event.repository.default_branch + '"') }}
         run: |
           set -euo pipefail
           PIN=$(node -e "const a=require('./e005/bench/e005.4-corrective-evaluation-authorization.json'); process.stdout.write(a.evaluatorSourceCommit)")
