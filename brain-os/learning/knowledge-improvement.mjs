@@ -390,7 +390,8 @@ export class SharedKnowledgeLearningCycle {
    * as an unresolved trace and cannot revise validated knowledge.
    */
   observe({ predictionId, observation } = {}) {
-    const prediction = this.#predictions.get(required(predictionId, "predictionId"));
+    predictionId = required(predictionId, "predictionId");
+    const prediction = this.#predictions.get(predictionId);
     if (!prediction) throw new Error("prediction not found or already consumed");
     if (!observation || typeof observation !== "object" || Array.isArray(observation)) {
       throw new TypeError("observation is required");
@@ -410,9 +411,6 @@ export class SharedKnowledgeLearningCycle {
       quality: unit(observation.quality, "observation.quality"),
       integrity: observation.integrity, observedAt
     };
-    // Consume only after all caller-controlled fields have passed validation.
-    // Durable processing/recovery boundaries are handled separately by P0.3.
-    this.#predictions.delete(predictionId);
 
     let rejection = null;
     if (context !== prediction.context) rejection = "context-mismatch";
@@ -420,32 +418,50 @@ export class SharedKnowledgeLearningCycle {
     else if (baseTrace.integrity !== "verified") rejection = "integrity-not-verified";
     else if (this.#lineages.get(prediction.beliefKey)?.has(lineageId)) rejection = "dependent-evidence-lineage";
 
+    const persistObservation = result => {
+      this.#revisions.appendLearningEvent({
+        eventId: "observation:" + predictionId,
+        eventType: "observation", beliefKey: prediction.beliefKey,
+        predictionId, payload: result,
+        occurredAt: result.observedAt ? new Date(result.observedAt).toISOString() : this.clock().toISOString()
+      });
+    };
+    const commitObservationState = (result, nextPending = null) => {
+      if (rejection === null) {
+        const lineageSet = new Set(this.#lineages.get(prediction.beliefKey) ?? []);
+        lineageSet.add(lineageId);
+        this.#lineages.set(prediction.beliefKey, lineageSet);
+        if (nextPending) this.#pending.set(prediction.beliefKey + "::" + prediction.context, nextPending);
+      }
+      this.#predictions.delete(predictionId);
+      this.#trace.push({ type: "observation", ...result });
+      return result;
+    };
+
     if (rejection) {
       const result = { ...baseTrace, decision: "unresolved", reason: rejection };
-      this.#recordTrace("observation", result);
-      return result;
+      persistObservation(result);
+      return commitObservationState(result);
     }
 
     const current = this.#revisions.getCurrent(prediction.beliefKey);
     if (!current) throw new Error("belief head disappeared during observation");
     if (current.record.id !== prediction.recordId) {
       const result = { ...baseTrace, decision: "unresolved", reason: "stale-prediction" };
-      this.#recordTrace("observation", result);
-      return result;
+      persistObservation(result);
+      return commitObservationState(result);
     }
-    const lineageSet = this.#lineages.get(prediction.beliefKey) ?? new Set();
-    lineageSet.add(lineageId);
-    this.#lineages.set(prediction.beliefKey, lineageSet);
 
     const currentProbability = current.record.metadata?.learningState?.probability ?? prediction.probability;
     const contradicts = (observation.value ? 1 : 0) !== (currentProbability >= 0.5 ? 1 : 0);
     const key = prediction.beliefKey + "::" + prediction.context;
-    const pending = this.#pending.get(key) ?? [];
+    const pending = [...(this.#pending.get(key) ?? [])];
     pending.push({ ...baseTrace, predictionId, probability: observation.value ? 1 : 0, contradicts });
     if (pending.length > this.#minimumIndependentEvidence) pending.shift();
-    this.#pending.set(key, pending);
     const contradictionCount = pending.filter(item => item.contradicts).length;
 
+    // Decision events are idempotent by state: a failed observation append can be retried
+    // without creating another challenge/reaffirm transition.
     if (contradicts && current.status === "active") {
       this.#revisions.recordDecision({
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
@@ -478,10 +494,10 @@ export class SharedKnowledgeLearningCycle {
         provenance: { sourceType: "experiment", sourceRef: "E005-shared-learning-cycle", recordedAt: nextRecord.createdAt },
         evidenceRefs
       };
-      // Validate the new immutable E004 record before committing its shared-store version.
       normalizeKnowledgeRecord(classified);
       nextRecord.metadata.classification = knowledgeClassificationMetadata(classified);
       const result = { ...baseTrace, decision: "revised", probability: nextProbability };
+      const occurredAt = new Date(result.observedAt).toISOString();
       const committed = this.#revisions.reviseBeliefWithLearningEvent({
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
         newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
@@ -489,16 +505,17 @@ export class SharedKnowledgeLearningCycle {
         evidenceRefs,
         evaluatorDecision: { gate: "passed", independentLineages: pending.length, contradictionCount, minimumRequired: this.#minimumIndependentEvidence, minimumContradictions: this.minimumContradictions, priorWeight: this.priorWeight },
         confidenceBefore: current.record.confidence, confidenceAfter: classified.confidence,
-        occurredAt: result.observedAt ? new Date(result.observedAt).toISOString() : this.clock().toISOString(),
+        occurredAt,
         learningEvent: {
+          eventId: "observation:" + predictionId,
           eventType: "observation", beliefKey: prediction.beliefKey,
-          predictionId, payload: result,
-          occurredAt: result.observedAt ? new Date(result.observedAt).toISOString() : this.clock().toISOString()
+          predictionId, payload: result, occurredAt
         }
       });
       result.currentRecordId = committed.head.record.id;
       this.#classification.addRecord(classified);
       this.#pending.set(key, []);
+      this.#predictions.delete(predictionId);
       this.#trace.push({ type: "observation", ...result });
       return result;
     }
@@ -513,6 +530,7 @@ export class SharedKnowledgeLearningCycle {
         confidenceBefore: current.record.confidence
       });
     }
+
     const result = {
       ...baseTrace,
       decision: contradicts ? "challenge" : "retain",
@@ -520,8 +538,8 @@ export class SharedKnowledgeLearningCycle {
       independentObservations: pending.length,
       independentContradictions: contradictionCount
     };
-    this.#recordTrace("observation", result);
-    return result;
+    persistObservation(result);
+    return commitObservationState(result, pending);
   }
 
   getTrace() { return structuredClone(this.#trace); }
