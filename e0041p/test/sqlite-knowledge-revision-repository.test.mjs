@@ -113,8 +113,10 @@ test("challenge and reaffirm events append without changing the current version"
   const revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
   revisions.bootstrapBelief({ beliefKey: "claim:x", recordId: "v1", reason: "test" });
   revisions.recordDecision({ beliefKey: "claim:x", expectedCurrentRecordId: "v1", eventType: "challenge", reason: "conflicting observation", observationRefs: ["obs-1"] });
+  assert.equal(revisions.getCurrent("claim:x").status, "challenged");
   revisions.recordDecision({ beliefKey: "claim:x", expectedCurrentRecordId: "v1", eventType: "reaffirm", reason: "independent check supports belief", evidenceRefs: ["ev-2"] });
   assert.equal(revisions.getCurrent("claim:x").record.id, "v1");
+  assert.equal(revisions.getCurrent("claim:x").status, "active");
   assert.deepEqual(revisions.listEvents("claim:x").map(e => e.eventType), ["bootstrap", "challenge", "reaffirm"]);
   await revisions.close();
   await store.close();
