@@ -637,6 +637,18 @@ test("distribution-shift revisions require two fresh confirmation windows before
     "one strong-looking window must not reverse a revised belief");
   assert.equal(revisions.getCurrent("claim:region-a").status, "challenged");
   assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 1);
+
+  const sustainedReverse = [true, true, true, false, true, true, true, false];
+  let secondRevision;
+  for (const [offset, value] of sustainedReverse.entries()) secondRevision = submit(14 + offset, value);
+  assert.equal(secondRevision.decision, "revised",
+    "two separate confirmation windows should still permit a sustained genuine reversal");
+  const finalHead = revisions.getCurrent("claim:region-a");
+  assert.equal(finalHead.version, 3);
+  assert.equal(finalHead.record.metadata.learningState.priorProbability, 0.18,
+    "the second revision must use the current belief as its prior");
+  assert.ok(finalHead.record.metadata.learningState.probability > 0.5);
+  assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 2);
 });
 
 
