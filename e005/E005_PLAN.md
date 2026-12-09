@@ -523,3 +523,9 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 - BRAIN-OS CI run [#760](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48332254009) passed on exact head e21b2a005a574e5e730d60f29ad4e5f7e9abd4b3. Shared-core regression, detector tests, runner syntax, non-consuming preflight and the separate-seed smoke run all passed.
 - The full development benchmark step was correctly skipped on ordinary PR CI. No seed in 53000–53099 has been consumed.
 - **Next action:** manually dispatch BRAIN-OS CI on branch e005-3-sequential-drift-challenge with input e00534_development=true. This will run only the new E005.3.4 development benchmark (the older benchmark steps are explicitly skipped for workflow_dispatch) and retain the report artifact. Review that report before E005.3.4d tuning.
+
+### E005.3.4c one-time development execution trigger
+
+- Reserved development seeds 53000–53099 are authorized for this single development run only. The trigger commit is marked with the unique token [E00534-DEV-ONCE-53000-53099].
+- The CI workflow runs the paired E005.3.4 benchmark only for this exact push-token condition. All historical E005 benchmark steps remain disabled, and the runner rejects workflow reruns (attempt number greater than one).
+- This is development evidence only. The held-out acceptance set remains untouched and requires separate approval.
