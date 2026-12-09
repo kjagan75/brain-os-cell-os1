@@ -91,6 +91,35 @@ jobs:
               }
             }
 
+      - name: Wait for BRAIN-OS CI on this exact commit to pass
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branch = context.ref.replace("refs/heads/", "");
+            const deadline = Date.now() + 30 * 60 * 1000;
+            while (Date.now() < deadline) {
+              const result = await github.rest.actions.listWorkflowRuns({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                workflow_id: "test.yml",
+                branch,
+                event: "pull_request",
+                per_page: 100
+              });
+              const matching = result.data.workflow_runs.filter(run => run.head_sha === context.sha);
+              const completed = matching.find(run => run.status === "completed");
+              if (completed) {
+                if (completed.conclusion !== "success") {
+                  core.setFailed("BRAIN-OS CI did not pass for the exact trigger commit.");
+                  return;
+                }
+                core.info("BRAIN-OS CI passed for " + context.sha);
+                return;
+              }
+              await new Promise(resolve => setTimeout(resolve, 15000));
+            }
+            core.setFailed("Timed out waiting for BRAIN-OS CI on the exact trigger commit.");
+
       - name: Install shared SQLite persistence dependencies
         run: npm install --prefix e0041p --no-audit --no-fund
 
