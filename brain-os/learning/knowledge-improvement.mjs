@@ -683,10 +683,10 @@ export class SharedKnowledgeLearningCycle {
       this.#lineages.set(prediction.beliefKey, lineageSet);
       this.#pending.set(key, []);
       this.#forecast.set(key, result.forecastProbability);
-      this.#predictions.delete(predictionId);
       const drift = this.#recordDriftObservation(prediction, observation, occurredAt);
       result.driftSignal = drift.signal;
       result.driftChallengeOpen = drift.challengeOpen;
+      this.#predictions.delete(predictionId);
       this.#trace.push({ type: "observation", ...result });
       return result;
     }
