@@ -90,6 +90,10 @@
       [
         53000,
         53099
+      ],
+      [
+        54000,
+        54099
       ]
     ],
     "developmentRangeOnly": true,
@@ -99,18 +103,17 @@
       [
         53000,
         53099
-      ]
-    ],
-    "noReuse": true,
-    "reservedDevelopmentRanges": [
+      ],
       [
         54000,
         54099
       ]
-    ]
+    ],
+    "noReuse": true,
+    "reservedDevelopmentRanges": []
   },
   "executionRecord": {
-    "status": "one-time-development-run-triggered",
+    "status": "development-run-completed-failed-gates",
     "seedRange": [
       54000,
       54099
@@ -128,6 +131,34 @@
       "seedsConsumed": true
     },
     "triggerCommitAuthorized": true,
-    "reportRetentionValidation": "preflight-and-smoke-validation-passed-on-current-branch-head"
+    "reportRetentionValidation": "preflight-and-smoke-validation-passed-on-current-branch-head",
+    "completedRun": {
+      "workflowRunId": 48335873541,
+      "runAttempt": 1,
+      "sourceCommit": "9c4321ebc998956920fabcada04615e2b7f4ad5e",
+      "workflowConclusion": "success",
+      "benchmarkStatus": "development-complete",
+      "overallPass": false,
+      "seedRange": [
+        54000,
+        54099
+      ],
+      "totalPolicyEpisodes": 3500,
+      "reportArtifactId": 16299734309,
+      "reportArtifactName": "e005.3.4-development-report",
+      "reportArtifactSha256": "ed924f2f703f17d7c0b1ba51a46dc986ff2e89d64b0c6b7a1e22108b22e1c92b",
+      "reportValidation": "passed",
+      "artifactRetention": "passed",
+      "gates": {
+        "reliableContradictionDetectionRecall": 1,
+        "moderateShiftDetectionRecall": 0.97,
+        "returnToBaselineChangeDetectionRecall": 0.92,
+        "falseRevisionPass": true,
+        "auditPass": true,
+        "controlParityPass": true,
+        "regressionPass": false
+      },
+      "failedReason": "Nine regression events/post-shift reversions in return-to-baseline candidate episodes; detector-only alerts did not alter revision decisions. Detector false-challenge episodes were high across stationary and transient/no-change scenarios."
+    }
   }
 }
