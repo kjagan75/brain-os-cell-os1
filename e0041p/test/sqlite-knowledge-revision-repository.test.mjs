@@ -330,3 +330,106 @@ test("upgrades the existing learning journal schema without losing prior events"
   assert.equal(revisions.listLearningJournal({ beliefKey: "claim:legacy" }).length, 2);
   await revisions.close();
 });
+
+
+test("P0.4 injected SQLite failures roll back every revision transaction boundary and allow retry", async t => {
+  const cases = [
+    {
+      name: "revision event insert",
+      trigger: `CREATE TRIGGER inject_revision_event BEFORE INSERT ON knowledge_revision_events
+        WHEN NEW.event_type='revise' BEGIN SELECT RAISE(ABORT,'injected revision-event failure'); END;`
+    },
+    {
+      name: "belief head update",
+      trigger: `CREATE TRIGGER inject_head_update BEFORE UPDATE ON knowledge_revision_heads
+        WHEN NEW.current_record_id='v2' BEGIN SELECT RAISE(ABORT,'injected head-update failure'); END;`
+    },
+    {
+      name: "learning journal insert",
+      trigger: `CREATE TRIGGER inject_learning_journal BEFORE INSERT ON knowledge_learning_journal
+        WHEN NEW.event_id='observation:failure-boundary' BEGIN SELECT RAISE(ABORT,'injected journal failure'); END;`
+    }
+  ];
+
+  for (const scenario of cases) {
+    const filePath = await fixture(t);
+    const store = await new SqliteKnowledgeStore({ filePath }).open();
+    await store.add(record("v1", "Original"));
+    const revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+    revisions.bootstrapBelief({ beliefKey: "claim:p04:" + scenario.name, recordId: "v1", reason: "test" });
+    const beliefKey = "claim:p04:" + scenario.name;
+    const faultDb = new Database(filePath);
+    faultDb.exec(scenario.trigger);
+
+    const commit = () => revisions.reviseBeliefWithLearningEvent({
+      beliefKey, expectedCurrentRecordId: "v1",
+      newRecord: record("v2", "Revised"),
+      reason: "Atomic P0.4 fault injection",
+      observationRefs: ["prediction-p04"], evidenceRefs: ["evidence-p04"],
+      evaluatorDecision: { gate: "passed" }, confidenceBefore: 0.9, confidenceAfter: 0.95,
+      learningEvent: {
+        eventId: "observation:failure-boundary", eventType: "observation",
+        beliefKey, predictionId: "prediction-p04",
+        payload: { predictionId: "prediction-p04", decision: "revised" }
+      }
+    });
+
+    assert.throws(commit, /injected/);
+    assert.equal(revisions.getCurrent(beliefKey).record.id, "v1", scenario.name + " must preserve prior head");
+    assert.equal(revisions.getCurrent(beliefKey).version, 1, scenario.name + " must preserve prior version");
+    assert.equal(revisions.getHistoricalRecord("v2"), null, scenario.name + " must roll back inserted record");
+    assert.deepEqual(revisions.listEvents(beliefKey).map(event => event.eventType), ["bootstrap"]);
+    assert.equal(revisions.listLearningJournal({ beliefKey, eventType: "observation" }).length, 0);
+
+    faultDb.exec("DROP TRIGGER " + (
+      scenario.name === "revision event insert" ? "inject_revision_event" :
+      scenario.name === "belief head update" ? "inject_head_update" : "inject_learning_journal"
+    ));
+    commit();
+    assert.equal(revisions.getCurrent(beliefKey).record.id, "v2");
+    assert.equal(revisions.getCurrent(beliefKey).version, 2);
+    assert.deepEqual(revisions.listEvents(beliefKey).map(event => event.eventType), ["bootstrap", "revise"]);
+    assert.equal(revisions.listLearningJournal({ beliefKey, eventType: "observation" }).length, 1);
+
+    faultDb.close();
+    await revisions.close();
+    await store.close();
+  }
+});
+
+test("P0.4 injected challenge journal failure rolls back decision status and event", async t => {
+  const filePath = await fixture(t);
+  const store = await new SqliteKnowledgeStore({ filePath }).open();
+  await store.add(record("v1", "Original"));
+  const revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  revisions.bootstrapBelief({ beliefKey: "claim:p04:challenge", recordId: "v1", reason: "test" });
+  const faultDb = new Database(filePath);
+  faultDb.exec(`CREATE TRIGGER inject_challenge_journal BEFORE INSERT ON knowledge_learning_journal
+    WHEN NEW.event_id='observation:challenge-fault' BEGIN SELECT RAISE(ABORT,'injected challenge journal failure'); END;`);
+
+  const commit = () => revisions.recordDecisionWithLearningEvent({
+    beliefKey: "claim:p04:challenge", expectedCurrentRecordId: "v1",
+    eventType: "challenge", reason: "Verified conflicting evidence",
+    observationRefs: ["prediction-challenge"], evidenceRefs: ["evidence-challenge"],
+    learningEvent: {
+      eventId: "observation:challenge-fault", eventType: "observation",
+      beliefKey: "claim:p04:challenge", predictionId: "prediction-challenge",
+      payload: { predictionId: "prediction-challenge", decision: "challenge" }
+    }
+  });
+
+  assert.throws(commit, /injected challenge journal failure/);
+  assert.equal(revisions.getCurrent("claim:p04:challenge").status, "active");
+  assert.deepEqual(revisions.listEvents("claim:p04:challenge").map(event => event.eventType), ["bootstrap"]);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:p04:challenge", eventType: "observation" }).length, 0);
+
+  faultDb.exec("DROP TRIGGER inject_challenge_journal");
+  commit();
+  assert.equal(revisions.getCurrent("claim:p04:challenge").status, "challenged");
+  assert.deepEqual(revisions.listEvents("claim:p04:challenge").map(event => event.eventType), ["bootstrap", "challenge"]);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:p04:challenge", eventType: "observation" }).length, 1);
+
+  faultDb.close();
+  await revisions.close();
+  await store.close();
+});
