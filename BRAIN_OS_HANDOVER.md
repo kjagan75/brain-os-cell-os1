@@ -1,3 +1,16 @@
+# Current continuation status — 2026-12-09
+
+The repository's authoritative current milestone is E005.3.11. The historical handover below is retained; use the current execution status in `docs/EXPERIMENT_ROADMAP.md` for the latest plan.
+
+- E005.3.10 run [48407400203](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48407400203) succeeded: 140 paired episodes, 420 detector runs, seeds 59000–59019, all eight configured gates passed. Artifact ID: 16336243801. This seed range is consumed and must never be rerun or reused.
+- E005.3.11 independent audit is recorded in [PR #70](https://github.com/kjagan75/brain-os-cell-os1/pull/70), stacked on [PR #69](https://github.com/kjagan75/brain-os-cell-os1/pull/69). Both PRs are draft/open/unmerged.
+- Audit recomputed the eight gate counts and paired delay summaries from episode-level signals. It found the near-boundary scenario is not sustained: high residual bursts occur only at indices 16–19 and 24–27, followed by low residuals through index 59. Candidate emits an increase then a decrease in all 20 episodes; the decrease may be valid recovery detection, but the gate does not score it.
+- Candidate moderate-shift mean detection delay is 9 observations versus 5 for the prior confirmed detector. Return-to-baseline increase/decrease detection is 7 versus 11 observations (candidate faster). Zero-width paired intervals reflect constant differences across these deterministic seeds and are descriptive only.
+- Integration is blocked. No merge, held-out access, new benchmark, or new seed range is authorized.
+- Proposed next step E005.3.12: correct scenario semantics, score recovery/reversal behaviour, add a moderate-shift latency/non-inferiority criterion, and strengthen independent validation. Prepare a new development range only after design review and explicit user approval.
+
+---
+
 # BRAIN-OS / CELL-OS — Continuity Handover
 
 Last maintained: 2026-12-06
