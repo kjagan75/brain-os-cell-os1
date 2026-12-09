@@ -493,7 +493,7 @@ export class SqliteKnowledgeRevisionRepository {
     if (eventType !== null && !["prediction", "observation", "verification-selection", "hypothesis-comparison", "verification-execution"].includes(eventType)) {
       throw new Error("invalid learning journal eventType");
     }
-    if (!Number.isInteger(limit) || limit < 1 || limit > 10000) throw new Error("limit must be an integer from 1 to 10000");
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100000) throw new Error("limit must be an integer from 1 to 100000");
     if (!Number.isSafeInteger(afterSequence) || afterSequence < 0) throw new Error("afterSequence must be a non-negative safe integer");
     const clauses = ["sequence > ?"], values = [afterSequence];
     if (beliefKey !== null) { clauses.push("belief_key=?"); values.push(beliefKey); }
