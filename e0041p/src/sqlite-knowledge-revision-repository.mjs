@@ -413,8 +413,13 @@ export class SqliteKnowledgeRevisionRepository {
       const committedDecision = this.#db.prepare(`
         SELECT event_type FROM knowledge_revision_events
         WHERE belief_key=? AND event_type=? AND new_record_id IS NULL
+          AND reason=? AND observation_refs_json=? AND evidence_refs_json=?
+          AND evaluator_decision_json=? AND occurred_at=?
         ORDER BY occurred_at DESC LIMIT 1
-      `).get(beliefKey, eventType);
+      `).get(
+        beliefKey, eventType, reason, JSON.stringify(observationRefs),
+        JSON.stringify(evidenceRefs), decisionJson, new Date(occurredAt).toISOString()
+      );
       const head = this.getCurrent(beliefKey);
       const expectedStatus = eventType === "challenge" ? "challenged" : eventType === "refute" ? "refuted" : "active";
       if (!committedDecision || !head || head.status !== expectedStatus) {
