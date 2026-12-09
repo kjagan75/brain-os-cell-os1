@@ -15,7 +15,7 @@
 
 ## Current execution status (2026-12-09 — authoritative)
 
-- **Active milestone:** E005.1 deterministic knowledge-improvement benchmark only, on draft PR [#53](https://github.com/kjagan75/brain-os-cell-os1/pull/53). S1 is in progress; the consolidated workflow configuration is being validated. Do not start S2 until S1 acceptance is evidenced and reviewed.
+- **Active milestone:** E005.1 deterministic knowledge-improvement benchmark only, on draft PR [#53](https://github.com/kjagan75/brain-os-cell-os1/pull/53). S1 implementation and consolidated CI are complete; run #48221160272 passed and artifact #16246075064 is retained. Review the baseline report and S1 exit criteria before accepting S1. Do not start S2 until S1 acceptance is explicitly reviewed.
 - **Deferred applications:** Thirukkural and coding application development/validation are deferred. Existing source and prior evidence are retained, but neither application is part of the current sprint or E005 acceptance.
 - **Deferred historical work:** E001–E003 standalone experiment reruns and completed E004 standalone workflow reruns are deferred. Their accepted historical evidence remains unchanged.
 - **Deferred optional capabilities:** A1.3, A1.4 and A1.5 are deferred. Live Brave/web research is not an E005 prerequisite.
