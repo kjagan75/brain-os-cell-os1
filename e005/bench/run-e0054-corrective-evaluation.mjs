@@ -191,7 +191,8 @@ try {
           revisions: candidate.revisions,
           revisionProvenance: provenanceChecks,
           regionRevisionCounts: Object.fromEntries(["region-a", "region-b"].map(context =>
-            [context, candidate.revisions.filter(item => item.context === context).length]))
+            [context, candidate.revisions.filter(item => item.context === context).length])),
+          regionOutcomes
         }
       });
     }
