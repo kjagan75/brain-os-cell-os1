@@ -181,6 +181,45 @@ test("a replayed drift alert alone cannot change the knowledge head or revision 
   assert.deepEqual(revisions.listEvents("claim:region-a"), revisionEventsBefore);
 });
 
+test("interleaved contexts use independent detector state and replay independently", async t => {
+  const { cycle, revisions, classification } = await setup(t, 0.9);
+  const submit = (context, index, value) => {
+    const prediction = cycle.predict({ beliefKey: "claim:region-a", context });
+    return cycle.observe({
+      predictionId: prediction.predictionId,
+      observation: observation(index, value, {
+        context, sourceId: context + "-source-" + index,
+        lineageId: context + "-lineage-" + index,
+        evidenceRef: context + "-evidence-" + index
+      })
+    });
+  };
+  // Warm each context independently with low residuals, interleaving updates.
+  for (let index = 0; index < 12; index += 1) {
+    submit("region-a", index, true);
+    submit("region-b", index, true);
+  }
+  // Only region A changes regime. Region B continues its own stable stream.
+  for (let index = 12; index < 18; index += 1) {
+    submit("region-a", index, false);
+    submit("region-b", index, true);
+  }
+  const challenges = cycle.getDriftChallenges();
+  assert.ok(challenges.some(item => item.beliefKey === "claim:region-a" && item.context === "region-a"));
+  assert.ok(!challenges.some(item => item.context === "region-b"));
+
+  const before = revisions.getCurrent("claim:region-a");
+  const revisionEventsBefore = revisions.listEvents("claim:region-a");
+  const restarted = new SharedKnowledgeLearningCycle({
+    classificationStore: classification, revisionRepository: revisions
+  });
+  assert.deepEqual(restarted.getDriftChallenges(), challenges);
+  const after = revisions.getCurrent("claim:region-a");
+  assert.equal(after.record.id, before.record.id);
+  assert.equal(after.version, before.version);
+  assert.deepEqual(revisions.listEvents("claim:region-a"), revisionEventsBefore);
+});
+
 test("confirmed residual alerts replay from the append-only journal without revising knowledge", async t => {
   const { cycle, revisions, classification } = await setup(t);
   const options = {
