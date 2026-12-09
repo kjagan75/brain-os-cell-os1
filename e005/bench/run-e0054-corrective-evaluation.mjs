@@ -232,6 +232,12 @@ function wilsonUpper95(successes,trials) {
   const radius=z*Math.sqrt((p*(1-p)+z2/(4*trials))/trials);
   return Math.min(1,(center+radius)/denominator);
 }
+// Statistical implementation self-checks run during validation and before acceptance.
+if (Math.abs(studentTCritical95(1) - 12.706204736) > 1e-6) throw new Error("Student-t df=1 critical-value self-check failed");
+if (Math.abs(studentTCritical95(199) - 1.971956545) > 1e-5) throw new Error("Student-t df=199 critical-value self-check failed");
+if (wilsonUpper95(0, 100) >= 0.05) throw new Error("Wilson 0/100 upper-bound self-check failed");
+if (wilsonUpper95(2, 100) <= 0.05) throw new Error("Wilson 2/100 upper-bound self-check failed");
+
 function intervalOfEpisodeMetric(rows, metric) {
   return studentTInterval(rows.map(row => row.metrics[metric] ?? 0));
 }
