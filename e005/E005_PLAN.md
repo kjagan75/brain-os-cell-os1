@@ -180,3 +180,16 @@ Interpretation:
 - These results improve the two targeted weaknesses, but they do not prove general robustness. Reliable-contradiction Brier also remains a metric to monitor even though utility improved.
 
 **Decision:** retain the adaptive forecast implementation as the current development candidate. Do not mark E005.3 accepted and do not inspect/tune against held-out seeds. Next gate is to freeze the candidate/configuration and E005.4 protocol, then run the independent held-out evaluation once.
+
+
+## E005.4 pre-registration freeze (2026-12-09)
+
+**Candidate frozen:** E005.3 implementation code commit `93d7a53067677cca0d16066464c3a82d171de2ab`; evaluation documentation/source anchor `95083162d1ef62926f27b479ab1235d6a373c277`. The only later changes in the E005.4 branch are the acceptance manifest, evaluator, workflow wiring and this documentation; no candidate implementation or learning-parameter changes are permitted.
+
+**Frozen configuration:** `minimumIndependentEvidence=4`, `minimumContradictions=3`, `priorWeight=1`, `predictionLearningRate=0.25`, `minimumQuality=0.8`. The exact `candidate-development.json` SHA-256 is recorded in `e005/bench/heldout-acceptance-manifest.json`.
+
+**Frozen protocol:** 20 held-out seeds (30000–30019) × six pre-existing scenarios × 60 observations per episode; candidate plus no-update, naive-overwrite and majority/recency controls; all policies receive identical public observations. Candidate sees no scenario labels, evaluator truth, future change points or scoring data. The scorer alone receives evaluator truth. Unit of analysis is a complete episode; candidate/control comparisons are paired by scenario and seed. Report two-sided 95% normal-approximation intervals over paired episode differences. One run only; no interim peeking, tuning, seed replacement or rerun.
+
+**Frozen acceptance gates:** in the combined reliable-contradiction and distribution-shift conditions, against both no-update and naive-overwrite, candidate-minus-control expected Brier must be <= -0.005 with CI upper bound < 0, and expected decision utility must be >= +0.02 with CI lower bound > 0. Stationary and transient-noise false-revision rates must each be <= 5%, and candidate-minus-naive false-revision rate must be <= -5 percentage points with CI upper bound < 0. Misleading/dependent evidence must cause zero candidate revisions. Context-mismatch false-revision rate must be <= 5%. Aggregate candidate regression rate must be <= 5%. All 7,200 candidate observation events must have complete journal audit fields. All six scenarios and all 20 seeds must complete for every policy with raw results retained. Full thresholds and calculation details are authoritative in the frozen manifest.
+
+**Execution control:** The held-out evaluator is wired to run once on the dedicated E005.4 PR branch. Its report artifact is retained even if an acceptance gate fails. A failed gate is a valid result, not permission to tune or rerun. No E005.3 acceptance or merge decision is implied by CI success alone.
