@@ -147,3 +147,11 @@ brain-os/runtime/sqlite-knowledge-retriever.mjs adapts the already-open shared S
 
 ### Governance
 PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No E005.3 benchmark rerun, held-out access, seed allocation or detector tuning is authorized. The E005 candidate stays isolated; the previously confirmed detector remains the fallback only.
+
+
+## V0.1-4 handover update — 2026-12-09
+
+- V0.1-4 bounded execution implemented on branch brain-os-v0.1-4-bounded-execution-v2; draft PR #75 targets the V0.1-2/3 branch PR #74.
+- Executor defaults to dry-run, only calls registered and policy-allowlisted adapters, requires exact-step approval for consequential actions, executes sequentially and enforces action-count, timeout and JSON payload/output bounds.
+- It is a process-local capability boundary, not a hard OS/container sandbox. Adapters are trusted code and must honour AbortSignal. Only synthetic, local, reversible actions are allowed in the initial demo.
+- CI has a dedicated bounded-execution test step. Inspect PR #75 CI and repair failures before V0.1-5.
