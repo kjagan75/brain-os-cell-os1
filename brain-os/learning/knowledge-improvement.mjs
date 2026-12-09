@@ -29,6 +29,7 @@ export class SharedKnowledgeLearningCycle {
   #classification;
   #revisions;
   #minimumIndependentEvidence;
+  #firstRevisionMinimumContradictions;
   #subsequentConfirmationWindows;
   #minimumQuality;
   #predictionPriorWeight;
@@ -44,6 +45,7 @@ export class SharedKnowledgeLearningCycle {
     revisionRepository,
     minimumIndependentEvidence = 5,
     minimumContradictions = 4,
+    firstRevisionMinimumContradictions = minimumContradictions,
     subsequentConfirmationWindows = 3,
     priorWeight = 3,
     minimumQuality = 0.8,
@@ -67,6 +69,9 @@ export class SharedKnowledgeLearningCycle {
     if (!Number.isInteger(minimumContradictions) || minimumContradictions < 2 || minimumContradictions > minimumIndependentEvidence) {
       throw new TypeError("minimumContradictions must be between 2 and minimumIndependentEvidence");
     }
+    if (!Number.isInteger(firstRevisionMinimumContradictions) || firstRevisionMinimumContradictions < 2 || firstRevisionMinimumContradictions > minimumIndependentEvidence) {
+      throw new TypeError("firstRevisionMinimumContradictions must be between 2 and minimumIndependentEvidence");
+    }
     if (!Number.isInteger(subsequentConfirmationWindows) || subsequentConfirmationWindows < 2 || subsequentConfirmationWindows > 6) {
       throw new TypeError("subsequentConfirmationWindows must be an integer between 2 and 6");
     }
@@ -76,6 +81,7 @@ export class SharedKnowledgeLearningCycle {
     this.#classification = classificationStore;
     this.#revisions = revisionRepository;
     this.#minimumIndependentEvidence = minimumIndependentEvidence;
+    this.#firstRevisionMinimumContradictions = firstRevisionMinimumContradictions;
     this.#subsequentConfirmationWindows = subsequentConfirmationWindows;
     this.minimumContradictions = minimumContradictions;
     this.priorWeight = priorWeight;
@@ -517,8 +523,10 @@ export class SharedKnowledgeLearningCycle {
         .filter(item => item.contradicts).length
     );
     const completeWindows = pending.length === confirmationWindowSize;
+    const windowContradictionThreshold = current.version > 1
+      ? this.minimumContradictions : this.#firstRevisionMinimumContradictions;
     const confirmationPassed = completeWindows
-      && windowContradictionCounts.every(count => count >= this.minimumContradictions);
+      && windowContradictionCounts.every(count => count >= windowContradictionThreshold);
     const reaffirmationPassed = completeWindows
       && windowContradictionCounts.every(count => count <= 1);
 
@@ -564,7 +572,7 @@ export class SharedKnowledgeLearningCycle {
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
         newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
         observationRefs: pending.map(item => item.predictionId), evidenceRefs,
-        evaluatorDecision: { gate: "passed", independentLineages: pending.length, contradictionCount, minimumRequired: this.#minimumIndependentEvidence, minimumContradictions: this.minimumContradictions, confirmationWindowsRequired: confirmationWindowCount, priorWeight: this.priorWeight },
+        evaluatorDecision: { gate: "passed", independentLineages: pending.length, contradictionCount, minimumRequired: this.#minimumIndependentEvidence, minimumContradictions: windowContradictionThreshold, confirmationWindowsRequired: confirmationWindowCount, priorWeight: this.priorWeight },
         confidenceBefore: current.record.confidence, confidenceAfter: classified.confidence,
         occurredAt, learningEvent: journalEvent(result)
       });
@@ -618,7 +626,7 @@ export class SharedKnowledgeLearningCycle {
       independentObservations: pending.length,
       independentContradictions: contradictionCount,
       requiredIndependentEvidence: confirmationWindowSize,
-      requiredContradictions: this.minimumContradictions * confirmationWindowCount
+      requiredContradictions: windowContradictionThreshold * confirmationWindowCount
     };
     if (decision) {
       this.#revisions.recordDecisionWithLearningEvent({
