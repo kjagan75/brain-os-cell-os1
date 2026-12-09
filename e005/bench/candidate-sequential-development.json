@@ -12,10 +12,10 @@
     "firstRevisionEvidenceWindowSize": 8
   },
   "driftDetectorOptions": {
-    "baselineWindowSize": 12,
+    "baselineWindowSize": 16,
     "comparisonWindowSize": 8,
     "minimumEffect": 0.2,
-    "confidenceMultiplier": 2.0,
+    "confidenceMultiplier": 1.8,
     "confirmationsRequired": 1
   },
   "fixedWindowOptions": {
