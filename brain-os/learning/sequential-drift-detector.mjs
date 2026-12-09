@@ -100,13 +100,16 @@ export class FixedWindowResidualDetector {
     const baselineMean = this.#mean(this.#baseline);
     const recentMean = this.#mean(this.#recent);
     const difference = recentMean - baselineMean;
+    const signal = this.#recent.length === this.#windowSize
+      && Math.abs(difference) >= this.#minimumDifference;
     return Object.freeze({
       detector: "fixed-window-residual",
       observations: this.#baseline.length + this.#recent.length,
       baselineMean,
       recentMean,
       difference,
-      signal: this.#recent.length === this.#windowSize && difference >= this.#minimumDifference
+      direction: signal ? (difference > 0 ? "residual-increase" : "residual-decrease") : null,
+      signal
     });
   }
 
@@ -124,6 +127,51 @@ export class FixedWindowResidualDetector {
       detector: "fixed-window-residual",
       baseline: [...this.#baseline],
       recent: [...this.#recent]
+    });
+  }
+}
+
+
+/**
+ * Two-sided Page-Hinkley residual detector. The paired one-sided statistics
+ * detect both rising forecast error and a return toward a lower-error regime.
+ * The caller may reset after a signal to establish a fresh comparison regime.
+ */
+export class BidirectionalPageHinkleyResidualDetector {
+  #increase;
+  #decrease;
+
+  constructor(options = {}) {
+    this.#increase = new PageHinkleyResidualDetector(options);
+    this.#decrease = new PageHinkleyResidualDetector(options);
+  }
+
+  update(residual) {
+    residual = finiteUnit(residual, "residual");
+    const increase = this.#increase.update(residual);
+    const decrease = this.#decrease.update(1 - residual);
+    const signal = increase.signal || decrease.signal;
+    return Object.freeze({
+      detector: "bidirectional-page-hinkley-residual",
+      observations: increase.observations,
+      increaseStatistic: increase.statistic,
+      decreaseStatistic: decrease.statistic,
+      direction: increase.signal ? "residual-increase"
+        : decrease.signal ? "residual-decrease" : null,
+      signal
+    });
+  }
+
+  reset() {
+    this.#increase.reset();
+    this.#decrease.reset();
+  }
+
+  snapshot() {
+    return Object.freeze({
+      detector: "bidirectional-page-hinkley-residual",
+      increase: this.#increase.snapshot(),
+      decrease: this.#decrease.snapshot()
     });
   }
 }
