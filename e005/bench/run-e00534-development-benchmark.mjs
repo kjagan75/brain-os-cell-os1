@@ -45,6 +45,10 @@ const expectedPolicyEpisodes = manifest.data.scenarios.length
 if (!smokeMode && manifest.data.expectedPolicyEpisodes !== expectedPolicyEpisodes) {
   throw new Error("development manifest policy-episode count is inconsistent");
 }
+if (!smokeMode && process.env.GITHUB_EVENT_NAME === "push"
+    && process.env.GITHUB_RUN_ATTEMPT !== "1") {
+  throw new Error("the reserved E005.3.4 development seed range may run only on the first workflow attempt");
+}
 if (process.env.BRAIN_OS_E00534_DRY_RUN === "1") {
   process.stdout.write(JSON.stringify({
     dryRun: true, experiment: manifest.experiment, seedRange: [firstSeed, lastSeed],
