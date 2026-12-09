@@ -537,3 +537,9 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 - **Seed safety:** 53000–53099 are permanently marked consumed and closed. The runner manifest is now disabled; do not rerun or replace this range. The workflow report-retention condition has been corrected for future runs.
 - **Acceptance status:** E005 remains unaccepted. A successful benchmark process without its immutable report is not scientific acceptance. The held-out acceptance set remains untouched.
 - **Next:** obtain approval for a different fresh development-only range, verify it unused, then run a new one-time paired benchmark with artifact retention verified before execution. Do not start E005.3.4d tuning until a reviewable report exists.
+
+### Post-run recovery and next authorization — 2026-12-09
+
+- The report-retention condition is corrected and the consumed 53000–53099 range is blocked in the manifest. BRAIN-OS CI run [#780](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48334477262) passed on exact head `1d0031b6c796719f45283c295cb2ee6fcf2629dd`.
+- A candidate replacement development range 54000–54099 is absent from repository seed manifests/code and the latest 100 workflow runs. This is only a non-consumption check; the range is **not yet approved or reserved**.
+- Before any new benchmark, require explicit approval for 54000–54099. The new run must use a new manifest/source commit and verify the artifact upload condition before execution. No E005.3.4d tuning or E005 acceptance is permitted without a reviewable report.
