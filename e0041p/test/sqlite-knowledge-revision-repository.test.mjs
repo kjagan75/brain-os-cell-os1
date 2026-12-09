@@ -88,6 +88,61 @@ test("failed revision rolls back record, event and head atomically", async t => 
   await store.close();
 });
 
+test("revision and its observation journal event commit atomically", async t => {
+  const filePath = await fixture(t);
+  const store = await new SqliteKnowledgeStore({ filePath }).open();
+  await store.add(record("v1", "Original"));
+  const revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  revisions.bootstrapBelief({ beliefKey: "claim:atomic", recordId: "v1", reason: "test" });
+  revisions.appendLearningEvent({
+    eventType: "prediction", beliefKey: "claim:atomic", predictionId: "prediction-atomic",
+    payload: { predictionId: "prediction-atomic" }
+  });
+  const result = revisions.reviseBeliefWithLearningEvent({
+    beliefKey: "claim:atomic", expectedCurrentRecordId: "v1",
+    newRecord: record("v2", "Revised"), reason: "verified evidence",
+    observationRefs: ["prediction-atomic"], evidenceRefs: ["ev-2"],
+    evaluatorDecision: { gate: "passed" },
+    learningEvent: {
+      eventType: "observation", beliefKey: "claim:atomic", predictionId: "prediction-atomic",
+      payload: { predictionId: "prediction-atomic", decision: "revised" }
+    }
+  });
+  assert.equal(result.head.record.id, "v2");
+  assert.deepEqual(revisions.listLearningJournal({ beliefKey: "claim:atomic" }).map(item => item.type),
+    ["prediction", "observation"]);
+  assert.equal(revisions.listEvents("claim:atomic").at(-1).eventType, "revise");
+  await revisions.close();
+  await store.close();
+});
+
+test("failed journal insert rolls back the new record, revision event and head update", async t => {
+  const filePath = await fixture(t);
+  const store = await new SqliteKnowledgeStore({ filePath }).open();
+  await store.add(record("v1", "Original"));
+  const revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  revisions.bootstrapBelief({ beliefKey: "claim:atomic-rollback", recordId: "v1", reason: "test" });
+  revisions.appendLearningEvent({
+    eventType: "observation", beliefKey: "claim:atomic-rollback", predictionId: "already-observed",
+    payload: { predictionId: "already-observed", decision: "retain" }
+  });
+  const beforeEvents = revisions.listEvents("claim:atomic-rollback").length;
+  assert.throws(() => revisions.reviseBeliefWithLearningEvent({
+    beliefKey: "claim:atomic-rollback", expectedCurrentRecordId: "v1",
+    newRecord: record("v2", "Must roll back"), reason: "test rollback",
+    learningEvent: {
+      eventType: "observation", beliefKey: "claim:atomic-rollback", predictionId: "already-observed",
+      payload: { predictionId: "already-observed", decision: "revised" }
+    }
+  }), /UNIQUE constraint/);
+  assert.equal(store.get("v2"), null);
+  assert.equal(revisions.getCurrent("claim:atomic-rollback").record.id, "v1");
+  assert.equal(revisions.listEvents("claim:atomic-rollback").length, beforeEvents);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:atomic-rollback" }).length, 1);
+  await revisions.close();
+  await store.close();
+});
+
 test("optimistic concurrency rejects stale revisions and decisions", async t => {
   const filePath = await fixture(t);
   const store = await new SqliteKnowledgeStore({ filePath }).open();
