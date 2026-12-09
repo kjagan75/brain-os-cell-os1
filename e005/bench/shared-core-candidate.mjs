@@ -39,13 +39,14 @@ export class SharedCoreCandidatePolicy {
     const {
       minimumIndependentEvidence = 5,
       minimumContradictions = 4,
+      firstRevisionEvidenceWindowSize = minimumIndependentEvidence,
       firstRevisionMinimumContradictions = minimumContradictions,
       subsequentConfirmationWindows = 3,
       priorWeight = 1,
       predictionLearningRate = 0.25,
       minimumQuality = 0.8
     } = learningParameters;
-    this.learningParameters = { minimumIndependentEvidence, minimumContradictions, firstRevisionMinimumContradictions, subsequentConfirmationWindows, priorWeight, predictionLearningRate, minimumQuality };
+    this.learningParameters = { minimumIndependentEvidence, minimumContradictions, firstRevisionEvidenceWindowSize, firstRevisionMinimumContradictions, subsequentConfirmationWindows, priorWeight, predictionLearningRate, minimumQuality };
     this.#cycle = new SharedKnowledgeLearningCycle({
       classificationStore,
       revisionRepository,
