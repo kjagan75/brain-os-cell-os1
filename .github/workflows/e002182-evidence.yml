@@ -1,10 +1,7 @@
 name: E002.18.2 risk-aware acquisition validation
 
 on:
-  push:
-    branches: [e00218-2-risk-aware-acquisition]
   workflow_dispatch:
-
 permissions:
   contents: read
 
