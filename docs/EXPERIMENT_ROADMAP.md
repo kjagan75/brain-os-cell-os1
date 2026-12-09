@@ -15,18 +15,17 @@
 
 ## Current execution status (2026-12-09 — authoritative)
 
-- **Active milestone:** E005.2 revision persistence only, on branch `e005-2-append-only-revision-persistence`. E005.1 benchmark foundation was explicitly accepted and merged via PR [#53](https://github.com/kjagan75/brain-os-cell-os1/pull/53), merge commit `6f81ec8aa8e134e0ba19ddbc2abad238f6556651`.
-- **E005.1 validation:** BRAIN-OS CI run [#500](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48222904929) passed on the exact PR head `df0e9eb35159a56393f28e19715f5bc49f158293`. Artifact #16246766797 contains 360 baseline episodes and descriptive episode-level intervals. This accepts the benchmark harness and controls; it does not claim BRAIN-OS candidate performance.
-- **E005.2 implementation:** new `SqliteKnowledgeRevisionRepository` is being added under E004.1P persistence and points to the same SQLite file and `knowledge_records` table. Planned contract: explicit bootstrap of existing records, append-only revision events, current-head pointers, atomic revision transaction, optimistic concurrency, historical retrieval and restart recovery.
-- **Validation:** BRAIN-OS CI run [#505](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48223492527) passed on exact PR #54 head `8ff9b42ce0990f7e475b8f7853b7482c080b2143`, including the dedicated revision-persistence tests, full active shared-core regression suite, deterministic E005.1 benchmark and artifact retention. PR #54 remains draft/unmerged pending review.
-- **Deferred applications:** Thirukkural, coding applications and all application-specific development/validation are deferred. Existing source and prior evidence are retained; none are current sprint work or E005 acceptance gates.
-- **Deferred historical work:** E001–E003 standalone experiment reruns and completed E004 standalone workflow reruns are deferred. Their accepted historical evidence remains unchanged.
-- **Deferred optional capabilities:** A1.3, A1.4 and A1.5 are deferred. Live web research is not an E005 prerequisite.
-- **Exactly three automated GitHub Actions workflows:** BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. Legacy workflow files remain manual-dispatch-only.
-- **BRAIN-OS CI:** runs the E005 benchmark tests and deterministic baseline report, plus the active shared-core persistence, activation, classification, CIV and ingestion regression suite. It excludes Thirukkural, coding applications and old standalone experiment suites.
-- **Release Validation:** repeats active shared-core tests and the deterministic E005 benchmark on manual request or a version tag, and retains evidence.
-- **Monitor:** hourly, read-only summary of the latest BRAIN-OS CI and Release Validation runs. It does not edit code, rerun jobs, change thresholds or merge.
-- **Merge policy:** implementation PRs require explicit approval before merge.
+- **Active milestone:** E005.3.4 development, PR [#59](https://github.com/kjagan75/brain-os-cell-os1/pull/59), branch `e005-3-sequential-drift-challenge`. PR #59 is draft/open/unmerged.
+- **E005.1:** benchmark foundation accepted and merged via PR #53.
+- **E005.2:** append-only SQLite revision persistence accepted and merged via PR #54.
+- **E005.3 / E005.4:** shared cognitive learning and corrective candidates remain draft/unmerged (PRs #55, #57, #58). The one-shot E005.4 held-out acceptance failed; immutable report and protocol remain unchanged. E005 is not accepted.
+- **E005.3.4a:** pure Page-Hinkley-style residual and fixed-window comparison detectors plus deterministic unit tests are implemented on PR #59. BRAIN-OS CI #704 passed shared-core regression and detector tests. Historical benchmark steps were skipped on this PR to avoid reusing closed development seeds.
+- **Current next step:** E005.3.4b integration into `SharedKnowledgeLearningCycle` and the existing SQLite learning journal; persist detector events/resets; restore by journal replay; prove detector alerts cannot revise knowledge; test restart/recovery and genuine reversal.
+- **Following steps:** E005.3.4c paired development scenarios and benchmark; E005.3.4d review/tune only on development data and freeze a candidate. No acceptance run is authorised.
+- **Seed policy:** permanently closed ranges 30000–30019, 40000–40099, 50000–50099, 51000–51099 and 52000–52099 must not be reused. Proposed 53000–53099 is development-only and must be verified unused in manifests and CI history before execution.
+- **E006–E008:** planned only; E006 must not start until E005 is accepted and reviewed.
+- **Deferred:** Thirukkural/language work, coding applications, A1.3/A1.4/A1.5 and standalone historical experiment reruns are not current gates.
+- **Workflow policy:** exactly three automated workflows — BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. CI success is not scientific acceptance. Explicit user approval is required before merging implementation PRs.
 
 ## Historical status snapshot (retained for audit; superseded by the latest dated status)
 
