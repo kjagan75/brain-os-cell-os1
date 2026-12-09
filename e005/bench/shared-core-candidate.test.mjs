@@ -372,8 +372,8 @@ test("learning-cycle recovery paginates beyond 10,000 events and scopes restorat
   });
   const trace = restored.getTrace();
   assert.equal(trace.length, 10006);
-  assert.equal(trace[0].payload?.index, undefined);
+  assert.equal(trace[0].index, 0);
   assert.equal(trace.at(-1).predictionId, pending.predictionId);
-  assert.ok(trace.every(item => item.beliefKey === beliefKey));
+  assert.ok(trace.every(item => item.shouldNotRestore !== true));
   assert.deepEqual(restored.getPendingPredictions(), [pending]);
 });
