@@ -50,16 +50,43 @@ export class SharedCoreCandidatePolicy {
       idFactory: () => this.#nextId(),
       clock: () => new Date(Date.UTC(2026, 0, 1) + this.#clockCounter++ * 1000)
     });
+    const idPrefix = "e005-" + this.namespace.replace(/[^a-zA-Z0-9_-]/g, "-") + "-";
+    for (const prediction of this.#cycle.getPendingPredictions()) {
+      this.#pendingPredictions.set(prediction.context, prediction);
+      this.#beliefKeys.set(prediction.context, prediction.beliefKey);
+    }
+    for (const item of this.#cycle.getTrace()) {
+      for (const value of [item.predictionId, item.recordId, item.currentRecordId]) {
+        if (typeof value !== "string" || !value.startsWith(idPrefix)) continue;
+        const suffix = Number(value.slice(idPrefix.length));
+        if (Number.isSafeInteger(suffix)) this.#idCounter = Math.max(this.#idCounter, suffix);
+      }
+    }
   }
 
   #nextId() {
-    this.#idCounter += 1;
-    return "e005-" + this.namespace.replace(/[^a-zA-Z0-9_-]/g, "-") + "-" + this.#idCounter;
+    const prefix = "e005-" + this.namespace.replace(/[^a-zA-Z0-9_-]/g, "-") + "-";
+    let id;
+    do {
+      this.#idCounter += 1;
+      id = prefix + this.#idCounter;
+    } while (this.#classification.getRecord(id));
+    return id;
   }
 
   async #ensureContext(context) {
     if (this.#beliefKeys.has(context)) return this.#beliefKeys.get(context);
     const beliefKey = "e005:" + this.namespace + ":" + context;
+    const existing = this.#revisionRepository.getCurrent(beliefKey);
+    if (existing) {
+      if (!this.#classification.getRecord(existing.record.id)) {
+        throw new Error("persisted candidate belief is missing from the restored shared classification store");
+      }
+      this.#beliefKeys.set(context, beliefKey);
+      const suffix = Number(existing.record.id.split("-").at(-1));
+      if (Number.isSafeInteger(suffix)) this.#idCounter = Math.max(this.#idCounter, suffix);
+      return beliefKey;
+    }
     const probability = this.#episode.initialBeliefs[context] ?? 0.5;
     const createdAt = new Date(Date.UTC(2026, 0, 1) + this.#clockCounter++ * 1000).toISOString();
     const record = {
