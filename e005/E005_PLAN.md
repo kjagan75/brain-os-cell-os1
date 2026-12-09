@@ -654,3 +654,6 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 - No benchmark was run; no seed was reserved, allocated or consumed; no held-out data was accessed. A dedicated one-shot runner and validator must be implemented and pinned before execution.
 - Separate E005.4 full-cycle held-out run #48312495492 on 40000–40099 failed the distribution-shift safety gate (three post-shift reversions); that held-out range is permanently closed and is unrelated to this detector-only development protocol.
 - **Next gate:** obtain explicit approval of the 59000–59019 range and protocol before preparing the one-shot execution trigger or running any efficacy benchmark.
+
+
+**E005.3.10 CI update:** BRAIN-OS CI #48389191470 passed on `d9998fe67ece409fd8aba929ad40cfb21af3b87a`. Detector tests passed 21/21, shared learning tests 70/70, E005.3.5 protocol tests 4/4, and non-consuming preflights/smoke passed. Efficacy execution was skipped; no proposed seed was consumed.
