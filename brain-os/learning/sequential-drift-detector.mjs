@@ -1,0 +1,129 @@
+/**
+ * E005.3.4 sequential change detectors.
+ *
+ * These detectors consume only observed forecast residuals. They emit a
+ * challenge signal; they have no persistence or knowledge-revision interface.
+ * Callers must apply evidence/provenance gates separately.
+ */
+function finiteUnit(value, label) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
+    throw new TypeError(label + " must be a finite number in [0, 1]");
+  }
+  return value;
+}
+
+export class PageHinkleyResidualDetector {
+  #delta;
+  #threshold;
+  #minimumObservations;
+  #count = 0;
+  #mean = 0;
+  #cumulative = 0;
+  #minimumCumulative = 0;
+
+  constructor({ delta = 0.02, threshold = 0.8, minimumObservations = 6 } = {}) {
+    this.#delta = finiteUnit(delta, "delta");
+    if (typeof threshold !== "number" || !Number.isFinite(threshold) || threshold <= 0) {
+      throw new TypeError("threshold must be a positive finite number");
+    }
+    if (!Number.isInteger(minimumObservations) || minimumObservations < 2) {
+      throw new TypeError("minimumObservations must be an integer >= 2");
+    }
+    this.#threshold = threshold;
+    this.#minimumObservations = minimumObservations;
+  }
+
+  update(residual) {
+    residual = finiteUnit(residual, "residual");
+    this.#count += 1;
+    this.#mean += (residual - this.#mean) / this.#count;
+    this.#cumulative += residual - this.#mean - this.#delta;
+    this.#minimumCumulative = Math.min(this.#minimumCumulative, this.#cumulative);
+    const statistic = this.#cumulative - this.#minimumCumulative;
+    return Object.freeze({
+      detector: "page-hinkley-residual",
+      observations: this.#count,
+      meanResidual: this.#mean,
+      statistic,
+      signal: this.#count >= this.#minimumObservations && statistic > this.#threshold
+    });
+  }
+
+  reset() {
+    this.#count = 0;
+    this.#mean = 0;
+    this.#cumulative = 0;
+    this.#minimumCumulative = 0;
+  }
+
+  snapshot() {
+    return Object.freeze({
+      detector: "page-hinkley-residual",
+      observations: this.#count,
+      meanResidual: this.#mean,
+      cumulative: this.#cumulative,
+      minimumCumulative: this.#minimumCumulative
+    });
+  }
+}
+
+export class FixedWindowResidualDetector {
+  #windowSize;
+  #minimumDifference;
+  #baseline = [];
+  #recent = [];
+
+  constructor({ windowSize = 8, minimumDifference = 0.2 } = {}) {
+    if (!Number.isInteger(windowSize) || windowSize < 2) {
+      throw new TypeError("windowSize must be an integer >= 2");
+    }
+    this.#minimumDifference = finiteUnit(minimumDifference, "minimumDifference");
+    if (this.#minimumDifference === 0) throw new TypeError("minimumDifference must be greater than zero");
+    this.#windowSize = windowSize;
+  }
+
+  update(residual) {
+    residual = finiteUnit(residual, "residual");
+    if (this.#baseline.length < this.#windowSize) {
+      this.#baseline.push(residual);
+      return Object.freeze({
+        detector: "fixed-window-residual",
+        observations: this.#baseline.length,
+        baselineMean: this.#mean(this.#baseline),
+        recentMean: null,
+        difference: null,
+        signal: false
+      });
+    }
+    this.#recent.push(residual);
+    if (this.#recent.length > this.#windowSize) this.#recent.shift();
+    const baselineMean = this.#mean(this.#baseline);
+    const recentMean = this.#mean(this.#recent);
+    const difference = recentMean - baselineMean;
+    return Object.freeze({
+      detector: "fixed-window-residual",
+      observations: this.#baseline.length + this.#recent.length,
+      baselineMean,
+      recentMean,
+      difference,
+      signal: this.#recent.length === this.#windowSize && difference >= this.#minimumDifference
+    });
+  }
+
+  #mean(values) {
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
+  }
+
+  reset() {
+    this.#baseline = [];
+    this.#recent = [];
+  }
+
+  snapshot() {
+    return Object.freeze({
+      detector: "fixed-window-residual",
+      baseline: [...this.#baseline],
+      recent: [...this.#recent]
+    });
+  }
+}
