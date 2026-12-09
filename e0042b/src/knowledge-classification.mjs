@@ -169,3 +169,37 @@ export class KnowledgeClassification {
 }
 
 export const KNOWLEDGE_CLASSIFICATION_SCHEMA_VERSION = 1;
+
+
+/**
+ * Canonical metadata envelope for persisting an E004 classification beside
+ * its knowledge record in the existing shared E004.1P SQLite store.
+ */
+export function knowledgeClassificationMetadata(input) {
+  const record = normalizeKnowledgeRecord(input);
+  return { schemaVersion: 1, record };
+}
+
+/**
+ * Rebuild the E004 classification projection from the shared knowledge store.
+ * Missing or malformed projections fail closed; legacy generic records are
+ * never assigned guessed kind, status, confidence or provenance.
+ */
+export function restoreKnowledgeClassification(knowledgeStore) {
+  if (typeof knowledgeStore?.list !== "function" ||
+      typeof knowledgeStore?.listRelations !== "function") {
+    throw new TypeError("an open shared knowledge store is required");
+  }
+  const records = knowledgeStore.list().map(row => {
+    const projection = row.metadata?.classification;
+    if (!projection || projection.schemaVersion !== 1 || !projection.record) {
+      throw new Error("knowledge record lacks a supported classification projection: " + row.id);
+    }
+    const record = normalizeKnowledgeRecord(projection.record);
+    if (record.id !== row.id || record.content !== row.content) {
+      throw new Error("classification projection does not match shared knowledge record: " + row.id);
+    }
+    return record;
+  });
+  return new KnowledgeClassification({ records, relations: knowledgeStore.listRelations() });
+}
