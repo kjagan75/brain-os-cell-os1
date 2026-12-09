@@ -386,7 +386,12 @@ const missingPolicyRuns = expectedKeys.filter(key => !index.has(key));
 const observedKeys = rawResults.map(row => [row.scenario,row.seed,row.policy].join("/"));
 const uniquePolicyRuns = new Set(observedKeys).size === observedKeys.length;
 const changeDetectionGates = Object.fromEntries(["reliable-contradiction","distribution-shift"].map(scenario => {
-  const rows = candidateRows(scenario);\n  const detectedRows = rows.filter(row => row.metrics.detectedChangeCount > 0);\n  const recall = mean(rows.map(row => row.metrics.correctionRecall ?? 0));\n  const delays = detectedRows.map(row => row.metrics.meanDetectionDelay).filter(Number.isFinite);\n  return [scenario, { episodes: rows.length, detectedEpisodes: detectedRows.length, correctionRecall: recall, minimumCorrectionRecall: 0.9, meanDetectionDelay: delays.length ? mean(delays) : null, pass: recall >= 0.9 }];\n}));
+  const rows = candidateRows(scenario);
+  const detectedRows = rows.filter(row => row.metrics.detectedChangeCount > 0);
+  const recall = mean(rows.map(row => row.metrics.correctionRecall ?? 0));
+  const delays = detectedRows.map(row => row.metrics.meanDetectionDelay).filter(Number.isFinite);
+  return [scenario, { episodes: rows.length, detectedEpisodes: detectedRows.length, correctionRecall: recall, minimumCorrectionRecall: 0.9, meanDetectionDelay: delays.length ? mean(delays) : null, pass: recall >= 0.9 }];
+}));
 const gates={\n  completeness:{
     expectedPolicyRuns,observedPolicyRuns:rawResults.length,uniquePolicyRuns,
     missingPolicyRuns,
