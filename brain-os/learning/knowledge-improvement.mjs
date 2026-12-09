@@ -81,20 +81,22 @@ export class SharedKnowledgeLearningCycle {
       if (item.type === "observation") {
         const observation = item.payload;
         const key = item.beliefKey + "::" + observation.context;
-        if (observation.decision === "revised") {
-          this.#pending.set(key, []);
-        } else if (observation.decision !== "unresolved") {
+        if (observation.decision !== "unresolved") {
           const lineageSet = this.#lineages.get(item.beliefKey) ?? new Set();
           lineageSet.add(observation.lineageId);
           this.#lineages.set(item.beliefKey, lineageSet);
-          const pending = this.#pending.get(key) ?? [];
-          pending.push({
-            ...observation,
-            probability: observation.value ? 1 : 0,
-            contradicts: observation.decision === "challenge"
-          });
-          if (pending.length > this.#minimumIndependentEvidence) pending.shift();
-          this.#pending.set(key, pending);
+          if (observation.decision === "revised") {
+            this.#pending.set(key, []);
+          } else {
+            const pending = this.#pending.get(key) ?? [];
+            pending.push({
+              ...observation,
+              probability: observation.value ? 1 : 0,
+              contradicts: observation.decision === "challenge"
+            });
+            if (pending.length > this.#minimumIndependentEvidence) pending.shift();
+            this.#pending.set(key, pending);
+          }
         }
       }
     }
@@ -495,6 +497,9 @@ export class SharedKnowledgeLearningCycle {
       // The persisted record contains the normalized classification projection;
       // this in-memory projection is applied only after the durable commit.
       this.#classification.addRecord(classified);
+      const lineageSet = new Set(this.#lineages.get(prediction.beliefKey) ?? []);
+      lineageSet.add(lineageId);
+      this.#lineages.set(prediction.beliefKey, lineageSet);
       this.#pending.set(key, []);
       this.#predictions.delete(predictionId);
       this.#trace.push({ type: "observation", ...result });
