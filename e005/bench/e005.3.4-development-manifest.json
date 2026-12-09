@@ -94,6 +94,10 @@
       [
         54000,
         54099
+      ],
+      [
+        55000,
+        55099
       ]
     ],
     "developmentRangeOnly": true,
@@ -107,10 +111,19 @@
       [
         54000,
         54099
+      ],
+      [
+        55000,
+        55099
       ]
     ],
     "noReuse": true,
-    "reservedDevelopmentRanges": []
+    "reservedDevelopmentRanges": [
+      [
+        56000,
+        56019
+      ]
+    ]
   },
   "executionRecord": {
     "status": "development-run-completed-failed-gates",
@@ -159,6 +172,24 @@
         "regressionPass": false
       },
       "failedReason": "Nine regression events/post-shift reversions in return-to-baseline candidate episodes; detector-only alerts did not alter revision decisions. Detector false-challenge episodes were high across stationary and transient/no-change scenarios."
-    }
+    },
+    "latestDevelopmentRun": {
+      "workflowRunId": 48349475532,
+      "runAttempt": 1,
+      "sourceCommit": "68aae790652b076c44ccc551a1b6c26133568e14",
+      "workflowConclusion": "success",
+      "seedRange": [
+        55000,
+        55099
+      ],
+      "reportArtifactId": 16308582616,
+      "reportArtifactName": "e005.3.4-development-55000-55099-68aae790652b076c44ccc551a1b6c26133568e14",
+      "reportStatus": "artifact retained; efficacy report not re-scored in this focused task",
+      "seedsConsumed": true
+    },
+    "nextReservedDetectorOnlyRange": [
+      56000,
+      56019
+    ]
   }
 }
