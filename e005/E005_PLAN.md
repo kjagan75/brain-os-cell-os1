@@ -589,3 +589,5 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 - **Context identity:** shared-cycle detector keys now use an unambiguous serialized beliefKey/context tuple instead of delimiter concatenation. This prevents accidental key collisions and keeps interleaved contexts isolated.
 - **Tests:** added accumulator unit coverage, five-point transient rejection and six-point sustained-shift timing, plus shared-cycle interleaved-context and journal-replay assertions. Existing challenge-only replay tests continue to assert no knowledge-head/version/status or revision-event changes from detector alerts.
 - **Validation boundary:** run detector unit tests and shared-cycle integration/replay tests, then full BRAIN-OS CI. This is code validation only; no benchmark seeds, development efficacy data or held-out acceptance data are accessed.
+
+- CI trigger: PR #63 retargeted to the active E005 integration base so the canonical BRAIN-OS CI workflow can validate this increment; no benchmark job is enabled for this branch.
