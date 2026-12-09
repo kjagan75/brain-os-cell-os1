@@ -12,7 +12,7 @@
 | S0 — Design and contract | Complete | Plan and append-only ADR accepted in PR #52 |
 | S1 — E005.1 benchmark foundation | Accepted and merged | PR #53; 360 deterministic baseline episodes; CI #500 passed. This is baseline-control evidence only |
 | S2 — E005.2 revision persistence | Accepted and merged | PR #54; merge commit `d5663ff`; CI #506 and post-merge #507 passed |
-| S3 — E005.3 shared cognitive learning cycle | In progress (draft PR #55) | Shared E004 classification + E004.1P revision adapter; candidate adapter, training/validation runner, evidence-gated SQLite smoke tests, expected-information-gain selector, append-only prediction/observation journal, bounded hypothesis comparison and executable verification adapter in the shared SQLite store. Journal restores outstanding predictions, lineages and rolling evidence windows after cycle reconstruction. Adapter recovery now reconstructs pending predictions and existing belief references after SQLite restart. Forecasts use a persisted per-context exponential moving estimate (`predictionLearningRate: 0.25`) updated only by independent, verified, quality-qualified observations; the stricter contradiction gate still controls immutable validated-knowledge revisions. The benchmark now counts every committed revision, including revisions that do not cross the forecast's 0.5 decision threshold. Added restart/recovery and adaptive-forecast regression tests. Current head CI and the refreshed development report are required before these changes are accepted. |
+| S3 — E005.3 shared cognitive learning cycle | In progress (draft PR #55) | Shared E004 classification + E004.1P revision adapter; candidate adapter, training/validation runner, evidence-gated SQLite smoke tests, expected-information-gain selector, append-only prediction/observation journal, bounded hypothesis comparison and executable verification adapter in the shared SQLite store. Journal restores outstanding predictions, lineages and rolling evidence windows after cycle reconstruction. Adapter recovery now reconstructs pending predictions and existing belief references after SQLite restart. Forecasts use a persisted per-context exponential moving estimate (`predictionLearningRate: 0.25`) updated only by independent, verified, quality-qualified observations; the stricter contradiction gate still controls immutable validated-knowledge revisions. The benchmark now counts every committed revision, including revisions that do not cross the forecast's 0.5 decision threshold. Added restart/recovery and adaptive-forecast regression tests. Latest code head `93d7a530` passed BRAIN-OS CI #618, including the adapter restart tests and refreshed development benchmark. Training/validation results show the two previously weak scenarios have improved; held-out acceptance remains separate. |
 | S4 — E005.4 independent held-out evaluation | Not started | Freeze thresholds and held-out manifest before test run |
 | S5 — E005.5 integration/release | Not started | Restart/reload, ingestion compatibility, active shared-core regression and Release Validation |
 
@@ -154,3 +154,29 @@ E005 completion means BRAIN-OS demonstrates measurable, repeatable improvement i
 - Persistence recovery remains a separate acceptance gate: verify the exact PR head with the shared-core suite, including injected revision transaction rollback, fresh adapter reconstruction, SQLite close/reopen, and fresh-process recovery. A passing retry test alone does not establish restart acceptance.
 - Forecasting now maintains one persisted exponential-moving estimate per context. Only accepted independent, verified observations meeting the quality threshold update it; the learning rate is explicitly configured as `predictionLearningRate: 0.25`. The estimate is restored from the append-only observation journal after reconstruction. The independent contradiction window and atomic revision gate remain separate. The benchmark revision list records every committed revision using the stored pre-revision probability, not merely revisions that change the forecast's binary decision. The original prior is retained in revision metadata so repeated revisions do not double-count already incorporated observations.
 - This is a development change, not an acceptance claim. Re-run the complete training/validation benchmark and review distribution-shift and context-definition-mismatch metrics before freezing E005.4.
+
+
+## Adaptive forecast development results (2026-12-09)
+
+**Source:** BRAIN-OS CI #618, commit `93d7a53067677cca0d16066464c3a82d171de2ab`; E005.3 development report artifact. 20 validation episodes per scenario. This is development/validation evidence only; held-out seeds 30000–30019 were not read or executed.
+
+The adapter-recovery gap is covered by a test that reconstructs the candidate after SQLite close/reopen, resumes an outstanding prediction, then reconstructs again with no outstanding prediction and reuses the existing persisted belief without duplicate bootstrap.
+
+Forecasting now maintains one persisted exponential-moving estimate per context. The update rate is `predictionLearningRate: 0.25`; only accepted independent, verified, quality-qualified observations update it. The separate evidence/contradiction gate still governs immutable knowledge revision. The benchmark records every committed revision using the stored pre-revision probability.
+
+| Validation scenario | BRAIN-OS | Majority/recency | Paired candidate-minus-baseline result |
+|---|---:|---:|---|
+| Distribution shift — expected Brier ↓ | 0.1920 | 0.1936 | -0.00158; 95% CI [-0.00285, -0.00032] |
+| Distribution shift — utility ↑ | 0.4363 | 0.4402 | -0.00383; 95% CI [-0.01039, +0.00272] |
+| Distribution shift — false revision rate ↓ | 33.83% | 35.06% | Lower for BRAIN-OS |
+| Distribution shift — detection delay ↓ | 4.0 | 4.6 | Faster for BRAIN-OS |
+| Context mismatch — expected Brier ↓ | 0.1096 | 0.1104 | -0.00084; 95% CI [-0.00156, -0.00013] |
+| Context mismatch — utility ↑ | 0.7587 | 0.7600 | -0.00133; 95% CI [-0.00594, +0.00327] |
+| Context mismatch — false revision rate ↓ | 3.33% | 6.67% | Lower for BRAIN-OS |
+
+Interpretation:
+- Distribution-shift Brier improvement over majority/recency is statistically clear on this validation split; utility difference is small and its paired interval includes zero. Detection is faster and false revisions are slightly lower.
+- Context-mismatch Brier is better; utility is effectively at parity with majority/recency on this validation split, with the paired interval including zero. False revisions are lower.
+- These results improve the two targeted weaknesses, but they do not prove general robustness. Reliable-contradiction Brier also remains a metric to monitor even though utility improved.
+
+**Decision:** retain the adaptive forecast implementation as the current development candidate. Do not mark E005.3 accepted and do not inspect/tune against held-out seeds. Next gate is to freeze the candidate/configuration and E005.4 protocol, then run the independent held-out evaluation once.
