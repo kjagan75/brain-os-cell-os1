@@ -109,7 +109,9 @@ export class SharedKnowledgeLearningCycle {
       if (item.type === "observation") {
         const observation = item.payload;
         const key = item.beliefKey + "::" + observation.context;
-        if (observation.decision === "unresolved" || ["challenge-started", "reaffirmed", "revised"].includes(observation.evidenceGate)) {
+        const legacyChallengeStart = !observation.evidenceGate && observation.decision === "challenge";
+        if (observation.decision === "unresolved" || legacyChallengeStart
+            || ["challenge-started", "reaffirmed", "revised"].includes(observation.evidenceGate)) {
           this.#pending.set(key, []);
         }
         if (observation.decision !== "unresolved") {
@@ -122,7 +124,7 @@ export class SharedKnowledgeLearningCycle {
           const lineageSet = this.#lineages.get(item.beliefKey) ?? new Set();
           lineageSet.add(observation.lineageId);
           this.#lineages.set(item.beliefKey, lineageSet);
-          if (!["challenge-started", "reaffirmed", "revised"].includes(observation.evidenceGate)) {
+          if (!legacyChallengeStart && !["challenge-started", "reaffirmed", "revised"].includes(observation.evidenceGate)) {
             const pending = this.#pending.get(key) ?? [];
             pending.push({
               ...observation,
@@ -503,11 +505,17 @@ export class SharedKnowledgeLearningCycle {
     pending.push({ ...baseTrace, predictionId, probability: observation.value ? 1 : 0, contradicts });
     while (pending.length > confirmationWindowSize) pending.shift();
     const contradictionCount = pending.filter(item => item.contradicts).length;
+    const firstWindowContradictions = pending.slice(0, this.#minimumIndependentEvidence).filter(item => item.contradicts).length;
+    const secondWindowContradictions = pending.slice(this.#minimumIndependentEvidence).filter(item => item.contradicts).length;
     const confirmationPassed = current.version > 1
       ? pending.length === confirmationWindowSize
-        && pending.slice(0, this.#minimumIndependentEvidence).filter(item => item.contradicts).length >= this.minimumContradictions
-        && pending.slice(this.#minimumIndependentEvidence).filter(item => item.contradicts).length >= this.minimumContradictions
+        && firstWindowContradictions >= this.minimumContradictions
+        && secondWindowContradictions >= this.minimumContradictions
       : pending.length === confirmationWindowSize && contradictionCount >= this.minimumContradictions;
+    const reaffirmationPassed = current.version > 1
+      ? pending.length === confirmationWindowSize
+        && firstWindowContradictions <= 1 && secondWindowContradictions <= 1
+      : pending.length === confirmationWindowSize && contradictionCount <= 1;
 
     // First contradiction only challenges the belief. A fresh, non-overlapping
     // confirmation window is required before the first revision. Later revisions
@@ -577,8 +585,7 @@ export class SharedKnowledgeLearningCycle {
         observationRefs: [predictionId], evidenceRefs: [evidenceRef],
         evaluatorDecision: { gate: "challenge-only", quality: baseTrace.quality, lineageId }
       };
-    } else if (current.status === "challenged" &&
-        pending.length === this.#minimumIndependentEvidence && contradictionCount <= 1) {
+    } else if (current.status === "challenged" && reaffirmationPassed) {
       decision = {
         eventType: "reaffirm",
         reason: "Independent verified observations no longer support the challenge",
