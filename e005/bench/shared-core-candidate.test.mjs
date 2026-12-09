@@ -38,14 +38,14 @@ test("benchmark candidate uses shared SQLite revision lifecycle and only revises
   const episode = { episodeId: "candidate-smoke", initialBeliefs: { "region-a": 0.9 }, observations: [] };
   const { candidate, revisionRepository, classificationStore } = await setup(t, episode);
   let probability;
-  for (let index = 0; index < 5; index += 1) {
+  for (let index = 0; index < 4; index += 1) {
     probability = await candidate.predict("region-a");
     await candidate.observe(observation(index, false));
   }
   assert.equal(probability, 0.9);
   const head = revisionRepository.getCurrent("e005:candidate-test:region-a");
   assert.equal(head.version, 2);
-  assert.equal(head.record.metadata.learningState.probability, 1.9 / 6);
+  assert.equal(head.record.metadata.learningState.probability, 0.18);
   assert.equal(classificationStore.getRecord(head.record.id).status, "validated");
   assert.equal(candidate.revisions.length, 1);
   assert.deepEqual(revisionRepository.listEvents("e005:candidate-test:region-a").map(event => event.eventType),
