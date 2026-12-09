@@ -18,14 +18,34 @@
   "execution": {
     "status": "approved-ready",
     "reason": [
-      "The legacy held-out runner remains prohibited.",
-      "The new evaluator must pass validation-only CI before the one-shot workflow is enabled.",
-      "Evaluator source pin will be recorded after the evaluator and workflow implementation are finalized."
+      "The corrected evaluator passed BRAIN-OS CI on the pinned evaluator source commit.",
+      "Validation used only previously used seeds 20000-20019; no proposed held-out seed was read or executed.",
+      "The frozen one-shot held-out run remains pending the single trigger commit."
     ],
     "heldOutSeedsTouched": false,
     "runStarted": false,
     "rerunCount": 0,
-    "evaluatorSourceCommit": null
+    "evaluatorSourceCommit": "cb1ac8a8111f3207d88a2daad3b58a845eeea4f4",
+    "validationEvidence": {
+      "workflow": "BRAIN-OS CI",
+      "runId": 48311799084,
+      "runUrl": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48311799084",
+      "validatedCommit": "cb1ac8a8111f3207d88a2daad3b58a845eeea4f4",
+      "artifactId": 16291120330,
+      "artifactName": "e005.4-evaluator-validation-decc60b45ef80fa91a92ed25e62be6a529c06562",
+      "validationSeeds": [
+        20000,
+        20019
+      ],
+      "policyEpisodeRuns": 480,
+      "candidateObservationEvents": 7200,
+      "completeAuditEvents": 7200,
+      "uniqueJournalEventIds": true,
+      "revisionProvenanceFailures": 0,
+      "completenessGatePassed": true,
+      "acceptanceDecision": "not-performed; validation set is development-only and not an independent acceptance sample"
+    }
   },
-  "nextRequirement": "Implement and test a new evaluator/workflow against the frozen manifest using validation-only seeds, pin evaluator source, then execute the approved one-shot run exactly once."
+  "nextRequirement": "Implement and test a new evaluator/workflow against the frozen manifest using validation-only seeds, pin evaluator source, then execute the approved one-shot run exactly once.",
+  "evaluatorSourceCommit": "cb1ac8a8111f3207d88a2daad3b58a845eeea4f4"
 }
