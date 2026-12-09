@@ -114,6 +114,17 @@ test("four of five independent verified contradictions revise with a prior-weigh
   assert.equal(head.record.metadata.learningState.probability, 0.4625);
   assert.equal(classification.getRecord(head.record.id).status, "validated");
   assert.deepEqual(revisions.listEvents("claim:region-a").map(event => event.eventType), ["bootstrap", "challenge", "revise"]);
+
+  const restarted = new SharedKnowledgeLearningCycle({
+    classificationStore: classification, revisionRepository: revisions
+  });
+  const nextPrediction = restarted.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  const duplicateLineage = restarted.observe({
+    predictionId: nextPrediction.predictionId,
+    observation: observation(100, false, { lineageId: "lineage-4" })
+  });
+  assert.equal(duplicateLineage.decision, "unresolved");
+  assert.equal(duplicateLineage.reason, "dependent-evidence-lineage");
 });
 
 test("failed revision persistence preserves prediction and evidence window for same-process retry", async t => {
