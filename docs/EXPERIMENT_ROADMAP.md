@@ -62,7 +62,7 @@ This update supersedes conflicting historical status statements later in this do
 
 ## E005 — Knowledge Improvement
 
-**Current status (2026-12-09):** E005.1 benchmark foundation merged in PR #53; E005.2 append-only revision persistence merged in PR #54. E005.3 shared cognitive learning cycle is in draft PR #55. The shared-core benchmark adapter and training/validation development runner have been added; latest CI is validating them and will retain the development report. Held-out candidate evaluation remains deferred to E005.4. A1.3/A1.4/A1.5, Thirukkural/coding applications, and standalone historical experiment reruns remain deferred and are not E005 gates.
+**Current status (2026-12-09):** E005.1 benchmark foundation merged in PR #53; E005.2 append-only revision persistence merged in PR #54. E005.3 shared cognitive learning cycle is in draft PR #55. BRAIN-OS CI #532 passed with 20 E005 tests and retained the training/validation development report. The candidate improves on no-update and naive overwrite in combined contradiction/shift validation but does not beat majority/recency on Brier score. Deterministic information-gain verification selection is implemented; executable verification and durable prediction journaling remain outstanding. Held-out candidate evaluation remains deferred to E005.4. A1.3/A1.4/A1.5, Thirukkural/coding applications, and standalone historical experiment reruns remain deferred and are not E005 gates.
 
 **Goal:** Detect contradictions and prediction failures, compare explanations, selectively revalidate beliefs and correct errors.
 
