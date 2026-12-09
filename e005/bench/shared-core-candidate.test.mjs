@@ -330,3 +330,50 @@ test("fresh learning-cycle objects restore outstanding predictions and evidence 
   closed = true;
 });
 
+
+
+
+test("learning-cycle recovery paginates beyond 10,000 events and scopes restoration to one episode", async t => {
+  const episode = { episodeId: "journal-recovery", initialBeliefs: { "region-a": 0.9 }, observations: [] };
+  const { revisionRepository, classificationStore } = await setup(t, episode);
+  const beliefKey = "e005:journal-recovery:region-a";
+  for (let index = 0; index < 10005; index += 1) {
+    revisionRepository.appendLearningEvent({
+      eventId: "recovery-event-" + index,
+      eventType: "verification-selection",
+      beliefKey,
+      payload: { index },
+      occurredAt: "2026-12-09T10:00:00.000Z"
+    });
+  }
+  const pending = {
+    predictionId: "recovery-pending-prediction",
+    beliefKey, recordId: "recovery-record", version: 1,
+    context: "region-a", target: "next-observation", probability: 0.9,
+    dueAt: null, recordedAt: "2026-12-09T10:01:00.000Z"
+  };
+  revisionRepository.appendLearningEvent({
+    eventId: "recovery-pending-prediction-event",
+    eventType: "prediction", beliefKey,
+    predictionId: pending.predictionId, payload: pending,
+    occurredAt: pending.recordedAt
+  });
+  revisionRepository.appendLearningEvent({
+    eventId: "foreign-episode-event",
+    eventType: "verification-selection",
+    beliefKey: "e005:another-episode:region-a",
+    payload: { shouldNotRestore: true },
+    occurredAt: pending.recordedAt
+  });
+
+  const restored = new SharedKnowledgeLearningCycle({
+    classificationStore, revisionRepository,
+    beliefKeyPrefix: "e005:journal-recovery:"
+  });
+  const trace = restored.getTrace();
+  assert.equal(trace.length, 10006);
+  assert.equal(trace[0].payload?.index, undefined);
+  assert.equal(trace.at(-1).predictionId, pending.predictionId);
+  assert.ok(trace.every(item => item.beliefKey === beliefKey));
+  assert.deepEqual(restored.getPendingPredictions(), [pending]);
+});
