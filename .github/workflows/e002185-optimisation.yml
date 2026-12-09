@@ -1,10 +1,7 @@
 name: E002.18.5 memory and CPU optimisation
 
 on:
-  push:
-    branches: [e00218-5-memory-cpu-optimization]
   workflow_dispatch:
-
 permissions:
   contents: read
 
