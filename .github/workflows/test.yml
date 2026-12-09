@@ -39,3 +39,14 @@ jobs:
           path: e005/bench/report.json
           if-no-files-found: error
           retention-days: 90
+      - name: Run E005.3 training and validation development benchmark
+        env:
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node e005/bench/run-development-benchmark.mjs > e005/bench/development-report.json
+      - name: Retain E005.3 development report
+        uses: actions/upload-artifact@v4
+        with:
+          name: e005.3-development-report
+          path: e005/bench/development-report.json
+          if-no-files-found: error
+          retention-days: 90
