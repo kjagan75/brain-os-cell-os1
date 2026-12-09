@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "purpose": "E005.3 training and validation development only; never use as a held-out acceptance manifest",
+  "changeNote": "Development-only sensitivity trial: four-observation window with three agreeing contradictions. Retain only if validation improves change detection without unacceptable false revisions or context regressions.",
+  "learningParameters": {
+    "minimumIndependentEvidence": 4,
+    "minimumContradictions": 3,
+    "priorWeight": 1,
+    "predictionLearningRate": 0.25,
+    "minimumQuality": 0.8
+  }
+}

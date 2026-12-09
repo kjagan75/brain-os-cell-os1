@@ -1,7 +1,7 @@
 # E005 — Knowledge Improvement
 
-**Status:** E005.1 benchmark foundation accepted and merged via PR #53 (merge commit `6f81ec8aa8e134e0ba19ddbc2abad238f6556651`). CI run #500 passed on the exact PR head `df0e9eb35159a56393f28e19715f5bc49f158293`; baseline artifact #16246766797 contains 360 episodes and descriptive intervals. This accepts the benchmark harness and controls, not BRAIN-OS candidate performance; the candidate remains pending the shared cognitive-loop adapter and later held-out evaluation.
-**Branch:** `e005-knowledge-improvement`
+**Status (2026-12-09):** E005.1 benchmark foundation merged in PR #53; E005.2 append-only revision persistence merged in PR #54 (merge commit `d5663ffab55fc1e0358975dd37ffb68a928d9d75`, CI #506/#507 passed). E005.3 shared cognitive learning cycle is in draft PR #55. BRAIN-OS CI #547 passed on the current hypothesis-comparison increment. E005.3 now includes a bounded, context-scoped alternative-hypothesis comparison with independent verified evidence, posterior ranking, an ambiguity threshold and append-only shared-journal audit. No held-out candidate evaluation result is claimed.
+**Active branch:** `e005-3-shared-cognitive-learning-cycle` (PR #55, draft).
 **Canonical milestone:** E005 in `docs/EXPERIMENT_ROADMAP.md`.
 **Architecture rule:** One shared BRAIN-OS cognitive system. E005 extends the existing knowledge, evidence, prediction, activation and memory lifecycle. It must not create a domain-specific intelligence engine, private application memory or a second knowledge graph.
 
@@ -9,14 +9,14 @@
 
 | Sprint | Status | Evidence / next gate |
 |---|---|---|
-| S0 — Design and contract | Complete (plan-only PR #52 merged) | Architecture constraints and append-only ADR recorded |
-| S1 — E005.1 benchmark | Accepted (PR #53 merged) | CI #500 passed on exact PR head `df0e9eb`; artifact #16246766797 contains 360 baseline episodes. This accepts the benchmark harness and baseline controls only; no candidate result is claimed |
-| S2 — E005.2 revision persistence | Implementation and CI passed; review in progress | PR #54; BRAIN-OS CI #505 passed on head `8ff9b42`; dedicated revision persistence tests and full active shared-core regression suite passed. Awaiting acceptance review; PR remains draft and unmerged |
-| S3 — E005.2 cognitive loop | Not started | Depends on revision persistence and evidence gate |
-| S4 — E005.3 independent evaluation | Not started | Freeze thresholds and held-out manifest before test run |
-| S5 — E005.4 integration/release | Not started | Root shared-core regression and release validation |
+| S0 — Design and contract | Complete | Plan and append-only ADR accepted in PR #52 |
+| S1 — E005.1 benchmark foundation | Accepted and merged | PR #53; 360 deterministic baseline episodes; CI #500 passed. This is baseline-control evidence only |
+| S2 — E005.2 revision persistence | Accepted and merged | PR #54; merge commit `d5663ff`; CI #506 and post-merge #507 passed |
+| S3 — E005.3 shared cognitive learning cycle | In progress (draft PR #55) | Shared E004 classification + E004.1P revision adapter; candidate adapter, training/validation runner, evidence-gated SQLite smoke tests, expected-information-gain selector, append-only prediction/observation journal, bounded hypothesis comparison and executable verification adapter in the shared SQLite store. Journal restores outstanding predictions, lineages and rolling evidence windows after cycle reconstruction. Adapter recovery now reconstructs pending predictions and existing belief references after SQLite restart. Forecasts use a persisted per-context exponential moving estimate (`predictionLearningRate: 0.25`) updated only by independent, verified, quality-qualified observations; the stricter contradiction gate still controls immutable validated-knowledge revisions. The benchmark now counts every committed revision, including revisions that do not cross the forecast's 0.5 decision threshold. Added restart/recovery and adaptive-forecast regression tests. Latest code head `93d7a530` passed BRAIN-OS CI #618, including the adapter restart tests and refreshed development benchmark. Training/validation results show the two previously weak scenarios have improved; held-out acceptance remains separate. |
+| S4 — E005.4 independent held-out evaluation | Not started | Freeze thresholds and held-out manifest before test run |
+| S5 — E005.5 integration/release | Not started | Restart/reload, ingestion compatibility, active shared-core regression and Release Validation |
 
-The E005.1 BRAIN-OS candidate adapter remains pending the shared cognitive-loop integration sprint. Baseline results must not be presented as BRAIN-OS cognitive-learning results.
+The E005.1 baseline report contains controls only. The E005.3 adapter is not yet accepted and must not be presented as a validated candidate. Baseline results must not be presented as BRAIN-OS cognitive-learning results.
 
 ## 1. Research question
 
@@ -28,11 +28,11 @@ This experiment tests bounded knowledge improvement. Passing it is not evidence 
 
 The current repository provides:
 - **E004.2B `KnowledgeClassification`:** immutable `addRecord` / `addRelation`, typed knowledge, epistemic status, confidence, provenance and evidence references. It has no knowledge-record update/delete or revision API.
-- **E004.1P `SqliteKnowledgeStore`:** durable `knowledge_records` and semantic relations, unique record IDs, transactional inserts and revision counter. It does not currently expose a transaction API for atomic multi-table belief revision.
+- **E004.1P `SqliteKnowledgeStore` + E005.2 revision repository:** durable shared `knowledge_records`, semantic relations, append-only revision events and current-belief heads. E005.2 supplies atomic multi-table belief revision without a second knowledge database.
 - **P2 shared ingestion:** persists accepted knowledge in the same SQLite database and restores it into the shared E004.2B classification view. It is an ingestion lifecycle, not a belief-revision lifecycle.
 - **E004.2A / CIV-001:** deterministic activation and evidence-gated retrieval, but no demonstrated autonomous contradiction-resolution or calibrated belief-revision capability.
 
-Therefore E005 must not assume that a revision lifecycle already exists. It will add a narrowly scoped, append-only revision capability that consumes and writes the existing shared E004 knowledge records.
+E005.2 has now supplied the narrowly scoped append-only revision capability. E005.3 connects that capability to the shared cognitive lifecycle and must continue to consume and write the existing E004 knowledge records.
 
 ### Required design
 
@@ -104,7 +104,7 @@ Do not collapse these into one score. Publish raw counts, denominators, scenario
 
 Freeze the scenario generator, seeds, scoring code, baselines and thresholds in the experiment manifest before the final held-out run. Do not tune thresholds after viewing held-out results.
 
-E005.1 is accepted only if:
+The E005 candidate is accepted only if:
 1. BRAIN-OS improves held-out prediction loss and decision utility over both no-update and naive-overwrite controls on combined contradiction and distribution-shift conditions; paired 95% confidence intervals for improvements exclude zero.
 2. It reduces false revisions versus naive overwrite on stationary and transient-noise conditions, with paired confidence intervals reported.
 3. Misleading/dependent evidence is not promoted as independent validation; insufficient evidence remains explicitly unresolved.
@@ -124,9 +124,9 @@ Deliver in small reviewable increments. Each sprint ends with a demonstrable art
 | **S0 — Design and contract** | Confirm architecture, revision event schema, repository contract, benchmark protocol and acceptance thresholds | This plan; E005 architecture decision record; benchmark manifest template; API contract | Design review confirms same SQLite knowledge store, append-only lineage, explicit current-head resolution and no parallel engine |
 | **S1 — E005.1 benchmark** | Build deterministic scenario generator, hidden held-out configurations, baseline runners and metric calculations | Reproducible benchmark package; frozen training/validation/test split; baseline report | Generator reproducible; hidden labels isolated; metrics verified against hand-calculated fixtures |
 | **S2 — E005.2 revision persistence** | Implement shared-store revision repository, migration, bootstrap, append-only events and atomic head updates | Revision repository; schema migration; restart/recovery and failure-atomicity tests | New version + event + head are atomic; old records immutable; existing root tests pass |
-| **S3 — E005.2 cognitive loop** | Integrate prediction-error detection, candidate explanations, verification choice, evidence gate and revision decisions | Shared orchestrator integration; trace records; stationary/noise/contradiction fixtures | No unsupported promotion; uncertainty retained; activation/retrieval resolves current head; no domain-specific engine |
-| **S4 — E005.3 independent evaluation** | Run frozen held-out, shift, noise, misleading-source and context-mismatch tests against all baselines | Raw run data; per-scenario metrics; confidence intervals; error analysis | All pre-registered metrics reported; no test leakage; acceptance decision explicit |
-| **S5 — E005.4 integration and release** | Restart/reload, ingestion compatibility, Thirukkural and coding-client regression, full BRAIN-OS validation | Integration report; limitations; release-readiness evidence; roadmap status update | Root regression and Release Validation pass; merge only after review and user approval |
+| **S3 — E005.3 shared cognitive learning cycle** | Integrate prediction-before-observation, evidence-gated revisions, deterministic information-gain check selection and candidate benchmark adapter | Shared lifecycle adapter; SQLite revision trace; training/validation report; deterministic selector tests | No unsupported promotion; context isolation; held-out data untouched; no domain-specific engine. Remaining: full integration review and validation; executable verification action and prediction journal/hypothesis comparison implemented |
+| **S4 — E005.4 independent evaluation** | Freeze thresholds and manifest, then run held-out, shift, noise, misleading-source and context-mismatch tests against all baselines | Frozen manifest; raw run data; paired intervals; per-scenario metrics; error analysis | All pre-registered metrics reported; no test leakage; acceptance decision explicit |
+| **S5 — E005.5 integration and release** | Restart/reload, ingestion compatibility and active shared-core regression; run Release Validation | Integration report; limitations; release-readiness evidence; roadmap status update | Root regression and Release Validation pass; merge only after review and user approval |
 
 ### Working cadence
 
@@ -145,3 +145,89 @@ No separate research/reasoning/learning engine, no application-specific knowledg
 ## 10. Honest completion statement
 
 E005 completion means BRAIN-OS demonstrates measurable, repeatable improvement in this bounded benchmark while preserving evidence integrity and revision history. It does not prove open-ended reasoning, general intelligence, consciousness or AGI.
+
+
+## P0 observation retry and persistence recovery (2026-12-09)
+
+- The benchmark adapter now retains its pending prediction if the shared learning cycle throws before accepting the observation. It removes the prediction only after the cycle returns successfully.
+- Regression test injects a transient observation-journal write failure, retries the same observation, verifies exactly one durable observation entry, and verifies a subsequent duplicate attempt is rejected.
+- Persistence recovery remains a separate acceptance gate: verify the exact PR head with the shared-core suite, including injected revision transaction rollback, fresh adapter reconstruction, SQLite close/reopen, and fresh-process recovery. A passing retry test alone does not establish restart acceptance.
+- Forecasting now maintains one persisted exponential-moving estimate per context. Only accepted independent, verified observations meeting the quality threshold update it; the learning rate is explicitly configured as `predictionLearningRate: 0.25`. The estimate is restored from the append-only observation journal after reconstruction. The independent contradiction window and atomic revision gate remain separate. The benchmark revision list records every committed revision using the stored pre-revision probability, not merely revisions that change the forecast's binary decision. The original prior is retained in revision metadata so repeated revisions do not double-count already incorporated observations.
+- This is a development change, not an acceptance claim. Re-run the complete training/validation benchmark and review distribution-shift and context-definition-mismatch metrics before freezing E005.4.
+
+
+## Adaptive forecast development results (2026-12-09)
+
+**Source:** BRAIN-OS CI #618, commit `93d7a53067677cca0d16066464c3a82d171de2ab`; E005.3 development report artifact. 20 validation episodes per scenario. This is development/validation evidence only; held-out seeds 30000–30019 were not read or executed.
+
+The adapter-recovery gap is covered by a test that reconstructs the candidate after SQLite close/reopen, resumes an outstanding prediction, then reconstructs again with no outstanding prediction and reuses the existing persisted belief without duplicate bootstrap.
+
+Forecasting now maintains one persisted exponential-moving estimate per context. The update rate is `predictionLearningRate: 0.25`; only accepted independent, verified, quality-qualified observations update it. The separate evidence/contradiction gate still governs immutable knowledge revision. The benchmark records every committed revision using the stored pre-revision probability.
+
+| Validation scenario | BRAIN-OS | Majority/recency | Paired candidate-minus-baseline result |
+|---|---:|---:|---|
+| Distribution shift — expected Brier ↓ | 0.1920 | 0.1936 | -0.00158; 95% CI [-0.00285, -0.00032] |
+| Distribution shift — utility ↑ | 0.4363 | 0.4402 | -0.00383; 95% CI [-0.01039, +0.00272] |
+| Distribution shift — false revision rate ↓ | 33.83% | 35.06% | Lower for BRAIN-OS |
+| Distribution shift — detection delay ↓ | 4.0 | 4.6 | Faster for BRAIN-OS |
+| Context mismatch — expected Brier ↓ | 0.1096 | 0.1104 | -0.00084; 95% CI [-0.00156, -0.00013] |
+| Context mismatch — utility ↑ | 0.7587 | 0.7600 | -0.00133; 95% CI [-0.00594, +0.00327] |
+| Context mismatch — false revision rate ↓ | 3.33% | 6.67% | Lower for BRAIN-OS |
+
+Interpretation:
+- Distribution-shift Brier improvement over majority/recency is statistically clear on this validation split; utility difference is small and its paired interval includes zero. Detection is faster and false revisions are slightly lower.
+- Context-mismatch Brier is better; utility is effectively at parity with majority/recency on this validation split, with the paired interval including zero. False revisions are lower.
+- These results improve the two targeted weaknesses, but they do not prove general robustness. Reliable-contradiction Brier also remains a metric to monitor even though utility improved.
+
+**Decision:** retain the adaptive forecast implementation as the current development candidate. Do not mark E005.3 accepted and do not inspect/tune against held-out seeds. Next gate is to freeze the candidate/configuration and E005.4 protocol, then run the independent held-out evaluation once.
+
+
+## E005.4 pre-registration freeze (2026-12-09)
+
+**Candidate frozen:** E005.3 implementation code commit `93d7a53067677cca0d16066464c3a82d171de2ab`; evaluation documentation/source anchor `95083162d1ef62926f27b479ab1235d6a373c277`. The only later changes in the E005.4 branch are the acceptance manifest, evaluator, workflow wiring and this documentation; no candidate implementation or learning-parameter changes are permitted.
+
+**Frozen configuration:** `minimumIndependentEvidence=4`, `minimumContradictions=3`, `priorWeight=1`, `predictionLearningRate=0.25`, `minimumQuality=0.8`. The exact `candidate-development.json` SHA-256 is recorded in `e005/bench/heldout-acceptance-manifest.json`.
+
+**Frozen protocol:** 20 held-out seeds (30000–30019) × six pre-existing scenarios × 60 observations per episode; candidate plus no-update, naive-overwrite and majority/recency controls; all policies receive identical public observations. Candidate sees no scenario labels, evaluator truth, future change points or scoring data. The scorer alone receives evaluator truth. Unit of analysis is a complete episode; candidate/control comparisons are paired by scenario and seed. Report two-sided 95% normal-approximation intervals over paired episode differences. One run only; no interim peeking, tuning, seed replacement or rerun.
+
+**Frozen acceptance gates:** in the combined reliable-contradiction and distribution-shift conditions, against both no-update and naive-overwrite, candidate-minus-control expected Brier must be <= -0.005 with CI upper bound < 0, and expected decision utility must be >= +0.02 with CI lower bound > 0. Stationary and transient-noise false-revision rates must each be <= 5%, and candidate-minus-naive false-revision rate must be <= -5 percentage points with CI upper bound < 0. Misleading/dependent evidence must cause zero candidate revisions. Context-mismatch false-revision rate must be <= 5%. Aggregate candidate regression rate must be <= 5%. All 7,200 candidate observation events must have complete journal audit fields. All six scenarios and all 20 seeds must complete for every policy with raw results retained. Full thresholds and calculation details are authoritative in the frozen manifest.
+
+**Execution control:** The held-out evaluator is wired to run once on the dedicated E005.4 PR branch. Its report artifact is retained even if an acceptance gate fails. A failed gate is a valid result, not permission to tune or rerun. No E005.3 acceptance or merge decision is implied by CI success alone.
+
+
+## E005.4 held-out results — executed once (2026-12-09)
+
+**Decision: NOT ACCEPTED.** The frozen candidate was evaluated once; no held-out seed was reused, no parameter was tuned, and no rerun is authorized or claimed.
+
+**Run evidence:** BRAIN-OS CI #621, run `48285195427`, PR head `9aae639a55aa1ffb0782d557369a7b2a851fb403`. The candidate implementation remained pinned to `93d7a53067677cca0d16066464c3a82d171de2ab`; configuration SHA-256 matched the frozen manifest. All 29 shared-core tests passed. The evaluator completed 480 policy/episode runs (six scenarios × 20 held-out seeds × four policies). Its raw report and summary were retained as artifact `16273831989` (artifact digest `sha256:3ce0bc29861d076222ede6c19d339a283a8f34482f785e3e9340b7495c4c747d`). CI failed because acceptance gates failed, not because the evaluator crashed.
+
+### Confirmatory comparisons
+
+Paired differences are candidate minus baseline; negative Brier and positive utility favour BRAIN-OS.
+
+| Combined reliable-contradiction + distribution-shift | Expected Brier difference (95% CI) | Expected utility difference (95% CI) | Gate |
+|---|---:|---:|---|
+| vs no-update (n=40) | -0.20089 [-0.22714, -0.17464] | +0.45700 [+0.37641, +0.53759] | Pass |
+| vs naive-overwrite (n=40) | -0.08664 [-0.09936, -0.07393] | +0.07383 [+0.05555, +0.09211] | Pass |
+| vs majority/recency (n=40; descriptive) | -0.00347 [-0.00456, -0.00237] | +0.00900 [+0.00303, +0.01497] | Better on both metrics; not an acceptance gate |
+
+### Scenario and safety gates
+
+| Gate | Held-out result | Decision |
+|---|---|---|
+| Stationary false revisions | 5.0%; candidate-minus-naive -0.45311, 95% CI [-0.51937, -0.38685] | Pass (at the 5% ceiling) |
+| Transient-noise false revisions | 5.0%; candidate-minus-naive -0.45298, 95% CI [-0.51901, -0.38695] | Pass (at the 5% ceiling) |
+| Misleading/dependent evidence | 2 committed revisions in seed 30017 (indices 27 and 46) | **Fail** |
+| Context mismatch false revisions | 2.5% | Pass |
+| Aggregate revision regression | 30 / 108 = 27.78%, against a 5% maximum; 23 of the 30 regressions occurred in distribution-shift episodes | **Fail** |
+| Audit completeness | All reported trace entries had required fields, but the evaluator summed cumulative per-episode traces (396,360 reported vs 7,200 expected). The shared journal reader defaults to the first 10,000 events; with prediction + observation events, this truncates long-run reconstructed traces. | **Fail / measurement not valid** |
+
+The two revisions in the misleading-dependent-evidence scenario occurred at indices 27 and 46; the deliberately low-quality/unverified block is indices 30–44. The current report does not establish that either revision directly promoted one of those low-quality observations. Nevertheless, the pre-registered zero-revision gate was not met.
+
+### Interpretation and next work
+
+The candidate clearly beats no-update and naive-overwrite on the combined change conditions, and it narrowly improves on majority/recency on both Brier and utility. It also meets the stationary, transient-noise and context-mismatch thresholds. Those gains do not compensate for the high revision-regression rate or the misleading-scenario gate failure.
+
+The audit result exposed an evaluation/recovery limitation: the cycle reconstructs its trace using `listLearningJournal()` with the default 10,000-event limit, while this experiment creates more than 10,000 prediction/observation journal events. The evaluator then sums cumulative snapshots as if they were per-episode counts. The reported 396,360 is therefore not a valid unique-event count. Before any future acceptance work, journal replay must be paginated or scoped by belief key, and audit accounting must count unique event IDs exactly once. This finding does not authorize another run on seeds 30000–30019.
+
+**Disposition:** E005.3 remains unaccepted; PR #55 stays draft/open/unmerged. Do not tune against, replace, or rerun this held-out set. Next work is a separate corrective increment addressing revision regressions under distribution shift, the misleading-evidence outcome, and bounded/paginated journal recovery. A new independent evaluation requires a new pre-registered held-out set and explicit approval.

@@ -1,0 +1,584 @@
+import { randomUUID } from "node:crypto";
+import { normalizeKnowledgeRecord, knowledgeClassificationMetadata } from "../../e0042b/src/knowledge-classification.mjs";
+
+const unit = (value, label) => {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
+    throw new TypeError(label + " must be a finite number in [0, 1]");
+  }
+  return value;
+};
+const entropy = probability => {
+  if (probability <= 0 || probability >= 1) return 0;
+  return -(probability * Math.log2(probability) + (1 - probability) * Math.log2(1 - probability));
+};
+
+const required = (value, label) => {
+  if (typeof value !== "string" || !value.trim()) throw new TypeError(label + " is required");
+  return value.trim();
+};
+
+/**
+ * E005 shared-core learning lifecycle adapter.
+ *
+ * It coordinates the existing E004 classification view and E004.1P revision
+ * repository. It owns no knowledge database, activation graph, or domain model.
+ * Prediction, observation and verification traces are persisted in the same
+ * shared SQLite file and restored when this adapter is reconstructed.
+ */
+export class SharedKnowledgeLearningCycle {
+  #classification;
+  #revisions;
+  #minimumIndependentEvidence;
+  #minimumQuality;
+  #predictionPriorWeight;
+  #pending = new Map();
+  #lineages = new Map();
+  #predictions = new Map();
+  #forecast = new Map();
+  #predictionLearningRate;
+  #trace = [];
+
+  constructor({
+    classificationStore,
+    revisionRepository,
+    minimumIndependentEvidence = 5,
+    minimumContradictions = 4,
+    priorWeight = 3,
+    minimumQuality = 0.8,
+    predictionLearningRate = 0.25,
+    idFactory = randomUUID,
+    clock = () => new Date()
+  } = {}) {
+    if (typeof classificationStore?.getRecord !== "function" ||
+        typeof classificationStore?.addRecord !== "function") {
+      throw new TypeError("shared classificationStore is required");
+    }
+    for (const method of ["getCurrent", "bootstrapBelief", "recordDecision", "recordDecisionWithLearningEvent", "reviseBelief", "reviseBeliefWithLearningEvent", "appendLearningEvent", "listLearningJournal"]) {
+      if (typeof revisionRepository?.[method] !== "function") {
+        throw new TypeError("revisionRepository." + method + " is required");
+      }
+    }
+    if (!Number.isInteger(minimumIndependentEvidence) || minimumIndependentEvidence < 2) {
+      throw new TypeError("minimumIndependentEvidence must be an integer >= 2");
+    }
+    if (!Number.isInteger(minimumContradictions) || minimumContradictions < 2 || minimumContradictions > minimumIndependentEvidence) {
+      throw new TypeError("minimumContradictions must be between 2 and minimumIndependentEvidence");
+    }
+    if (!Number.isFinite(priorWeight) || priorWeight <= 0) throw new TypeError("priorWeight must be positive");
+    unit(predictionLearningRate, "predictionLearningRate");
+    if (predictionLearningRate <= 0) throw new TypeError("predictionLearningRate must be greater than zero");
+    this.#classification = classificationStore;
+    this.#revisions = revisionRepository;
+    this.#minimumIndependentEvidence = minimumIndependentEvidence;
+    this.minimumContradictions = minimumContradictions;
+    this.priorWeight = priorWeight;
+    this.#predictionLearningRate = predictionLearningRate;
+    this.#minimumQuality = unit(minimumQuality, "minimumQuality");
+    if (typeof idFactory !== "function" || typeof clock !== "function") throw new TypeError("idFactory and clock must be functions");
+    this.idFactory = idFactory;
+    this.clock = clock;
+    // Restore the durable audit trail and any prediction that has not yet received an observation.
+    const journal = this.#revisions.listLearningJournal();
+    const consumed = new Set(journal.filter(item => item.type === "observation").map(item => item.predictionId));
+    for (const item of journal) {
+      this.#trace.push({ type: item.type, ...item.payload });
+      if (item.type === "prediction") {
+        const prediction = item.payload;
+        const key = item.beliefKey + "::" + prediction.context;
+        if (!this.#forecast.has(key)) this.#forecast.set(key, prediction.probability);
+        if (!consumed.has(item.predictionId)) {
+          this.#predictions.set(item.predictionId, Object.freeze({ ...prediction }));
+        }
+      }
+      if (item.type === "observation") {
+        const observation = item.payload;
+        const key = item.beliefKey + "::" + observation.context;
+        if (observation.decision !== "unresolved") {
+          const priorForecast = this.#forecast.get(key) ?? 0.5;
+          const forecast = Number.isFinite(observation.forecastProbability)
+            ? observation.forecastProbability
+            : this.#predictionLearningRate * (observation.value ? 1 : 0)
+              + (1 - this.#predictionLearningRate) * priorForecast;
+          this.#forecast.set(key, forecast);
+          const lineageSet = this.#lineages.get(item.beliefKey) ?? new Set();
+          lineageSet.add(observation.lineageId);
+          this.#lineages.set(item.beliefKey, lineageSet);
+          if (observation.decision === "revised") {
+            this.#pending.set(key, []);
+          } else {
+            const pending = this.#pending.get(key) ?? [];
+            pending.push({
+              ...observation,
+              probability: observation.value ? 1 : 0,
+              contradicts: observation.decision === "challenge"
+            });
+            if (pending.length > this.#minimumIndependentEvidence) pending.shift();
+            this.#pending.set(key, pending);
+          }
+        }
+      }
+    }
+  }
+
+  #recordTrace(type, payload) {
+    this.#revisions.appendLearningEvent({
+      eventType: type,
+      beliefKey: payload.beliefKey,
+      predictionId: payload.predictionId ?? null,
+      payload,
+      occurredAt: payload.recordedAt
+        ?? (typeof payload.observedAt === "number" ? new Date(payload.observedAt).toISOString() : payload.observedAt)
+        ?? this.clock().toISOString()
+    });
+    this.#trace.push({ type, ...payload });
+  }
+
+  /** Explicitly binds an existing E004 knowledge record to a stable belief key. */
+  bootstrap({ beliefKey, recordId, reason = "Explicit E005 registration" } = {}) {
+    beliefKey = required(beliefKey, "beliefKey");
+    recordId = required(recordId, "recordId");
+    const record = this.#classification.getRecord(recordId);
+    if (!record) throw new Error("belief record is absent from shared E004 classification");
+    const head = this.#revisions.bootstrapBelief({
+      beliefKey, recordId, reason,
+      evidenceRefs: record.evidenceRefs ?? [],
+      confidence: record.confidence ?? null,
+      evaluatorDecision: { source: "shared-e004-classification", decision: "explicit-bootstrap" }
+    });
+    return head;
+  }
+
+  /** Records the forecast before the caller reveals the observation. */
+  predict({ beliefKey, context, target = "next-observation", probability, dueAt = null } = {}) {
+    beliefKey = required(beliefKey, "beliefKey");
+    context = required(context, "context");
+    const head = this.#revisions.getCurrent(beliefKey);
+    if (!head) throw new Error("belief has not been bootstrapped: " + beliefKey);
+    if (head.status === "refuted") throw new Error("cannot predict from a refuted belief");
+    const storedContext = head.record.metadata?.learningState?.context;
+    if (storedContext && storedContext !== context) throw new Error("belief context mismatch: register a separately scoped belief");
+    const storedProbability = head.record.metadata?.learningState?.probability;
+    const baseProbability = unit(probability ?? storedProbability, "probability");
+    probability = this.#forecast.get(beliefKey + "::" + context) ?? baseProbability;
+    if (dueAt !== null && !Number.isFinite(Date.parse(dueAt))) throw new TypeError("dueAt must be a valid timestamp");
+    const prediction = Object.freeze({
+      predictionId: this.idFactory(), beliefKey, recordId: head.record.id,
+      version: head.version, context, target: required(target, "target"),
+      probability, dueAt, recordedAt: this.clock().toISOString()
+    });
+    this.#revisions.appendLearningEvent({ eventType: "prediction", beliefKey, predictionId: prediction.predictionId, payload: prediction, occurredAt: prediction.recordedAt });
+    this.#predictions.set(prediction.predictionId, prediction);
+    this.#trace.push({ type: "prediction", ...prediction });
+    return prediction;
+  }
+
+  /**
+   * Selects the most informative available verification check per unit cost.
+   * Each check supplies P(outcome | belief true) and P(outcome | belief false).
+   */
+  selectVerification({ beliefKey, context, candidates } = {}) {
+    beliefKey = required(beliefKey, "beliefKey");
+    context = required(context, "context");
+    if (!Array.isArray(candidates) || candidates.length === 0) {
+      throw new TypeError("verification candidates must be a non-empty array");
+    }
+    const head = this.#revisions.getCurrent(beliefKey);
+    if (!head) throw new Error("belief has not been bootstrapped: " + beliefKey);
+    const storedContext = head.record.metadata?.learningState?.context;
+    if (storedContext && storedContext !== context) {
+      throw new Error("belief context mismatch: register a separately scoped belief");
+    }
+    const priorProbability = unit(
+      head.record.metadata?.learningState?.probability ?? 0.5,
+      "current belief probability"
+    );
+    const ids = new Set();
+    const candidateScores = candidates.map(candidate => {
+      const id = required(candidate?.id, "verification candidate id");
+      if (ids.has(id)) throw new Error("verification candidate IDs must be unique");
+      ids.add(id);
+      if (!Number.isFinite(candidate.cost) || candidate.cost <= 0) {
+        throw new TypeError("verification candidate cost must be positive");
+      }
+      if (!Array.isArray(candidate.outcomes) || candidate.outcomes.length < 2) {
+        throw new TypeError("verification candidate requires at least two outcomes");
+      }
+      const outcomeIds = new Set();
+      let trueMass = 0, falseMass = 0;
+      const outcomes = candidate.outcomes.map(outcome => {
+        const outcomeId = required(outcome?.id, "verification outcome id");
+        if (outcomeIds.has(outcomeId)) throw new Error("verification outcome IDs must be unique");
+        outcomeIds.add(outcomeId);
+        const likelihoodIfTrue = unit(outcome.likelihoodIfTrue, "likelihoodIfTrue");
+        const likelihoodIfFalse = unit(outcome.likelihoodIfFalse, "likelihoodIfFalse");
+        trueMass += likelihoodIfTrue;
+        falseMass += likelihoodIfFalse;
+        return { id: outcomeId, likelihoodIfTrue, likelihoodIfFalse };
+      });
+      if (Math.abs(trueMass - 1) > 1e-9 || Math.abs(falseMass - 1) > 1e-9) {
+        throw new Error("verification outcome likelihoods must sum to one under each hypothesis");
+      }
+      let expectedPosteriorEntropy = 0;
+      for (const outcome of outcomes) {
+        const outcomeProbability = priorProbability * outcome.likelihoodIfTrue
+          + (1 - priorProbability) * outcome.likelihoodIfFalse;
+        if (outcomeProbability === 0) continue;
+        const posterior = priorProbability * outcome.likelihoodIfTrue / outcomeProbability;
+        expectedPosteriorEntropy += outcomeProbability * entropy(posterior);
+      }
+      const informationGain = Math.max(0, entropy(priorProbability) - expectedPosteriorEntropy);
+      return {
+        id, cost: candidate.cost, expectedInformationGain: informationGain,
+        informationGainPerCost: informationGain / candidate.cost
+      };
+    });
+    candidateScores.sort((left, right) =>
+      right.informationGainPerCost - left.informationGainPerCost || left.id.localeCompare(right.id)
+    );
+    const best = candidateScores[0]?.expectedInformationGain > 1e-12 ? candidateScores[0] : null;
+    const result = {
+      beliefKey, recordId: head.record.id, context, priorProbability,
+      decision: best ? "selected" : "no-informative-check",
+      selectedCheckId: best?.id ?? null,
+      expectedInformationGain: best?.expectedInformationGain ?? 0,
+      informationGainPerCost: best?.informationGainPerCost ?? 0,
+      candidateScores
+    };
+    this.#recordTrace("verification-selection", result);
+    return structuredClone(result);
+  }
+
+  /**
+   * Executes the selected check through a caller-supplied deterministic adapter.
+   * The executor must return an explicit verified, unavailable or failed status.
+   * Only verified results may carry evidence metadata; this method records the
+   * result but deliberately does not revise a belief or infer evaluator truth.
+   */
+  async executeVerification({ beliefKey, context, candidates, executor } = {}) {
+    if (typeof executor !== "function") throw new TypeError("verification executor is required");
+    const selection = this.selectVerification({ beliefKey, context, candidates });
+    const candidate = candidates.find(item => item.id === selection.selectedCheckId);
+    let result;
+    if (!candidate) {
+      result = { status: "unavailable", reason: "no-informative-check", selectedCheckId: null };
+    } else {
+      try {
+        const response = await executor({
+          checkId: candidate.id, candidate: structuredClone(candidate),
+          beliefKey, context
+        });
+        if (!response || !["verified", "unavailable", "failed"].includes(response.status)) {
+          throw new TypeError("executor must return status verified, unavailable or failed");
+        }
+        if (response.status === "verified") {
+          const outcomeId = required(response.outcomeId, "verification outcomeId");
+          if (!candidate.outcomes.some(item => item.id === outcomeId)) {
+            throw new Error("executor returned an outcome not declared by the selected check");
+          }
+          const quality = unit(response.quality, "verification quality");
+          if (response.integrity !== "verified") throw new Error("verified result requires verified integrity");
+          result = {
+            status: "verified", selectedCheckId: candidate.id, outcomeId,
+            sourceId: required(response.sourceId, "verification sourceId"),
+            lineageId: required(response.lineageId, "verification lineageId"),
+            evidenceRef: required(response.evidenceRef, "verification evidenceRef"),
+            quality, integrity: "verified",
+            observedAt: new Date(response.observedAt ?? this.clock()).toISOString()
+          };
+        } else {
+          result = {
+            status: response.status, selectedCheckId: candidate.id,
+            reason: typeof response.reason === "string" && response.reason.trim()
+              ? response.reason.trim() : response.status
+          };
+        }
+      } catch (error) {
+        result = {
+          status: "failed", selectedCheckId: candidate.id,
+          reason: error instanceof Error ? error.message : "verification executor failed"
+        };
+      }
+    }
+    const recordedAt = this.clock().toISOString();
+    const recorded = {
+      beliefKey, context, selectionDecision: selection.decision,
+      selectedCheckId: selection.selectedCheckId,
+      expectedInformationGain: selection.expectedInformationGain,
+      informationGainPerCost: selection.informationGainPerCost,
+      cost: candidate?.cost ?? null, ...result, recordedAt
+    };
+    this.#recordTrace("verification-execution", recorded);
+    return structuredClone(recorded);
+  }
+
+  /**
+   * Compares a bounded set of alternative explanations against explicitly
+   * supplied, verified observations. This ranks hypotheses only: it never
+   * mutates the current belief or treats evaluator truth as evidence.
+   *
+   * Each hypothesis supplies P(observed outcome | hypothesis). Priors and
+   * likelihoods are explicit, context-scoped inputs; evidence lineages must
+   * be independent. The comparison and its full audit inputs are journaled.
+   */
+  compareHypotheses({
+    beliefKey, context, hypotheses, observations, minimumPosteriorMargin = 0.2
+  } = {}) {
+    beliefKey = required(beliefKey, "beliefKey");
+    context = required(context, "context");
+    minimumPosteriorMargin = unit(minimumPosteriorMargin, "minimumPosteriorMargin");
+    if (!Array.isArray(hypotheses) || hypotheses.length < 2 || hypotheses.length > 8) {
+      throw new TypeError("hypotheses must contain between 2 and 8 alternatives");
+    }
+    if (!Array.isArray(observations) || observations.length < 1 || observations.length > 100) {
+      throw new TypeError("observations must contain between 1 and 100 items");
+    }
+    const head = this.#revisions.getCurrent(beliefKey);
+    if (!head) throw new Error("belief has not been bootstrapped: " + beliefKey);
+    const storedContext = head.record.metadata?.learningState?.context;
+    if (storedContext && storedContext !== context) {
+      throw new Error("belief context mismatch: register a separately scoped belief");
+    }
+
+    const observationIds = new Set(), lineages = new Set();
+    const evidence = observations.map(item => {
+      const id = required(item?.id, "observation id");
+      const lineageId = required(item?.lineageId, "observation lineageId");
+      if (observationIds.has(id)) throw new Error("observation IDs must be unique");
+      if (lineages.has(lineageId)) throw new Error("hypothesis comparison requires independent evidence lineages");
+      observationIds.add(id);
+      lineages.add(lineageId);
+      if (required(item.context, "observation context") !== context) throw new Error("observation context mismatch");
+      if (unit(item.quality, "observation quality") < this.#minimumQuality) {
+        throw new Error("hypothesis comparison requires evidence meeting the quality threshold");
+      }
+      if (item.integrity !== "verified") throw new Error("hypothesis comparison requires verified evidence");
+      return { id, outcome: required(item.outcome, "observation outcome"), lineageId, context, quality: item.quality, integrity: item.integrity };
+    });
+
+    const ids = new Set();
+    let priorMass = 0;
+    const scored = hypotheses.map(hypothesis => {
+      const id = required(hypothesis?.id, "hypothesis id");
+      if (ids.has(id)) throw new Error("hypothesis IDs must be unique");
+      ids.add(id);
+      const priorProbability = unit(hypothesis.priorProbability, "hypothesis priorProbability");
+      if (priorProbability <= 0) throw new Error("hypothesis priorProbability must be greater than zero");
+      priorMass += priorProbability;
+      if (!hypothesis.likelihoods || typeof hypothesis.likelihoods !== "object" || Array.isArray(hypothesis.likelihoods)) {
+        throw new TypeError("each hypothesis requires an outcome likelihood map");
+      }
+      let logScore = Math.log(priorProbability);
+      for (const item of evidence) {
+        if (!Object.hasOwn(hypothesis.likelihoods, item.outcome)) {
+          throw new Error("missing likelihood for outcome " + item.outcome + " in hypothesis " + id);
+        }
+        const likelihood = unit(hypothesis.likelihoods[item.outcome], "outcome likelihood");
+        if (likelihood === 0) logScore = -Infinity;
+        else if (Number.isFinite(logScore)) logScore += Math.log(likelihood);
+      }
+      return { id, priorProbability, logScore };
+    });
+    if (Math.abs(priorMass - 1) > 1e-9) throw new Error("hypothesis prior probabilities must sum to one");
+    const maxLogScore = Math.max(...scored.map(item => item.logScore));
+    if (!Number.isFinite(maxLogScore)) throw new Error("all hypotheses assign zero likelihood to the supplied evidence");
+    const weights = scored.map(item => ({ ...item, weight: Math.exp(item.logScore - maxLogScore) }));
+    const totalWeight = weights.reduce((sum, item) => sum + item.weight, 0);
+    const ranking = weights.map(item => ({
+      id: item.id, priorProbability: item.priorProbability,
+      posteriorProbability: item.weight / totalWeight
+    })).sort((a, b) => b.posteriorProbability - a.posteriorProbability || a.id.localeCompare(b.id));
+    const margin = ranking[0].posteriorProbability - ranking[1].posteriorProbability;
+    const result = {
+      beliefKey, recordId: head.record.id, version: head.version, context,
+      evidenceCount: evidence.length, independentLineages: evidence.length,
+      decision: margin >= minimumPosteriorMargin ? "distinguished" : "ambiguous",
+      selectedHypothesisId: margin >= minimumPosteriorMargin ? ranking[0].id : null,
+      posteriorMargin: margin, minimumPosteriorMargin, ranking,
+      evidence, hypotheses: hypotheses.map(item => ({
+        id: item.id, priorProbability: item.priorProbability,
+        likelihoods: Object.fromEntries(evidence.map(observation => [
+          observation.outcome, item.likelihoods[observation.outcome]
+        ]))
+      }))
+    };
+    this.#recordTrace("hypothesis-comparison", result);
+    return structuredClone(result);
+  }
+
+  /**
+   * Evaluates one observation against its prior prediction. Low-quality,
+   * unverified, duplicate-lineage or context-mismatched evidence is retained
+   * as an unresolved trace and cannot revise validated knowledge.
+   */
+  observe({ predictionId, observation } = {}) {
+    predictionId = required(predictionId, "predictionId");
+    const prediction = this.#predictions.get(predictionId);
+    if (!prediction) throw new Error("prediction not found or already consumed");
+    if (!observation || typeof observation !== "object" || Array.isArray(observation)) {
+      throw new TypeError("observation is required");
+    }
+    const sourceId = required(observation.sourceId, "observation.sourceId");
+    const lineageId = required(observation.lineageId, "observation.lineageId");
+    const context = required(observation.context, "observation.context");
+    const observedAt = observation.observedAt;
+    if (!Number.isFinite(observedAt) && !Number.isFinite(Date.parse(observedAt))) {
+      throw new TypeError("observation.observedAt must be a timestamp");
+    }
+    if (typeof observation.value !== "boolean") throw new TypeError("observation.value must be boolean");
+    const evidenceRef = required(observation.evidenceRef ?? sourceId, "observation.evidenceRef");
+    const baseTrace = {
+      predictionId, beliefKey: prediction.beliefKey, recordId: prediction.recordId,
+      context, sourceId, lineageId, evidenceRef, value: observation.value,
+      quality: unit(observation.quality, "observation.quality"),
+      integrity: observation.integrity, observedAt
+    };
+    const occurredAt = new Date(observedAt).toISOString();
+    const forecastBefore = this.#forecast.get(prediction.beliefKey + "::" + prediction.context) ?? prediction.probability;
+    const forecastAfter = this.#predictionLearningRate * (observation.value ? 1 : 0)
+      + (1 - this.#predictionLearningRate) * forecastBefore;
+    const journalEvent = result => ({
+      eventId: "observation:" + predictionId, eventType: "observation",
+      beliefKey: prediction.beliefKey, predictionId, payload: result, occurredAt
+    });
+    const commitState = (result, nextPending = null, accepted = false) => {
+      if (accepted) {
+        const lineageSet = new Set(this.#lineages.get(prediction.beliefKey) ?? []);
+        lineageSet.add(lineageId);
+        this.#lineages.set(prediction.beliefKey, lineageSet);
+        if (nextPending) this.#pending.set(prediction.beliefKey + "::" + prediction.context, nextPending);
+        this.#forecast.set(prediction.beliefKey + "::" + prediction.context, result.forecastProbability);
+      }
+      this.#predictions.delete(predictionId);
+      this.#trace.push({ type: "observation", ...result });
+      return result;
+    };
+
+    let rejection = null;
+    if (context !== prediction.context) rejection = "context-mismatch";
+    else if (baseTrace.quality < this.#minimumQuality) rejection = "insufficient-quality";
+    else if (baseTrace.integrity !== "verified") rejection = "integrity-not-verified";
+    else if (this.#lineages.get(prediction.beliefKey)?.has(lineageId)) rejection = "dependent-evidence-lineage";
+    if (rejection) {
+      const result = { ...baseTrace, decision: "unresolved", reason: rejection };
+      this.#revisions.appendLearningEvent(journalEvent(result));
+      return commitState(result);
+    }
+
+    const current = this.#revisions.getCurrent(prediction.beliefKey);
+    if (!current) throw new Error("belief head disappeared during observation");
+    if (current.record.id !== prediction.recordId) {
+      const result = { ...baseTrace, decision: "unresolved", reason: "stale-prediction" };
+      this.#revisions.appendLearningEvent(journalEvent(result));
+      return commitState(result);
+    }
+
+    const currentProbability = current.record.metadata?.learningState?.probability ?? prediction.probability;
+    const contradicts = (observation.value ? 1 : 0) !== (currentProbability >= 0.5 ? 1 : 0);
+    const key = prediction.beliefKey + "::" + prediction.context;
+    const pending = [...(this.#pending.get(key) ?? [])];
+    pending.push({ ...baseTrace, predictionId, probability: observation.value ? 1 : 0, contradicts });
+    if (pending.length > this.#minimumIndependentEvidence) pending.shift();
+    const contradictionCount = pending.filter(item => item.contradicts).length;
+
+    if (pending.length === this.#minimumIndependentEvidence && contradictionCount >= this.minimumContradictions) {
+      const evidenceRefs = [...new Set(pending.map(item => item.evidenceRef))];
+      const observedTotal = pending.reduce((sum, item) => sum + item.probability, 0);
+      const priorProbability = current.record.metadata?.learningState?.priorProbability ?? currentProbability;
+      const nextProbability = (this.priorWeight * priorProbability + observedTotal) / (this.priorWeight + pending.length);
+      const nextRecord = {
+        id: this.idFactory(),
+        content: current.record.content + " [E005 revised from independent observations]",
+        createdAt: this.clock().toISOString(),
+        metadata: {
+          ...current.record.metadata,
+          learningState: {
+            ...(current.record.metadata?.learningState ?? {}),
+            probability: nextProbability, priorProbability, context: prediction.context
+          },
+          revision: { priorRecordId: current.record.id, observationCount: pending.length }
+        }
+      };
+      const classified = {
+        id: nextRecord.id, content: nextRecord.content,
+        kind: current.record.kind ?? "hypothesis", status: "validated",
+        confidence: Math.min(0.99, Math.max(0.8, baseTrace.quality)),
+        tags: current.record.tags ?? [],
+        provenance: { sourceType: "experiment", sourceRef: "E005-shared-learning-cycle", recordedAt: nextRecord.createdAt },
+        evidenceRefs
+      };
+      normalizeKnowledgeRecord(classified);
+      if (this.#classification.getRecord(classified.id)) {
+        throw new Error("duplicate knowledge id in shared classification: " + classified.id);
+      }
+      nextRecord.metadata.classification = knowledgeClassificationMetadata(classified);
+      const result = {
+        ...baseTrace, decision: "revised", probability: nextProbability,
+        probabilityBefore: currentProbability, forecastProbability: forecastAfter, contradicts
+      };
+      const committed = this.#revisions.reviseBeliefWithLearningEvent({
+        beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
+        newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
+        observationRefs: pending.map(item => item.predictionId), evidenceRefs,
+        evaluatorDecision: { gate: "passed", independentLineages: pending.length, contradictionCount, minimumRequired: this.#minimumIndependentEvidence, minimumContradictions: this.minimumContradictions, priorWeight: this.priorWeight },
+        confidenceBefore: current.record.confidence, confidenceAfter: classified.confidence,
+        occurredAt, learningEvent: journalEvent(result)
+      });
+      result.currentRecordId = committed.head.record.id;
+      // The persisted record contains the normalized classification projection;
+      // this in-memory projection is applied only after the durable commit.
+      this.#classification.addRecord(classified);
+      const lineageSet = new Set(this.#lineages.get(prediction.beliefKey) ?? []);
+      lineageSet.add(lineageId);
+      this.#lineages.set(prediction.beliefKey, lineageSet);
+      this.#pending.set(key, []);
+      this.#forecast.set(key, result.forecastProbability);
+      this.#predictions.delete(predictionId);
+      this.#trace.push({ type: "observation", ...result });
+      return result;
+    }
+
+    let decision = null;
+    if (contradicts && current.status === "active") {
+      decision = {
+        eventType: "challenge",
+        reason: "A verified independent observation conflicts with the current belief",
+        observationRefs: [predictionId], evidenceRefs: [evidenceRef],
+        evaluatorDecision: { gate: "challenge-only", quality: baseTrace.quality, lineageId }
+      };
+    } else if (current.status === "challenged" &&
+        pending.length === this.#minimumIndependentEvidence && contradictionCount <= 1) {
+      decision = {
+        eventType: "reaffirm",
+        reason: "Independent verified observations no longer support the challenge",
+        observationRefs: pending.map(item => item.predictionId),
+        evidenceRefs: [...new Set(pending.map(item => item.evidenceRef))],
+        evaluatorDecision: { gate: "reaffirmed", independentLineages: pending.length, contradictionCount }
+      };
+    }
+
+    const result = {
+      ...baseTrace,
+      decision: contradicts ? "challenge" : "retain",
+      reason: contradicts ? "awaiting-independent-confirmation" : "observation-consistent-with-current-belief",
+      forecastProbability: forecastAfter,
+      independentObservations: pending.length,
+      independentContradictions: contradictionCount
+    };
+    if (decision) {
+      this.#revisions.recordDecisionWithLearningEvent({
+        beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
+        ...decision, confidenceBefore: current.record.confidence, occurredAt,
+        learningEvent: journalEvent(result)
+      });
+    } else {
+      this.#revisions.appendLearningEvent(journalEvent(result));
+    }
+    return commitState(result, pending, true);
+  }
+
+  getTrace() { return structuredClone(this.#trace); }
+
+  getPendingPredictions() {
+    return structuredClone([...this.#predictions.values()]);
+  }
+}

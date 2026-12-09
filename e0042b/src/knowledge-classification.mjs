@@ -169,3 +169,49 @@ export class KnowledgeClassification {
 }
 
 export const KNOWLEDGE_CLASSIFICATION_SCHEMA_VERSION = 1;
+
+
+/**
+ * Canonical metadata envelope for persisting an E004 classification beside
+ * its knowledge record in the existing shared E004.1P SQLite store.
+ */
+export function knowledgeClassificationMetadata(input) {
+  const record = normalizeKnowledgeRecord(input);
+  return { schemaVersion: 1, record };
+}
+
+/**
+ * Rebuild the E004 classification projection from the shared knowledge store.
+ * Generic legacy rows without a classification envelope remain in the shared
+ * store but are not fabricated into E004 records. A present-but-unsupported
+ * envelope, identity mismatch, or relation to a non-classified endpoint fails
+ * closed so corrupted semantic data is never silently discarded.
+ */
+export function restoreKnowledgeClassification(knowledgeStore) {
+  if (typeof knowledgeStore?.list !== "function" ||
+      typeof knowledgeStore?.listRelations !== "function") {
+    throw new TypeError("an open shared knowledge store is required");
+  }
+  const records = [];
+  const classifiedIds = new Set();
+  for (const row of knowledgeStore.list()) {
+    const projection = row.metadata?.classification;
+    if (projection === undefined || projection === null) continue;
+    if (projection.schemaVersion !== 1 || !projection.record) {
+      throw new Error("knowledge record has an unsupported classification projection: " + row.id);
+    }
+    const record = normalizeKnowledgeRecord(projection.record);
+    if (record.id !== row.id || record.content !== row.content) {
+      throw new Error("classification projection does not match shared knowledge record: " + row.id);
+    }
+    records.push(record);
+    classifiedIds.add(record.id);
+  }
+  const relations = knowledgeStore.listRelations();
+  for (const relation of relations) {
+    if (!classifiedIds.has(relation.from) || !classifiedIds.has(relation.to)) {
+      throw new Error("classification relation references a record without a supported classification projection: " + relation.id);
+    }
+  }
+  return new KnowledgeClassification({ records, relations });
+}
