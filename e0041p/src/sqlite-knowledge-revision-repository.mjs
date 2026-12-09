@@ -356,6 +356,46 @@ export class SqliteKnowledgeRevisionRepository {
     return this.listEvents(beliefKey).at(-1);
   }
 
+  /** Atomically append a challenge/reaffirm/refute decision and its causative learning event. */
+  recordDecisionWithLearningEvent({
+    beliefKey, expectedCurrentRecordId, eventType, reason, observationRefs = [],
+    evidenceRefs = [], evaluatorDecision = {}, confidenceBefore = null,
+    confidenceAfter = null, occurredAt = new Date().toISOString(), learningEvent
+  } = {}) {
+    this.#assertOpen();
+    beliefKey = required(beliefKey, "beliefKey");
+    expectedCurrentRecordId = required(expectedCurrentRecordId, "expectedCurrentRecordId");
+    if (!["challenge", "reaffirm", "refute"].includes(eventType)) throw new Error("eventType must be challenge, reaffirm or refute");
+    reason = required(reason, "reason");
+    observationRefs = stringArray(observationRefs, "observationRefs");
+    evidenceRefs = stringArray(evidenceRefs, "evidenceRefs");
+    confidenceBefore = CONFIDENCE(confidenceBefore);
+    confidenceAfter = CONFIDENCE(confidenceAfter);
+    const decisionJson = jsonObject(evaluatorDecision, "evaluatorDecision");
+    if (!Number.isFinite(Date.parse(occurredAt))) throw new Error("occurredAt must be a valid timestamp");
+    if (!learningEvent || typeof learningEvent !== "object") throw new Error("learningEvent is required");
+    const journal = this.#normalizeLearningEvent(learningEvent);
+    if (journal.eventType !== "observation" || journal.beliefKey !== beliefKey) {
+      throw new Error("decision learningEvent must be an observation for the same beliefKey");
+    }
+    const eventId = randomUUID();
+    const tx = this.#db.transaction(() => {
+      const head = this.#db.prepare("SELECT current_record_id FROM knowledge_revision_heads WHERE belief_key=?").get(beliefKey);
+      if (!head) throw new Error("beliefKey is not registered");
+      if (head.current_record_id !== expectedCurrentRecordId) throw new Error("stale decision: current belief head has changed");
+      this.#insertEvent.run(eventId, beliefKey, eventType, head.current_record_id, null, reason,
+        JSON.stringify(observationRefs), JSON.stringify(evidenceRefs), decisionJson,
+        confidenceBefore, confidenceAfter, new Date(occurredAt).toISOString());
+      const headStatus = eventType === "refute" ? "refuted" : eventType === "challenge" ? "challenged" : "active";
+      this.#db.prepare("UPDATE knowledge_revision_heads SET head_status=?,updated_at=? WHERE belief_key=?")
+        .run(headStatus, new Date(occurredAt).toISOString(), beliefKey);
+      this.#insertLearningEvent(journal);
+      this.#bumpRevision();
+    });
+    tx();
+    return { decision: this.listEvents(beliefKey).at(-1), learningEvent: journal };
+  }
+
   /** Append an immutable prediction/observation/verification trace to the shared SQLite file. */
   appendLearningEvent({ eventId = randomUUID(), eventType, beliefKey, predictionId = null, payload, occurredAt = new Date().toISOString() } = {}) {
     this.#assertOpen();
