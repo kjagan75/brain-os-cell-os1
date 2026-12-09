@@ -287,3 +287,48 @@ test("hypothesis comparison rejects unbounded, dependent, unverified and context
     observations: [{ ...base, context: "region-b" }]
   }), /context mismatch/);
 });
+
+
+test("verification executor runs selected check and durably records verified, unavailable and failed outcomes", async t => {
+  const { cycle, revisions } = await setup(t);
+  const candidates = [{
+    id: "check-region", cost: 2,
+    outcomes: [
+      { id: "positive", likelihoodIfTrue: 0.9, likelihoodIfFalse: 0.1 },
+      { id: "negative", likelihoodIfTrue: 0.1, likelihoodIfFalse: 0.9 }
+    ]
+  }];
+  const verified = await cycle.executeVerification({
+    beliefKey: "claim:region-a", context: "region-a", candidates,
+    executor: async ({ checkId }) => ({
+      status: "verified", outcomeId: "positive", sourceId: checkId,
+      lineageId: "verification-lineage-1", evidenceRef: "verification-evidence-1",
+      quality: 0.95, integrity: "verified", observedAt: "2026-12-09T12:00:00.000Z"
+    })
+  });
+  assert.equal(verified.status, "verified");
+  assert.equal(verified.outcomeId, "positive");
+  assert.equal(revisions.getCurrent("claim:region-a").version, 1);
+
+  const unavailable = await cycle.executeVerification({
+    beliefKey: "claim:region-a", context: "region-a", candidates,
+    executor: async () => ({ status: "unavailable", reason: "source offline" })
+  });
+  assert.equal(unavailable.status, "unavailable");
+  assert.equal(unavailable.reason, "source offline");
+
+  const failed = await cycle.executeVerification({
+    beliefKey: "claim:region-a", context: "region-a", candidates,
+    executor: async () => { throw new Error("adapter error"); }
+  });
+  assert.equal(failed.status, "failed");
+  assert.equal(failed.reason, "adapter error");
+
+  const events = revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "verification-execution" });
+  assert.equal(events.length, 3);
+  assert.deepEqual(events.map(item => item.payload.status), ["verified", "unavailable", "failed"]);
+  assert.throws(() => cycle.executeVerification({
+    beliefKey: "claim:region-a", context: "region-a", candidates,
+    executor: "not-a-function"
+  }), /executor is required/);
+});
