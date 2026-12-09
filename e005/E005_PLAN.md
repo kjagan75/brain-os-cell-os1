@@ -510,3 +510,10 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 - **Next:** review CI and test results. If green, execute the single pre-registered development run on 53000–53099, retain the raw report and review per-scenario failures before any tuning. Any later tuning must use a different fresh development range.
 
 - **Preflight:** BRAIN-OS CI now syntax-checks the development runner and executes its non-consuming dry-run, which verifies the exact seed range, scenario/policy counts and manifest/config hashes without opening a database or consuming any episode.
+
+### E005.3.4c preflight validation — 2026-12-09
+
+- BRAIN-OS CI run [#754](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48331597921) passed on exact head 41097f8100fa2f54a4596a45386f884b6b688d62.
+- The active shared-core suite passed, including the 53-test learning/benchmark adapter suite; the detector suite passed (7/7); the development runner syntax check, non-consuming manifest preflight and 35-policy-episode smoke run on fixture seed 9000 all passed.
+- The smoke run used only fixture seed 9000. It did not consume the reserved development range 53000–53099.
+- The full 3,500-episode development benchmark has not yet run. The PR workflow now supports a one-time enhancement-label trigger for PR #59 as well as manual workflow dispatch; the old benchmark steps remain skipped on this PR base.
