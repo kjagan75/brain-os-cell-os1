@@ -380,9 +380,18 @@ export class SqliteKnowledgeRevisionRepository {
     }
     const eventId = randomUUID();
     const tx = this.#db.transaction(() => {
-      const head = this.#db.prepare("SELECT current_record_id FROM knowledge_revision_heads WHERE belief_key=?").get(beliefKey);
+      const head = this.#db.prepare("SELECT current_record_id,head_status FROM knowledge_revision_heads WHERE belief_key=?").get(beliefKey);
       if (!head) throw new Error("beliefKey is not registered");
       if (head.current_record_id !== expectedCurrentRecordId) throw new Error("stale decision: current belief head has changed");
+      if (eventType === "challenge" && head.head_status !== "active") {
+        throw new Error("stale challenge: belief is no longer active");
+      }
+      if (eventType === "reaffirm" && head.head_status !== "challenged") {
+        throw new Error("stale reaffirmation: belief is no longer challenged");
+      }
+      if (eventType === "refute" && head.head_status === "refuted") {
+        throw new Error("stale refutation: belief is already refuted");
+      }
       this.#insertEvent.run(eventId, beliefKey, eventType, head.current_record_id, null, reason,
         JSON.stringify(observationRefs), JSON.stringify(evidenceRefs), decisionJson,
         confidenceBefore, confidenceAfter, new Date(occurredAt).toISOString());
