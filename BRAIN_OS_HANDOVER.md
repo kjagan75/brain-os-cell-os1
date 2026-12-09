@@ -155,3 +155,11 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - Executor defaults to dry-run, only calls registered and policy-allowlisted adapters, requires exact-step approval for consequential actions, executes sequentially and enforces action-count, timeout and JSON payload/output bounds.
 - It is a process-local capability boundary, not a hard OS/container sandbox. Adapters are trusted code and must honour AbortSignal. Only synthetic, local, reversible actions are allowed in the initial demo.
 - CI run #48413353664 passed, including the dedicated bounded-execution test step and all shared-core/cognitive/memory suites. Next: review the safety boundary and proceed to V0.1-5 evaluation and recovery.
+
+
+## V0.1-5 handover update — 2026-12-09
+
+- V0.1-5 evidence-gated task evaluation and recovery implemented on branch brain-os-v0.1-5-evaluation-recovery; draft PR #76 targets the V0.1-4 branch PR #75.
+- Criteria are evaluated individually by an injected domain assessor. Satisfied/not-satisfied decisions require references to existing validated E004 knowledge with source evidence; otherwise the result is unknown.
+- Completion requires all criteria satisfied. Incomplete/unknown criteria produce proposed plan-revision/evidence-collection actions only; no automatic memory mutation or action execution.
+- Dedicated CI step runs task-evaluator tests. CI run #48413979932 passed, including task-evaluator tests and all earlier vertical-slice/core suites. V0.1-5 implementation is CI-validated; domain assessor quality still needs application-level validation.
