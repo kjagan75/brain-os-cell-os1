@@ -67,6 +67,30 @@ test("benchmark candidate leaves low-quality observations unresolved", async t =
   assert.equal(candidate.revisions.length, 0);
 });
 
+test("candidate retains a prediction when observation persistence fails and retries exactly once", async t => {
+  const episode = { episodeId: "candidate-retry", initialBeliefs: { "region-a": 0.9 }, observations: [] };
+  const { candidate, revisionRepository } = await setup(t, episode);
+  await candidate.predict("region-a");
+
+  const append = revisionRepository.appendLearningEvent.bind(revisionRepository);
+  let failOnce = true;
+  revisionRepository.appendLearningEvent = event => {
+    if (failOnce && event.eventType === "observation") {
+      failOnce = false;
+      throw new Error("injected transient journal failure");
+    }
+    return append(event);
+  };
+
+  const input = observation(1, false, { quality: 0.4 });
+  assert.throws(() => candidate.observe(input), /injected transient journal failure/);
+  const retried = await candidate.observe(input);
+  assert.equal(retried.decision, "unresolved");
+  assert.equal(retried.reason, "insufficient-quality");
+  assert.equal(revisionRepository.listLearningJournal().filter(item => item.type === "observation").length, 1);
+  assert.throws(() => candidate.observe(input), /no preceding prediction/);
+});
+
 test("new contexts receive separate explicitly scoped beliefs", async t => {
   const episode = { episodeId: "candidate-context", initialBeliefs: { "region-a": 0.9 }, observations: [] };
   const { candidate, revisionRepository } = await setup(t, episode);
