@@ -139,8 +139,8 @@ E003.5 and E004.1 have been reviewed and accepted against their pre-registered c
 ### V0.1 status
 - V0.1-1 goal/task contract: PR #73, draft/open/unmerged; CI run #48411234263 passed.
 - V0.1-2 cognitive cycle: PR #74, draft/open/unmerged; CI run #48411871474 passed after correcting the provisional-vs-excluded ranking defect.
-- V0.1-3 persistent memory: added to PR #74; deterministic lexical retrieval over shared E004.1P SQLite; tests include restart/reopen and evidence normalization. CI revalidation is pending.
-- Next: inspect V0.1-3 CI result, repair any failure, then proceed to V0.1-4 bounded execution.
+- V0.1-3 persistent memory: added to PR #74; deterministic lexical retrieval over shared E004.1P SQLite; tests include restart/reopen and evidence normalization. CI run #48412421840 passed, including restart/retrieval tests.
+- V0.1-3 is validated by CI; V0.1-4 is now implemented and CI-validated.
 
 ### V0.1-3 technical boundary
 brain-os/runtime/sqlite-knowledge-retriever.mjs adapts the already-open shared SqliteKnowledgeStore into the V0.1 cognitive cycle retrieval contract. It scans at most 10,000 rows and ranks by Unicode-aware lexical token overlap, then validated status, confidence and stable ID. It does not create a second memory store, infer semantic equivalence, promote claims, fetch external corpora or claim goal completion. Tests use a temporary SQLite database and prove retrieval after closing and reopening the store.
@@ -154,4 +154,4 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - V0.1-4 bounded execution implemented on branch brain-os-v0.1-4-bounded-execution-v2; draft PR #75 targets the V0.1-2/3 branch PR #74.
 - Executor defaults to dry-run, only calls registered and policy-allowlisted adapters, requires exact-step approval for consequential actions, executes sequentially and enforces action-count, timeout and JSON payload/output bounds.
 - It is a process-local capability boundary, not a hard OS/container sandbox. Adapters are trusted code and must honour AbortSignal. Only synthetic, local, reversible actions are allowed in the initial demo.
-- CI has a dedicated bounded-execution test step. Inspect PR #75 CI and repair failures before V0.1-5.
+- CI run #48413353664 passed, including the dedicated bounded-execution test step and all shared-core/cognitive/memory suites. Next: review the safety boundary and proceed to V0.1-5 evaluation and recovery.
