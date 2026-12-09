@@ -9,6 +9,7 @@ import { KnowledgeClassification, restoreKnowledgeClassification, knowledgeClass
 import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { SqliteKnowledgeRevisionRepository } from "../../e0041p/src/sqlite-knowledge-revision-repository.mjs";
 import { SharedKnowledgeLearningCycle } from "./knowledge-improvement.mjs";
+import { PageHinkleyResidualDetector } from "./sequential-drift-detector.mjs";
 
 async function setup(t, probability = 0.9, learningParameters = {}) {
   const dir = await mkdtemp(join(tmpdir(), "brain-os-e005-cycle-"));
@@ -41,6 +42,80 @@ function observation(index, value, overrides = {}) {
     ...overrides
   };
 }
+
+test("accepted observations append residual telemetry and rejected evidence journals a detector reset", async t => {
+  const { cycle, revisions, classification } = await setup(t, 0.9, {
+    driftDetectorOptions: { delta: 0.02, threshold: 0.8, minimumObservations: 3 }
+  });
+  let prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  const accepted = cycle.observe({
+    predictionId: prediction.predictionId,
+    observation: observation(1, true)
+  });
+  assert.equal(accepted.decision, "retain");
+  prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  const rejected = cycle.observe({
+    predictionId: prediction.predictionId,
+    observation: observation(2, false, { quality: 0.2 })
+  });
+  assert.equal(rejected.reason, "insufficient-quality");
+
+  const events = revisions.listLearningJournal({
+    beliefKey: "claim:region-a", eventType: "drift-detector"
+  });
+  assert.deepEqual(events.map(item => item.payload.kind), ["update", "reset"]);
+  assert.equal(events[0].payload.residual, Math.abs(1 - 0.9));
+  assert.equal(events[1].payload.reason, "insufficient-quality");
+  assert.deepEqual(cycle.getDriftChallenges(), []);
+
+  const restarted = new SharedKnowledgeLearningCycle({
+    classificationStore: classification, revisionRepository: revisions,
+    driftDetectorOptions: { delta: 0.02, threshold: 0.8, minimumObservations: 3 }
+  });
+  assert.deepEqual(restarted.getDriftChallenges(), []);
+});
+
+test("a replayed drift alert alone cannot change the knowledge head or revision status", async t => {
+  const { cycle, revisions, classification } = await setup(t);
+  const detector = new PageHinkleyResidualDetector({
+    delta: 0.02, threshold: 0.8, minimumObservations: 6
+  });
+  for (let index = 0; index < 12; index += 1) detector.update(0.05);
+  let signal = null;
+  for (let index = 0; index < 12 && !signal; index += 1) {
+    const result = detector.update(0.9);
+    if (result.signal) signal = { result, snapshot: detector.snapshot() };
+  }
+  assert.ok(signal, "fixture must produce a detector alert");
+
+  const before = revisions.getCurrent("claim:region-a");
+  const revisionEventsBefore = revisions.listEvents("claim:region-a");
+  revisions.appendLearningEvent({
+    eventId: "drift:detector-only:signal",
+    eventType: "drift-detector",
+    beliefKey: "claim:region-a",
+    payload: {
+      kind: "update", detector: "page-hinkley-residual", context: "region-a",
+      predictionId: "detector-only", residual: 0.9,
+      result: signal.result, snapshot: signal.snapshot,
+      options: { delta: 0.02, threshold: 0.8, minimumObservations: 6 },
+      signal: true, recordedAt: "2026-12-09T12:00:00.000Z"
+    },
+    occurredAt: "2026-12-09T12:00:00.000Z"
+  });
+
+  const restarted = new SharedKnowledgeLearningCycle({
+    classificationStore: classification, revisionRepository: revisions
+  });
+  const after = revisions.getCurrent("claim:region-a");
+  assert.deepEqual(restarted.getDriftChallenges(), [
+    { beliefKey: "claim:region-a", context: "region-a" }
+  ]);
+  assert.equal(after.record.id, before.record.id);
+  assert.equal(after.version, before.version);
+  assert.equal(after.status, before.status);
+  assert.deepEqual(revisions.listEvents("claim:region-a"), revisionEventsBefore);
+});
 
 test("invalid observation validation does not consume its pending prediction", async t => {
   const { cycle, revisions } = await setup(t);
