@@ -288,7 +288,7 @@ export class SqliteKnowledgeRevisionRepository {
     this.#assertOpen();
     eventId = required(eventId, "eventId");
     beliefKey = required(beliefKey, "beliefKey");
-    if (!["prediction", "observation", "verification-selection", "hypothesis-comparison"].includes(eventType)) {
+    if (!["prediction", "observation", "verification-selection", "hypothesis-comparison", "verification-execution"].includes(eventType)) {
       throw new Error("eventType must be a supported learning journal event");
     }
     if (predictionId !== null) predictionId = required(predictionId, "predictionId");
@@ -306,7 +306,7 @@ export class SqliteKnowledgeRevisionRepository {
   listLearningJournal({ beliefKey = null, eventType = null, limit = 10000 } = {}) {
     this.#assertOpen();
     if (beliefKey !== null) beliefKey = required(beliefKey, "beliefKey");
-    if (eventType !== null && !["prediction", "observation", "verification-selection", "hypothesis-comparison"].includes(eventType)) {
+    if (eventType !== null && !["prediction", "observation", "verification-selection", "hypothesis-comparison", "verification-execution"].includes(eventType)) {
       throw new Error("invalid learning journal eventType");
     }
     if (!Number.isInteger(limit) || limit < 1 || limit > 100000) throw new Error("limit must be an integer from 1 to 100000");
