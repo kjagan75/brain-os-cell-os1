@@ -165,5 +165,5 @@
     ],
     "execution": "not-authorized; awaiting explicit user approval"
   },
-  "manifestSha256": "3684a28709c1e7ab24c70e54deb40d351c707cd951b2f9501b4dcaf7cf85fffb"
+  "manifestSha256": "fd7d91e91f28af673596c6b730e0db157417fb044bafac341f4db6d07ec500ed"
 }
