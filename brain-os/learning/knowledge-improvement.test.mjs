@@ -73,6 +73,34 @@ test("one contradictory observation challenges but does not revise immutable kno
   assert.equal(revisions.getCurrent("claim:region-a").status, "challenged");
 });
 
+test("failed atomic challenge commit preserves prediction for retry", async t => {
+  const { cycle, revisions } = await setup(t);
+  const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  const originalCommit = revisions.recordDecisionWithLearningEvent.bind(revisions);
+  let failOnce = true;
+  revisions.recordDecisionWithLearningEvent = args => {
+    if (failOnce) {
+      failOnce = false;
+      throw new Error("injected challenge transaction failure");
+    }
+    return originalCommit(args);
+  };
+  const conflicting = observation(77, false);
+  assert.throws(() => cycle.observe({
+    predictionId: prediction.predictionId, observation: conflicting
+  }), /injected challenge transaction failure/);
+  assert.equal(revisions.getCurrent("claim:region-a").status, "active");
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" }).length, 0);
+
+  const retried = cycle.observe({
+    predictionId: prediction.predictionId, observation: conflicting
+  });
+  assert.equal(retried.decision, "challenge");
+  assert.equal(revisions.getCurrent("claim:region-a").status, "challenged");
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" }).length, 1);
+  assert.equal(revisions.listEvents("claim:region-a").filter(event => event.eventType === "challenge").length, 1);
+});
+
 test("four of five independent verified contradictions revise with a prior-weighted probability", async t => {
   const { cycle, revisions, classification } = await setup(t);
   let result;
