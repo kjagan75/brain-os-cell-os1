@@ -285,15 +285,29 @@ export class SqliteKnowledgeRevisionRepository {
     const journal = this.#normalizeLearningEvent(learningEvent);
     if (this.#hasMatchingLearningEvent(journal)) {
       const committedRevision = this.#db.prepare(`
-        SELECT event_type,new_record_id FROM knowledge_revision_events
+        SELECT event_type,prior_record_id,new_record_id,reason,observation_refs_json,
+          evidence_refs_json,evaluator_decision_json,confidence_before,confidence_after,occurred_at
+        FROM knowledge_revision_events
         WHERE belief_key=? AND new_record_id=? AND event_type=?
       `).get(beliefKey, id, eventType);
       const head = this.getCurrent(beliefKey);
-      if (!committedRevision || !head || head.record.id !== id) {
+      const expectedOccurredAt = new Date(occurredAt).toISOString();
+      const expectedCreatedAt = new Date(createdAt).toISOString();
+      const exactRevisionMatch = committedRevision
+        && committedRevision.prior_record_id === expectedCurrentRecordId
+        && committedRevision.reason === reason
+        && committedRevision.observation_refs_json === JSON.stringify(observationRefs)
+        && committedRevision.evidence_refs_json === JSON.stringify(evidenceRefs)
+        && committedRevision.evaluator_decision_json === decisionJson
+        && committedRevision.confidence_before === confidenceBefore
+        && committedRevision.confidence_after === confidenceAfter
+        && committedRevision.occurred_at === expectedOccurredAt;
+      if (!exactRevisionMatch || !head || head.record.id !== id) {
         throw new Error("learning event retry does not match the committed revision");
       }
       const storedRecord = this.getHistoricalRecord(id);
       if (!storedRecord || storedRecord.content !== content
+          || storedRecord.createdAt !== expectedCreatedAt
           || JSON.stringify(storedRecord.metadata) !== metadataJson) {
         throw new Error("conflicting revision payload for learning eventId: " + journal.eventId);
       }
@@ -411,22 +425,26 @@ export class SqliteKnowledgeRevisionRepository {
     }
     if (this.#hasMatchingLearningEvent(journal)) {
       const committedDecision = this.#db.prepare(`
-        SELECT event_type FROM knowledge_revision_events
+        SELECT event_id,belief_key,event_type,prior_record_id,new_record_id,reason,
+          observation_refs_json,evidence_refs_json,evaluator_decision_json,
+          confidence_before,confidence_after,occurred_at
+        FROM knowledge_revision_events
         WHERE belief_key=? AND event_type=? AND new_record_id IS NULL
-          AND reason=? AND observation_refs_json=? AND evidence_refs_json=?
-          AND evaluator_decision_json=? AND occurred_at=?
-        ORDER BY occurred_at DESC LIMIT 1
+          AND prior_record_id=? AND reason=? AND observation_refs_json=?
+          AND evidence_refs_json=? AND evaluator_decision_json=?
+          AND confidence_before IS ? AND confidence_after IS ? AND occurred_at=?
+        ORDER BY rowid DESC LIMIT 1
       `).get(
-        beliefKey, eventType, reason, JSON.stringify(observationRefs),
-        JSON.stringify(evidenceRefs), decisionJson, new Date(occurredAt).toISOString()
+        beliefKey, eventType, expectedCurrentRecordId, reason,
+        JSON.stringify(observationRefs), JSON.stringify(evidenceRefs), decisionJson,
+        confidenceBefore, confidenceAfter, new Date(occurredAt).toISOString()
       );
       const head = this.getCurrent(beliefKey);
       const expectedStatus = eventType === "challenge" ? "challenged" : eventType === "refute" ? "refuted" : "active";
-      if (!committedDecision || !head || head.status !== expectedStatus) {
+      if (!committedDecision || !head || head.record.id !== expectedCurrentRecordId || head.status !== expectedStatus) {
         throw new Error("learning event retry does not match the committed decision");
       }
-      const decision = this.listEvents(beliefKey).filter(item => item.eventType === eventType).at(-1);
-      return { decision, learningEvent: journal };
+      return { decision: decodeEvent(committedDecision), learningEvent: journal };
     }
     const eventId = randomUUID();
     const tx = this.#db.transaction(() => {
