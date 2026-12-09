@@ -120,9 +120,12 @@ async function runCandidate(publicEpisode, mode) {
       .find(event => event.eventType === "revise" && event.newRecordId === item.currentRecordId);
     const supporting = observationEvents.filter(event => revision?.observationRefs.includes(event.predictionId));
     const distinctLineages = new Set(supporting.map(event => event.lineageId));
-    const exactEvidenceMatch = Boolean(revision)
+    const record = classificationStore.getRecord(item.currentRecordId);
+    const exactEvidenceMatch = Boolean(revision && record)
       && revision.evidenceRefs.length === supporting.length
-      && revision.evidenceRefs.every(ref => supporting.some(event => event.evidenceRef === ref));
+      && revision.evidenceRefs.every(ref => supporting.some(event => event.evidenceRef === ref))
+      && record.evidenceRefs.length === revision.evidenceRefs.length
+      && revision.evidenceRefs.every(ref => record.evidenceRefs.includes(ref));
     return {
       recordId: item.currentRecordId,
       supportingObservationCount: supporting.length,
@@ -255,7 +258,12 @@ const falseRevisionPass = falseRevisionScenarios.every(scenario =>
   (findSummary(scenario, detectorPolicy)?.falseRevisionEpisodeRate ?? 1) <= manifest.evaluation.developmentGates.falseRevisionRateAtMost
 );
 const auditPass = rawResults.filter(item => item.audit).every(item =>
-  item.audit.auditCompletenessRate === 1 && item.audit.uniqueJournalEventIds && item.audit.revisionProvenancePass
+  item.audit.observationCount === manifest.data.stepsPerEpisode
+  && item.audit.journalObservationCount === manifest.data.stepsPerEpisode
+  && item.audit.completeAuditEvents === manifest.data.stepsPerEpisode
+  && item.audit.auditCompletenessRate === 1
+  && item.audit.uniqueJournalEventIds
+  && item.audit.revisionProvenancePass
 );
 const controlParityPass = rawResults.filter(item => item.controlAndDetectorRevisionDecisionsMatch === true).length
   === manifest.data.scenarios.length * (lastSeed - firstSeed + 1) * 2;
