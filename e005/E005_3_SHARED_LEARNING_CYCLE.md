@@ -19,9 +19,9 @@
 - This increment uses a conservative deterministic rolling evidence threshold and prior-weighted estimate, not a learned causal model or calibrated Bayesian posterior.
 - It does not autonomously discover new context keys. A context mismatch remains unresolved until a separately registered scoped belief exists.
 - It does not yet implement active verification selection or a durable prediction/observation journal.
-- E005.4 held-out evaluation and pre-registered acceptance thresholds are not part of this implementation PR.
+- A benchmark adapter now invokes this actual shared lifecycle through the existing E004.1P SQLite store and E005.2 revision repository. Its development runner uses training and validation seeds only; held-out candidate evaluation and pre-registered acceptance thresholds remain E005.4 work.
 - No live web acquisition, LLM self-validation, Thirukkural, coding application or A1.3/A1.4/A1.5 integration.
 
 ## Validation
 
-Dedicated tests cover explicit bootstrap, prediction-before-observation, challenge/revision/reaffirmation, rolling independent-lineage gating, context isolation, prior-weighted immutable version creation and stale prediction handling. Root BRAIN-OS CI is the integration gate.
+Dedicated tests cover explicit bootstrap, prediction-before-observation, challenge/revision/reaffirmation, rolling independent-lineage gating, context isolation, prior-weighted immutable version creation and stale prediction handling. Candidate-adapter tests exercise the real shared SQLite lifecycle. BRAIN-OS CI runs the training/validation development benchmark and retains its report as an artifact; it does not run candidate evaluation on held-out seeds.
