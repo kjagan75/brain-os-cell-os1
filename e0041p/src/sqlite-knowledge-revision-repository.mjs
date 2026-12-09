@@ -107,6 +107,13 @@ export class SqliteKnowledgeRevisionRepository {
         INSERT OR IGNORE INTO store_meta(key,value) VALUES('e005_revision_schema_version','1');
       `);
       this.#db = db;
+      this.#insertEvent = db.prepare(`
+        INSERT INTO knowledge_revision_events(
+          event_id,belief_key,event_type,prior_record_id,new_record_id,reason,
+          observation_refs_json,evidence_refs_json,evaluator_decision_json,
+          confidence_before,confidence_after,occurred_at
+        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+      `);
       return this;
     } catch (error) {
       db.close();
@@ -239,7 +246,7 @@ export class SqliteKnowledgeRevisionRepository {
       .all().map(row => ({ beliefKey: row.belief_key, currentRecordId: row.current_record_id, version: row.version, updatedAt: row.updated_at }));
   }
 
-  #insertEvent = this.#db?.prepare?.("") ?? null;
+  #insertEvent = null;
 
   #bumpRevision() {
     this.#db.prepare("UPDATE store_meta SET value=CAST(value AS INTEGER)+1 WHERE key='revision'").run();
