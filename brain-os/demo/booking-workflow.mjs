@@ -1,3 +1,4 @@
+import { createGoalTask } from "../runtime/goal-task.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,15 +9,15 @@ import { createSqliteKnowledgeRetriever } from "../runtime/sqlite-knowledge-retr
 import { createActionRegistry, runBoundedExecution } from "../runtime/bounded-executor.mjs";
 import { evaluateTaskAndPlanRecovery } from "../runtime/task-evaluator.mjs";
 
-const taskFor = bookingId => ({
-  schemaVersion: 1,
+const taskFor = bookingId => createGoalTask({
   id: "booking-task:" + bookingId,
   goal: "Create a booking and verify its persistence and confirmation",
-  status: "ready",
+  constraints: ["Use the local synthetic booking adapter only", "Persist before emitting confirmation"],
   successCriteria: [
     "Booking record is persisted in SQLite",
     "Confirmation event is emitted after persistence"
-  ]
+  ],
+  createdAt: "2026-12-09T12:00:00.000Z"
 });
 
 function asStoreOptions(record) {
