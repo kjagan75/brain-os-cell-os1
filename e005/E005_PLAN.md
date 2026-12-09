@@ -642,3 +642,15 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 - **Open clarification before integration:** a three-of-three detector signal still re-baselines from the latest two same-direction supporting micro-windows. Document this as an intentional independent baseline policy and add a direct regression assertion.
 - **Next:** propose a frozen development-only paired efficacy protocol, verify a genuinely fresh range against all manifests and CI history, and obtain explicit user approval before any run. Do not reuse 58000–58019 or access held-out ranges.
 - **PRs:** #63–#67 remain open/unmerged; no merge is authorised by this review.
+
+
+### E005.3.10 — development protocol and seed freshness proposal (2026-12-09)
+
+- **Review record:** `e005/reviews/E005.3.10-development-protocol-review.md`.
+- **Protocol proposal:** `e005/bench/e005.3.10-development-protocol-proposal.json`.
+- Re-baseline policy is now explicit: after either two-of-three or three-of-three challenge confirmation, exactly the latest two same-direction qualifying micro-windows form the new baseline. A three-of-three regression test asserts this policy; the two-of-three quiet-gap test remains.
+- Proposed fresh development range: **59000–59019**. Audit found no use in the reviewed E005 manifests/triggers, branch names, commit/issue searches, or Actions history (618 E005-related runs in the first ten Actions pages; no E005 runs in pages 11–30). Range is **not reserved** pending approval.
+- Proposed paired protocol: seven scenarios, 20 seeds, 140 paired episodes, three detector arms / 420 detector episode runs. Retains the six prior detector gates and adds a near-boundary sustained-shift gate and an intermittent-boundary false-challenge gate.
+- No benchmark was run; no seed was reserved, allocated or consumed; no held-out data was accessed. A dedicated one-shot runner and validator must be implemented and pinned before execution.
+- Separate E005.4 full-cycle held-out run #48312495492 on 40000–40099 failed the distribution-shift safety gate (three post-shift reversions); that held-out range is permanently closed and is unrelated to this detector-only development protocol.
+- **Next gate:** obtain explicit approval of the 59000–59019 range and protocol before preparing the one-shot execution trigger or running any efficacy benchmark.
