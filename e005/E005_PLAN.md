@@ -12,7 +12,7 @@
 | S0 — Design and contract | Complete | Plan and append-only ADR accepted in PR #52 |
 | S1 — E005.1 benchmark foundation | Accepted and merged | PR #53; 360 deterministic baseline episodes; CI #500 passed. This is baseline-control evidence only |
 | S2 — E005.2 revision persistence | Accepted and merged | PR #54; merge commit `d5663ff`; CI #506 and post-merge #507 passed |
-| S3 — E005.3 shared cognitive learning cycle | In progress (draft PR #55) | Shared E004 classification + E004.1P revision adapter; candidate adapter, training/validation runner, evidence-gated SQLite smoke tests and expected-information-gain verification selector. BRAIN-OS CI #532 passed with 20 E005 tests; development report retained. PR remains draft pending review; selector is not yet connected to a real verification executor |
+| S3 — E005.3 shared cognitive learning cycle | In progress (draft PR #55) | Shared E004 classification + E004.1P revision adapter; candidate adapter, training/validation runner, evidence-gated SQLite smoke tests, expected-information-gain selector and append-only prediction/observation journal in the shared SQLite store. Journal restores outstanding predictions, lineages and rolling evidence windows after adapter reconstruction. New close/reopen and recovery tests added; CI pending. PR remains draft pending review; selector is not yet connected to a real verification executor |
 | S4 — E005.4 independent held-out evaluation | Not started | Freeze thresholds and held-out manifest before test run |
 | S5 — E005.5 integration/release | Not started | Restart/reload, ingestion compatibility, active shared-core regression and Release Validation |
 
