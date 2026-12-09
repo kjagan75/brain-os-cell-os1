@@ -19,9 +19,9 @@
 - **E005.1:** benchmark foundation accepted and merged via PR #53.
 - **E005.2:** append-only SQLite revision persistence accepted and merged via PR #54.
 - **E005.3 / E005.4:** shared cognitive learning and corrective candidates remain draft/unmerged (PRs #55, #57, #58). The one-shot E005.4 held-out acceptance failed; immutable report and protocol remain unchanged. E005 is not accepted.
-- **E005.3.4a:** pure Page-Hinkley-style residual and fixed-window comparison detectors plus deterministic unit tests are implemented on PR #59. BRAIN-OS CI #704 passed shared-core regression and detector tests. Historical benchmark steps were skipped on this PR to avoid reusing closed development seeds.
-- **Current next step:** E005.3.4b integration into `SharedKnowledgeLearningCycle` and the existing SQLite learning journal; persist detector events/resets; restore by journal replay; prove detector alerts cannot revise knowledge; test restart/recovery and genuine reversal.
-- **Following steps:** E005.3.4c paired development scenarios and benchmark; E005.3.4d review/tune only on development data and freeze a candidate. No acceptance run is authorised.
+- **E005.3.4a:** pure Page-Hinkley-style residual and fixed-window comparison detectors plus deterministic unit tests are implemented on PR #59. BRAIN-OS CI #704 passed shared-core regression and detector tests.
+- **E005.3.4b:** shared learning-cycle integration, accepted-evidence residual gating, separate challenge projection, append-only SQLite journal migration, replay verification and regression tests have been committed. CI is pending; this increment is not yet complete.
+- **Current next step:** review the PR #59 CI run, correct any failures and verify integration/recovery behavior. Then proceed to E005.3.4c paired development scenarios, after verifying the proposed development seed range is unused. E005.3.4d will review/tune only on development data and freeze a candidate. No acceptance run is authorised.
 - **Seed policy:** permanently closed ranges 30000–30019, 40000–40099, 50000–50099, 51000–51099 and 52000–52099 must not be reused. Proposed 53000–53099 is development-only and must be verified unused in manifests and CI history before execution.
 - **E006–E008:** planned only; E006 must not start until E005 is accepted and reviewed.
 - **Deferred:** Thirukkural/language work, coding applications, A1.3/A1.4/A1.5 and standalone historical experiment reruns are not current gates.
