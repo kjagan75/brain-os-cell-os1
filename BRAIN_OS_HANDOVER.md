@@ -162,4 +162,4 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - V0.1-5 evidence-gated task evaluation and recovery implemented on branch brain-os-v0.1-5-evaluation-recovery; draft PR #76 targets the V0.1-4 branch PR #75.
 - Criteria are evaluated individually by an injected domain assessor. Satisfied/not-satisfied decisions require references to existing validated E004 knowledge with source evidence; otherwise the result is unknown.
 - Completion requires all criteria satisfied. Incomplete/unknown criteria produce proposed plan-revision/evidence-collection actions only; no automatic memory mutation or action execution.
-- Dedicated CI step runs task-evaluator tests. Inspect PR #76 CI and repair failures before considering V0.1-5 validated.
+- Dedicated CI step runs task-evaluator tests. CI run #48413979932 passed, including task-evaluator tests and all earlier vertical-slice/core suites. V0.1-5 implementation is CI-validated; domain assessor quality still needs application-level validation.
