@@ -1,0 +1,27 @@
+# E005.3 — Shared cognitive learning cycle
+
+**Status:** Implementation in progress on `e005-3-shared-cognitive-learning-cycle`.
+**Parent:** [E005 plan](../../e005/E005_PLAN.md).
+**Architecture:** one shared BRAIN-OS cognitive lifecycle. This adapter coordinates E004 classification and E004.1P revision persistence; it does not own another knowledge store, activation graph, or application-specific engine.
+
+## Scope
+
+- Explicitly bootstrap a stable belief key from an existing E004 classified record.
+- Record a prediction against the current revision head before an observation is supplied.
+- Associate observations with context, source, lineage, integrity, quality and evidence references.
+- Challenge on an initial verified contradiction; do not revise until the configured minimum number of independent, verified, high-quality contradictory lineages is reached.
+- Keep low-quality, unverified, dependent and context-mismatched evidence unresolved.
+- Append a new immutable knowledge version through the existing E005 revision repository after the evidence gate is met.
+- Keep an auditable episode trace. Prediction/observation traces are in-memory in this increment; durable revision lineage remains in the shared SQLite store.
+
+## Explicit limitations
+
+- This increment uses a conservative deterministic evidence threshold, not a learned causal model or calibrated Bayesian posterior.
+- It does not autonomously discover new context keys. A context mismatch remains unresolved until a separately registered scoped belief exists.
+- It does not yet implement active verification selection or a durable prediction/observation journal.
+- E005.4 held-out evaluation and pre-registered acceptance thresholds are not part of this implementation PR.
+- No live web acquisition, LLM self-validation, Thirukkural, coding application or A1.3/A1.4/A1.5 integration.
+
+## Validation
+
+Dedicated tests cover explicit bootstrap, prediction-before-observation, challenge versus revision, independent lineage gating, context isolation, immutable version creation and stale prediction handling. Root BRAIN-OS CI is the integration gate.
