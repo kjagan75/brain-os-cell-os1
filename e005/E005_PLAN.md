@@ -314,7 +314,7 @@ This section supersedes earlier status statements in this document where they co
 - **Development-only evidence:** CI #644/#645 passed; the 20-episode-per-scenario development report is not independent acceptance evidence.
 - **Corrective revision gate:** the first contradictory observation only challenges. The first revision requires one fresh, non-overlapping independent confirmation window. Each subsequent reversal requires two consecutive fresh, non-overlapping windows, each independently meeting the configured contradiction threshold. Inconclusive windows are discarded; rejected/stale observations clear pending evidence.
 - **Frozen E005.4 corrective protocol:** `e005/bench/e005.4-corrective-evaluation-frozen.json`.
-- **Manifest SHA-256:** `3684a28709c1e7ab24c70e54deb40d351c707cd951b2f9501b4dcaf7cf85fffb`.
+- **Manifest SHA-256:** `fd7d91e91f28af673596c6b730e0db157417fb044bafac341f4db6d07ec500ed`.
 - **Pinned configuration:** `e005/bench/candidate-development.json`, SHA-256 `759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2`.
 - **Proposed independent held-out set:** seeds 40000–40099; six scenarios; four policies; 2,400 policy-episodes. Seeds 30000–30019 are closed and must never be reused.
 - **Execution gate:** `executionAllowed=false`. The protocol is frozen, but the one-shot held-out evaluation has **not** been authorized or run. Explicit user approval is still required before execution.
@@ -329,3 +329,21 @@ This section supersedes earlier status statements in this document where they co
 **Execution status: BLOCKED BEFORE START.** The current `e005/bench/run-heldout-evaluation.mjs` still consumes the legacy `heldout-acceptance-manifest.json`, which pins the retired 30000–30019 range and old candidate. It also uses the older interval implementation rather than the frozen Student-t paired intervals and Wilson rate bounds. The current BRAIN-OS CI workflow runs only baseline and development validation; it does not dispatch the corrective held-out evaluation. No available GitHub action in this session can dispatch a workflow.
 
 No seeds 40000–40099 have been accessed, and the one-shot run has not started. Before execution, implement a new evaluator that reads the frozen corrective manifest, implement the specified Student-t/Wilson calculations and safety gates, test it only with non-held-out validation seeds, pin the evaluator source, and provide a controlled one-shot workflow. Preserve the frozen manifest and its hash; record any evaluator implementation pin in a separate immutable execution record. Then execute the already-approved run once.
+
+
+---
+
+## E005.4 evaluator implementation and final pre-run gate — 2026-12-09
+
+This section supersedes earlier E005.4 execution-status notes above.
+
+- **User authorization:** explicitly received for exactly one run on seeds 40000–40099, with no tuning, interim peeking, stopping, seed replacement or rerun. Authorization record: `e005/bench/e005.4-corrective-evaluation-authorization.json`.
+- **Correct frozen-manifest SHA-256:** `fd7d91e91f28af673596c6b730e0db157417fb044bafac341f4db6d07ec500ed`. This corrects the earlier incorrectly calculated digest; the frozen protocol contents and seed range are unchanged.
+- **Candidate implementation pin:** `ff869188915e08839d154d6e11085766740f172b`.
+- **Evaluator source pin:** `cb1ac8a8111f3207d88a2daad3b58a845eeea4f4`. Candidate implementation files were verified unchanged between the candidate pin and evaluator pin.
+- **Configuration SHA-256:** `759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2`.
+- **Evaluator:** `e005/bench/run-e0054-corrective-evaluation.mjs`. It reads the frozen manifest, uses paired Student-t confidence intervals and one-sided Wilson upper bounds, audits complete journal IDs and revision provenance, reports region-a/region-b outcomes, checks all expected policy episodes, and does not pass scenario labels or seed labels into the candidate.
+- **Validation-only CI:** BRAIN-OS CI run [#673](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48311799084) passed on evaluator pin `cb1ac8a8111f3207d88a2daad3b58a845eeea4f4`.
+- **Validation data:** only previously used seeds 20000–20019; 480 policy-episode runs; 7,200 candidate observations; 7,200/7,200 complete audit records; unique journal event IDs; zero revision-provenance failures; all expected policy runs present. These are evaluator validation checks, not independent acceptance evidence. The 20-episode Wilson upper bounds are not used to make an acceptance decision.
+- **One-shot workflow:** `.github/workflows/e0054-one-shot.yml` is guarded by a unique trigger-file commit, source/configuration pins, a duplicate-trigger check, and a requirement that BRAIN-OS CI pass on the exact trigger commit.
+- **Current execution state:** approved-ready, but not started. No seed in 40000–40099 has been accessed. The next action is to create the one-time trigger record; that commit will start the approved evaluation automatically. Do not edit the trigger record or rerun after it starts.
