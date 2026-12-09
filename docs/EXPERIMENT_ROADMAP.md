@@ -304,3 +304,21 @@ CIV-001 preserves the canonical milestone numbering. In particular, **E004.3 rem
 The previously listed abstraction-summary and cache-correctness gates are now closed. Final validation source commit: `db28628e798176dbac1ae3a6cf0f014cc7892410`; workflow #47812196616 passed adapter/transaction tests, fair graph-backend benchmark, and the E004.1G validation gate. Evidence artifact: `16056412105` (includes `SUMMARY_CACHE_REPORT.md` and raw `summary-cache-benchmark.json`).
 
 Five measured summary-cache trials on 250 nodes and 249 edges verified canonical SQLite/Neo4j summary equality before and after mutation, with zero stale reads in both backends. SQLite median cold-build/warm-hit was 4.777/0.763 ms; Neo4j was 36.577/2.104 ms. These are prototype measurements on a GitHub-hosted runner, not production SLAs. The earlier "Remaining closure gates" list is historical and superseded by this completion evidence.
+
+
+## BRAIN-OS V0.1 — lightweight end-to-end vertical slice (2026-12-09)
+
+The active product-development strategy is to establish a complete, inspectable CPU-first path before deepening individual capabilities. This work preserves E001–E008 numbering and does not alter E005 scientific acceptance criteria.
+
+| Increment | Scope | Status | Evidence / next action |
+|---|---|---|---|
+| V0.1-1 | Goal/task contract | Implemented; CI passed | PR #73; run #48411234263. Await explicit merge approval. |
+| V0.1-2 | Inspectable cognitive cycle | Implemented; CI passed | PR #74; run #48411871474 passed. |
+| V0.1-3 | Shared SQLite persistent memory + deterministic lexical retrieval | Implemented; CI revalidation pending | Added to PR #74; restart test included. |
+| V0.1-4 | Bounded execution | Not started | Follow after V0.1-3 review. |
+| V0.1-5 | Evaluation and recovery | Not started | Must verify criteria; no optimistic completion claims. |
+| V0.1-6 | Integrated booking-workflow demonstration | Not started | End-to-end inspectable trace, durable evidence, sandboxed actions and resource reporting. |
+
+**V0.1-3 boundary:** reuses E004.1P SQLite knowledge storage and E004.2B normalization; does not create a second graph or automatically promote knowledge. Retrieval is token-overlap lexical ranking, not semantic understanding. It is bounded to 10,000 records and has no relation-aware spreading activation or multi-writer coordination yet.
+
+**Governance:** PR #73 and PR #74 remain draft/open/unmerged pending explicit user approval. The prior confirmed detector remains the only permitted fallback; the E005 candidate remains isolated. No new efficacy benchmark or held-out data access without approval of exact protocol and seed range.

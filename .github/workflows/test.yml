@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, brain-os-v0.1-1-goal-task-contract-main]
+    branches: [main, brain-os-v0.1-1-goal-task-contract-main, brain-os-v0.1-2-cognitive-cycle]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,12 @@ jobs:
           node-version: 20
       - name: Run active shared-core regression suite
         run: npm run test:core
+      - name: Run BRAIN-OS goal-task contract tests
+        run: node --test brain-os/runtime/goal-task.test.mjs
+      - name: Run BRAIN-OS cognitive-cycle contract tests
+        run: node --test brain-os/runtime/cognitive-cycle.test.mjs
+      - name: Run BRAIN-OS persistent-memory contract tests
+        run: node --test brain-os/runtime/sqlite-knowledge-retriever.test.mjs
       - name: Run E005.1 deterministic baseline benchmark
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
