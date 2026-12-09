@@ -104,6 +104,7 @@ jobs:
           node e005/bench/run-e0054-corrective-evaluation.mjs --heldout
 
       - name: Retain immutable one-shot acceptance evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e005.4-corrective-heldout-${{ github.sha }}
