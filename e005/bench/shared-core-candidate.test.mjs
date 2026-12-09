@@ -17,7 +17,8 @@ async function setup(t, episode) {
   const revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
   const classificationStore = new KnowledgeClassification();
   const candidate = new SharedCoreCandidatePolicy({
-    episode, classificationStore, knowledgeStore, revisionRepository, namespace: "candidate-test"
+    episode, classificationStore, knowledgeStore, revisionRepository, namespace: "candidate-test",
+    learningParameters: { minimumIndependentEvidence: 4, minimumContradictions: 3, priorWeight: 1 }
   });
   t.after(async () => {
     await revisionRepository.close();
@@ -40,11 +41,11 @@ test("benchmark candidate uses shared SQLite revision lifecycle and only revises
   const episode = { episodeId: "candidate-smoke", initialBeliefs: { "region-a": 0.9 }, observations: [] };
   const { candidate, revisionRepository, classificationStore } = await setup(t, episode);
   let probability;
-  for (let index = 0; index < 4; index += 1) {
+  for (let index = 0; index < 5; index += 1) {
     probability = await candidate.predict("region-a");
     await candidate.observe(observation(index, false));
   }
-  assert.equal(probability, 0.3796875);
+  assert.equal(probability, 0.284765625);
   const head = revisionRepository.getCurrent("e005:candidate-test:region-a");
   assert.equal(head.version, 2);
   assert.equal(head.record.metadata.learningState.probability, 0.18);
@@ -206,7 +207,7 @@ test("classification projection survives closing and reopening the shared SQLite
     episode: { episodeId: "restart-projection", initialBeliefs: { "region-a": 0.9 }, observations: [] },
     classificationStore, knowledgeStore, revisionRepository, namespace: "restart-projection"
   });
-  for (let index = 0; index < 4; index += 1) {
+  for (let index = 0; index < 5; index += 1) {
     await candidate.predict("region-a");
     await candidate.observe(observation(index, false));
   }
@@ -313,17 +314,40 @@ test("fresh learning-cycle objects restore outstanding predictions and evidence 
       quality: 0.95, integrity: "verified", observedAt: "2026-12-09T08:02:00.000Z"
     }
   });
-  assert.equal(secondObservation.independentObservations, 2);
+  assert.equal(secondObservation.independentObservations, 1);
+  assert.equal(revisionRepository.getCurrent("restart:belief").version, 1);
 
-  const thirdPrediction = restoredCycle.predict({ beliefKey: "restart:belief", context: "region-a" });
-  const thirdObservation = restoredCycle.observe({
+  await revisionRepository.close();
+  await knowledgeStore.close();
+  closed = true;
+  knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
+  revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  closed = false;
+  const secondRestoredClassification = restoreKnowledgeClassification(knowledgeStore);
+  const secondRestoredCycle = new SharedKnowledgeLearningCycle({
+    classificationStore: secondRestoredClassification, revisionRepository,
+    minimumIndependentEvidence: 3, minimumContradictions: 2, priorWeight: 1
+  });
+  const thirdPrediction = secondRestoredCycle.predict({ beliefKey: "restart:belief", context: "region-a" });
+  const thirdObservation = secondRestoredCycle.observe({
     predictionId: thirdPrediction.predictionId,
     observation: {
       value: false, context: "region-a", sourceId: "source-c", lineageId: "lineage-c",
       quality: 0.95, integrity: "verified", observedAt: "2026-12-09T08:03:00.000Z"
     }
   });
-  assert.equal(thirdObservation.decision, "revised");
+  assert.equal(thirdObservation.independentObservations, 2);
+  assert.equal(thirdObservation.decision, "challenge");
+
+  const fourthPrediction = secondRestoredCycle.predict({ beliefKey: "restart:belief", context: "region-a" });
+  const fourthObservation = secondRestoredCycle.observe({
+    predictionId: fourthPrediction.predictionId,
+    observation: {
+      value: false, context: "region-a", sourceId: "source-d", lineageId: "lineage-d",
+      quality: 0.95, integrity: "verified", observedAt: "2026-12-09T08:04:00.000Z"
+    }
+  });
+  assert.equal(fourthObservation.decision, "revised");
   assert.equal(revisionRepository.getCurrent("restart:belief").version, 2);
   await revisionRepository.close();
   await knowledgeStore.close();
