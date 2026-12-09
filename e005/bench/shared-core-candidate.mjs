@@ -96,7 +96,8 @@ export class SharedCoreCandidatePolicy {
   async observe(observation) {
     const prediction = this.#pendingPredictions.get(observation.context);
     if (!prediction) throw new Error("candidate observation has no preceding prediction");
-    this.#pendingPredictions.delete(observation.context);
+    // Keep the prediction available until the shared cycle has durably accepted
+    // the observation. If persistence fails, the caller can retry the same input.
     const result = this.#cycle.observe({
       predictionId: prediction.predictionId,
       observation: {
@@ -110,6 +111,7 @@ export class SharedCoreCandidatePolicy {
         observedAt: observation.observedAt
       }
     });
+    this.#pendingPredictions.delete(observation.context);
     if (result.decision === "revised") {
       const after = result.probability;
       if ((prediction.probability >= 0.5) !== (after >= 0.5)) {
