@@ -15,15 +15,18 @@
 
 ## Current execution status (2026-12-09 — authoritative)
 
-- **Active milestone:** E005.1 deterministic knowledge-improvement benchmark only, on draft PR [#53](https://github.com/kjagan75/brain-os-cell-os1/pull/53). S1 implementation and consolidated CI are complete; run #48221160272 passed and artifact #16246075064 is retained. Review the baseline report and S1 exit criteria before accepting S1. Do not start S2 until S1 acceptance is explicitly reviewed.
-- **Deferred applications:** Thirukkural and coding application development/validation are deferred. Existing source and prior evidence are retained, but neither application is part of the current sprint or E005 acceptance.
+- **Active milestone:** E005.1 benchmark foundation only, on draft PR [#53](https://github.com/kjagan75/brain-os-cell-os1/pull/53). Acceptance review found defects in revision-regression scoring and scenario truth/noise separation. Fixes and stronger tests are now being committed; S1 is not accepted. Do not start E005.2 until the corrected implementation and fresh CI evidence are reviewed.
+- **Latest validation:** BRAIN-OS CI run #48222549411 failed in the expanded E005 tests: 14 passed, 2 failed. The failures exposed a real generator defect: transient-noise and misleading-evidence observation anomalies were incorrectly being used as evaluator truth changes. The generator is being corrected so observation noise and hidden truth are separate.
+- **Current fixes:** revision-caused regression scoring now compares before/after decisions against evaluator truth at the revision index; six scenario-specific checks and deterministic baseline replay checks have been added; the report now emits episode-level descriptive 95% normal-approximation intervals and explicitly states that paired policy-difference intervals are still required for acceptance.
+- **Candidate status:** BRAIN-OS E005 candidate remains pending S3. Baseline controls are not BRAIN-OS learning results.
+- **Deferred applications:** Thirukkural, coding applications and all application-specific development/validation are deferred. Existing source and prior evidence are retained; none are current sprint work or E005 acceptance gates.
 - **Deferred historical work:** E001–E003 standalone experiment reruns and completed E004 standalone workflow reruns are deferred. Their accepted historical evidence remains unchanged.
 - **Deferred optional capabilities:** A1.3, A1.4 and A1.5 are deferred. Live Brave/web research is not an E005 prerequisite.
-- **Exactly three automated GitHub Actions workflows:** BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. Legacy workflow files remain in the repository as manual-dispatch-only workflows; they are not automatic pull-request or push checks.
+- **Exactly three automated GitHub Actions workflows:** BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. Legacy workflow files remain manual-dispatch-only.
 - **BRAIN-OS CI:** runs the E005 benchmark tests and deterministic baseline report, plus the active shared-core persistence, activation, classification, CIV and ingestion regression suite. It excludes Thirukkural, coding applications and old standalone experiment suites.
-- **Release Validation:** repeats the active shared-core tests and deterministic E005 benchmark on manual request or a version tag, and retains evidence.
+- **Release Validation:** repeats active shared-core tests and the deterministic E005 benchmark on manual request or a version tag, and retains evidence.
 - **Monitor:** hourly, read-only summary of the latest BRAIN-OS CI and Release Validation runs. It does not edit code, rerun jobs, change thresholds or merge.
-- Earlier CI runs that included legacy/application workflows are historical diagnostics, not the current E005 gate. The updated branch must produce a fresh green BRAIN-OS CI run and a reviewable E005.1 artifact.
+- **Merge policy:** PR #53 remains draft and unmerged. Do not merge until S1 acceptance evidence is green and explicitly approved.
 
 ## Historical status snapshot (retained for audit; superseded by the latest dated status)
 
