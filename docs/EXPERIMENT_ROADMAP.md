@@ -13,6 +13,18 @@
 7. No production deployment, external service calls, destructive actions or use of employer-confidential code.
 8. The CI pipeline validates and records evidence. It does not autonomously invent code fixes; code changes remain reviewable commits.
 
+## Current execution status (2026-12-09 — authoritative)
+
+- **Active milestone:** E005.1 deterministic knowledge-improvement benchmark only, on draft PR [#53](https://github.com/kjagan75/brain-os-cell-os1/pull/53). S1 is in progress; the consolidated workflow configuration is being validated. Do not start S2 until S1 acceptance is evidenced and reviewed.
+- **Deferred applications:** Thirukkural and coding application development/validation are deferred. Existing source and prior evidence are retained, but neither application is part of the current sprint or E005 acceptance.
+- **Deferred historical work:** E001–E003 standalone experiment reruns and completed E004 standalone workflow reruns are deferred. Their accepted historical evidence remains unchanged.
+- **Deferred optional capabilities:** A1.3, A1.4 and A1.5 are deferred. Live Brave/web research is not an E005 prerequisite.
+- **Exactly three automated GitHub Actions workflows:** BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. Legacy workflow files remain in the repository as manual-dispatch-only workflows; they are not automatic pull-request or push checks.
+- **BRAIN-OS CI:** runs the E005 benchmark tests and deterministic baseline report, plus the active shared-core persistence, activation, classification, CIV and ingestion regression suite. It excludes Thirukkural, coding applications and old standalone experiment suites.
+- **Release Validation:** repeats the active shared-core tests and deterministic E005 benchmark on manual request or a version tag, and retains evidence.
+- **Monitor:** hourly, read-only summary of the latest BRAIN-OS CI and Release Validation runs. It does not edit code, rerun jobs, change thresholds or merge.
+- Earlier CI runs that included legacy/application workflows are historical diagnostics, not the current E005 gate. The updated branch must produce a fresh green BRAIN-OS CI run and a reviewable E005.1 artifact.
+
 ## Historical status snapshot (retained for audit; superseded by the latest dated status)
 
 - **E002.18 — Selective Experiment Acquisition:** code and unit tests passed in Node.js experiments run #216 at commit `ea0f4f40852b69df67d8eebb08ad88d06255b720`. The evidence pipeline reruns its tests and 25-seed benchmark in three environments and stores a 90-day artifact. Scientific acceptance review remains separate from a green CI result.
@@ -47,7 +59,7 @@ This update supersedes conflicting historical status statements later in this do
 
 ## E005 — Knowledge Improvement
 
-**Current status (2026-12-08):** Active planning on branch `e005-knowledge-improvement`. Architecture and agile plan are under review in `e005/E005_PLAN.md`. Implementation has not started. A1.5 is deferred; A1.3/A1.4 remain optional shared evidence capabilities and are not E005 prerequisites.
+**Current status (2026-12-09):** E005.1 is active on draft PR #53. E005.1 implementation is in progress; consolidated BRAIN-OS CI validation is pending. A1.3/A1.4/A1.5, Thirukkural/coding applications, and standalone historical experiment reruns are deferred and are not E005 gates.
 
 **Goal:** Detect contradictions and prediction failures, compare explanations, selectively revalidate beliefs and correct errors.
 
