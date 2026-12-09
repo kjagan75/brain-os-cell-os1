@@ -1,0 +1,39 @@
+name: BRAIN-OS Release Validation
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brain-os-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-readiness:
+    name: Shared-core release readiness
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run active shared-core regression suite
+        run: npm run test:core
+      - name: Generate deterministic E005.1 benchmark evidence
+        env:
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
+        run: node e005/bench/run-benchmark.mjs > e005/bench/release-report.json
+      - name: Retain release validation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-release-evidence-${{ github.sha }}
+          path: e005/bench/release-report.json
+          if-no-files-found: error
+          retention-days: 90
