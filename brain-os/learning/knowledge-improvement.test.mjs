@@ -10,7 +10,7 @@ import { KnowledgeClassification, restoreKnowledgeClassification, knowledgeClass
 import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { SqliteKnowledgeRevisionRepository } from "../../e0041p/src/sqlite-knowledge-revision-repository.mjs";
 import { SharedKnowledgeLearningCycle } from "./knowledge-improvement.mjs";
-import { BidirectionalPageHinkleyResidualDetector } from "./sequential-drift-detector.mjs";
+import { BidirectionalPageHinkleyResidualDetector, ConfirmedResidualShiftDetector } from "./sequential-drift-detector.mjs";
 
 const requireFromPersistence = createRequire(new URL("../../e0041p/package.json", import.meta.url));
 const Database = requireFromPersistence("better-sqlite3");
@@ -179,6 +179,51 @@ test("a replayed drift alert alone cannot change the knowledge head or revision 
   assert.equal(after.version, before.version);
   assert.equal(after.status, before.status);
   assert.deepEqual(revisions.listEvents("claim:region-a"), revisionEventsBefore);
+});
+
+test("confirmed residual alerts replay from the append-only journal without revising knowledge", async t => {
+  const { cycle, revisions, classification } = await setup(t);
+  const options = {
+    baselineWindowSize: 8, comparisonWindowSize: 5,
+    minimumEffect: 0.15, confidenceMultiplier: 1.25, confirmationsRequired: 2
+  };
+  const detector = new ConfirmedResidualShiftDetector(options);
+  const before = revisions.getCurrent("claim:region-a");
+  const persist = (residual, index) => {
+    const result = detector.update(residual);
+    revisions.appendLearningEvent({
+      eventId: "drift:confirmed:" + index,
+      eventType: "drift-detector",
+      beliefKey: "claim:region-a",
+      payload: {
+        kind: "update", detector: "confirmed-residual-shift", context: "region-a",
+        predictionId: "confirmed-detector-" + index, observationIndex: index,
+        residual, result, snapshot: detector.snapshot(), resetAfterSignal: false,
+        options, signal: result.signal, recordedAt: "2026-12-09T12:00:00.000Z"
+      },
+      occurredAt: "2026-12-09T12:00:00.000Z"
+    });
+    return result.signal;
+  };
+  const baseline = [0.05, 0.12, 0.08, 0.18, 0.10, 0.04, 0.14, 0.07];
+  const high = [0.35, 0.42, 0.38, 0.45, 0.40];
+  let index = 0;
+  for (const residual of baseline) persist(residual, index++);
+  let signal = false;
+  for (const residual of [...high, ...high]) signal = persist(residual, index++) || signal;
+  assert.equal(signal, true, "fixture must persist a confirmed residual shift");
+
+  const restarted = new SharedKnowledgeLearningCycle({
+    classificationStore: classification, revisionRepository: revisions
+  });
+  const after = revisions.getCurrent("claim:region-a");
+  assert.deepEqual(restarted.getDriftChallenges(), [
+    { beliefKey: "claim:region-a", context: "region-a" }
+  ]);
+  assert.equal(after.record.id, before.record.id);
+  assert.equal(after.version, before.version);
+  assert.equal(after.status, before.status);
+  assert.deepEqual(revisions.listEvents("claim:region-a"), []);
 });
 
 test("invalid observation validation does not consume its pending prediction", async t => {
