@@ -1,7 +1,5 @@
 name: E003.3 hypothesis revision
 on:
-  push:
-    branches: [e003-3-hypothesis-revision]
   workflow_dispatch:
 permissions:
   contents: read
