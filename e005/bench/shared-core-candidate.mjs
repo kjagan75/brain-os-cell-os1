@@ -154,7 +154,11 @@ export class SharedCoreCandidatePolicy {
         index: observation.index,
         context: observation.context,
         before: result.probabilityBefore ?? prediction.probability,
-        after: result.probability
+        after: result.probability,
+        confirmationEvidence: result.confirmationEvidence ?? [],
+        confirmationWindowContradictionCounts: result.confirmationWindowContradictionCounts ?? [],
+        confirmationWindowEvidenceSize: result.confirmationWindowEvidenceSize ?? null,
+        confirmationWindowsRequired: result.confirmationWindowsRequired ?? null
       });
     }
     return result;
