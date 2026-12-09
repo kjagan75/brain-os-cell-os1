@@ -213,7 +213,7 @@ test("interleaved contexts use independent detector state and replay independent
     submit("region-b", index, true);
   }
   // Only region A changes regime. Region B continues its own stable stream.
-  for (let index = 12; index < 18; index += 1) {
+  for (let index = 16; index < 24; index += 1) {
     submit("region-a", index, false);
     submit("region-b", index, true);
   }
