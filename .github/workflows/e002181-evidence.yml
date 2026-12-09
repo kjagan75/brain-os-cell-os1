@@ -1,10 +1,7 @@
 name: E002.18.1 knowledge validation
 
 on:
-  push:
-    branches: [e00218-1-knowledge-validation]
   workflow_dispatch:
-
 permissions:
   contents: read
 
