@@ -340,6 +340,6 @@ The evaluator checks each criterion using an injected domain assessor and shared
 
 ### V0.1-6 — Integrated booking-workflow demonstration (2026-12-09)
 
-**Status:** implementation and integration tests added to draft PR #77; CI run #48415359609 passed, including the dedicated integrated-demo test step.
+**Status:** implementation and integration tests added to draft PR #77; CI run #48415616672 passed, including the dedicated integrated-demo test step after correcting the policy evidence path.
 
 The local CPU-first demo composes V0.1-1 through V0.1-5: goal, retrieval, persistent SQLite memory, allowlisted synthetic actions, independent persisted-state verification, evidence-backed evaluation and a JSON trace. It stores a booking before emitting its confirmation, writes a verification artifact, then creates validated evidence records referencing that artifact. It is local-only, synthetic, and designed to be idempotent on repeated runs. No external booking provider or real messaging is used.
