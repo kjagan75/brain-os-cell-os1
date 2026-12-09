@@ -21,36 +21,18 @@ for (const scenario of SCENARIO_IDS) {
         policy.observe(observation);
       }
       results.push({
-        scenario,
-        seed,
-        policy: policyName,
-        metrics: scoreEpisode({
-          predictions,
-          observations: publicEpisode.observations,
-          evaluation,
-          revisions: policy.revisions
-        })
+        scenario, seed, policy: policyName,
+        metrics: scoreEpisode({ predictions, observations: publicEpisode.observations, evaluation, revisions: policy.revisions })
       });
     }
   }
 }
 
 const scalarMetrics = [
-  "accuracy",
-  "expectedAccuracy",
-  "brierScore",
-  "expectedBrierScore",
-  "expectedDecisionUtility",
-  "highConfidenceErrorRate",
-  "regressionRate",
-  "revisionCount",
-  "falseRevisionCount",
-  "falseRevisionRate",
-  "correctionPrecision",
-  "correctionRecall",
-  "meanDetectionDelay",
-  "independentLineageCount",
-  "auditCompletenessRate"
+  "accuracy", "expectedAccuracy", "brierScore", "expectedBrierScore", "expectedDecisionUtility",
+  "highConfidenceErrorRate", "regressionRate", "revisionCount", "falseRevisionCount",
+  "falseRevisionRate", "correctionPrecision", "correctionRecall", "meanDetectionDelay",
+  "independentLineageCount", "auditCompletenessRate"
 ];
 const grouped = {};
 for (const row of results) {
@@ -61,14 +43,26 @@ for (const row of results) {
   for (const metric of scalarMetrics) {
     const value = row.metrics[metric];
     if (value === null || value === undefined) continue;
-    group.metrics[metric] ??= { total: 0, count: 0 };
-    group.metrics[metric].total += value;
-    group.metrics[metric].count += 1;
+    group.metrics[metric] ??= [];
+    group.metrics[metric].push(value);
   }
 }
+
+// Episode-level 95% normal-approximation intervals. These are descriptive
+// intervals, not paired policy-comparison intervals or proof of acceptance.
 for (const group of Object.values(grouped)) {
-  for (const [metric, aggregate] of Object.entries(group.metrics)) {
-    group.metrics[metric] = aggregate.total / aggregate.count;
+  for (const [metric, values] of Object.entries(group.metrics)) {
+    const n = values.length;
+    const mean = values.reduce((sum, value) => sum + value, 0) / n;
+    const variance = n > 1 ? values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (n - 1) : 0;
+    const standardDeviation = Math.sqrt(variance);
+    const margin = n > 1 ? 1.96 * standardDeviation / Math.sqrt(n) : null;
+    group.metrics[metric] = {
+      mean,
+      n,
+      sampleStandardDeviation: standardDeviation,
+      ci95NormalApproximation: margin === null ? null : { lower: mean - margin, upper: mean + margin }
+    };
   }
 }
 
@@ -84,6 +78,11 @@ const report = {
     id: "brain-os-e005-shared-core",
     status: "pending-s3-adapter",
     results: null
+  },
+  statisticalNotes: {
+    unitOfAnalysis: "one complete seeded episode",
+    interval: "mean plus/minus 1.96 standard errors using episode-level sample standard deviation",
+    limitation: "descriptive normal-approximation intervals; paired policy-difference intervals and pre-registered acceptance thresholds are required for E005 acceptance"
   },
   baselineSummary: grouped,
   episodeCount: results.length,
