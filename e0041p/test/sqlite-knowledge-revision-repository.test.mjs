@@ -525,3 +525,50 @@ test("P0.4 injected challenge journal failure rolls back decision status and eve
   await revisions.close();
   await store.close();
 });
+
+
+
+test("learning journal keyset pagination reads beyond 10,000 rows without gaps or duplicates", async t => {
+  const filePath = await fixture(t);
+  const store = await new SqliteKnowledgeStore({ filePath }).open();
+  await store.add(record("v1", "Original"));
+  const revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  revisions.bootstrapBelief({ beliefKey: "page:one", recordId: "v1", reason: "pagination test" });
+
+  for (let index = 0; index < 10005; index += 1) {
+    revisions.appendLearningEvent({
+      eventId: "page-event-" + index,
+      eventType: "verification-selection",
+      beliefKey: "page:one",
+      payload: { index },
+      occurredAt: "2026-12-09T10:00:00.000Z"
+    });
+  }
+  revisions.appendLearningEvent({
+    eventId: "other-namespace-event",
+    eventType: "verification-selection",
+    beliefKey: "page:two",
+    payload: { index: -1 },
+    occurredAt: "2026-12-09T10:00:00.000Z"
+  });
+
+  const first = revisions.listLearningJournal({ beliefKeyPrefix: "page:one", limit: 10000 });
+  assert.equal(first.length, 10000);
+  assert.equal(first[0].payload.index, 0);
+  assert.equal(first[1].payload.index, 1);
+  assert.equal(first.at(-1).payload.index, 9999);
+
+  const second = revisions.listLearningJournal({
+    beliefKeyPrefix: "page:one", limit: 10000, afterSequence: first.at(-1).sequence
+  });
+  assert.equal(second.length, 5);
+  assert.equal(second[0].payload.index, 10000);
+  assert.equal(second.at(-1).payload.index, 10004);
+  assert.equal(new Set([...first, ...second].map(item => item.eventId)).size, 10005);
+  assert.ok([...first, ...second].every(item => item.beliefKey === "page:one"));
+  assert.throws(() => revisions.listLearningJournal({ limit: 100001 }), /limit must be an integer from 1 to 100000/);
+  assert.throws(() => revisions.listLearningJournal({ afterSequence: -1 }), /afterSequence must be a non-negative safe integer/);
+
+  await revisions.close();
+  await store.close();
+});

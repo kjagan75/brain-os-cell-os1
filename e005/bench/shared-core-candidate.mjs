@@ -48,6 +48,9 @@ export class SharedCoreCandidatePolicy {
       classificationStore,
       revisionRepository,
       ...this.learningParameters,
+      // Each benchmark episode restores only its own belief journal, while the
+      // shared SQLite repository continues to serve every episode.
+      beliefKeyPrefix: "e005:" + this.namespace + ":",
       idFactory: () => this.#nextId(),
       clock: () => new Date(Date.UTC(2026, 0, 1) + this.#clockCounter++ * 1000)
     });

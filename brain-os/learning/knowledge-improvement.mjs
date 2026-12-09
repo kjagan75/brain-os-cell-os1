@@ -46,6 +46,7 @@ export class SharedKnowledgeLearningCycle {
     priorWeight = 3,
     minimumQuality = 0.8,
     predictionLearningRate = 0.25,
+    beliefKeyPrefix = null,
     idFactory = randomUUID,
     clock = () => new Date()
   } = {}) {
@@ -74,14 +75,29 @@ export class SharedKnowledgeLearningCycle {
     this.priorWeight = priorWeight;
     this.#predictionLearningRate = predictionLearningRate;
     this.#minimumQuality = unit(minimumQuality, "minimumQuality");
+    if (beliefKeyPrefix !== null) beliefKeyPrefix = required(beliefKeyPrefix, "beliefKeyPrefix");
     if (typeof idFactory !== "function" || typeof clock !== "function") throw new TypeError("idFactory and clock must be functions");
     this.idFactory = idFactory;
     this.clock = clock;
-    // Restore the durable audit trail and any prediction that has not yet received an observation.
-    const journal = this.#revisions.listLearningJournal();
+    // Restore the complete scoped audit trail using keyset pages. Never silently
+    // truncate recovery at the repository's per-query page limit.
+    const journal = [];
+    let afterSequence = 0;
+    while (true) {
+      const page = this.#revisions.listLearningJournal({
+        beliefKeyPrefix, limit: 10000, afterSequence
+      });
+      journal.push(...page);
+      if (page.length < 10000) break;
+      const nextSequence = page.at(-1)?.sequence;
+      if (!Number.isSafeInteger(nextSequence) || nextSequence <= afterSequence) {
+        throw new Error("learning journal pagination did not advance");
+      }
+      afterSequence = nextSequence;
+    }
     const consumed = new Set(journal.filter(item => item.type === "observation").map(item => item.predictionId));
     for (const item of journal) {
-      this.#trace.push({ type: item.type, ...item.payload });
+      this.#trace.push({ type: item.type, eventId: item.eventId, sequence: item.sequence, ...item.payload });
       if (item.type === "prediction") {
         const prediction = item.payload;
         const key = item.beliefKey + "::" + prediction.context;
@@ -93,6 +109,11 @@ export class SharedKnowledgeLearningCycle {
       if (item.type === "observation") {
         const observation = item.payload;
         const key = item.beliefKey + "::" + observation.context;
+        const legacyChallengeStart = !observation.evidenceGate && observation.decision === "challenge";
+        if (observation.decision === "unresolved" || legacyChallengeStart
+            || ["challenge-started", "reaffirmed", "revised", "window-rejected"].includes(observation.evidenceGate)) {
+          this.#pending.set(key, []);
+        }
         if (observation.decision !== "unresolved") {
           const priorForecast = this.#forecast.get(key) ?? 0.5;
           const forecast = Number.isFinite(observation.forecastProbability)
@@ -103,16 +124,16 @@ export class SharedKnowledgeLearningCycle {
           const lineageSet = this.#lineages.get(item.beliefKey) ?? new Set();
           lineageSet.add(observation.lineageId);
           this.#lineages.set(item.beliefKey, lineageSet);
-          if (observation.decision === "revised") {
-            this.#pending.set(key, []);
-          } else {
+          if (!legacyChallengeStart && !["challenge-started", "reaffirmed", "revised", "window-rejected"].includes(observation.evidenceGate)) {
             const pending = this.#pending.get(key) ?? [];
             pending.push({
               ...observation,
               probability: observation.value ? 1 : 0,
-              contradicts: observation.decision === "challenge"
+              contradicts: Boolean(observation.contradicts)
             });
-            if (pending.length > this.#minimumIndependentEvidence) pending.shift();
+            const head = this.#revisions.getCurrent(item.beliefKey);
+            const windowSize = this.#minimumIndependentEvidence * (head?.version > 1 ? 2 : 1);
+            while (pending.length > windowSize) pending.shift();
             this.#pending.set(key, pending);
           }
         }
@@ -453,6 +474,7 @@ export class SharedKnowledgeLearningCycle {
       return result;
     };
 
+    const key = prediction.beliefKey + "::" + prediction.context;
     let rejection = null;
     if (context !== prediction.context) rejection = "context-mismatch";
     else if (baseTrace.quality < this.#minimumQuality) rejection = "insufficient-quality";
@@ -461,6 +483,9 @@ export class SharedKnowledgeLearningCycle {
     if (rejection) {
       const result = { ...baseTrace, decision: "unresolved", reason: rejection };
       this.#revisions.appendLearningEvent(journalEvent(result));
+      // Do not combine old evidence with observations after a rejected or
+      // interrupted evidence interval.
+      this.#pending.set(key, []);
       return commitState(result);
     }
 
@@ -469,21 +494,36 @@ export class SharedKnowledgeLearningCycle {
     if (current.record.id !== prediction.recordId) {
       const result = { ...baseTrace, decision: "unresolved", reason: "stale-prediction" };
       this.#revisions.appendLearningEvent(journalEvent(result));
+      this.#pending.set(key, []);
       return commitState(result);
     }
 
     const currentProbability = current.record.metadata?.learningState?.probability ?? prediction.probability;
     const contradicts = (observation.value ? 1 : 0) !== (currentProbability >= 0.5 ? 1 : 0);
-    const key = prediction.beliefKey + "::" + prediction.context;
     const pending = [...(this.#pending.get(key) ?? [])];
+    const confirmationWindowSize = this.#minimumIndependentEvidence * (current.version > 1 ? 2 : 1);
     pending.push({ ...baseTrace, predictionId, probability: observation.value ? 1 : 0, contradicts });
-    if (pending.length > this.#minimumIndependentEvidence) pending.shift();
+    while (pending.length > confirmationWindowSize) pending.shift();
     const contradictionCount = pending.filter(item => item.contradicts).length;
+    const firstWindowContradictions = pending.slice(0, this.#minimumIndependentEvidence).filter(item => item.contradicts).length;
+    const secondWindowContradictions = pending.slice(this.#minimumIndependentEvidence).filter(item => item.contradicts).length;
+    const confirmationPassed = current.version > 1
+      ? pending.length === confirmationWindowSize
+        && firstWindowContradictions >= this.minimumContradictions
+        && secondWindowContradictions >= this.minimumContradictions
+      : pending.length === confirmationWindowSize && contradictionCount >= this.minimumContradictions;
+    const reaffirmationPassed = current.version > 1
+      ? pending.length === confirmationWindowSize
+        && firstWindowContradictions <= 1 && secondWindowContradictions <= 1
+      : pending.length === confirmationWindowSize && contradictionCount <= 1;
 
-    if (pending.length === this.#minimumIndependentEvidence && contradictionCount >= this.minimumContradictions) {
+    // First contradiction only challenges the belief. A fresh, non-overlapping
+    // confirmation window is required before the first revision. Later revisions
+    // require two consecutive confirmation windows to prevent oscillation.
+    if (current.status === "challenged" && confirmationPassed) {
       const evidenceRefs = [...new Set(pending.map(item => item.evidenceRef))];
       const observedTotal = pending.reduce((sum, item) => sum + item.probability, 0);
-      const priorProbability = current.record.metadata?.learningState?.priorProbability ?? currentProbability;
+      const priorProbability = currentProbability;
       const nextProbability = (this.priorWeight * priorProbability + observedTotal) / (this.priorWeight + pending.length);
       const nextRecord = {
         id: this.idFactory(),
@@ -512,7 +552,7 @@ export class SharedKnowledgeLearningCycle {
       }
       nextRecord.metadata.classification = knowledgeClassificationMetadata(classified);
       const result = {
-        ...baseTrace, decision: "revised", probability: nextProbability,
+        ...baseTrace, decision: "revised", evidenceGate: "revised", probability: nextProbability,
         probabilityBefore: currentProbability, forecastProbability: forecastAfter, contradicts
       };
       const committed = this.#revisions.reviseBeliefWithLearningEvent({
@@ -545,8 +585,7 @@ export class SharedKnowledgeLearningCycle {
         observationRefs: [predictionId], evidenceRefs: [evidenceRef],
         evaluatorDecision: { gate: "challenge-only", quality: baseTrace.quality, lineageId }
       };
-    } else if (current.status === "challenged" &&
-        pending.length === this.#minimumIndependentEvidence && contradictionCount <= 1) {
+    } else if (current.status === "challenged" && reaffirmationPassed) {
       decision = {
         eventType: "reaffirm",
         reason: "Independent verified observations no longer support the challenge",
@@ -556,13 +595,25 @@ export class SharedKnowledgeLearningCycle {
       };
     }
 
+    const challengeStarted = Boolean(decision?.eventType === "challenge");
+    const reaffirmed = Boolean(decision?.eventType === "reaffirm");
+    const windowRejected = current.status === "challenged"
+      && pending.length === confirmationWindowSize && !confirmationPassed && !reaffirmationPassed;
     const result = {
       ...baseTrace,
       decision: contradicts ? "challenge" : "retain",
-      reason: contradicts ? "awaiting-independent-confirmation" : "observation-consistent-with-current-belief",
+      evidenceGate: challengeStarted ? "challenge-started"
+        : reaffirmed ? "reaffirmed" : windowRejected ? "window-rejected" : "pending",
+      contradicts,
+      reason: challengeStarted ? "awaiting-independent-confirmation"
+        : reaffirmed ? "challenge-not-confirmed"
+        : contradicts ? "awaiting-independent-confirmation"
+        : "observation-consistent-with-current-belief",
       forecastProbability: forecastAfter,
       independentObservations: pending.length,
-      independentContradictions: contradictionCount
+      independentContradictions: contradictionCount,
+      requiredIndependentEvidence: confirmationWindowSize,
+      requiredContradictions: current.version > 1 ? this.minimumContradictions * 2 : this.minimumContradictions
     };
     if (decision) {
       this.#revisions.recordDecisionWithLearningEvent({
@@ -573,7 +624,7 @@ export class SharedKnowledgeLearningCycle {
     } else {
       this.#revisions.appendLearningEvent(journalEvent(result));
     }
-    return commitState(result, pending, true);
+    return commitState(result, challengeStarted || reaffirmed || windowRejected ? [] : pending, true);
   }
 
   getTrace() { return structuredClone(this.#trace); }
