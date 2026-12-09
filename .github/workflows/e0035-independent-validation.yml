@@ -1,7 +1,5 @@
 name: E003.5 independent learning validation
 on:
-  push:
-    branches: [e003-5-independent-validation]
   workflow_dispatch:
 permissions:
   contents: read
