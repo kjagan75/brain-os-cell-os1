@@ -79,11 +79,17 @@ test("fixed-window comparator detects a downward residual shift after re-baselin
   const detector = new FixedWindowResidualDetector({ windowSize: 4, minimumDifference: 0.2 });
   for (let index = 0; index < 4; index += 1) detector.update(0.05);
   let increase = null;
-  for (let index = 0; index < 4 && !increase; index += 1) increase = detector.update(0.9);
+  for (let index = 0; index < 4 && !increase; index += 1) {
+    const result = detector.update(0.9);
+    if (result.signal) increase = result;
+  }
   assert.equal(increase?.direction, "residual-increase");
   detector.reset();
   for (let index = 0; index < 4; index += 1) detector.update(0.9);
   let decrease = null;
-  for (let index = 0; index < 4 && !decrease; index += 1) decrease = detector.update(0.05);
+  for (let index = 0; index < 4 && !decrease; index += 1) {
+    const result = detector.update(0.05);
+    if (result.signal) decrease = result;
+  }
   assert.equal(decrease?.direction, "residual-decrease");
 });
