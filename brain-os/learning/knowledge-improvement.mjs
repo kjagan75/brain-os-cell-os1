@@ -7,6 +7,11 @@ const unit = (value, label) => {
   }
   return value;
 };
+const entropy = probability => {
+  if (probability <= 0 || probability >= 1) return 0;
+  return -(probability * Math.log2(probability) + (1 - probability) * Math.log2(1 - probability));
+};
+
 const required = (value, label) => {
   if (typeof value !== "string" || !value.trim()) throw new TypeError(label + " is required");
   return value.trim();
@@ -102,6 +107,82 @@ export class SharedKnowledgeLearningCycle {
     this.#predictions.set(prediction.predictionId, prediction);
     this.#trace.push({ type: "prediction", ...prediction });
     return prediction;
+  }
+
+  /**
+   * Selects the most informative available verification check per unit cost.
+   * Each check supplies P(outcome | belief true) and P(outcome | belief false).
+   */
+  selectVerification({ beliefKey, context, candidates } = {}) {
+    beliefKey = required(beliefKey, "beliefKey");
+    context = required(context, "context");
+    if (!Array.isArray(candidates) || candidates.length === 0) {
+      throw new TypeError("verification candidates must be a non-empty array");
+    }
+    const head = this.#revisions.getCurrent(beliefKey);
+    if (!head) throw new Error("belief has not been bootstrapped: " + beliefKey);
+    const storedContext = head.record.metadata?.learningState?.context;
+    if (storedContext && storedContext !== context) {
+      throw new Error("belief context mismatch: register a separately scoped belief");
+    }
+    const priorProbability = unit(
+      head.record.metadata?.learningState?.probability ?? 0.5,
+      "current belief probability"
+    );
+    const ids = new Set();
+    const candidateScores = candidates.map(candidate => {
+      const id = required(candidate?.id, "verification candidate id");
+      if (ids.has(id)) throw new Error("verification candidate IDs must be unique");
+      ids.add(id);
+      if (!Number.isFinite(candidate.cost) || candidate.cost <= 0) {
+        throw new TypeError("verification candidate cost must be positive");
+      }
+      if (!Array.isArray(candidate.outcomes) || candidate.outcomes.length < 2) {
+        throw new TypeError("verification candidate requires at least two outcomes");
+      }
+      const outcomeIds = new Set();
+      let trueMass = 0, falseMass = 0;
+      const outcomes = candidate.outcomes.map(outcome => {
+        const outcomeId = required(outcome?.id, "verification outcome id");
+        if (outcomeIds.has(outcomeId)) throw new Error("verification outcome IDs must be unique");
+        outcomeIds.add(outcomeId);
+        const likelihoodIfTrue = unit(outcome.likelihoodIfTrue, "likelihoodIfTrue");
+        const likelihoodIfFalse = unit(outcome.likelihoodIfFalse, "likelihoodIfFalse");
+        trueMass += likelihoodIfTrue;
+        falseMass += likelihoodIfFalse;
+        return { id: outcomeId, likelihoodIfTrue, likelihoodIfFalse };
+      });
+      if (Math.abs(trueMass - 1) > 1e-9 || Math.abs(falseMass - 1) > 1e-9) {
+        throw new Error("verification outcome likelihoods must sum to one under each hypothesis");
+      }
+      let expectedPosteriorEntropy = 0;
+      for (const outcome of outcomes) {
+        const outcomeProbability = priorProbability * outcome.likelihoodIfTrue
+          + (1 - priorProbability) * outcome.likelihoodIfFalse;
+        if (outcomeProbability === 0) continue;
+        const posterior = priorProbability * outcome.likelihoodIfTrue / outcomeProbability;
+        expectedPosteriorEntropy += outcomeProbability * entropy(posterior);
+      }
+      const informationGain = Math.max(0, entropy(priorProbability) - expectedPosteriorEntropy);
+      return {
+        id, cost: candidate.cost, expectedInformationGain: informationGain,
+        informationGainPerCost: informationGain / candidate.cost
+      };
+    });
+    candidateScores.sort((left, right) =>
+      right.informationGainPerCost - left.informationGainPerCost || left.id.localeCompare(right.id)
+    );
+    const best = candidateScores[0]?.expectedInformationGain > 1e-12 ? candidateScores[0] : null;
+    const result = {
+      beliefKey, recordId: head.record.id, context, priorProbability,
+      decision: best ? "selected" : "no-informative-check",
+      selectedCheckId: best?.id ?? null,
+      expectedInformationGain: best?.expectedInformationGain ?? 0,
+      informationGainPerCost: best?.informationGainPerCost ?? 0,
+      candidateScores
+    };
+    this.#trace.push({ type: "verification-selection", ...result });
+    return structuredClone(result);
   }
 
   /**
