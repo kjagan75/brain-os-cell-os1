@@ -41,11 +41,11 @@ if (process.env.BRAIN_OS_E00534_DRY_RUN !== "1") {
     }
   }
 }
-if (!smokeMode && (firstSeed !== 54000 || lastSeed !== 54099)) {
-  throw new Error("this development runner is pinned to fresh seeds 54000–54099");
+if (!smokeMode && (firstSeed !== 55000 || lastSeed !== 55099)) {
+  throw new Error("this development runner is pinned to approved fresh seeds 55000–55099");
 }
 if (process.env.BRAIN_OS_E00534_DRY_RUN !== "1" && !smokeMode
-    && JSON.stringify(manifest.guardrails.reservedDevelopmentRanges) !== JSON.stringify([[54000, 54099]])) {
+    && JSON.stringify(manifest.guardrails.reservedDevelopmentRanges) !== JSON.stringify([[55000, 55099]])) {
   throw new Error("the fresh E005.3.4 development range must be explicitly reserved in the manifest");
 }
 const expectedPolicyEpisodes = manifest.data.scenarios.length
