@@ -16,14 +16,15 @@
     "configurationSha256": "759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2"
   },
   "execution": {
-    "status": "approved-ready",
+    "status": "completed-once-acceptance-failed",
     "reason": [
-      "The corrected evaluator passed BRAIN-OS CI on the pinned evaluator source commit.",
-      "Validation used only previously used seeds 20000-20019; no proposed held-out seed was read or executed.",
-      "The frozen one-shot held-out run remains pending the single trigger commit."
+      "The approved one-shot E005.4 evaluation completed exactly once on seeds 40000-40099.",
+      "All efficacy gates passed. Stationary-noise, transient-noise, misleading-evidence, context-mismatch, provenance, audit and completeness gates passed.",
+      "The distribution-shift safety gate failed: three episodes had post-shift reversions; the one-sided Wilson upper bound was 0.07271 against a maximum of 0.05.",
+      "No rerun or tuning against the held-out results is allowed. The held-out seed range is now closed."
     ],
-    "heldOutSeedsTouched": false,
-    "runStarted": false,
+    "heldOutSeedsTouched": true,
+    "runStarted": true,
     "rerunCount": 0,
     "evaluatorSourceCommit": "cb1ac8a8111f3207d88a2daad3b58a845eeea4f4",
     "validationEvidence": {
@@ -44,6 +45,57 @@
       "revisionProvenanceFailures": 0,
       "completenessGatePassed": true,
       "acceptanceDecision": "not-performed; validation set is development-only and not an independent acceptance sample"
+    },
+    "run": {
+      "runId": 48312495492,
+      "runUrl": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48312495492",
+      "runAttempt": 1,
+      "triggerCommit": "594ed59a7655704dbdc1b75ceda6ee6690b15114",
+      "triggerFile": "e005/bench/e005.4-corrective-evaluation-trigger.json",
+      "reportArtifactId": 16291366275,
+      "reportArtifactUrl": "https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48312495492/artifacts/16291366275",
+      "reportSha256": "6b2d53ba83575e0f2990c8b7355d57661a19abd232d6258befd03ba71629f729",
+      "completedDate": "2026-12-09"
+    },
+    "result": {
+      "overallPass": false,
+      "totalPolicyEpisodeRuns": 2400,
+      "scenarios": 6,
+      "episodesPerScenario": 100,
+      "efficacyGatesPassed": 3,
+      "revisionSafetyGatesPassed": 5,
+      "revisionSafetyGateFailed": "distributionShift",
+      "distributionShift": {
+        "revisionRegressions": 3,
+        "committedRevisions": 105,
+        "regressionRate": 0.02857142857142857,
+        "episodesWithRegression": 3,
+        "episodes": 100,
+        "wilsonUpper95": 0.07271034328690394,
+        "maximumWilsonUpper95": 0.05,
+        "postShiftReversionCount": 3,
+        "maximumPostShiftReversionCount": 0,
+        "affectedSeeds": [
+          40045,
+          40056,
+          40094
+        ]
+      },
+      "audit": {
+        "expectedCandidateObservationEvents": 36000,
+        "observedCandidateObservationEvents": 36000,
+        "completeAuditEvents": 36000,
+        "uniqueJournalEventIds": true,
+        "revisionProvenanceFailures": 0,
+        "pass": true
+      },
+      "completeness": {
+        "expectedPolicyRuns": 2400,
+        "observedPolicyRuns": 2400,
+        "missingPolicyRuns": 0,
+        "pass": true
+      },
+      "noRerun": "The one-shot run is complete. Seeds 40000-40099 are permanently closed; no tuning, replacement, or rerun is permitted."
     }
   },
   "nextRequirement": "Implement and test a new evaluator/workflow against the frozen manifest using validation-only seeds, pin evaluator source, then execute the approved one-shot run exactly once.",
