@@ -329,3 +329,10 @@ The active product-development strategy is to establish a complete, inspectable 
 **Status:** implementation and dedicated tests added to draft PR #75; CI run #48413353664 passed.
 
 The executor uses explicit registered adapters only; dry-run is default; execution requires allowlisting; consequential steps require approval tied to the exact step ID. It runs sequentially with a 20-step maximum, 30-second per-action timeout maximum and 64 KiB JSON input/output caps. It stops on the first failure/denial and leaves goal completion unevaluated. This is not an OS/container sandbox; adapters are trusted code and must honour cancellation. No real-world external actions are connected.
+
+
+### V0.1-5 — Evaluation and recovery (2026-12-09)
+
+**Status:** implementation and dedicated tests added to draft PR #76; CI pending.
+
+The evaluator checks each criterion using an injected domain assessor and shared knowledge retrieval. Satisfied/not-satisfied outcomes require cited, existing, validated E004 records with source evidence. Provisional/missing/unknown evidence cannot complete a task. All criteria must be satisfied to mark completion; otherwise the system proposes evidence gathering or plan revision. Recovery does not automatically alter memory or execute actions. Domain-assessor quality remains an explicit validation requirement.
