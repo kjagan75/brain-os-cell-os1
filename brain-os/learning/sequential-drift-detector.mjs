@@ -239,7 +239,7 @@ export class ConfirmedResidualShiftDetector {
     baselineWindowSize = 12,
     comparisonWindowSize = 8,
     minimumEffect = 0.2,
-    confidenceMultiplier = 2.35,
+    confidenceMultiplier = 1.65,
     confirmationsRequired = 1
   } = {}) {
     if (!Number.isInteger(baselineWindowSize) || baselineWindowSize < 8) {
