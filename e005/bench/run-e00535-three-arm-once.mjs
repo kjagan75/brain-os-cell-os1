@@ -11,8 +11,8 @@ const manifestText = fs.readFileSync(manifestPath, "utf8");
 const manifest = JSON.parse(manifestText);
 const [seedStart, seedEnd] = manifest.data.developmentSeeds;
 const expectedScenarios = ["stationary-noise","moderate-shift","transient-interruption","context-mismatch","return-to-baseline"];
-if (manifest.status !== "approved-ready" || manifest.executionAllowed !== true
-  || manifest.approval?.status !== "explicitly-approved") throw new Error("Approved manifest required");
+const preflightOnly = process.argv.includes("--preflight");
+if (manifest.approval?.status !== "explicitly-approved") throw new Error("Explicit approval record required");
 if (seedStart !== 57000 || seedEnd !== 57019 || manifest.execution.seedRange.join(":") !== "57000:57019") {
   throw new Error("Runner is permanently pinned to approved seed range 57000–57019");
 }
@@ -26,9 +26,17 @@ if (manifest.comparison.primaryLatencyComparator !== "current-sequential-evidenc
 if (process.env.GITHUB_RUN_ATTEMPT && Number(process.env.GITHUB_RUN_ATTEMPT) !== 1) {
   throw new Error("One-shot comparison cannot run on an attempt other than 1");
 }
-if (process.argv.includes("--preflight")) {
-  console.log(JSON.stringify({preflight:true,seedRange:[seedStart,seedEnd],pairedEpisodes:manifest.data.pairedEpisodes,detectorEpisodeRuns:manifest.data.detectorEpisodeRuns,arms:manifest.data.detectorArms}));
+if (preflightOnly) {
+  if (!["approved-ready","completed-development-diagnostic"].includes(manifest.status)) {
+    throw new Error("Manifest status is not eligible for non-consuming preflight");
+  }
+  console.log(JSON.stringify({preflight:true,status:manifest.status,executionAllowed:manifest.executionAllowed,
+    seedRange:[seedStart,seedEnd],pairedEpisodes:manifest.data.pairedEpisodes,
+    detectorEpisodeRuns:manifest.data.detectorEpisodeRuns,arms:manifest.data.detectorArms}));
   process.exit(0);
+}
+if (manifest.status !== "approved-ready" || manifest.executionAllowed !== true) {
+  throw new Error("One-shot execution is closed or not authorised");
 }
 const config = manifest.detectorConfig;
 const armNames = ["legacy","priorConfirmed","sequential"];
