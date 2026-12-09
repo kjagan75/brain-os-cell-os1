@@ -208,7 +208,7 @@ test("interleaved contexts use independent detector state and replay independent
     });
   };
   // Warm each context independently with low residuals, interleaving updates.
-  for (let index = 0; index < 12; index += 1) {
+  for (let index = 0; index < 16; index += 1) {
     submit("region-a", index, true);
     submit("region-b", index, true);
   }
