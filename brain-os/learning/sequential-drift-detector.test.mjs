@@ -97,11 +97,9 @@ test("fixed-window comparator detects a downward residual shift after re-baselin
 });
 
 
-test("sequential evidence accumulator requires three consistent comparisons out of four", () => {
+test("sequential evidence accumulator requires two consistent comparisons out of three", () => {
   const accumulator = new SequentialEvidenceAccumulator();
   accumulator.update({ qualifies: true, direction: "residual-increase" });
-  accumulator.update({ qualifies: true, direction: "residual-increase" });
-  accumulator.update({ qualifies: false });
   const result = accumulator.update({ qualifies: true, direction: "residual-increase" });
   assert.equal(result.signal, true);
   assert.equal(result.direction, "residual-increase");
@@ -119,8 +117,11 @@ test("confirmed detector rejects a five-observation transient and confirms susta
   detector.reset();
   for (const value of baseline) detector.update(value);
   const sustained = [0.35, 0.42, 0.38, 0.45, 0.40, 0.37];
-  const signalIndex = sustained.findIndex(value => detector.update(value).signal);
-  assert.ok(signalIndex >= 0 && signalIndex <= 5, "sustained shift should confirm within six observations");
+  let signalIndex = -1;
+  for (let index = 0; index < sustained.length; index += 1) {
+    if (detector.update(sustained[index]).signal) { signalIndex = index; break; }
+  }
+  assert.equal(signalIndex, 5, "two complete three-observation windows should confirm at observation six");
 });
 
 test("confirmed detector ignores stable stationary residual blocks", () => {
