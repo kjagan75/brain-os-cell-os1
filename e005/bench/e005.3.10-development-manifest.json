@@ -92,8 +92,8 @@
     "comparison": "Report per-arm detection/false-challenge summaries and candidate-vs-prior paired detection delays, paired sample counts, mean/median differences and approximate 95% confidence intervals.",
     "execution": "Exactly one workflow_dispatch attempt; no interim peeking, tuning, retries, reruns, seed replacement or stopping. Incomplete execution permanently closes this range.",
     "heldOut": "Development diagnostic only; cannot authorize or substitute for E005.4 held-out acceptance.",
-    "runnerBlobSha": "fbac3c0479d3eb7f56715d781f8adef57f6bcacc",
-    "validatorBlobSha": "85222c9b29eeb0cf90d7af7b1b2dad6b3da5b095",
+    "runnerBlobSha": "b777be211c629a7cc809f9a7a5ccfa4107ff2178",
+    "validatorBlobSha": "80f218ac185fb925892b9ae59e09e7c88e7d01bc",
     "priorDetectorBlobSha": "f52fc83653f71d5739a6f0d4b1d3c077fa987fd3",
     "candidateDetectorBlobSha": "150a0c1c7d84585e52ba9902b72ee7047415fa48"
   },
