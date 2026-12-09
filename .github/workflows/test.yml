@@ -33,12 +33,25 @@ jobs:
       - name: Check E005.3.4 development benchmark syntax
         run: node --check e005/bench/run-e00534-development-benchmark.mjs
       - name: Run E005.3.4 paired development benchmark
-        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, 'one registered E005.3.4 development benchmark on branch push')
+        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, '[E00534-DEV-ONCE-54000-54099]')
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
         run: node e005/bench/run-e00534-development-benchmark.mjs > e005/bench/e005.3.4-development-report.json
+      - name: Validate E005.3.4 smoke report
+        env:
+          BRAIN_OS_EXPECTED_FIRST_SEED: "9000"
+          BRAIN_OS_EXPECTED_LAST_SEED: "9000"
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
+        run: node e005/bench/validate-e00534-development-report.mjs /tmp/e005.3.4-smoke-report.json
+      - name: Validate E005.3.4 development report before retention
+        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, '[E00534-DEV-ONCE-54000-54099]')
+        env:
+          BRAIN_OS_EXPECTED_FIRST_SEED: "54000"
+          BRAIN_OS_EXPECTED_LAST_SEED: "54099"
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
+        run: node e005/bench/validate-e00534-development-report.mjs e005/bench/e005.3.4-development-report.json
       - name: Retain E005.3.4 development report
-        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, 'one registered E005.3.4 development benchmark on branch push')
+        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, '[E00534-DEV-ONCE-54000-54099]')
         uses: actions/upload-artifact@v4
         with:
           name: e005.3.4-development-report
