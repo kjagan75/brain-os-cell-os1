@@ -70,6 +70,28 @@ export class SqliteKnowledgeRevisionRepository {
           created_at TEXT NOT NULL,
           metadata_json TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS knowledge_learning_journal(
+          sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+          event_id TEXT NOT NULL UNIQUE,
+          event_type TEXT NOT NULL CHECK(event_type IN ('prediction','observation','verification-selection')),
+          belief_key TEXT NOT NULL,
+          prediction_id TEXT,
+          payload_json TEXT NOT NULL,
+          occurred_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS knowledge_learning_journal_belief
+          ON knowledge_learning_journal(belief_key, sequence);
+        CREATE UNIQUE INDEX IF NOT EXISTS knowledge_learning_journal_prediction
+          ON knowledge_learning_journal(prediction_id, event_type)
+          WHERE prediction_id IS NOT NULL AND event_type IN ('prediction','observation');
+        CREATE TRIGGER IF NOT EXISTS knowledge_learning_journal_no_update
+          BEFORE UPDATE ON knowledge_learning_journal BEGIN
+            SELECT RAISE(ABORT, 'knowledge learning journal is append-only');
+          END;
+        CREATE TRIGGER IF NOT EXISTS knowledge_learning_journal_no_delete
+          BEFORE DELETE ON knowledge_learning_journal BEGIN
+            SELECT RAISE(ABORT, 'knowledge learning journal is append-only');
+          END;
         CREATE TABLE IF NOT EXISTS knowledge_revision_heads(
           belief_key TEXT PRIMARY KEY,
           current_record_id TEXT NOT NULL,
@@ -219,6 +241,45 @@ export class SqliteKnowledgeRevisionRepository {
     });
     tx();
     return this.listEvents(beliefKey).at(-1);
+  }
+
+  /** Append an immutable prediction/observation/verification trace to the shared SQLite file. */
+  appendLearningEvent({ eventId = randomUUID(), eventType, beliefKey, predictionId = null, payload, occurredAt = new Date().toISOString() } = {}) {
+    this.#assertOpen();
+    eventId = required(eventId, "eventId");
+    beliefKey = required(beliefKey, "beliefKey");
+    if (!["prediction", "observation", "verification-selection"].includes(eventType)) {
+      throw new Error("eventType must be prediction, observation or verification-selection");
+    }
+    if (predictionId !== null) predictionId = required(predictionId, "predictionId");
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("payload must be an object");
+    const payloadJson = jsonObject(payload, "payload");
+    if (!Number.isFinite(Date.parse(occurredAt))) throw new Error("occurredAt must be a valid timestamp");
+    this.#db.prepare(`
+      INSERT INTO knowledge_learning_journal(event_id,event_type,belief_key,prediction_id,payload_json,occurred_at)
+      VALUES(?,?,?,?,?,?)
+    `).run(eventId, eventType, beliefKey, predictionId, payloadJson, new Date(occurredAt).toISOString());
+    this.#bumpRevision();
+    return { eventId, eventType, beliefKey, predictionId, payload: JSON.parse(payloadJson), occurredAt: new Date(occurredAt).toISOString() };
+  }
+
+  listLearningJournal({ beliefKey = null, eventType = null, limit = 10000 } = {}) {
+    this.#assertOpen();
+    if (beliefKey !== null) beliefKey = required(beliefKey, "beliefKey");
+    if (eventType !== null && !["prediction", "observation", "verification-selection"].includes(eventType)) {
+      throw new Error("invalid learning journal eventType");
+    }
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100000) throw new Error("limit must be an integer from 1 to 100000");
+    const clauses = [], values = [];
+    if (beliefKey !== null) { clauses.push("belief_key=?"); values.push(beliefKey); }
+    if (eventType !== null) { clauses.push("event_type=?"); values.push(eventType); }
+    values.push(limit);
+    const where = clauses.length ? " WHERE " + clauses.join(" AND ") : "";
+    return this.#db.prepare("SELECT event_id,event_type,belief_key,prediction_id,payload_json,occurred_at FROM knowledge_learning_journal" + where + " ORDER BY sequence LIMIT ?")
+      .all(...values).map(row => ({
+        eventId: row.event_id, type: row.event_type, beliefKey: row.belief_key,
+        predictionId: row.prediction_id, payload: JSON.parse(row.payload_json), occurredAt: row.occurred_at
+      }));
   }
 
   getCurrent(beliefKey) {
