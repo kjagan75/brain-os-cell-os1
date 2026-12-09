@@ -183,3 +183,8 @@ V0.1-4 is implemented on PR #75 (draft/open; CI run #48413353664 passed). It dis
 ### V0.1-5 update — evaluation and recovery
 
 V0.1-5 implementation added to draft PR #76; CI run #48413979932 passed. It evaluates each explicit success criterion through an injected domain assessor, but accepts satisfied/not-satisfied only when the assessor cites existing validated E004 records with source evidence. Missing, provisional or non-existent evidence forces unknown. The task is completed only when every criterion is satisfied; otherwise it emits proposed evidence-collection or plan-revision actions. Recovery is advisory and does not mutate memory or execute actions. The assessor's semantic judgement remains an application-specific capability requiring validation.
+
+
+### V0.1-6 update — integrated booking demonstration
+
+Implementation added to draft PR #77; CI pending. The demo composes the cognitive cycle, shared SQLite memory, bounded local action adapters, deterministic post-action verification and evidence-gated task evaluation. It persists a synthetic booking and then a confirmation event, verifies ordering and persistence, writes a verification artifact, and only then adds validated evidence records referencing that artifact. Repeated runs with the same database/booking ID are designed to be idempotent. No real booking provider or external messaging is connected.
