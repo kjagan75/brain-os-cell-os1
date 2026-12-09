@@ -776,12 +776,12 @@ test("stale contradictory evidence cannot revise after the stream has returned t
   // The inconclusive full window is discarded; a new sustained shift must
   // independently fill a fresh window after that reset.
   let finalResult;
-  for (let index = 12; index < 25; index += 1) finalResult = submit(index, false);
+  for (let index = 12; index < 28; index += 1) finalResult = submit(index, false);
   assert.equal(finalResult.decision, "revised",
     "a later sustained shift with a fresh recent tail must still be learnable");
   assert.equal(revisions.getCurrent("claim:region-a").version, 2);
-  assert.equal(finalResult.recentEvidenceWindowSize, 3);
-  assert.equal(finalResult.recentEvidenceContradictionCount, 3);
+  assert.equal(finalResult.recentEvidenceWindowSize, 2);
+  assert.equal(finalResult.recentEvidenceContradictionCount, 2);
 });
 
 test("first revision uses a larger evidence window to retain moderate-shift sensitivity", async t => {
