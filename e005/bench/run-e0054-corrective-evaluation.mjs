@@ -118,23 +118,66 @@ try {
       const uniqueEventIds = new Set(eventIds).size === eventIds.length;
       const completeAuditEvents = journalObservations.filter(item => requiredAuditComplete(item.payload ?? {})).length;
       const provenanceChecks = revisionEvents.map(event => {
+        const revisionEvent = revisionRepository.listEvents(event.beliefKey)
+          .find(item => item.eventType === "revise" && item.newRecordId === event.currentRecordId);
         const record = classificationStore.getRecord(event.currentRecordId);
-        const refs = record?.evidenceRefs ?? [];
-        const supporting = observationEvents.filter(item => refs.includes(item.evidenceRef));
+        const evidenceRefs = revisionEvent?.evidenceRefs ?? [];
+        const observationRefs = revisionEvent?.observationRefs ?? [];
+        const supporting = observationEvents.filter(item => observationRefs.includes(item.predictionId));
         const distinctLineages = new Set(supporting.map(item => item.lineageId));
+        const exactEvidenceMatch = evidenceRefs.length === supporting.length
+          && evidenceRefs.every(ref => supporting.some(item => item.evidenceRef === ref))
+          && (record?.evidenceRefs ?? []).length === evidenceRefs.length
+          && evidenceRefs.every(ref => record.evidenceRefs.includes(ref));
+        const qualified = supporting.every(item => item.quality >= manifest.candidate.learningParameters.minimumQuality
+          && item.integrity === "verified" && item.decision !== "unresolved");
         return {
           recordId: event.currentRecordId,
-          evidenceRefs: refs,
+          observationRefs,
+          evidenceRefs,
           supportingObservationCount: supporting.length,
           distinctLineageCount: distinctLineages.size,
-          allVerifiedAndQualified: supporting.length === refs.length
-            && supporting.every(item => item.quality >= manifest.candidate.learningParameters.minimumQuality && item.integrity === "verified"),
-          pass: refs.length >= manifest.candidate.learningParameters.minimumIndependentEvidence
-            && supporting.length === refs.length
-            && distinctLineages.size === refs.length
-            && supporting.every(item => item.quality >= manifest.candidate.learningParameters.minimumQuality && item.integrity === "verified")
+          exactEvidenceMatch,
+          allVerifiedAndQualified: qualified,
+          pass: Boolean(revisionEvent)
+            && observationRefs.length >= manifest.candidate.learningParameters.minimumIndependentEvidence
+            && new Set(observationRefs).size === observationRefs.length
+            && supporting.length === observationRefs.length
+            && distinctLineages.size === supporting.length
+            && exactEvidenceMatch && qualified
         };
       });
+      const regionOutcomes = {};
+      for (const context of ["region-a", "region-b"]) {
+        const selected = publicEpisode.observations.map((item, index) => item.context === context ? index : -1).filter(index => index >= 0);
+        if (selected.length === 0) {
+          regionOutcomes[context] = { observations: 0, revisionCount: 0, metrics: null };
+          continue;
+        }
+        const regionalObservations = selected.map(index => publicEpisode.observations[index]);
+        const regionalPredictions = selected.map(index => predictions[index]);
+        const regionalTruth = selected.map(index => evaluation.truth[index]);
+        const localIndex = new Map(selected.map((originalIndex, local) => [originalIndex, local]));
+        const regionalRevisions = candidate.revisions.filter(item => item.context === context)
+          .map(item => ({ ...item, index: localIndex.get(item.index) }));
+        const regionalMetrics = scoreEpisode({
+          predictions: regionalPredictions,
+          observations: regionalObservations,
+          evaluation: { truth: regionalTruth, changePoints: [] },
+          revisions: regionalRevisions
+        });
+        regionOutcomes[context] = {
+          observations: selected.length,
+          revisionCount: regionalRevisions.length,
+          metrics: {
+            expectedBrierScore: regionalMetrics.expectedBrierScore,
+            expectedDecisionUtility: regionalMetrics.expectedDecisionUtility,
+            accuracy: regionalMetrics.accuracy,
+            falseRevisionCount: regionalMetrics.falseRevisionCount,
+            regressionCount: regionalMetrics.regressionCount
+          }
+        };
+      }
       rawResults.push({
         scenario, seed, policy: "brain-os-e005",
         metrics: scoreEpisode({ predictions, observations: publicEpisode.observations, evaluation, revisions: candidate.revisions }),
@@ -323,7 +366,20 @@ const expectedEpisodes=manifest.data.scenarios.length*seeds.length;
 const expectedObservations=expectedEpisodes*manifest.data.stepsPerEpisode;
 const allJournalIdsUnique=allCandidate.every(row=>row.trace.uniqueJournalEventIds);
 
+const expectedPolicyRuns = manifest.data.scenarios.length * seeds.length * (manifest.data.baselines.length + 1);
+const expectedKeys = [];
+for (const scenario of manifest.data.scenarios) for (const seed of seeds) {
+  for (const policy of ["brain-os-e005", ...manifest.data.baselines]) expectedKeys.push([scenario,seed,policy].join("/"));
+}
+const missingPolicyRuns = expectedKeys.filter(key => !index.has(key));
+const observedKeys = rawResults.map(row => [row.scenario,row.seed,row.policy].join("/"));
+const uniquePolicyRuns = new Set(observedKeys).size === observedKeys.length;
 const gates={
+  completeness:{
+    expectedPolicyRuns,observedPolicyRuns:rawResults.length,uniquePolicyRuns,
+    missingPolicyRuns,
+    pass:rawResults.length===expectedPolicyRuns&&uniquePolicyRuns&&missingPolicyRuns.length===0
+  },
   efficacy:{},
   revisionSafety:{
     stationaryNoise:{revisionFalseRate:falseRevisionRates.stationaryNoise,episodeWilson:stationaryEpisodes,pass:falseRevisionRates.stationaryNoise.rate<=0.05&&stationaryEpisodes.wilsonUpper95<=0.05},
@@ -361,7 +417,8 @@ for(const baseline of ["no-update","naive-overwrite"]) {
  };
  gates.efficacy["majority-recency"].pass=gates.efficacy["majority-recency"].expectedBrierScore.pass&&gates.efficacy["majority-recency"].expectedDecisionUtility.pass;
 }
-gates.overallPass=Object.values(gates.efficacy).every(item=>item.pass)
+gates.overallPass=gates.completeness.pass
+ &&Object.values(gates.efficacy).every(item=>item.pass)
  &&Object.values(gates.revisionSafety).every(item=>item.pass)
  &&gates.persistenceAndAudit.pass;
 
@@ -377,7 +434,7 @@ const report={
  seeds,scenarioCount:manifest.data.scenarios.length,episodesPerScenario:seeds.length,
  policies:["brain-os-e005",...manifest.data.baselines],
  totalEpisodePolicyRuns:rawResults.length,
- statisticalProtocol:manifest.statistics,
+ statisticalProtocol:{...manifest.statistics,rateIntervalUnit:"per-scenario episode incidence: an episode is counted when it contains at least one qualifying safety event"},
  acceptanceCriteria:manifest.acceptanceCriteria,
  pairedComparisons,perScenario,gates,rawResults
 };
