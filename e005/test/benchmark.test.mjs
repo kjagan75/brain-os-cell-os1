@@ -69,6 +69,16 @@ test("no-update remains unchanged and naive overwrite follows the latest observa
   assert.equal(naive.predict("region-a"), first.value ? 1 : 0);
 });
 
+test("majority-recency applies manifest prior weight and breaks exact ties by latest observation", () => {
+  const episode = { episodeId: "tie-break", initialBeliefs: { "region-a": 0.5 }, observations: [] };
+  const majority = createBaseline("majority-recency", episode, { window: 7, priorWeight: 3 });
+  assert.equal(majority.predict("region-a"), 0.5);
+  majority.observe({ index: 0, context: "region-a", value: true });
+  majority.observe({ index: 1, context: "region-a", value: false });
+  assert.ok(majority.predict("region-a") < 0.5);
+  assert.ok(majority.predict("region-a") > 0.499999999);
+});
+
 test("baseline policies do not mix evidence across distinct contexts", () => {
   const episode = {
     episodeId: "context-isolation",
