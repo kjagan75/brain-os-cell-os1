@@ -98,6 +98,10 @@
       [
         55000,
         55099
+      ],
+      [
+        56000,
+        56019
       ]
     ],
     "developmentRangeOnly": true,
@@ -115,15 +119,14 @@
       [
         55000,
         55099
-      ]
-    ],
-    "noReuse": true,
-    "reservedDevelopmentRanges": [
+      ],
       [
         56000,
         56019
       ]
-    ]
+    ],
+    "noReuse": true,
+    "reservedDevelopmentRanges": []
   },
   "executionRecord": {
     "status": "development-run-completed-failed-gates",
@@ -190,6 +193,25 @@
     "nextReservedDetectorOnlyRange": [
       56000,
       56019
-    ]
+    ],
+    "latestDetectorOnlyRun": {
+      "workflowRunId": 48355336513,
+      "runAttempt": 1,
+      "sourceCommit": "0878c56e00b9e68d78da25619cd81770face58e1",
+      "workflowConclusion": "success",
+      "seedRange": [
+        56000,
+        56019
+      ],
+      "pairedEpisodes": 100,
+      "detectorEpisodeRuns": 200,
+      "overallPass": true,
+      "reportArtifactId": 16309983235,
+      "reportArtifactSha256": "9132d5da579fb9159e055490624b501c1c0691df2cf31e0d7d46df05dfbfc0cb",
+      "noHeldOutAcceptance": true,
+      "seedsConsumed": true,
+      "reruns": 0
+    },
+    "nextStep": "Analyse the latency-versus-false-alert tradeoff; do not reuse 56000-56019."
   }
 }
