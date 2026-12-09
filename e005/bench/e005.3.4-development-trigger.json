@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "experiment": "E005.3.4 sequential drift detector paired development comparison",
+  "status": "execute-once",
+  "approvalToken": "[E00534-DEV-ONCE-55000-55099]",
+  "seedRange": [
+    55000,
+    55099
+  ],
+  "approvedScope": "One paired development benchmark; no held-out acceptance",
+  "approvedBy": "User",
+  "approvedOn": "2026-12-09",
+  "independentEvaluationData": "must remain untouched",
+  "noRetryOrSeedReuse": true
+}
