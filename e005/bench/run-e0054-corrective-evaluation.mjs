@@ -46,8 +46,8 @@ if (BASELINE_IDS.length !== manifest.data.baselines.length || manifest.data.base
 }
 
 let seeds;
-if (mode === "--validation") {
-  seeds = Array.from({ length: validationSeeds[1] - validationSeeds[0] + 1 }, (_, i) => validationSeeds[0] + i);
+if (mode === "--development") {
+  seeds = Array.from({ length: developmentSeeds[1] - developmentSeeds[0] + 1 }, (_, i) => developmentSeeds[0] + i);
 } else {
   const approved = authorization.approval?.status === "explicitly-approved"
     && authorization.frozenManifest?.sha256 === manifestSha256
@@ -67,7 +67,8 @@ if (mode === "--validation") {
 }
 for (const seed of seeds) {
   if (seed >= 10000 && seed <= 10019) throw new Error("seed overlaps training range");
-  if (seed >= 20000 && seed <= 20019 && mode === "--heldout") throw new Error("held-out run overlaps validation range");
+  if (seed >= 20000 && seed <= 20019 && mode === "--heldout") throw new Error("held-out run overlaps historical validation range");
+  if (seed >= 50000 && seed <= 50099 && mode === "--heldout") throw new Error("held-out run overlaps E005.3.1 development range");
   if (seed >= 30000 && seed <= 30019) throw new Error("closed historical held-out range must never be reused");
   if (mode === "--heldout" && (seed < 40000 || seed > 40099)) throw new Error("held-out seed outside frozen range");
 }
