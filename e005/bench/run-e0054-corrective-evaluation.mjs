@@ -187,6 +187,7 @@ try {
           completeAuditEvents,
           journalObservationCount: journalObservations.length,
           uniqueJournalEventIds: uniqueEventIds,
+          journalEventIds: eventIds,
           revisionCount: candidate.revisions.length,
           revisions: candidate.revisions,
           revisionProvenance: provenanceChecks,
@@ -365,7 +366,9 @@ const totalJournalObservations=allCandidate.reduce((sum,row)=>sum+row.trace.jour
 const totalCompleteAudit=allCandidate.reduce((sum,row)=>sum+row.trace.completeAuditEvents,0);
 const expectedEpisodes=manifest.data.scenarios.length*seeds.length;
 const expectedObservations=expectedEpisodes*manifest.data.stepsPerEpisode;
-const allJournalIdsUnique=allCandidate.every(row=>row.trace.uniqueJournalEventIds);
+const allJournalEventIds=allCandidate.flatMap(row=>row.trace.journalEventIds);
+const allJournalIdsUnique=allCandidate.every(row=>row.trace.uniqueJournalEventIds)
+  &&new Set(allJournalEventIds).size===allJournalEventIds.length;
 
 const expectedPolicyRuns = manifest.data.scenarios.length * seeds.length * (manifest.data.baselines.length + 1);
 const expectedKeys = [];
