@@ -1,7 +1,5 @@
 name: E004.1P persistence performance baseline
 on:
-  push:
-    branches: [e004-1p-persistence-performance]
   workflow_dispatch:
 permissions:
   contents: read
