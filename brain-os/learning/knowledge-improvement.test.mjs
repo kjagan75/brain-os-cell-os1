@@ -57,19 +57,36 @@ test("one contradictory observation challenges but does not revise immutable kno
   assert.equal(revisions.getCurrent("claim:region-a").status, "challenged");
 });
 
-test("three independent verified contradictions append a new version to the shared store", async t => {
+test("four of five independent verified contradictions revise with a prior-weighted probability", async t => {
   const { cycle, revisions, classification } = await setup(t);
   let result;
-  for (let i = 0; i < 3; i += 1) {
+  for (const [index, value] of [false, false, true, false, false].entries()) {
     const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
-    result = cycle.observe({ predictionId: prediction.predictionId, observation: observation(i, false) });
+    result = cycle.observe({ predictionId: prediction.predictionId, observation: observation(index, value) });
   }
   assert.equal(result.decision, "revised");
   const head = revisions.getCurrent("claim:region-a");
   assert.equal(head.version, 2);
-  assert.equal(head.record.metadata.learningState.probability, 0);
+  assert.equal(head.record.metadata.learningState.probability, 0.4625);
   assert.equal(classification.getRecord(head.record.id).status, "validated");
   assert.deepEqual(revisions.listEvents("claim:region-a").map(event => event.eventType), ["bootstrap", "challenge", "revise"]);
+});
+
+test("a challenged belief is reaffirmed after a later independent evidence window supports it", async t => {
+  const { cycle, revisions } = await setup(t);
+  let prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  cycle.observe({ predictionId: prediction.predictionId, observation: observation(1, false) });
+  for (const [index, value] of [true, true, true, true].entries()) {
+    prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+    cycle.observe({ predictionId: prediction.predictionId, observation: observation(index + 2, value) });
+  }
+  assert.equal(revisions.getCurrent("claim:region-a").status, "active");
+  assert.deepEqual(revisions.listEvents("claim:region-a").map(event => event.eventType), ["bootstrap", "challenge", "reaffirm"]);
+});
+
+test("a belief cannot be used to predict outside its registered context", async t => {
+  const { cycle } = await setup(t);
+  assert.throws(() => cycle.predict({ beliefKey: "claim:region-a", context: "region-b" }), /belief context mismatch/);
 });
 
 test("low-quality, unverified, dependent and context-mismatched evidence cannot revise", async t => {
