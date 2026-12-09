@@ -156,3 +156,20 @@ In chat, status responses should show the same active milestone, last verified r
 - **Release Validation:** repeat the active shared-core suite and deterministic E005 benchmark, retaining an immutable evidence artifact.
 - **Monitor:** read-only hourly status of the latest BRAIN-OS CI and Release Validation runs; it does not edit, rerun, merge or change thresholds.
 - A green CI run is necessary but not sufficient for scientific acceptance. S1 still requires artifact review and all pre-registered benchmark-contract checks.
+
+
+## 13. BRAIN-OS V0.1 — end-to-end vertical slice (2026-12-09)
+
+**Current delivery strategy:** build a lightweight end-to-end, CPU-first vertical slice before deepening individual capabilities. This is the active product-development track and does not renumber or replace E001–E008. The E005 detector candidate remains isolated; use the previously confirmed detector only as a safe fallback behind an interface where needed. Detector-only evaluation must not trigger learning or knowledge revision. No new E005 efficacy benchmark or held-out access without explicit approval of the frozen protocol and exact fresh development range.
+
+**V0.1 increments:**
+1. V0.1-1 Goal/task contract — implemented on PR #73; CI passed. Structured goal, constraints, success criteria and provenance.
+2. V0.1-2 Cognitive cycle — implemented on PR #74; latest CI passed at run #48411871474. Validates a ready task, retrieves through an injected adapter, separates validated evidence from provisional and excluded knowledge, and leaves completion explicitly unevaluated.
+3. V0.1-3 Persistent memory — implementation added to PR #74; CI revalidation pending. Connects the cognitive cycle to the existing shared E004.1P SQLite store using deterministic lexical retrieval and validates restart persistence. This is not semantic retrieval or a new private memory graph.
+4. V0.1-4 Bounded execution.
+5. V0.1-5 Evaluation and recovery.
+6. V0.1-6 Integrated demonstration using a purpose-built Node.js booking-workflow sample, with inspectable trace, evidence-backed persistent knowledge, sandboxed action and honest uncertainty/resource reporting.
+
+**Architecture constraints:** shared model-independent core; optional LLM only as an interface/interpretation adapter; one authoritative E004 knowledge store; explicit evidence/provenance and epistemic status; task/action limits and human approval for consequential actions. No language translation, Thirukkural, coding-app work or humanoid-specific workflow is pulled into the initial vertical slice unless separately re-prioritised.
+
+**Review state:** PR #73 and PR #74 are draft/open/unmerged. Passing CI does not authorize merge. The V0.1-3 adapter is deliberately lexical and bounded (maximum 10,000 rows scanned); semantic matching, relation-aware retrieval, indexing, consolidation and concurrent access hardening remain future increments.

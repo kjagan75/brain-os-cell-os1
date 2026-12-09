@@ -130,3 +130,20 @@ E003.5 and E004.1 have been reviewed and accepted against their pre-registered c
 - **Validation:** restart persistence, monotonic revisions, duplicate and invalid input rejection, checksum tamper detection, fail-closed invalid JSON/schema, defensive read copies, deterministic ordering and 25 concurrent writes with no lost records.
 - **Limitations:** local single-process JSON snapshot; no multi-process locking, distributed replication, semantic retrieval, classification or provenance yet.
 - **No merge to main. E004.2 requires explicit user approval.**
+
+
+## BRAIN-OS V0.1 handover — 2026-12-09
+
+**Active delivery strategy:** lightweight end-to-end vertical slice first, then deepen each capability. Preserve E001–E008 numbering. The initial integrated demo is a CPU-first Node.js booking workflow with inspectable reasoning trace, persistent evidence-backed memory, bounded sandboxed execution and honest uncertainty/resource reporting.
+
+### V0.1 status
+- V0.1-1 goal/task contract: PR #73, draft/open/unmerged; CI run #48411234263 passed.
+- V0.1-2 cognitive cycle: PR #74, draft/open/unmerged; CI run #48411871474 passed after correcting the provisional-vs-excluded ranking defect.
+- V0.1-3 persistent memory: added to PR #74; deterministic lexical retrieval over shared E004.1P SQLite; tests include restart/reopen and evidence normalization. CI revalidation is pending.
+- Next: inspect V0.1-3 CI result, repair any failure, then proceed to V0.1-4 bounded execution.
+
+### V0.1-3 technical boundary
+brain-os/runtime/sqlite-knowledge-retriever.mjs adapts the already-open shared SqliteKnowledgeStore into the V0.1 cognitive cycle retrieval contract. It scans at most 10,000 rows and ranks by Unicode-aware lexical token overlap, then validated status, confidence and stable ID. It does not create a second memory store, infer semantic equivalence, promote claims, fetch external corpora or claim goal completion. Tests use a temporary SQLite database and prove retrieval after closing and reopening the store.
+
+### Governance
+PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No E005.3 benchmark rerun, held-out access, seed allocation or detector tuning is authorized. The E005 candidate stays isolated; the previously confirmed detector remains the fallback only.
