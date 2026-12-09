@@ -1,10 +1,7 @@
 name: E002.18.4 scalability and performance
 
 on:
-  push:
-    branches: [e00218-4-scalability-performance]
   workflow_dispatch:
-
 permissions:
   contents: read
 
