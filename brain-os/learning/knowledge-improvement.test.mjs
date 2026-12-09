@@ -773,8 +773,10 @@ test("stale contradictory evidence cannot revise after the stream has returned t
     "continued baseline evidence must keep the original belief active");
   assert.equal(revisions.getCurrent("claim:region-a").status, "challenged");
 
+  // The inconclusive full window is discarded; a new sustained shift must
+  // independently fill a fresh window after that reset.
   let finalResult;
-  for (let index = 12; index < 20; index += 1) finalResult = submit(index, false);
+  for (let index = 12; index < 25; index += 1) finalResult = submit(index, false);
   assert.equal(finalResult.decision, "revised",
     "a later sustained shift with a fresh recent tail must still be learnable");
   assert.equal(revisions.getCurrent("claim:region-a").version, 2);
