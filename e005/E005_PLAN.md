@@ -473,3 +473,13 @@ These are development gates, not acceptance thresholds. No held-out range is sel
 | E005.3.4d | Review result, tune only on development data, freeze candidate and document limitations | Stable candidate and reproducible CI evidence; still no acceptance run |
 
 **Next action:** implement E005.3.4a and b on this branch, then run focused unit/integration tests before the fresh development benchmark.
+
+
+### E005.3.4a implementation status — 2026-12-09
+
+- **PR #59:** draft/open/unmerged; branch `e005-3-sequential-drift-challenge`.
+- **Pure detectors added:** Page-Hinkley-style sequential residual detector plus fixed-window comparator. Neither has a persistence or revision API.
+- **Tests:** stable low-residual stream, sustained residual increase, reset, complete-window warm-up and invalid configuration/input.
+- **BRAIN-OS CI #704:** passed on commit `6f23be1d992493666225d282d1030589133add37`. Shared-core regression and E005.3.4a detector tests passed. Historical benchmark steps were skipped on this PR so no consumed development seed range was reused.
+- **Not yet complete:** detector integration into `SharedKnowledgeLearningCycle`, journal persistence/replay and structural proof that detector alerts cannot revise knowledge.
+- **Next:** E005.3.4b integration and recovery tests. Only after that, check whether proposed development seeds 53000–53099 are unused before running any expanded benchmark.
