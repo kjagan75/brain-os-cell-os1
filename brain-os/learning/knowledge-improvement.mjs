@@ -582,7 +582,7 @@ export class SharedKnowledgeLearningCycle {
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
         newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
         observationRefs: pending.map(item => item.predictionId), evidenceRefs,
-        evaluatorDecision: { gate: "passed", independentLineages: pending.length, contradictionCount, minimumRequired: this.#minimumIndependentEvidence, minimumContradictions: windowContradictionThreshold, confirmationWindowsRequired: confirmationWindowCount, confirmationWindowEvidenceSize, priorWeight: this.priorWeight },
+        evaluatorDecision: { gate: "passed", independentLineages: pending.length, contradictionCount, minimumRequired: confirmationWindowEvidenceSize, minimumContradictions: windowContradictionThreshold, confirmationWindowsRequired: confirmationWindowCount, confirmationWindowEvidenceSize, priorWeight: this.priorWeight },
         confidenceBefore: current.record.confidence, confidenceAfter: classified.confidence,
         occurredAt, learningEvent: journalEvent(result)
       });
