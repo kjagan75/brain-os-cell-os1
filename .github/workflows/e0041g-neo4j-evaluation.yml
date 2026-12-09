@@ -1,16 +1,7 @@
 name: E004.1G Neo4j graph evaluation
 
 on:
-  push:
-    branches: [e004-1g-neo4j-graph-architecture]
-    paths:
-      - "e0041g/**"
-      - "e0041p/**"
-      - "infra/neo4j/**"
-      - ".devcontainer/**"
-      - ".github/workflows/e0041g-neo4j-evaluation.yml"
   workflow_dispatch:
-
 permissions:
   contents: read
 
