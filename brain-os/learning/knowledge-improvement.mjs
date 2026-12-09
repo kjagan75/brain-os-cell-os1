@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { normalizeKnowledgeRecord } from "../../e0042b/src/knowledge-classification.mjs";
 
 const unit = (value, label) => {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
@@ -50,7 +51,7 @@ export class SharedKnowledgeLearningCycle {
     this.#classification = classificationStore;
     this.#revisions = revisionRepository;
     this.#minimumIndependentEvidence = minimumIndependentEvidence;
-    this.#minimumQuality = unit(minimumQuality, "minimumQuality");
+    this.#minimumQuality = unit(minimumQuality, "minimumQuality");\n    if (typeof idFactory !== "function" || typeof clock !== "function") throw new TypeError("idFactory and clock must be functions");\n    this.idFactory = idFactory;\n    this.clock = clock;
   }
 
   /** Explicitly binds an existing E004 knowledge record to a stable belief key. */
@@ -79,9 +80,9 @@ export class SharedKnowledgeLearningCycle {
     probability = unit(probability ?? storedProbability, "probability");
     if (dueAt !== null && !Number.isFinite(Date.parse(dueAt))) throw new TypeError("dueAt must be a valid timestamp");
     const prediction = Object.freeze({
-      predictionId: randomUUID(), beliefKey, recordId: head.record.id,
+      predictionId: this.idFactory(), beliefKey, recordId: head.record.id,
       version: head.version, context, target: required(target, "target"),
-      probability, dueAt, recordedAt: new Date().toISOString()
+      probability, dueAt, recordedAt: this.clock().toISOString()
     });
     this.#predictions.set(prediction.predictionId, prediction);
     this.#trace.push({ type: "prediction", ...prediction });
@@ -161,9 +162,9 @@ export class SharedKnowledgeLearningCycle {
       const evidenceRefs = [...new Set(pending.map(item => item.evidenceRef))];
       const nextProbability = pending.reduce((sum, item) => sum + item.probability, 0) / pending.length;
       const nextRecord = {
-        id: randomUUID(),
+        id: this.idFactory(),
         content: current.record.content + " [E005 revised from independent observations]",
-        createdAt: new Date().toISOString(),
+        createdAt: this.clock().toISOString(),
         metadata: {
           ...current.record.metadata,
           learningState: { ...(current.record.metadata?.learningState ?? {}), probability: nextProbability, context: prediction.context },
