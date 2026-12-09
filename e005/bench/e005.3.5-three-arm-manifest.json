@@ -1,8 +1,8 @@
 {
   "version": 1,
   "experiment": "E005.3.5 one-shot three-arm paired sequential detector development comparison",
-  "status": "approved-ready",
-  "executionAllowed": true,
+  "status": "completed-development-diagnostic",
+  "executionAllowed": false,
   "approval": {
     "status": "explicitly-approved",
     "recordedDate": "2026-12-09",
@@ -10,10 +10,19 @@
     "scope": "One detector-only paired development run; legacy Page-Hinkley, prior confirmed detector pinned to 0878c56, and current sequential evidence detector."
   },
   "data": {
-    "developmentSeeds": [57000, 57019],
+    "developmentSeeds": [
+      57000,
+      57019
+    ],
     "stepsPerEpisode": 60,
     "episodesPerScenario": 20,
-    "scenarios": ["stationary-noise", "moderate-shift", "transient-interruption", "context-mismatch", "return-to-baseline"],
+    "scenarios": [
+      "stationary-noise",
+      "moderate-shift",
+      "transient-interruption",
+      "context-mismatch",
+      "return-to-baseline"
+    ],
     "detectorArms": [
       "legacy-bidirectional-page-hinkley",
       "prior-confirmed-detector-0878c56",
@@ -23,9 +32,26 @@
     "detectorEpisodeRuns": 300
   },
   "detectorConfig": {
-    "legacy": {"delta": 0.02, "threshold": 0.8, "minimumObservations": 6, "resetAfterSignal": true},
-    "priorConfirmed": {"baselineWindowSize": 12, "comparisonWindowSize": 8, "minimumEffect": 0.2, "confidenceMultiplier": 2.35, "confirmationsRequired": 1},
-    "sequential": {"baselineWindowSize": 16, "comparisonWindowSize": 8, "minimumEffect": 0.2, "confidenceMultiplier": 1.8, "confirmationsRequired": 1}
+    "legacy": {
+      "delta": 0.02,
+      "threshold": 0.8,
+      "minimumObservations": 6,
+      "resetAfterSignal": true
+    },
+    "priorConfirmed": {
+      "baselineWindowSize": 12,
+      "comparisonWindowSize": 8,
+      "minimumEffect": 0.2,
+      "confidenceMultiplier": 2.35,
+      "confirmationsRequired": 1
+    },
+    "sequential": {
+      "baselineWindowSize": 16,
+      "comparisonWindowSize": 8,
+      "minimumEffect": 0.2,
+      "confidenceMultiplier": 1.8,
+      "confirmationsRequired": 1
+    }
   },
   "protocol": {
     "pairing": "Each seed/scenario produces one deterministic residual stream, replayed unchanged through all three arms.",
@@ -52,18 +78,157 @@
     "legacyRole": "Historical baseline reference; not the primary latency comparator."
   },
   "freshnessAudit": {
-    "proposedRangeCheckedBeforeApproval": [57000, 57019],
-    "checks": ["E005 benchmark manifests", "repository exact-range search", "recent GitHub Actions run history"],
+    "proposedRangeCheckedBeforeApproval": [
+      57000,
+      57019
+    ],
+    "checks": [
+      "E005 benchmark manifests",
+      "repository exact-range search",
+      "recent GitHub Actions run history"
+    ],
     "result": "No prior use found at approval time. This range is reserved for this one-shot run only.",
-    "knownPriorDevelopmentRanges": [[10000,10019],[20000,20019],[30000,30019],[40000,40099],[50000,50099],[51000,51099],[52000,52099],[53000,53099],[54000,54099],[55000,55099],[56000,56019]],
-    "permanentlyClosedHeldOutRanges": [[30000,30019],[40000,40099]]
+    "knownPriorDevelopmentRanges": [
+      [
+        10000,
+        10019
+      ],
+      [
+        20000,
+        20019
+      ],
+      [
+        30000,
+        30019
+      ],
+      [
+        40000,
+        40099
+      ],
+      [
+        50000,
+        50099
+      ],
+      [
+        51000,
+        51099
+      ],
+      [
+        52000,
+        52099
+      ],
+      [
+        53000,
+        53099
+      ],
+      [
+        54000,
+        54099
+      ],
+      [
+        55000,
+        55099
+      ],
+      [
+        56000,
+        56019
+      ]
+    ],
+    "permanentlyClosedHeldOutRanges": [
+      [
+        30000,
+        30019
+      ],
+      [
+        40000,
+        40099
+      ]
+    ]
   },
   "execution": {
-    "status": "approved-ready",
-    "seedRange": [57000, 57019],
+    "status": "completed-one-shot",
+    "seedRange": [
+      57000,
+      57019
+    ],
     "runAttemptMustEqual": 1,
     "triggerToken": "[E005-57000-ONE-SHOT]",
     "reportPath": "e005/bench/output/e005.3.5-three-arm-57000-57019.json",
-    "artifactName": "e005.3.5-three-arm-57000-57019"
+    "artifactName": "e005.3.5-three-arm-57000-57019",
+    "runAttempt": 1,
+    "workflowRunId": 48373773445,
+    "sourceCommit": "e811f6ffefe900b370fa818f366afbb3ff0bd8ce",
+    "artifactId": 16318378825,
+    "reportSha256": "4e217e5a168df66bcefe6dc76a6cc3be6522038ccb281c9f10e68b2480f7e51c",
+    "outcome": "diagnostic-complete-gates-failed",
+    "failedGate": "returnToBaselineDecreaseDetection",
+    "failedGateActual": 0,
+    "failedGateMinimum": 18
+  },
+  "guardrails": {
+    "consumedDevelopmentRanges": [
+      [
+        10000,
+        10019
+      ],
+      [
+        20000,
+        20019
+      ],
+      [
+        30000,
+        30019
+      ],
+      [
+        40000,
+        40099
+      ],
+      [
+        50000,
+        50099
+      ],
+      [
+        51000,
+        51099
+      ],
+      [
+        52000,
+        52099
+      ],
+      [
+        53000,
+        53099
+      ],
+      [
+        54000,
+        54099
+      ],
+      [
+        55000,
+        55099
+      ],
+      [
+        56000,
+        56019
+      ],
+      [
+        57000,
+        57019
+      ]
+    ],
+    "permanentlyClosedHeldOutRanges": [
+      [
+        30000,
+        30019
+      ],
+      [
+        40000,
+        40099
+      ]
+    ],
+    "noReuse": true,
+    "noSeedReplacement": true,
+    "noHeldOutAcceptance": true,
+    "noReruns": true
   }
 }
