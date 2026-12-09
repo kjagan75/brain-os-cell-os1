@@ -49,7 +49,7 @@ export class SharedKnowledgeLearningCycle {
         typeof classificationStore?.addRecord !== "function") {
       throw new TypeError("shared classificationStore is required");
     }
-    for (const method of ["getCurrent", "bootstrapBelief", "recordDecision", "reviseBelief", "reviseBeliefWithLearningEvent", "appendLearningEvent", "listLearningJournal"]) {
+    for (const method of ["getCurrent", "bootstrapBelief", "recordDecision", "recordDecisionWithLearningEvent", "reviseBelief", "reviseBeliefWithLearningEvent", "appendLearningEvent", "listLearningJournal"]) {
       if (typeof revisionRepository?.[method] !== "function") {
         throw new TypeError("revisionRepository." + method + " is required");
       }
@@ -411,23 +411,13 @@ export class SharedKnowledgeLearningCycle {
       quality: unit(observation.quality, "observation.quality"),
       integrity: observation.integrity, observedAt
     };
-
-    let rejection = null;
-    if (context !== prediction.context) rejection = "context-mismatch";
-    else if (baseTrace.quality < this.#minimumQuality) rejection = "insufficient-quality";
-    else if (baseTrace.integrity !== "verified") rejection = "integrity-not-verified";
-    else if (this.#lineages.get(prediction.beliefKey)?.has(lineageId)) rejection = "dependent-evidence-lineage";
-
-    const persistObservation = result => {
-      this.#revisions.appendLearningEvent({
-        eventId: "observation:" + predictionId,
-        eventType: "observation", beliefKey: prediction.beliefKey,
-        predictionId, payload: result,
-        occurredAt: result.observedAt ? new Date(result.observedAt).toISOString() : this.clock().toISOString()
-      });
-    };
-    const commitObservationState = (result, nextPending = null) => {
-      if (rejection === null) {
+    const occurredAt = new Date(observedAt).toISOString();
+    const journalEvent = result => ({
+      eventId: "observation:" + predictionId, eventType: "observation",
+      beliefKey: prediction.beliefKey, predictionId, payload: result, occurredAt
+    });
+    const commitState = (result, nextPending = null, accepted = false) => {
+      if (accepted) {
         const lineageSet = new Set(this.#lineages.get(prediction.beliefKey) ?? []);
         lineageSet.add(lineageId);
         this.#lineages.set(prediction.beliefKey, lineageSet);
@@ -438,18 +428,23 @@ export class SharedKnowledgeLearningCycle {
       return result;
     };
 
+    let rejection = null;
+    if (context !== prediction.context) rejection = "context-mismatch";
+    else if (baseTrace.quality < this.#minimumQuality) rejection = "insufficient-quality";
+    else if (baseTrace.integrity !== "verified") rejection = "integrity-not-verified";
+    else if (this.#lineages.get(prediction.beliefKey)?.has(lineageId)) rejection = "dependent-evidence-lineage";
     if (rejection) {
       const result = { ...baseTrace, decision: "unresolved", reason: rejection };
-      persistObservation(result);
-      return commitObservationState(result);
+      this.#revisions.appendLearningEvent(journalEvent(result));
+      return commitState(result);
     }
 
     const current = this.#revisions.getCurrent(prediction.beliefKey);
     if (!current) throw new Error("belief head disappeared during observation");
     if (current.record.id !== prediction.recordId) {
       const result = { ...baseTrace, decision: "unresolved", reason: "stale-prediction" };
-      persistObservation(result);
-      return commitObservationState(result);
+      this.#revisions.appendLearningEvent(journalEvent(result));
+      return commitState(result);
     }
 
     const currentProbability = current.record.metadata?.learningState?.probability ?? prediction.probability;
@@ -459,18 +454,6 @@ export class SharedKnowledgeLearningCycle {
     pending.push({ ...baseTrace, predictionId, probability: observation.value ? 1 : 0, contradicts });
     if (pending.length > this.#minimumIndependentEvidence) pending.shift();
     const contradictionCount = pending.filter(item => item.contradicts).length;
-
-    // Decision events are idempotent by state: a failed observation append can be retried
-    // without creating another challenge/reaffirm transition.
-    if (contradicts && current.status === "active") {
-      this.#revisions.recordDecision({
-        beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
-        eventType: "challenge", reason: "A verified independent observation conflicts with the current belief",
-        observationRefs: [predictionId], evidenceRefs: [evidenceRef],
-        evaluatorDecision: { gate: "challenge-only", quality: baseTrace.quality, lineageId },
-        confidenceBefore: current.record.confidence
-      });
-    }
 
     if (pending.length === this.#minimumIndependentEvidence && contradictionCount >= this.minimumContradictions) {
       const evidenceRefs = [...new Set(pending.map(item => item.evidenceRef))];
@@ -497,22 +480,17 @@ export class SharedKnowledgeLearningCycle {
       normalizeKnowledgeRecord(classified);
       nextRecord.metadata.classification = knowledgeClassificationMetadata(classified);
       const result = { ...baseTrace, decision: "revised", probability: nextProbability };
-      const occurredAt = new Date(result.observedAt).toISOString();
       const committed = this.#revisions.reviseBeliefWithLearningEvent({
         beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
         newRecord: nextRecord, reason: "Repeated independent verified observations support a changed belief",
-        observationRefs: pending.map(item => item.predictionId),
-        evidenceRefs,
+        observationRefs: pending.map(item => item.predictionId), evidenceRefs,
         evaluatorDecision: { gate: "passed", independentLineages: pending.length, contradictionCount, minimumRequired: this.#minimumIndependentEvidence, minimumContradictions: this.minimumContradictions, priorWeight: this.priorWeight },
         confidenceBefore: current.record.confidence, confidenceAfter: classified.confidence,
-        occurredAt,
-        learningEvent: {
-          eventId: "observation:" + predictionId,
-          eventType: "observation", beliefKey: prediction.beliefKey,
-          predictionId, payload: result, occurredAt
-        }
+        occurredAt, learningEvent: journalEvent(result)
       });
       result.currentRecordId = committed.head.record.id;
+      // The persisted record contains the normalized classification projection;
+      // this in-memory projection is applied only after the durable commit.
       this.#classification.addRecord(classified);
       this.#pending.set(key, []);
       this.#predictions.delete(predictionId);
@@ -520,15 +498,23 @@ export class SharedKnowledgeLearningCycle {
       return result;
     }
 
-    if (current.status === "challenged" && pending.length === this.#minimumIndependentEvidence && contradictionCount <= 1) {
-      this.#revisions.recordDecision({
-        beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
-        eventType: "reaffirm", reason: "Independent verified observations no longer support the challenge",
+    let decision = null;
+    if (contradicts && current.status === "active") {
+      decision = {
+        eventType: "challenge",
+        reason: "A verified independent observation conflicts with the current belief",
+        observationRefs: [predictionId], evidenceRefs: [evidenceRef],
+        evaluatorDecision: { gate: "challenge-only", quality: baseTrace.quality, lineageId }
+      };
+    } else if (current.status === "challenged" &&
+        pending.length === this.#minimumIndependentEvidence && contradictionCount <= 1) {
+      decision = {
+        eventType: "reaffirm",
+        reason: "Independent verified observations no longer support the challenge",
         observationRefs: pending.map(item => item.predictionId),
         evidenceRefs: [...new Set(pending.map(item => item.evidenceRef))],
-        evaluatorDecision: { gate: "reaffirmed", independentLineages: pending.length, contradictionCount },
-        confidenceBefore: current.record.confidence
-      });
+        evaluatorDecision: { gate: "reaffirmed", independentLineages: pending.length, contradictionCount }
+      };
     }
 
     const result = {
@@ -538,8 +524,16 @@ export class SharedKnowledgeLearningCycle {
       independentObservations: pending.length,
       independentContradictions: contradictionCount
     };
-    persistObservation(result);
-    return commitObservationState(result, pending);
+    if (decision) {
+      this.#revisions.recordDecisionWithLearningEvent({
+        beliefKey: prediction.beliefKey, expectedCurrentRecordId: current.record.id,
+        ...decision, confidenceBefore: current.record.confidence, occurredAt,
+        learningEvent: journalEvent(result)
+      });
+    } else {
+      this.#revisions.appendLearningEvent(journalEvent(result));
+    }
+    return commitState(result, pending, true);
   }
 
   getTrace() { return structuredClone(this.#trace); }
