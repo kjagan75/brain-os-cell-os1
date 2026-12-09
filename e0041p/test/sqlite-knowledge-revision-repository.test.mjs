@@ -162,6 +162,49 @@ test("optimistic concurrency rejects stale revisions and decisions", async t => 
   await store.close();
 });
 
+test("challenge decision and observation journal commit atomically", async t => {
+  const filePath = await fixture(t);
+  const store = await new SqliteKnowledgeStore({ filePath }).open();
+  await store.add(record("v1", "Original"));
+  const revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  revisions.bootstrapBelief({ beliefKey: "claim:decision-atomic", recordId: "v1", reason: "test" });
+  revisions.appendLearningEvent({
+    eventId: "observation:duplicate", eventType: "observation",
+    beliefKey: "claim:decision-atomic", predictionId: "duplicate",
+    payload: { predictionId: "duplicate", decision: "retain" }
+  });
+  const beforeEvents = revisions.listEvents("claim:decision-atomic").length;
+  assert.throws(() => revisions.recordDecisionWithLearningEvent({
+    beliefKey: "claim:decision-atomic", expectedCurrentRecordId: "v1",
+    eventType: "challenge", reason: "conflicting observation",
+    observationRefs: ["duplicate"], evidenceRefs: ["ev-duplicate"],
+    learningEvent: {
+      eventId: "observation:duplicate", eventType: "observation",
+      beliefKey: "claim:decision-atomic", predictionId: "duplicate",
+      payload: { predictionId: "duplicate", decision: "challenge" }
+    }
+  }), /UNIQUE constraint/);
+  assert.equal(revisions.getCurrent("claim:decision-atomic").status, "active");
+  assert.equal(revisions.listEvents("claim:decision-atomic").length, beforeEvents);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:decision-atomic" }).length, 1);
+
+  const committed = revisions.recordDecisionWithLearningEvent({
+    beliefKey: "claim:decision-atomic", expectedCurrentRecordId: "v1",
+    eventType: "challenge", reason: "verified conflicting observation",
+    observationRefs: ["prediction-2"], evidenceRefs: ["ev-2"],
+    learningEvent: {
+      eventId: "observation:prediction-2", eventType: "observation",
+      beliefKey: "claim:decision-atomic", predictionId: "prediction-2",
+      payload: { predictionId: "prediction-2", decision: "challenge" }
+    }
+  });
+  assert.equal(committed.decision.eventType, "challenge");
+  assert.equal(revisions.getCurrent("claim:decision-atomic").status, "challenged");
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:decision-atomic" }).length, 2);
+  await revisions.close();
+  await store.close();
+});
+
 test("challenge and reaffirm events append without changing the current version", async t => {
   const filePath = await fixture(t);
   const store = await new SqliteKnowledgeStore({ filePath }).open();
