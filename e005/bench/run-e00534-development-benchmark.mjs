@@ -37,8 +37,11 @@ for (let seed = firstSeed; seed <= lastSeed; seed += 1) {
     throw new Error("development seed overlaps a permanently closed range: " + seed);
   }
 }
-if (!smokeMode && (firstSeed !== 53000 || lastSeed !== 53099)) {
-  throw new Error("this development runner is pinned to seeds 53000–53099");
+if (!smokeMode && (firstSeed !== 54000 || lastSeed !== 54099)) {
+  throw new Error("this development runner is pinned to fresh seeds 54000–54099");
+}
+if (!smokeMode && JSON.stringify(manifest.guardrails.reservedDevelopmentRanges) !== JSON.stringify([[54000, 54099]])) {
+  throw new Error("the fresh E005.3.4 development range must be explicitly reserved in the manifest");
 }
 const expectedPolicyEpisodes = manifest.data.scenarios.length
   * (lastSeed - firstSeed + 1) * (manifest.data.baselines.length + 2);
