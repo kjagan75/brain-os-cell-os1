@@ -228,6 +228,100 @@ export class SharedKnowledgeLearningCycle {
   }
 
   /**
+   * Compares a bounded set of alternative explanations against explicitly
+   * supplied, verified observations. This ranks hypotheses only: it never
+   * mutates the current belief or treats evaluator truth as evidence.
+   *
+   * Each hypothesis supplies P(observed outcome | hypothesis). Priors and
+   * likelihoods are explicit, context-scoped inputs; evidence lineages must
+   * be independent. The comparison and its full audit inputs are journaled.
+   */
+  compareHypotheses({
+    beliefKey, context, hypotheses, observations, minimumPosteriorMargin = 0.2
+  } = {}) {
+    beliefKey = required(beliefKey, "beliefKey");
+    context = required(context, "context");
+    minimumPosteriorMargin = unit(minimumPosteriorMargin, "minimumPosteriorMargin");
+    if (!Array.isArray(hypotheses) || hypotheses.length < 2 || hypotheses.length > 8) {
+      throw new TypeError("hypotheses must contain between 2 and 8 alternatives");
+    }
+    if (!Array.isArray(observations) || observations.length < 1 || observations.length > 100) {
+      throw new TypeError("observations must contain between 1 and 100 items");
+    }
+    const head = this.#revisions.getCurrent(beliefKey);
+    if (!head) throw new Error("belief has not been bootstrapped: " + beliefKey);
+    const storedContext = head.record.metadata?.learningState?.context;
+    if (storedContext && storedContext !== context) {
+      throw new Error("belief context mismatch: register a separately scoped belief");
+    }
+
+    const observationIds = new Set(), lineages = new Set();
+    const evidence = observations.map(item => {
+      const id = required(item?.id, "observation id");
+      const lineageId = required(item?.lineageId, "observation lineageId");
+      if (observationIds.has(id)) throw new Error("observation IDs must be unique");
+      if (lineages.has(lineageId)) throw new Error("hypothesis comparison requires independent evidence lineages");
+      observationIds.add(id);
+      lineages.add(lineageId);
+      if (required(item.context, "observation context") !== context) throw new Error("observation context mismatch");
+      if (unit(item.quality, "observation quality") < this.#minimumQuality) {
+        throw new Error("hypothesis comparison requires evidence meeting the quality threshold");
+      }
+      if (item.integrity !== "verified") throw new Error("hypothesis comparison requires verified evidence");
+      return { id, outcome: required(item.outcome, "observation outcome"), lineageId, context, quality: item.quality, integrity: item.integrity };
+    });
+
+    const ids = new Set();
+    let priorMass = 0;
+    const scored = hypotheses.map(hypothesis => {
+      const id = required(hypothesis?.id, "hypothesis id");
+      if (ids.has(id)) throw new Error("hypothesis IDs must be unique");
+      ids.add(id);
+      const priorProbability = unit(hypothesis.priorProbability, "hypothesis priorProbability");
+      if (priorProbability <= 0) throw new Error("hypothesis priorProbability must be greater than zero");
+      priorMass += priorProbability;
+      if (!hypothesis.likelihoods || typeof hypothesis.likelihoods !== "object" || Array.isArray(hypothesis.likelihoods)) {
+        throw new TypeError("each hypothesis requires an outcome likelihood map");
+      }
+      let logScore = Math.log(priorProbability);
+      for (const item of evidence) {
+        if (!Object.hasOwn(hypothesis.likelihoods, item.outcome)) {
+          throw new Error("missing likelihood for outcome " + item.outcome + " in hypothesis " + id);
+        }
+        const likelihood = unit(hypothesis.likelihoods[item.outcome], "outcome likelihood");
+        if (likelihood === 0) logScore = -Infinity;
+        else if (Number.isFinite(logScore)) logScore += Math.log(likelihood);
+      }
+      return { id, priorProbability, logScore };
+    });
+    if (Math.abs(priorMass - 1) > 1e-9) throw new Error("hypothesis prior probabilities must sum to one");
+    const maxLogScore = Math.max(...scored.map(item => item.logScore));
+    if (!Number.isFinite(maxLogScore)) throw new Error("all hypotheses assign zero likelihood to the supplied evidence");
+    const weights = scored.map(item => ({ ...item, weight: Math.exp(item.logScore - maxLogScore) }));
+    const totalWeight = weights.reduce((sum, item) => sum + item.weight, 0);
+    const ranking = weights.map(item => ({
+      id: item.id, priorProbability: item.priorProbability,
+      posteriorProbability: item.weight / totalWeight
+    })).sort((a, b) => b.posteriorProbability - a.posteriorProbability || a.id.localeCompare(b.id));
+    const margin = ranking[0].posteriorProbability - ranking[1].posteriorProbability;
+    const result = {
+      beliefKey, recordId: head.record.id, version: head.version, context,
+      evidenceCount: evidence.length, independentLineages: evidence.length,
+      decision: margin >= minimumPosteriorMargin ? "distinguished" : "ambiguous",
+      selectedHypothesisId: margin >= minimumPosteriorMargin ? ranking[0].id : null,
+      posteriorMargin: margin, minimumPosteriorMargin, ranking,
+      evidence, hypotheses: hypotheses.map(item => ({
+        id: item.id, priorProbability: item.priorProbability,
+        likelihoods: Object.fromEntries(evidence.map(observation => [
+          observation.outcome, item.likelihoods[observation.outcome]
+        ]))
+      }))
+    };
+    this.#recordTrace("hypothesis-comparison", result);
+    return structuredClone(result);
+  }
+
+  /**
    * Evaluates one observation against its prior prediction. Low-quality,
    * unverified, duplicate-lineage or context-mismatched evidence is retained
    * as an unresolved trace and cannot revise validated knowledge.
