@@ -181,7 +181,7 @@ export class BidirectionalPageHinkleyResidualDetector {
  * Confirmed two-window residual shift detector.
  *
  * It estimates a stable context baseline, compares non-overlapping blocks,
- * and requires repeated, material changes before opening a challenge. On a
+ * and requires one complete, independent comparison block with a material, variance-aware change before opening a challenge. On a
  * confirmed signal, the confirming blocks become the new baseline so a later
  * return/change can be detected without resetting into transient noise.
  */
@@ -198,25 +198,25 @@ export class ConfirmedResidualShiftDetector {
   #observations = 0;
 
   constructor({
-    baselineWindowSize = 8,
-    comparisonWindowSize = 5,
-    minimumEffect = 0.15,
-    confidenceMultiplier = 1.25,
-    confirmationsRequired = 2
+    baselineWindowSize = 12,
+    comparisonWindowSize = 8,
+    minimumEffect = 0.2,
+    confidenceMultiplier = 2.35,
+    confirmationsRequired = 1
   } = {}) {
-    if (!Number.isInteger(baselineWindowSize) || baselineWindowSize < 4) {
-      throw new TypeError("baselineWindowSize must be an integer >= 4");
+    if (!Number.isInteger(baselineWindowSize) || baselineWindowSize < 8) {
+      throw new TypeError("baselineWindowSize must be an integer >= 8");
     }
-    if (!Number.isInteger(comparisonWindowSize) || comparisonWindowSize < 3) {
-      throw new TypeError("comparisonWindowSize must be an integer >= 3");
+    if (!Number.isInteger(comparisonWindowSize) || comparisonWindowSize < 5) {
+      throw new TypeError("comparisonWindowSize must be an integer >= 5");
     }
     this.#minimumEffect = finiteUnit(minimumEffect, "minimumEffect");
     if (this.#minimumEffect === 0) throw new TypeError("minimumEffect must be greater than zero");
     if (typeof confidenceMultiplier !== "number" || !Number.isFinite(confidenceMultiplier) || confidenceMultiplier <= 0) {
       throw new TypeError("confidenceMultiplier must be a positive finite number");
     }
-    if (!Number.isInteger(confirmationsRequired) || confirmationsRequired < 2) {
-      throw new TypeError("confirmationsRequired must be an integer >= 2");
+    if (!Number.isInteger(confirmationsRequired) || confirmationsRequired < 1) {
+      throw new TypeError("confirmationsRequired must be an integer >= 1");
     }
     this.#baselineWindowSize = baselineWindowSize;
     this.#comparisonWindowSize = comparisonWindowSize;
