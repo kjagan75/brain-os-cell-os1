@@ -19,7 +19,17 @@ nearBoundarySustainedShiftDetection:count("near-boundary-sustained-shift",r=>!!s
 intermittentBoundaryFalseChallenge:count("intermittent-boundary-shift",r=>r.armSignals.sequential.length>0),
 returnToBaselineIncreaseDetection:count("return-to-baseline",r=>!!sig(r,"sequential",24,40,"residual-increase")),
 returnToBaselineDecreaseDetection:count("return-to-baseline",r=>!!sig(r,"sequential",40,60,"residual-decrease"))};
-for(const [k,v] of Object.entries(gates))if(report.values[k]!==v||report.gates[k].actual!==v)fail("gate mismatch "+k);
+const rules={
+stationaryFalseChallenge:[manifest.gates.stationaryFalseChallengeEpisodesAtMost,"max"],
+transientFalseChallenge:[manifest.gates.transientFalseChallengeEpisodesAtMost,"max"],
+contextMismatchRoutedFalseChallenge:[manifest.gates.contextMismatchRoutedFalseChallengeEpisodesAtMost,"max"],
+moderateShiftDetection:[manifest.gates.moderateShiftDetectionEpisodesAtLeast,"min"],
+nearBoundarySustainedShiftDetection:[manifest.gates.nearBoundarySustainedShiftDetectionEpisodesAtLeast,"min"],
+intermittentBoundaryFalseChallenge:[manifest.gates.intermittentBoundaryFalseChallengeEpisodesAtMost,"max"],
+returnToBaselineIncreaseDetection:[manifest.gates.returnToBaselineIncreaseDetectionEpisodesAtLeast,"min"],
+returnToBaselineDecreaseDetection:[manifest.gates.returnToBaselineDecreaseDetectionEpisodesAtLeast,"min"]};
+for(const [k,v] of Object.entries(gates)){const [limit,mode]=rules[k],passed=mode==="max"?v<=limit:v>=limit;if(report.values[k]!==v||report.gates[k].actual!==v||report.gates[k].limit!==limit||report.gates[k].passed!==passed)fail("gate mismatch "+k);}
+if(report.overallPass!==Object.values(report.gates).every(x=>x.passed))fail("overall pass mismatch");
 const paired={};
 for(const [k,s,start,end,d] of [["moderate","moderate-sustained-shift",30,60,"residual-increase"],["nearBoundary","near-boundary-sustained-shift",16,60,"residual-increase"],["returnToBaselineIncrease","return-to-baseline",24,40,"residual-increase"],["returnToBaselineDecrease","return-to-baseline",40,60,"residual-decrease"]]){
 const rs=rows(s),c=rs.map(r=>sig(r,"sequential",start,end,d)?.index-start??null),p=rs.map(r=>sig(r,"priorConfirmed",start,end,d)?.index-start??null),pairs=c.map((v,i)=>({c:v,p:p[i]})).filter(x=>Number.isFinite(x.c)&&Number.isFinite(x.p)),diff=pairs.map(x=>x.c-x.p),m=mean(diff),sd=diff.length>1?Math.sqrt(diff.reduce((a,x)=>a+(x-m)**2,0)/(diff.length-1)):null,half=sd===null?null:1.96*sd/Math.sqrt(diff.length),ci=half===null?null:[m-half,m+half],stored=report.pairedLatency[k];
