@@ -2,9 +2,9 @@ name: BRAIN-OS CI
 # Canonical automated CI for the single shared cognitive core and the active E005 milestone.
 on:
   push:
-    branches: [main, e005-3-sequential-drift-challenge]
+    branches: [main, e005-3-sequential-drift-challenge, e005-3.5-three-arm-57000]
   pull_request:
-    branches: [main, e005-3-shared-cognitive-learning-cycle, e005-3-distribution-shift-safety-v2, e005-3-sequential-drift-challenge]
+    branches: [main, e005-3-shared-cognitive-learning-cycle, e005-3-distribution-shift-safety-v2, e005-3-sequential-drift-challenge, e005-3.4-sequential-evidence-routing]
   workflow_dispatch:
 
 permissions:
@@ -30,6 +30,32 @@ jobs:
         run: npm run test:core
       - name: Run E005.3.4 sequential drift detector unit tests
         run: node --test brain-os/learning/sequential-drift-detector.test.mjs
+      - name: Check approved E005.3.5 three-arm runner syntax
+        run: |
+          node --check e005/bench/prior-confirmed-detector.mjs
+          node --check e005/bench/run-e00535-three-arm-once.mjs
+          node --check e005/bench/validate-e00535-three-arm-report.mjs
+      - name: Run non-consuming E005.3.5 detector protocol tests
+        run: node --test e005/bench/e005.3.5-three-arm.test.mjs
+      - name: Preflight E005.3.5 approved seeds without consuming them
+        run: node e005/bench/run-e00535-three-arm-once.mjs --preflight
+      - name: Enforce E005.3.5 one-shot attempt
+        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3.5-three-arm-57000' && contains(github.event.head_commit.message, '[E005-57000-ONE-SHOT]')
+        run: test "$GITHUB_RUN_ATTEMPT" = "1"
+      - name: Run approved E005.3.5 three-arm paired development comparison
+        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3.5-three-arm-57000' && contains(github.event.head_commit.message, '[E005-57000-ONE-SHOT]')
+        run: node e005/bench/run-e00535-three-arm-once.mjs > /tmp/e005.3.5-run-summary.json
+      - name: Validate E005.3.5 report and guardrails
+        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3.5-three-arm-57000' && contains(github.event.head_commit.message, '[E005-57000-ONE-SHOT]')
+        run: node e005/bench/validate-e00535-three-arm-report.mjs
+      - name: Retain E005.3.5 one-shot report
+        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3.5-three-arm-57000' && contains(github.event.head_commit.message, '[E005-57000-ONE-SHOT]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: e005.3.5-three-arm-57000-57019
+          path: e005/bench/output/e005.3.5-three-arm-57000-57019.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Check E005.3.4 development benchmark syntax
         run: node --check e005/bench/run-e00534-development-benchmark.mjs
       - name: Preflight E005.3.4 development benchmark without consuming seeds

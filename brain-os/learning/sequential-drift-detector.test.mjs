@@ -157,6 +157,28 @@ test("confirmed detector detects sustained increase and later return to baseline
   assert.equal(decrease?.direction, "residual-decrease");
 });
 
+test("confirmed detector excludes pre-shift comparison windows from the next baseline", () => {
+  const detector = new ConfirmedResidualShiftDetector({
+    baselineWindowSize: 16, comparisonWindowSize: 8,
+    minimumEffect: 0.2, confidenceMultiplier: 1.8
+  });
+  const baseline = Array(16).fill(0.1);
+  const preShiftQuietWindow = Array(4).fill(0.1);
+  const high = Array(8).fill(0.36);
+  const low = Array(8).fill(0.1);
+  for (const value of baseline) detector.update(value);
+  for (const value of preShiftQuietWindow) detector.update(value);
+  const increaseResults = high.map(value => detector.update(value));
+  assert.equal(increaseResults.at(-1).signal, true);
+  assert.equal(increaseResults.at(-1).direction, "residual-increase");
+  assert.deepEqual(detector.snapshot().baseline, high,
+    "only the two supporting high-regime micro-windows may become the new baseline");
+  const decreaseResults = low.map(value => detector.update(value));
+  assert.equal(decreaseResults.at(-1).signal, true,
+    "the uncontaminated high-regime baseline must permit a later downward-shift challenge");
+  assert.equal(decreaseResults.at(-1).direction, "residual-decrease");
+});
+
 test("confirmed detector configuration and reset are deterministic", () => {
   const detector = new ConfirmedResidualShiftDetector({
     baselineWindowSize: 12, comparisonWindowSize: 8,
