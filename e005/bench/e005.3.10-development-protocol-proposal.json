@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "experiment": "E005.3.10 corrected sequential detector paired development evaluation proposal",
+  "status": "proposed-awaiting-explicit-user-approval",
+  "executionAllowed": false,
+  "requiresExplicitUserApproval": true,
+  "approval": {
+    "status": "not-approved",
+    "scope": "No benchmark execution is authorized by this proposal."
+  },
+  "candidate": {
+    "sourceCommit": "c451a020f0940510a4b99e7f51dd6fde6c73b0ad",
+    "configurationPath": "e005/bench/candidate-sequential-development.json",
+    "configurationBlobSha": "45c9a56e1d0d4c4ce88d0e83b659bf0268d1d7c4",
+    "configuration": {
+      "baselineWindowSize": 16,
+      "comparisonWindowSize": 8,
+      "microWindowSize": 4,
+      "minimumEffect": 0.2,
+      "confidenceMultiplier": 1.8,
+      "confirmationsRequired": 2,
+      "rebaselineMicroWindowCount": 2
+    },
+    "comparisonArms": [
+      {
+        "id": "legacy-bidirectional-page-hinkley",
+        "role": "historical baseline reference"
+      },
+      {
+        "id": "prior-confirmed-detector-0878c56",
+        "sourceCommit": "0878c56e00b9e68d78da25619cd81770face58e1",
+        "role": "primary paired latency comparator"
+      },
+      {
+        "id": "current-sequential-evidence-detector",
+        "sourceCommit": "c451a020f0940510a4b99e7f51dd6fde6c73b0ad",
+        "role": "candidate"
+      }
+    ]
+  },
+  "rangeAudit": {
+    "proposedDevelopmentSeeds": [
+      59000,
+      59019
+    ],
+    "result": "No prior use found in the audited E005 manifests, branch names, repository commit/issue search, or GitHub Actions history.",
+    "auditDate": "2026-12-09",
+    "checkedSources": [
+      "All E005 benchmark manifest and trigger files in the E005.3.8 detector branch tree",
+      "E005.3.4 development manifest and E005.3.4 detector-only manifest",
+      "E005.3.5 and E005.3.6 three-arm manifests and one-shot trigger files",
+      "E005.4 frozen/authorization/result records",
+      "Repository branch search for E005",
+      "Repository commit and issue search for 59000",
+      "GitHub Actions run history pages 1-30: 618 E005-related runs were found in pages 1-10; pages 11-30 contained no E005-related runs; no run title, branch, or workflow path mentioned 59000-59019"
+    ],
+    "closedOrConsumedRanges": [
+      {
+        "range": [
+          10000,
+          10019
+        ],
+        "role": "E005.1 training"
+      },
+      {
+        "range": [
+          20000,
+          20019
+        ],
+        "role": "E005.1 validation; also reused only as development validation in E005.4 evaluator validation"
+      },
+      {
+        "range": [
+          30000,
+          30019
+        ],
+        "role": "E005.1 held-out; permanently closed"
+      },
+      {
+        "range": [
+          40000,
+          40099
+        ],
+        "role": "E005.4 held-out one-shot; permanently closed"
+      },
+      {
+        "range": [
+          50000,
+          50099
+        ],
+        "role": "previous development range; closed"
+      },
+      {
+        "range": [
+          51000,
+          51099
+        ],
+        "role": "previous development range; closed"
+      },
+      {
+        "range": [
+          52000,
+          52099
+        ],
+        "role": "previous development range; closed"
+      },
+      {
+        "range": [
+          53000,
+          53099
+        ],
+        "role": "E005.3.4 development; consumed"
+      },
+      {
+        "range": [
+          54000,
+          54099
+        ],
+        "role": "E005.3.4 development; consumed"
+      },
+      {
+        "range": [
+          55000,
+          55099
+        ],
+        "role": "E005.3.4 development; consumed"
+      },
+      {
+        "range": [
+          56000,
+          56019
+        ],
+        "role": "E005.3.4 detector-only; consumed"
+      },
+      {
+        "range": [
+          57000,
+          57019
+        ],
+        "role": "E005.3.5 three-arm; consumed"
+      },
+      {
+        "range": [
+          58000,
+          58019
+        ],
+        "role": "E005.3.6 three-arm; consumed"
+      }
+    ],
+    "reservationStatus": "not-reserved-pending-user-approval",
+    "noReuse": true,
+    "noHeldOutDataAccess": true
+  },
+  "data": {
+    "stepsPerEpisode": 60,
+    "episodesPerScenario": 20,
+    "scenarios": [
+      "stationary-noise",
+      "transient-interruption",
+      "context-mismatch-routed",
+      "moderate-sustained-shift",
+      "near-boundary-sustained-shift",
+      "intermittent-boundary-shift",
+      "return-to-baseline"
+    ],
+    "pairedEpisodes": 140,
+    "detectorArms": 3,
+    "detectorEpisodeRuns": 420
+  },
+  "scenarioContracts": {
+    "near-boundary-sustained-shift": "Seed-dependent residual streams are generated near the material-effect floor. In each latest-three comparison sequence, exactly two of three non-overlapping micro-windows support the same direction and one is quiet; the candidate must detect at least 18/20 episodes. No scenario labels or change points are passed to detectors.",
+    "intermittent-boundary-shift": "Seed-dependent residual streams contain qualifying same-direction micro-windows separated by at least two non-qualifying windows, followed by return to the original regime. The candidate must not open an upward challenge or invent a downward return challenge in any of the 20 episodes. Generator parameters are frozen before execution and are not copied from seed 58018."
+  },
+  "protocol": {
+    "pairing": "For each scenario/seed, generate one deterministic residual stream and replay the identical values to all three detector arms.",
+    "detectorInputs": "Residual values only. Scenario labels, context labels, truth and change points remain evaluator-only.",
+    "contextMismatch": "Use independent detector state per context; the routed condition is scored, any shared-state diagnostic is descriptive only.",
+    "challengeOnly": "Detector signals are telemetry only; no learning cycle, knowledge store, revision API or persistence interface is invoked.",
+    "comparison": "Report detection coverage, false challenges, paired delay differences, paired sample counts, mean/median differences and 95% confidence intervals; compare candidate latency primarily with prior-confirmed-detector-0878c56.",
+    "execution": "One-shot only, runAttempt=1, no interim peeking, tuning, retries, reruns, seed replacement or stopping. Any incomplete run closes the range and is reported as incomplete.",
+    "heldOut": "Development diagnostic only. It cannot authorize or substitute for E005.4 held-out acceptance."
+  },
+  "gates": {
+    "stationaryFalseChallengeEpisodesAtMost": 1,
+    "transientFalseChallengeEpisodesAtMost": 1,
+    "contextMismatchRoutedFalseChallengeEpisodesAtMost": 0,
+    "moderateShiftDetectionEpisodesAtLeast": 18,
+    "nearBoundarySustainedShiftDetectionEpisodesAtLeast": 18,
+    "intermittentBoundaryFalseChallengeEpisodesAtMost": 0,
+    "returnToBaselineIncreaseDetectionEpisodesAtLeast": 18,
+    "returnToBaselineDecreaseDetectionEpisodesAtLeast": 18
+  },
+  "preExecutionRequirements": [
+    "User explicitly approves the proposed 59000-59019 development range and this protocol.",
+    "Implement a dedicated one-shot runner and report validator pinned to this candidate and protocol.",
+    "Run only non-consuming preflight and synthetic fixture tests before approval; verify no path can trigger an efficacy run from ordinary CI.",
+    "Record the approved manifest hash and one-shot trigger token; execute only on the explicit approved push.",
+    "Keep all held-out ranges sealed."
+  ],
+  "noExecution": {
+    "benchmarkRun": false,
+    "seedsAllocated": false,
+    "seedsConsumed": false,
+    "seedsReserved": false,
+    "heldOutDataAccessed": false,
+    "tuningPerformed": false
+  },
+  "relatedEvidence": {
+    "previousDetectorDevelopmentRun": {
+      "workflowRunId": 48379370148,
+      "seedRange": [
+        58000,
+        58019
+      ],
+      "artifactId": 16323529326,
+      "outcome": "all six original gates passed; seed 58018 exposed a linked boundary miss"
+    },
+    "priorFullCycleHeldOutRun": {
+      "workflowRunId": 48312495492,
+      "seedRange": [
+        40000,
+        40099
+      ],
+      "outcome": "acceptance failed: three post-shift reversions; range permanently closed; this was a separate full learning-cycle candidate, not this detector-only comparison"
+    }
+  },
+  "protocolFreeze": "Freeze the exact protocol and runner hashes after user approval and before execution; any change requires a new review and approval."
+}

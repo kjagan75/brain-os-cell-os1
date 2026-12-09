@@ -333,3 +333,17 @@ Five measured summary-cache trials on 250 nodes and 249 edges verified canonical
 - The E005.3.8 configuration fixes, deterministic boundary/state tests, legacy journal replay compatibility and challenge-only revision boundary passed static review. Canonical BRAIN-OS CI #48384435714 passed shared-core and detector validation; efficacy benchmark jobs were skipped.
 - Clarification before integration: the three-of-three confirmation policy still re-baselines from the latest two same-direction supporting micro-windows. Document and regression-test this deliberate distinction between confirmation count and baseline sample count.
 - Next: prepare a frozen development-only paired efficacy protocol, verify a genuinely unused range against manifests and CI history, then obtain explicit user approval before any execution. Seed range 58000–58019 remains permanently closed. Held-out acceptance remains blocked.
+
+
+## E005.3.10 — development protocol and freshness audit (2026-12-09)
+
+- Review record: `e005/reviews/E005.3.10-development-protocol-review.md`; protocol proposal: `e005/bench/e005.3.10-development-protocol-proposal.json`.
+- Clarified post-confirmation baseline policy: exactly the latest two same-direction qualifying micro-windows are used after either two-of-three or three-of-three confirmation. Snapshot exposes the fixed count and a new three-of-three regression asserts the exact sample selection.
+- Proposed development range 59000–59019: no prior use found in the audited E005 manifests/triggers, branch names, commit/issue searches or GitHub Actions history. The range is not reserved pending explicit approval.
+- Proposed paired protocol: seven scenarios, 20 seeds, 140 paired episodes, three arms / 420 detector runs; retains six prior gates and adds near-boundary detection and intermittent-boundary false-challenge gates.
+- No benchmark or seed allocation occurred and held-out data remained untouched. The dedicated one-shot runner/validator must be implemented and pinned before any execution.
+- Separate E005.4 full-cycle held-out run #48312495492 on 40000–40099 failed distribution-shift safety (three post-shift reversions); the range is permanently closed.
+- Next: obtain explicit user approval of the proposed range and protocol before preparing the one-shot execution trigger or running a benchmark.
+
+
+E005.3.10 CI #48389191470 passed: detector unit tests 21/21, shared learning tests 70/70, E005.3.5 protocol tests 4/4, and non-consuming preflights/smoke validation passed. Efficacy execution was skipped and no proposed seeds were consumed.

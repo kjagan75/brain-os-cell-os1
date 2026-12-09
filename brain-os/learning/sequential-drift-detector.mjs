@@ -214,12 +214,19 @@ export class BidirectionalPageHinkleyResidualDetector {
 /**
  * Confirmed sequential residual shift detector.
  *
- * It estimates a stable context baseline, evaluates non-overlapping
- * non-overlapping micro-windows (half of comparisonWindowSize), and requires
+ * It estimates an initial stable context baseline, then evaluates non-overlapping
+ * micro-windows (half of comparisonWindowSize). A challenge requires
  * confirmationsRequired of the latest three comparisons to support the same
- * direction with a material, variance-aware change before opening a challenge. A five-observation transient can supply
- * only one complete micro-window. On a confirmed signal, observations from
- * the new regime become the next baseline.
+ * direction with a material, variance-aware change.
+ *
+ * Re-baselining is deliberately a separate policy from challenge confirmation:
+ * after either a two-of-three or three-of-three signal, the next baseline uses
+ * exactly the latest two same-direction qualifying micro-windows. With the
+ * default four-observation micro-window this is eight samples, even when the
+ * initial baselineWindowSize is sixteen. This fixed, recent sample avoids
+ * diluting the new regime with older or quiet windows; it is not the initial
+ * baselineWindowSize. A five-observation transient can supply only one
+ * complete micro-window.
  */
 export class ConfirmedResidualShiftDetector {
   #baselineWindowSize;
@@ -237,6 +244,7 @@ export class ConfirmedResidualShiftDetector {
   #confirmationWindowSize = 3;
   #regimeSamples = [];
   #comparisonHistory = [];
+  #rebaselineMicroWindowCount = 2;
   #evidence;
 
   constructor({
@@ -325,10 +333,10 @@ export class ConfirmedResidualShiftDetector {
       // contain pre-shift observations when a change begins mid-stream.
       const supportingWindows = this.#comparisonHistory
         .filter(item => item.direction === evidence.direction)
-        .slice(-2);
+        .slice(-this.#rebaselineMicroWindowCount);
       const confirmedSamples = supportingWindows.flatMap(item => item.samples);
       if (confirmedSamples.length < this.#rollingWindowSize * 2) {
-        throw new Error("confirmed shift is missing its two supporting micro-windows");
+        throw new Error(`confirmed shift is missing its ${this.#rebaselineMicroWindowCount} supporting micro-windows`);
       }
       this.#baseline = confirmedSamples;
       this.#baselineEstablished = true;
@@ -367,6 +375,7 @@ export class ConfirmedResidualShiftDetector {
       confirmationsRequired: this.#confirmationsRequired,
       rollingWindowSize: this.#rollingWindowSize,
       confirmationWindowSize: this.#confirmationWindowSize,
+      rebaselineMicroWindowCount: this.#rebaselineMicroWindowCount,
       evidence: this.#evidence.snapshot(),
       regimeSamples: [...this.#regimeSamples],
       comparisonHistory: this.#comparisonHistory.map(item => ({ direction: item.direction, samples: [...item.samples] })),
