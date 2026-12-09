@@ -178,3 +178,8 @@ In chat, status responses should show the same active milestone, last verified r
 ### V0.1-4 update — bounded execution
 
 V0.1-4 is implemented on PR #75 (draft/open; CI run #48413353664 passed). It dispatches only to explicitly registered capability adapters, defaults to dry-run, requires an explicit allowlist for execution, binds consequential-action approval to an exact step ID, executes sequentially, caps plans at 20 actions, caps adapter timeout at 30 seconds, and limits JSON inputs/outputs to 64 KiB. It stops on the first failure or policy denial and never treats execution as proof of goal completion. This is a process-local capability boundary, not an OS/container sandbox; adapters must honour AbortSignal and remain trusted code. Initial demo actions must be local, synthetic and reversible.
+
+
+### V0.1-5 update — evaluation and recovery
+
+V0.1-5 implementation added to draft PR #76; CI run #48413979932 passed. It evaluates each explicit success criterion through an injected domain assessor, but accepts satisfied/not-satisfied only when the assessor cites existing validated E004 records with source evidence. Missing, provisional or non-existent evidence forces unknown. The task is completed only when every criterion is satisfied; otherwise it emits proposed evidence-collection or plan-revision actions. Recovery is advisory and does not mutate memory or execute actions. The assessor's semantic judgement remains an application-specific capability requiring validation.
