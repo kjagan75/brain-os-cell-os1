@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "experiment": "E005.3.6 one-shot three-arm paired detector development comparison after corrected return-to-baseline re-baselining",
+  "status": "approved-ready",
+  "executionAllowed": true,
+  "approval": {
+    "status": "explicitly-approved",
+    "recordedDate": "2026-12-09",
+    "userInstruction": "I approve one execution on development seeds 58000–58019 with the three arms and six acceptance gates.",
+    "scope": "One detector-only paired development run; legacy bidirectional Page-Hinkley, prior confirmed detector pinned to 0878c56, and corrected sequential-evidence detector."
+  },
+  "data": {
+    "developmentSeeds": [
+      58000,
+      58019
+    ],
+    "stepsPerEpisode": 60,
+    "episodesPerScenario": 20,
+    "scenarios": [
+      "stationary-noise",
+      "moderate-shift",
+      "transient-interruption",
+      "context-mismatch",
+      "return-to-baseline"
+    ],
+    "detectorArms": [
+      "legacy-bidirectional-page-hinkley",
+      "prior-confirmed-detector-0878c56",
+      "current-sequential-evidence-detector"
+    ],
+    "pairedEpisodes": 100,
+    "detectorEpisodeRuns": 300
+  },
+  "detectorConfig": {
+    "legacy": {
+      "delta": 0.02,
+      "threshold": 0.8,
+      "minimumObservations": 6,
+      "resetAfterSignal": true
+    },
+    "priorConfirmed": {
+      "baselineWindowSize": 12,
+      "comparisonWindowSize": 8,
+      "minimumEffect": 0.2,
+      "confidenceMultiplier": 2.35,
+      "confirmationsRequired": 1
+    },
+    "sequential": {
+      "baselineWindowSize": 16,
+      "comparisonWindowSize": 8,
+      "minimumEffect": 0.2,
+      "confidenceMultiplier": 1.8,
+      "confirmationsRequired": 1
+    }
+  },
+  "protocol": {
+    "pairing": "Each seed/scenario produces one deterministic residual stream, replayed unchanged through all three arms.",
+    "detectorInputs": "Residual values only. Scenario labels, context labels, and change points remain evaluator/caller metadata and are never passed into detector update().",
+    "contextMismatch": "Each detector arm is routed through an independent detector instance per context key. A deliberately shared-state diagnostic is reported separately and is not included in candidate gates.",
+    "transientInterruption": "Five anomalous observations at indices 20–24, followed by an explicit reset at index 25. Any signal before reset is counted.",
+    "returnToBaseline": "Low residual regime, sustained moderate increase, then return to the initial low residual regime.",
+    "challengeOnly": "Detector signals are collected as telemetry only. No learning policy, knowledge store, revision API, or persistence interface is imported or invoked.",
+    "noTuning": true,
+    "noHeldOutAcceptance": true,
+    "noRetriesRerunsOrSeedReplacement": true
+  },
+  "gates": {
+    "stationaryFalseChallengeEpisodesAtMost": 1,
+    "transientFalseChallengeEpisodesAtMost": 1,
+    "contextMismatchRoutedFalseChallengeEpisodesAtMost": 0,
+    "moderateShiftDetectionEpisodesAtLeast": 18,
+    "returnToBaselineIncreaseDetectionEpisodesAtLeast": 18,
+    "returnToBaselineDecreaseDetectionEpisodesAtLeast": 18
+  },
+  "comparison": {
+    "primaryLatencyComparator": "current-sequential-evidence-detector versus prior-confirmed-detector-0878c56",
+    "report": "Per-event paired detection-delay differences (candidate minus prior), paired detection counts, mean/median difference, and approximate 95% confidence interval.",
+    "legacyRole": "Historical baseline reference; not the primary latency comparator."
+  },
+  "freshnessAudit": {
+    "proposedRangeCheckedBeforeApproval": [
+      58000,
+      58019
+    ],
+    "checks": [
+      "E005 benchmark manifests on the active experiment branch",
+      "repository exact-range search (no matches returned)",
+      "recent GitHub Actions run history (no matching execution found)"
+    ],
+    "result": "No prior use found at approval time. This range is reserved for this one-shot development run only.",
+    "knownPriorDevelopmentRanges": [
+      [
+        10000,
+        10019
+      ],
+      [
+        20000,
+        20019
+      ],
+      [
+        30000,
+        30019
+      ],
+      [
+        40000,
+        40099
+      ],
+      [
+        50000,
+        50099
+      ],
+      [
+        51000,
+        51099
+      ],
+      [
+        52000,
+        52099
+      ],
+      [
+        53000,
+        53099
+      ],
+      [
+        54000,
+        54099
+      ],
+      [
+        55000,
+        55099
+      ],
+      [
+        56000,
+        56019
+      ],
+      [
+        57000,
+        57019
+      ]
+    ],
+    "permanentlyClosedHeldOutRanges": [
+      [
+        30000,
+        30019
+      ],
+      [
+        40000,
+        40099
+      ]
+    ]
+  },
+  "execution": {
+    "status": "approved-ready",
+    "seedRange": [
+      58000,
+      58019
+    ],
+    "runAttemptMustEqual": 1,
+    "triggerToken": "[E005-58000-ONE-SHOT]",
+    "reportPath": "e005/bench/output/e005.3.6-three-arm-58000-58019.json",
+    "artifactName": "e005.3.6-three-arm-58000-58019"
+  },
+  "guardrails": {
+    "consumedDevelopmentRanges": [
+      [
+        10000,
+        10019
+      ],
+      [
+        20000,
+        20019
+      ],
+      [
+        30000,
+        30019
+      ],
+      [
+        40000,
+        40099
+      ],
+      [
+        50000,
+        50099
+      ],
+      [
+        51000,
+        51099
+      ],
+      [
+        52000,
+        52099
+      ],
+      [
+        53000,
+        53099
+      ],
+      [
+        54000,
+        54099
+      ],
+      [
+        55000,
+        55099
+      ],
+      [
+        56000,
+        56019
+      ],
+      [
+        57000,
+        57019
+      ]
+    ],
+    "reservedDevelopmentRanges": [
+      [
+        58000,
+        58019
+      ]
+    ],
+    "permanentlyClosedHeldOutRanges": [
+      [
+        30000,
+        30019
+      ],
+      [
+        40000,
+        40099
+      ]
+    ],
+    "noReuse": true,
+    "noSeedReplacement": true,
+    "noHeldOutAcceptance": true,
+    "noReruns": true
+  }
+}
