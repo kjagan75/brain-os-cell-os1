@@ -17,7 +17,7 @@ export class SharedCoreCandidatePolicy {
   #clockCounter = 0;
   revisions = [];
 
-  constructor({ episode, classificationStore, knowledgeStore, revisionRepository, namespace } = {}) {
+  constructor({ episode, classificationStore, knowledgeStore, revisionRepository, namespace, learningParameters = {} } = {}) {
     if (!episode || !Array.isArray(episode.observations) || !episode.initialBeliefs) {
       throw new TypeError("public benchmark episode is required");
     }
@@ -35,13 +35,17 @@ export class SharedCoreCandidatePolicy {
     this.#knowledgeStore = knowledgeStore;
     this.#revisionRepository = revisionRepository;
     this.namespace = namespace;
+    const {
+      minimumIndependentEvidence = 5,
+      minimumContradictions = 4,
+      priorWeight = 1,
+      minimumQuality = 0.8
+    } = learningParameters;
+    this.learningParameters = { minimumIndependentEvidence, minimumContradictions, priorWeight, minimumQuality };
     this.#cycle = new SharedKnowledgeLearningCycle({
       classificationStore,
       revisionRepository,
-      minimumIndependentEvidence: 5,
-      minimumContradictions: 4,
-      priorWeight: 3,
-      minimumQuality: 0.8,
+      ...this.learningParameters,
       idFactory: () => this.#nextId(),
       clock: () => new Date(Date.UTC(2026, 0, 1) + this.#clockCounter++ * 1000)
     });
