@@ -41,9 +41,10 @@ export class SharedCoreCandidatePolicy {
       minimumContradictions = 4,
       priorWeight = 1,
       predictionPriorWeight = 2,
+      predictionWindowSize = 7,
       minimumQuality = 0.8
     } = learningParameters;
-    this.learningParameters = { minimumIndependentEvidence, minimumContradictions, priorWeight, minimumQuality };
+    this.learningParameters = { minimumIndependentEvidence, minimumContradictions, priorWeight, predictionPriorWeight, predictionWindowSize, minimumQuality };
     this.#cycle = new SharedKnowledgeLearningCycle({
       classificationStore,
       revisionRepository,
