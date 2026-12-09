@@ -432,12 +432,12 @@ gates.overallPass=gates.completeness.pass
  &&gates.persistenceAndAudit.pass;
 
 const report={
- experiment:"E005.4 corrective independent held-out evaluation",
- mode:mode==="--validation"?"validation-only-evaluator-check":"one-shot-independent-held-out",
- status:mode==="--validation"?"validation-only-not-acceptance":"completed-once",
+ experiment:"E005.3.1 distribution-shift safety development",
+ mode:mode==="--development"?"development-only-new-candidate":"one-shot-independent-held-out",
+ status:mode==="--development"?"development-only-not-acceptance":"completed-once",
  source:{
   evaluatorSourceCommit:process.env.BRAIN_OS_EVALUATOR_SOURCE_COMMIT??process.env.BRAIN_OS_SOURCE_COMMIT??process.env.GITHUB_SHA??"local-uncommitted",
-  candidateSourceCommit:manifest.candidate.sourceCommit,
+  candidateSourceCommit:mode==="--heldout"?manifest.candidate.sourceCommit:(process.env.BRAIN_OS_CANDIDATE_SOURCE_COMMIT??"development-branch-unpinned"),
   manifestSha256,configurationSha256:configSha256
  },
  seeds,scenarioCount:manifest.data.scenarios.length,episodesPerScenario:seeds.length,
@@ -447,12 +447,12 @@ const report={
  acceptanceCriteria:manifest.acceptanceCriteria,
  pairedComparisons,perScenario,gates,rawResults
 };
-const outputPath=mode==="--validation"?"e005/bench/e005.4-validation-report.json":"e005/bench/e005.4-heldout-report.json";
+const outputPath=mode==="--development"?"e005/bench/e005.3.1-development-report.json":"e005/bench/e005.4-heldout-report.json";
 await writeFile(outputPath,JSON.stringify(report,null,2)+"\n");
 process.stdout.write(JSON.stringify({
  experiment:report.experiment,status:report.status,mode,seeds,scenarioCount:report.scenarioCount,
  episodesPerScenario:report.episodesPerScenario,totalEpisodePolicyRuns:report.totalEpisodePolicyRuns,
- overallPass:mode==="--validation"?"not-an-acceptance-decision":gates.overallPass,
- gates:mode==="--validation"?"validation report only":gates,reportPath:outputPath
+ overallPass:mode==="--development"?"not-an-acceptance-decision":gates.overallPass,
+ gates:mode==="--development"?"development report only":gates,reportPath:outputPath
 },null,2)+"\n");
 if(mode==="--heldout"&&!gates.overallPass)process.exitCode=1;
