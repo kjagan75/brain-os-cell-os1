@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { normalizeKnowledgeRecord } from "../../e0042b/src/knowledge-classification.mjs";
 import { runCognitiveCycle } from "../runtime/cognitive-cycle.mjs";
@@ -210,7 +211,7 @@ export async function runBookingWorkflowDemo({
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   runBookingWorkflowDemo({
     databasePath: process.argv[2] ?? ".brain-os-demo/booking-workflow.sqlite",
     bookingId: process.argv[3] ?? "BOOKING-DEMO-001"
