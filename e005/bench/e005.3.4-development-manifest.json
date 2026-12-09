@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "experiment": "E005.3.4 sequential drift detector paired development comparison",
+  "status": "development-only",
+  "executionAllowed": true,
+  "requiresExplicitUserApproval": false,
+  "data": {
+    "developmentSeeds": [
+      53000,
+      53099
+    ],
+    "stepsPerEpisode": 60,
+    "scenarios": [
+      "stationary-noise",
+      "reliable-contradiction",
+      "distribution-shift",
+      "transient-noise",
+      "misleading-dependent-evidence",
+      "context-definition-mismatch",
+      "return-to-baseline"
+    ],
+    "baselines": [
+      "no-update",
+      "naive-overwrite",
+      "majority-recency"
+    ],
+    "majorityWindow": 7,
+    "majorityPriorWeight": 3,
+    "candidateModes": [
+      "e005-3.3-control",
+      "bidirectional-page-hinkley"
+    ],
+    "expectedPolicyEpisodes": 3500,
+    "expectedCandidateObservationEvents": 84000
+  },
+  "detectors": {
+    "pageHinkley": "Bidirectional Page-Hinkley over absolute residuals; re-arm after each signal",
+    "fixedWindow": "Absolute difference between fixed baseline and recent residual windows; reset/re-baseline after each signal"
+  },
+  "evaluation": {
+    "unitOfAnalysis": "one complete seeded episode",
+    "pairing": "same scenario and seed across controls and detector candidate",
+    "learnerInputs": "public observations only; scenario labels, evaluator truth and future change points remain evaluator-only",
+    "reportMetrics": [
+      "scenario-level change detection recall",
+      "false challenge episodes/rate",
+      "detection delay",
+      "revision recall",
+      "false revision rate",
+      "regression count/rate",
+      "Brier score",
+      "expected utility",
+      "calibration",
+      "audit completeness",
+      "journal event uniqueness",
+      "detector replay equivalence"
+    ],
+    "developmentGates": {
+      "reliableContradictionDetectionRecallAtLeast": 0.9,
+      "moderateShiftDetectionRecallAtLeast": 0.9,
+      "returnToBaselineChangeDetectionRecallAtLeast": 0.9,
+      "falseRevisionRateAtMost": 0.05,
+      "postShiftReversionsAtMost": 0,
+      "auditCompletenessRate": 1,
+      "controlAndDetectorRevisionDecisionsMustMatch": true
+    }
+  },
+  "guardrails": {
+    "permanentlyClosedRanges": [
+      [
+        30000,
+        30019
+      ],
+      [
+        40000,
+        40099
+      ],
+      [
+        50000,
+        50099
+      ],
+      [
+        51000,
+        51099
+      ],
+      [
+        52000,
+        52099
+      ]
+    ],
+    "developmentRangeOnly": true,
+    "noHeldOutAcceptance": true,
+    "noSeedReplacementOrReuse": true
+  }
+}
