@@ -91,9 +91,11 @@ test("baseline policies do not mix evidence across distinct contexts", () => {
   assert.equal(naive.predict("region-a"), 0);
   assert.equal(naive.predict("region-b"), 1);
 
-  const majority = createBaseline("majority-recency", episode, { window: 3 });
-  majority.observe({ index: 0, context: "region-a", value: false });
-  majority.observe({ index: 1, context: "region-b", value: true });
+  const majority = createBaseline("majority-recency", episode, { window: 3, priorWeight: 3 });
+  for (let index = 0; index < 3; index += 1) {
+    majority.observe({ index, context: "region-a", value: false });
+    majority.observe({ index: index + 3, context: "region-b", value: true });
+  }
   assert.equal(majority.predict("region-a"), 0);
   assert.equal(majority.predict("region-b"), 1);
 });
