@@ -228,6 +228,69 @@ export class SharedKnowledgeLearningCycle {
   }
 
   /**
+   * Executes the selected check through a caller-supplied deterministic adapter.
+   * The executor must return an explicit verified, unavailable or failed status.
+   * Only verified results may carry evidence metadata; this method records the
+   * result but deliberately does not revise a belief or infer evaluator truth.
+   */
+  async executeVerification({ beliefKey, context, candidates, executor } = {}) {
+    if (typeof executor !== "function") throw new TypeError("verification executor is required");
+    const selection = this.selectVerification({ beliefKey, context, candidates });
+    const candidate = candidates.find(item => item.id === selection.selectedCheckId);
+    let result;
+    if (!candidate) {
+      result = { status: "unavailable", reason: "no-informative-check", selectedCheckId: null };
+    } else {
+      try {
+        const response = await executor({
+          checkId: candidate.id, candidate: structuredClone(candidate),
+          beliefKey, context
+        });
+        if (!response || !["verified", "unavailable", "failed"].includes(response.status)) {
+          throw new TypeError("executor must return status verified, unavailable or failed");
+        }
+        if (response.status === "verified") {
+          const outcomeId = required(response.outcomeId, "verification outcomeId");
+          if (!candidate.outcomes.some(item => item.id === outcomeId)) {
+            throw new Error("executor returned an outcome not declared by the selected check");
+          }
+          const quality = unit(response.quality, "verification quality");
+          if (response.integrity !== "verified") throw new Error("verified result requires verified integrity");
+          result = {
+            status: "verified", selectedCheckId: candidate.id, outcomeId,
+            sourceId: required(response.sourceId, "verification sourceId"),
+            lineageId: required(response.lineageId, "verification lineageId"),
+            evidenceRef: required(response.evidenceRef, "verification evidenceRef"),
+            quality, integrity: "verified",
+            observedAt: new Date(response.observedAt ?? this.clock()).toISOString()
+          };
+        } else {
+          result = {
+            status: response.status, selectedCheckId: candidate.id,
+            reason: typeof response.reason === "string" && response.reason.trim()
+              ? response.reason.trim() : response.status
+          };
+        }
+      } catch (error) {
+        result = {
+          status: "failed", selectedCheckId: candidate.id,
+          reason: error instanceof Error ? error.message : "verification executor failed"
+        };
+      }
+    }
+    const recordedAt = this.clock().toISOString();
+    const recorded = {
+      beliefKey, context, selectionDecision: selection.decision,
+      selectedCheckId: selection.selectedCheckId,
+      expectedInformationGain: selection.expectedInformationGain,
+      informationGainPerCost: selection.informationGainPerCost,
+      cost: candidate?.cost ?? null, ...result, recordedAt
+    };
+    this.#recordTrace("verification-execution", recorded);
+    return structuredClone(recorded);
+  }
+
+  /**
    * Compares a bounded set of alternative explanations against explicitly
    * supplied, verified observations. This ranks hypotheses only: it never
    * mutates the current belief or treats evaluator truth as evidence.
