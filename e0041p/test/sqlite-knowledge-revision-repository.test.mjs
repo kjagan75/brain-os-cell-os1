@@ -332,8 +332,68 @@ test("upgrades the existing learning journal schema without losing prior events"
 });
 
 
+test("learning journal retries are idempotent and conflicting event ID reuse is rejected", async t => {
+  const filePath = await fixture(t);
+  const store = await new SqliteKnowledgeStore({ filePath }).open();
+  await store.add(record("v1", "Original"));
+  const revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  revisions.bootstrapBelief({ beliefKey: "claim:idempotent", recordId: "v1", reason: "test" });
+
+  const event = {
+    eventId: "observation:idempotent",
+    eventType: "observation",
+    beliefKey: "claim:idempotent",
+    predictionId: "prediction:idempotent",
+    payload: { predictionId: "prediction:idempotent", decision: "retain" },
+    occurredAt: "2026-12-09T10:00:00.000Z"
+  };
+  const first = revisions.appendLearningEvent(event);
+  const retry = revisions.appendLearningEvent(event);
+  assert.deepEqual(retry, first);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:idempotent", eventType: "observation" }).length, 1);
+  assert.throws(() => revisions.appendLearningEvent({
+    ...event, payload: { predictionId: "prediction:idempotent", decision: "revise" }
+  }), /conflicting reuse of learning eventId/);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:idempotent", eventType: "observation" }).length, 1);
+
+  const revisionEvent = {
+    eventId: "observation:atomic-idempotent",
+    eventType: "observation",
+    beliefKey: "claim:idempotent",
+    predictionId: "prediction:atomic-idempotent",
+    payload: { predictionId: "prediction:atomic-idempotent", decision: "revised" },
+    occurredAt: "2026-12-09T10:01:00.000Z"
+  };
+  const commit = () => revisions.reviseBeliefWithLearningEvent({
+    beliefKey: "claim:idempotent", expectedCurrentRecordId: "v1",
+    newRecord: record("v2", "Revised"), reason: "verified evidence",
+    observationRefs: ["prediction:atomic-idempotent"], evidenceRefs: ["ev-2"],
+    learningEvent: revisionEvent
+  });
+  const committed = commit();
+  const retried = commit();
+  assert.equal(committed.head.record.id, "v2");
+  assert.equal(retried.head.record.id, "v2");
+  assert.equal(revisions.getCurrent("claim:idempotent").version, 2);
+  assert.equal(revisions.listEvents("claim:idempotent").filter(item => item.eventType === "revise").length, 1);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:idempotent", eventType: "observation" }).length, 2);
+  assert.throws(() => revisions.reviseBeliefWithLearningEvent({
+    beliefKey: "claim:idempotent", expectedCurrentRecordId: "v2",
+    newRecord: record("v3", "Conflicting revision"), reason: "conflicting retry",
+    learningEvent: { ...revisionEvent, payload: { decision: "different" } }
+  }), /conflicting reuse of learning eventId/);
+
+  await revisions.close();
+  await store.close();
+});
+
 test("P0.4 injected SQLite failures roll back every revision transaction boundary and allow retry", async t => {
   const cases = [
+    {
+      name: "revised record insert",
+      trigger: `CREATE TRIGGER inject_revised_record BEFORE INSERT ON knowledge_records
+        WHEN NEW.id='v2' BEGIN SELECT RAISE(ABORT,'injected revised-record failure'); END;`
+    },
     {
       name: "revision event insert",
       trigger: `CREATE TRIGGER inject_revision_event BEFORE INSERT ON knowledge_revision_events
@@ -382,6 +442,7 @@ test("P0.4 injected SQLite failures roll back every revision transaction boundar
     assert.equal(revisions.listLearningJournal({ beliefKey, eventType: "observation" }).length, 0);
 
     faultDb.exec("DROP TRIGGER " + (
+      scenario.name === "revised record insert" ? "inject_revised_record" :
       scenario.name === "revision event insert" ? "inject_revision_event" :
       scenario.name === "belief head update" ? "inject_head_update" : "inject_learning_journal"
     ));
