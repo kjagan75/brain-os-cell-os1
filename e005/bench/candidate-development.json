@@ -6,6 +6,8 @@
     "minimumIndependentEvidence": 4,
     "minimumContradictions": 3,
     "priorWeight": 1,
+    "predictionPriorWeight": 2,
+    "predictionWindowSize": 7,
     "minimumQuality": 0.8
   }
 }
