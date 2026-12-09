@@ -112,6 +112,7 @@ test("classification projection survives closing and reopening the shared SQLite
 
   knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
   revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  closed = false;
   const restored = restoreKnowledgeClassification(knowledgeStore);
   const headAfterReopen = revisionRepository.getCurrent("e005:restart-projection:region-a");
 
@@ -188,6 +189,7 @@ test("fresh learning-cycle objects restore outstanding predictions and evidence 
 
   knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
   revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  closed = false;
   const restoredClassification = restoreKnowledgeClassification(knowledgeStore);
   const restoredCycle = new SharedKnowledgeLearningCycle({
     classificationStore: restoredClassification, revisionRepository,
