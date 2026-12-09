@@ -190,7 +190,18 @@ try {
       }
       const control = await runCandidate(publicEpisode, "e005-3.3-control");
       const detector = await runCandidate(publicEpisode, "bidirectional-page-hinkley");
-      const revisionsMatch = JSON.stringify(control.revisions) === JSON.stringify(detector.revisions);
+      const revisionDecisionSignature = revisions => revisions.map(item => ({
+        index: item.index, context: item.context, before: item.before, after: item.after,
+        confirmationWindowContradictionCounts: item.confirmationWindowContradictionCounts,
+        confirmationWindowEvidenceSize: item.confirmationWindowEvidenceSize,
+        confirmationWindowsRequired: item.confirmationWindowsRequired,
+        recentEvidenceWindowSize: item.recentEvidenceWindowSize,
+        recentEvidenceContradictionCount: item.recentEvidenceContradictionCount
+      }));
+      // Compare decisions and gate metrics, not episode-specific IDs or source
+      // references: control and detector runs intentionally have distinct provenance.
+      const revisionsMatch = JSON.stringify(revisionDecisionSignature(control.revisions))
+        === JSON.stringify(revisionDecisionSignature(detector.revisions));
       if (!revisionsMatch) {
         throw new Error("detector-only telemetry changed revision decisions for " + scenario + ":" + seed);
       }
