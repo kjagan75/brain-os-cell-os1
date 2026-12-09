@@ -2,7 +2,7 @@
 
 **Version:** 1.1  
 **Last reviewed:** 2026-12-09  
-**Status:** E005 active; E005.1 and E005.2 merged; E005.3.4 development in progress on draft PR #59; E005 acceptance not achieved  
+**Status:** E005 active; E005.1 and E005.2 merged; E005.3.4 stale evidence-window correction implemented and CI-validated on draft PR #59; prior development benchmark failed efficacy gates; E005 acceptance not achieved  
 **Canonical rule:** This document is the long-range product and architecture plan. `docs/EXPERIMENT_ROADMAP.md` tracks experiment evidence and current status; each milestone plan defines its detailed implementation and acceptance gates.
 
 ## 1. Mission
@@ -170,9 +170,9 @@ This section supersedes stale execution statements in earlier sections where the
 - **E005.1:** benchmark foundation accepted and merged (PR #53).
 - **E005.2:** append-only revision persistence accepted and merged (PR #54); uses the existing SQLite knowledge store.
 - **E005.3:** shared cognitive learning implementation and corrective work remain draft/unmerged (PRs #55, #57, #58). The one-shot E005.4 held-out acceptance failed and is immutable; do not describe E005 as accepted.
-- **E005.3.4:** active development increment on PR #59, branch `e005-3-sequential-drift-challenge`. E005.3.4a pure sequential residual and fixed-window detectors passed BRAIN-OS CI #704. E005.3.4b integration connects the Page-Hinkley-style detector to the shared learning cycle, adds append-only SQLite journal migration/replay and challenge-only isolation tests. BRAIN-OS CI #718 passed on exact head `5d7f7ec645860479cb5e0bffae2d7f913d02db48`; the E005.3.4c development harness is now prepared with bidirectional/re-armed detection, a return-to-baseline scenario and a detector-disabled revision control. The proposed 53000–53099 range was checked and remains unused; no development benchmark has yet been run.
-- **Next:** E005.3.4b integrates challenge-only drift detection into the shared learning cycle and existing SQLite journal, with restart/replay equivalence and structural tests proving a drift alert cannot revise knowledge. Then E005.3.4c paired development experiments and E005.3.4d candidate review/freeze.
-- **Acceptance safety:** no held-out rerun is authorised. Closed seed ranges 30000–30019, 40000–40099, 50000–50099, 51000–51099 and 52000–52099 must never be reused. Proposed 53000–53099 is development-only and must be checked against manifests and CI history before use.
+- **E005.3.4:** active development increment on PR #59, branch `e005-3-sequential-drift-challenge`. The 54000–54099 development benchmark completed with `overallPass=false`: nine first-revision regressions on return-to-baseline and excessive false detector challenges in stationary/transient scenarios. Root cause was stale contradictory evidence in a confirmation window. The learning gate now requires the latest two observations to support a first revision; later reversals retain three complete windows plus a latest-two recency check. Detector alerts remain challenge-only. BRAIN-OS CI run [48340741159](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48340741159) passed on exact head `efeb2eb0bf04632dcb3fe3c584e64ca8678c7077`: shared-core 54/54, detector 7/7, preflight and fixture smoke/report validation passed. Full benchmark was skipped.
+- **Next:** identify and verify a genuinely fresh development-only seed range, then obtain explicit approval before one new paired benchmark. Review per-scenario regressions and false challenges before any further tuning. PR #59 remains draft/open/unmerged.
+- **Acceptance safety:** E005 is not accepted. Seed ranges 30000–30019, 40000–40099, 50000–50099, 51000–51099, 52000–52099, 53000–53099 and 54000–54099 are closed and must never be reused. No held-out rerun is authorized.
 - **E006–E008:** remain planned and blocked by E005 completion/review. Do not start E006 while E005 is unaccepted.
 - **Deferred:** Thirukkural, language/application validation, coding application work, A1.3/A1.4/A1.5 and historical experiment reruns remain deferred and are not E005 gates.
 
