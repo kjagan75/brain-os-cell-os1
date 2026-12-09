@@ -47,6 +47,7 @@ const revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePat
 const classificationStore = new KnowledgeClassification();
 const rawResults = [];
 let episodeOrdinal = 0;
+let currentEvaluation = null;
 
 async function runBaseline(policyName, publicEpisode) {
   const policy = createBaseline(policyName, publicEpisode, {
@@ -59,7 +60,7 @@ async function runBaseline(policyName, publicEpisode) {
     await policy.observe(observation);
   }
   return {
-    scenario: null, seed: null, policy: policyName,
+    policy: policyName,
     metrics: scoreEpisode({ predictions, observations: publicEpisode.observations, evaluation: currentEvaluation, revisions: policy.revisions })
   };
 }
