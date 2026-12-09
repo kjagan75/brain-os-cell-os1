@@ -190,6 +190,10 @@ function summarize(rows) {
   }
   return [...byScenarioPolicy.entries()].map(([key, items]) => {
     const [scenario, policy] = key.split("::");
+    const revisionMetrics = items.map(item => item.revisionChangeDetection).filter(Boolean);
+    const revisionChangePoints = revisionMetrics.reduce((sum, item) => sum + item.changePointCount, 0);
+    const revisionDetectedChanges = revisionMetrics.reduce((sum, item) => sum + item.detectedChangeCount, 0);
+    const revisionDelays = revisionMetrics.map(item => item.meanDetectionDelay).filter(Number.isFinite);
     const detectorRows = items.filter(item => item.detector);
     const summarizeDetector = detectorName => {
       const metrics = detectorRows.map(item => item.detector[detectorName]);
@@ -211,6 +215,10 @@ function summarize(rows) {
       meanExpectedBrierScore: mean(items.map(item => item.metrics.expectedBrierScore)),
       meanExpectedDecisionUtility: mean(items.map(item => item.metrics.expectedDecisionUtility)),
       meanRevisionCount: mean(items.map(item => item.metrics.revisionCount)),
+      revisionChangePoints,
+      revisionDetectedChangeCount: revisionDetectedChanges,
+      revisionDetectionRecall: revisionChangePoints === 0 ? null : revisionDetectedChanges / revisionChangePoints,
+      meanRevisionDetectionDelay: mean(revisionDelays),
       falseRevisionEpisodes: items.filter(item => item.metrics.falseRevisionCount > 0).length,
       falseRevisionEpisodeRate: items.filter(item => item.metrics.falseRevisionCount > 0).length / items.length,
       regressionCount: items.reduce((sum, item) => sum + item.metrics.regressionCount, 0),
