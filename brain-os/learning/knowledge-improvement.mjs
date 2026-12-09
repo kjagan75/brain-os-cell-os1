@@ -599,7 +599,7 @@ export class SharedKnowledgeLearningCycle {
     const reaffirmed = Boolean(decision?.eventType === "reaffirm");
     const result = {
       ...baseTrace,
-      decision: reaffirmed ? "reaffirmed" : contradicts ? "challenge" : "retain",
+      decision: contradicts ? "challenge" : "retain",
       evidenceGate: challengeStarted ? "challenge-started" : reaffirmed ? "reaffirmed" : "pending",
       contradicts,
       reason: challengeStarted ? "awaiting-independent-confirmation"
