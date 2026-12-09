@@ -554,17 +554,17 @@ test("learning journal keyset pagination reads beyond 10,000 rows without gaps o
 
   const first = revisions.listLearningJournal({ beliefKeyPrefix: "page:one", limit: 10000 });
   assert.equal(first.length, 10000);
-  assert.equal(first[0].payload.index, undefined, "bootstrap is included in the first page");
-  assert.equal(first[1].payload.index, 0);
-  assert.equal(first.at(-1).payload.index, 9998);
+  assert.equal(first[0].payload.index, 0);
+  assert.equal(first[1].payload.index, 1);
+  assert.equal(first.at(-1).payload.index, 9999);
 
   const second = revisions.listLearningJournal({
     beliefKeyPrefix: "page:one", limit: 10000, afterSequence: first.at(-1).sequence
   });
-  assert.equal(second.length, 6);
-  assert.equal(second[0].payload.index, 9999);
+  assert.equal(second.length, 5);
+  assert.equal(second[0].payload.index, 10000);
   assert.equal(second.at(-1).payload.index, 10004);
-  assert.equal(new Set([...first, ...second].map(item => item.eventId)).size, 10006);
+  assert.equal(new Set([...first, ...second].map(item => item.eventId)).size, 10005);
   assert.ok([...first, ...second].every(item => item.beliefKey === "page:one"));
   assert.throws(() => revisions.listLearningJournal({ limit: 100001 }), /limit must be an integer from 1 to 100000/);
   assert.throws(() => revisions.listLearningJournal({ afterSequence: -1 }), /afterSequence must be a non-negative safe integer/);
