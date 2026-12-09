@@ -141,3 +141,66 @@ test("stale predictions cannot revise a newer current head", async t => {
   assert.equal(result.reason, "stale-prediction");
   assert.equal(revisions.getCurrent("claim:region-a").version, 2);
 });
+
+
+test("verification selector chooses the highest expected information gain per unit cost", async t => {
+  const { cycle } = await setup(t);
+  const result = cycle.selectVerification({
+    beliefKey: "claim:region-a",
+    context: "region-a",
+    candidates: [
+      {
+        id: "uninformative", cost: 1,
+        outcomes: [
+          { id: "yes", likelihoodIfTrue: 0.5, likelihoodIfFalse: 0.5 },
+          { id: "no", likelihoodIfTrue: 0.5, likelihoodIfFalse: 0.5 }
+        ]
+      },
+      {
+        id: "discriminating-check", cost: 1,
+        outcomes: [
+          { id: "positive", likelihoodIfTrue: 0.9, likelihoodIfFalse: 0.1 },
+          { id: "negative", likelihoodIfTrue: 0.1, likelihoodIfFalse: 0.9 }
+        ]
+      },
+      {
+        id: "expensive-check", cost: 10,
+        outcomes: [
+          { id: "positive", likelihoodIfTrue: 0.99, likelihoodIfFalse: 0.01 },
+          { id: "negative", likelihoodIfTrue: 0.01, likelihoodIfFalse: 0.99 }
+        ]
+      }
+    ]
+  });
+  assert.equal(result.decision, "selected");
+  assert.equal(result.selectedCheckId, "discriminating-check");
+  assert.ok(result.expectedInformationGain > 0);
+  assert.equal(cycle.getTrace().at(-1).type, "verification-selection");
+});
+
+test("verification selector reports no informative check and rejects invalid likelihood mass", async t => {
+  const { cycle } = await setup(t);
+  const result = cycle.selectVerification({
+    beliefKey: "claim:region-a",
+    context: "region-a",
+    candidates: [{
+      id: "uninformative", cost: 1,
+      outcomes: [
+        { id: "yes", likelihoodIfTrue: 0.5, likelihoodIfFalse: 0.5 },
+        { id: "no", likelihoodIfTrue: 0.5, likelihoodIfFalse: 0.5 }
+      ]
+    }]
+  });
+  assert.equal(result.decision, "no-informative-check");
+  assert.equal(result.selectedCheckId, null);
+  assert.throws(() => cycle.selectVerification({
+    beliefKey: "claim:region-a", context: "region-a",
+    candidates: [{
+      id: "invalid", cost: 1,
+      outcomes: [
+        { id: "yes", likelihoodIfTrue: 0.8, likelihoodIfFalse: 0.5 },
+        { id: "no", likelihoodIfTrue: 0.8, likelihoodIfFalse: 0.5 }
+      ]
+    }]
+  }), /must sum to one/);
+});
