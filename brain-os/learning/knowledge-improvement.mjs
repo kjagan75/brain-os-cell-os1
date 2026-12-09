@@ -46,6 +46,7 @@ export class SharedKnowledgeLearningCycle {
     priorWeight = 3,
     minimumQuality = 0.8,
     predictionLearningRate = 0.25,
+    beliefKeyPrefix = null,
     idFactory = randomUUID,
     clock = () => new Date()
   } = {}) {
@@ -74,14 +75,29 @@ export class SharedKnowledgeLearningCycle {
     this.priorWeight = priorWeight;
     this.#predictionLearningRate = predictionLearningRate;
     this.#minimumQuality = unit(minimumQuality, "minimumQuality");
+    if (beliefKeyPrefix !== null) beliefKeyPrefix = required(beliefKeyPrefix, "beliefKeyPrefix");
     if (typeof idFactory !== "function" || typeof clock !== "function") throw new TypeError("idFactory and clock must be functions");
     this.idFactory = idFactory;
     this.clock = clock;
-    // Restore the durable audit trail and any prediction that has not yet received an observation.
-    const journal = this.#revisions.listLearningJournal();
+    // Restore the complete scoped audit trail using keyset pages. Never silently
+    // truncate recovery at the repository's per-query page limit.
+    const journal = [];
+    let afterSequence = 0;
+    while (true) {
+      const page = this.#revisions.listLearningJournal({
+        beliefKeyPrefix, limit: 10000, afterSequence
+      });
+      journal.push(...page);
+      if (page.length < 10000) break;
+      const nextSequence = page.at(-1)?.sequence;
+      if (!Number.isSafeInteger(nextSequence) || nextSequence <= afterSequence) {
+        throw new Error("learning journal pagination did not advance");
+      }
+      afterSequence = nextSequence;
+    }
     const consumed = new Set(journal.filter(item => item.type === "observation").map(item => item.predictionId));
     for (const item of journal) {
-      this.#trace.push({ type: item.type, ...item.payload });
+      this.#trace.push({ type: item.type, eventId: item.eventId, sequence: item.sequence, ...item.payload });
       if (item.type === "prediction") {
         const prediction = item.payload;
         const key = item.beliefKey + "::" + prediction.context;
@@ -93,6 +109,9 @@ export class SharedKnowledgeLearningCycle {
       if (item.type === "observation") {
         const observation = item.payload;
         const key = item.beliefKey + "::" + observation.context;
+        if (observation.decision === "unresolved" || ["challenge-started", "reaffirmed", "revised"].includes(observation.evidenceGate)) {
+          this.#pending.set(key, []);
+        }
         if (observation.decision !== "unresolved") {
           const priorForecast = this.#forecast.get(key) ?? 0.5;
           const forecast = Number.isFinite(observation.forecastProbability)
@@ -103,16 +122,16 @@ export class SharedKnowledgeLearningCycle {
           const lineageSet = this.#lineages.get(item.beliefKey) ?? new Set();
           lineageSet.add(observation.lineageId);
           this.#lineages.set(item.beliefKey, lineageSet);
-          if (observation.decision === "revised") {
-            this.#pending.set(key, []);
-          } else {
+          if (!["challenge-started", "reaffirmed", "revised"].includes(observation.evidenceGate)) {
             const pending = this.#pending.get(key) ?? [];
             pending.push({
               ...observation,
               probability: observation.value ? 1 : 0,
-              contradicts: observation.decision === "challenge"
+              contradicts: Boolean(observation.contradicts)
             });
-            if (pending.length > this.#minimumIndependentEvidence) pending.shift();
+            const head = this.#revisions.getCurrent(item.beliefKey);
+            const windowSize = this.#minimumIndependentEvidence * (head?.version > 1 ? 2 : 1);
+            while (pending.length > windowSize) pending.shift();
             this.#pending.set(key, pending);
           }
         }
