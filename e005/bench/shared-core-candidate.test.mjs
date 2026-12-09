@@ -67,6 +67,23 @@ test("benchmark candidate leaves low-quality observations unresolved", async t =
   assert.equal(candidate.revisions.length, 0);
 });
 
+
+test("forecasts adapt from recent independent evidence while validated revisions keep their stricter gate", async t => {
+  const episode = { episodeId: "candidate-adaptive-forecast", initialBeliefs: { "region-a": 0.9 }, observations: [] };
+  const { candidate, revisionRepository } = await setup(t, episode);
+  let probability = 0.9;
+  for (let index = 0; index < 7; index += 1) {
+    probability = await candidate.predict("region-a");
+    await candidate.observe(observation(index, false));
+    if (index === 0) {
+      assert.equal(revisionRepository.getCurrent("e005:candidate-test:region-a").version, 1);
+    }
+  }
+  assert.equal(revisionRepository.getCurrent("e005:candidate-test:region-a").version, 2);
+  assert.ok(probability > 0.1 && probability < 0.2, "forecast should adapt toward the recent evidence window");
+  assert.equal(await candidate.predict("region-a"), 0.1125);
+});
+
 test("candidate retains a prediction when observation persistence fails and retries exactly once", async t => {
   const episode = { episodeId: "candidate-retry", initialBeliefs: { "region-a": 0.9 }, observations: [] };
   const { candidate, revisionRepository } = await setup(t, episode);
