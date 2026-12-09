@@ -231,3 +231,43 @@ The candidate clearly beats no-update and naive-overwrite on the combined change
 The audit result exposed an evaluation/recovery limitation: the cycle reconstructs its trace using `listLearningJournal()` with the default 10,000-event limit, while this experiment creates more than 10,000 prediction/observation journal events. The evaluator then sums cumulative snapshots as if they were per-episode counts. The reported 396,360 is therefore not a valid unique-event count. Before any future acceptance work, journal replay must be paginated or scoped by belief key, and audit accounting must count unique event IDs exactly once. This finding does not authorize another run on seeds 30000–30019.
 
 **Disposition:** E005.3 remains unaccepted; PR #55 stays draft/open/unmerged. Do not tune against, replace, or rerun this held-out set. Next work is a separate corrective increment addressing revision regressions under distribution shift, the misleading-evidence outcome, and bounded/paginated journal recovery. A new independent evaluation requires a new pre-registered held-out set and explicit approval.
+
+
+## E005 corrective implementation — journal recovery and revision safety (2026-12-09)
+
+This corrective increment is isolated in PR #57 and does not rewrite the E005.4 one-shot result or alter PR #55's historical candidate.
+
+### Root causes addressed
+
+1. **Journal truncation:** `listLearningJournal()` used a 10,000-row default with no continuation cursor. A reconstructed cycle silently restored only the first page.
+2. **Cross-episode restoration:** the benchmark reused one SQLite repository across episodes, while each candidate cycle restored the entire database journal. This caused old episode traces to be counted again and could restore unrelated pending predictions.
+3. **Revision oscillation:** one contradictory observation immediately challenged a belief, and the same rolling window could revise it. Later 3-of-4 samples could reverse the revision; the original pre-revision prior was also reused instead of the current probability.
+4. **Stale evidence across interruptions:** unresolved low-quality, unverified, dependent, context-mismatched or stale observations did not clear the pending evidence window. Older evidence could therefore be combined with observations after a long interruption.
+
+### Corrective changes
+
+- Add keyset pagination using the immutable journal `sequence` value (`afterSequence`) and optional exact belief-key or belief-key-prefix scoping. Preserve the existing array-returning API and 100,000 maximum explicit query limit.
+- Restore journal history in 10,000-row pages; recovery fails closed if a page cursor does not advance.
+- Scope benchmark cycle restoration to `e005:<episode-namespace>:`, preventing cross-episode trace and prediction recovery.
+- Make the first contradictory observation challenge-only. A separate fresh confirmation window is required before the first revision.
+- After a revision, require two consecutive, non-overlapping confirmation windows before a subsequent reversal. Failed full windows are discarded rather than rolled forward.
+- Clear pending evidence on rejected or stale observations and after challenge, reaffirmation, revision or a failed confirmation window.
+- Calculate each new revision from the current belief probability, not the original probability from before earlier revisions.
+- Add regression tests for pagination beyond 10,000 events, namespace isolation, interrupted/unverified evidence, revision oscillation and restart recovery of partially completed confirmation windows.
+
+### Corrective validation status
+
+PR #57 is draft/open/unmerged. CI is pending; no claim of passing tests or acceptance is made yet. The historical held-out seeds 30000–30019 remain closed and are not reused. The corrective branch runs ordinary regression and development validation only; it does not run a held-out evaluation.
+
+### Proposed next acceptance protocol — not frozen and not executed
+
+The proposal is stored in `e005/bench/e005.4-corrective-evaluation-proposal.json`.
+
+- **Proposed independent seeds:** 40000–40099 (100 per scenario), disjoint from the previously used training (10000–10019), validation (20000–20019) and closed held-out (30000–30019) ranges.
+- **Scope:** six existing scenarios × 100 seeds × 60 observations × four policies = 2,400 policy-episodes and 36,000 candidate observation events.
+- **Controls:** no-update, naive-overwrite and majority/recency; paired by identical scenario and seed.
+- **Statistics:** two-sided 95% Student-t intervals for paired continuous-metric differences; one-sided 95% Wilson upper bounds for revision-rate gates; intersection-union decision requiring every confirmatory gate to pass.
+- **New safety gates:** misleading/dependent-evidence revisions = 0; distribution-shift revision regression <=5%; no post-shift reversion after the first correct shift revision; stationary/transient/context-mismatch false-revision rates <=5%; every revision must cite only independent, verified, quality-qualified evidence.
+- **Persistence gates:** exactly 60 unique observation journal events per episode, 100% complete audit fields, gap-free pagination and restart recovery tests.
+
+This is a proposal only. The source commit and configuration hash must be pinned after corrective CI passes, the proposal must be frozen and hashed, and explicit user approval is required before executing seeds 40000–40099 once. No evaluation has been started or authorized by this proposal.
