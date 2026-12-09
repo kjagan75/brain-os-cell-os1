@@ -134,7 +134,7 @@ test("failed journal insert rolls back the new record, revision event and head u
       eventType: "observation", beliefKey: "claim:atomic-rollback", predictionId: "already-observed",
       payload: { predictionId: "already-observed", decision: "revised" }
     }
-  }), /UNIQUE constraint/);
+  }), /conflicting reuse of learning eventId/);
   assert.equal(store.get("v2"), null);
   assert.equal(revisions.getCurrent("claim:atomic-rollback").record.id, "v1");
   assert.equal(revisions.listEvents("claim:atomic-rollback").length, beforeEvents);
