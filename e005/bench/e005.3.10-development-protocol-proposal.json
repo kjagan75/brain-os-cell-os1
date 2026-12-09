@@ -191,7 +191,7 @@
     "returnToBaselineDecreaseDetectionEpisodesAtLeast": 18
   },
   "preExecutionRequirements": [
-    "User explicitly approves the proposed 59000-59019 development range and this frozen protocol.",
+    "User explicitly approves the proposed 59000-59019 development range and this protocol.",
     "Implement a dedicated one-shot runner and report validator pinned to this candidate and protocol.",
     "Run only non-consuming preflight and synthetic fixture tests before approval; verify no path can trigger an efficacy run from ordinary CI.",
     "Record the approved manifest hash and one-shot trigger token; execute only on the explicit approved push.",
@@ -223,5 +223,6 @@
       ],
       "outcome": "acceptance failed: three post-shift reversions; range permanently closed; this was a separate full learning-cycle candidate, not this detector-only comparison"
     }
-  }
+  },
+  "protocolFreeze": "Freeze the exact protocol and runner hashes after user approval and before execution; any change requires a new review and approval."
 }
