@@ -41,7 +41,7 @@ jobs:
         env:
           BRAIN_OS_EXPECTED_FIRST_SEED: "9000"
           BRAIN_OS_EXPECTED_LAST_SEED: "9000"
-          BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node e005/bench/validate-e00534-development-report.mjs /tmp/e005.3.4-smoke-report.json
       - name: Validate E005.3.4 development report before retention
         if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, '[E00534-DEV-ONCE-54000-54099]')
