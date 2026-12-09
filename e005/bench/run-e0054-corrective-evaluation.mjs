@@ -392,7 +392,8 @@ const changeDetectionGates = Object.fromEntries(["reliable-contradiction","distr
   const delays = detectedRows.map(row => row.metrics.meanDetectionDelay).filter(Number.isFinite);
   return [scenario, { episodes: rows.length, detectedEpisodes: detectedRows.length, correctionRecall: recall, minimumCorrectionRecall: 0.9, meanDetectionDelay: delays.length ? mean(delays) : null, pass: recall >= 0.9 }];
 }));
-const gates={\n  completeness:{
+const gates={
+  completeness:{
     expectedPolicyRuns,observedPolicyRuns:rawResults.length,uniquePolicyRuns,
     missingPolicyRuns,
     pass:rawResults.length===expectedPolicyRuns&&uniquePolicyRuns&&missingPolicyRuns.length===0
@@ -442,7 +443,8 @@ gates.overallPass=gates.completeness.pass
  &&Object.values(gates.changeDetection).every(item=>item.pass);
 
 const developmentAcceptanceCriteria = structuredClone(manifest.acceptanceCriteria);
-developmentAcceptanceCriteria.revisionSafety.revisionGate = "Development candidate: first revision requires at least six contradictions in one fresh eight-observation window; each subsequent reversal requires three consecutive fresh non-overlapping four-observation windows, each with at least three contradictions.";\ndevelopmentAcceptanceCriteria.changeDetection = { minimumCorrectionRecall: 0.9, scenarios: ["reliable-contradiction", "distribution-shift"] };
+developmentAcceptanceCriteria.revisionSafety.revisionGate = "Development candidate: first revision requires at least six contradictions in one fresh eight-observation window; each subsequent reversal requires three consecutive fresh non-overlapping four-observation windows, each with at least three contradictions.";
+developmentAcceptanceCriteria.changeDetection = { minimumCorrectionRecall: 0.9, scenarios: ["reliable-contradiction", "distribution-shift"] };
 const report={
  experiment:"E005.3.3 first-revision sensitivity and distribution-shift development",
  mode:mode==="--development"?"development-only-new-candidate":"one-shot-independent-held-out",
