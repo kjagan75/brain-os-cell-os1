@@ -29,7 +29,7 @@ async function setup(t, probability = 0.9) {
   const cycle = new SharedKnowledgeLearningCycle({ classificationStore: classification, revisionRepository: revisions });
   cycle.bootstrap({ beliefKey: "claim:region-a", recordId: record.id });
   t.after(async () => { await revisions.close(); await sqlite.close(); });
-  return { cycle, revisions, classification };
+  return { cycle, revisions, classification, sqlite };
 }
 function observation(index, value, overrides = {}) {
   return {
@@ -77,13 +77,16 @@ test("low-quality, unverified, dependent and context-mismatched evidence cannot 
   const cases = [
     observation(1, false, { quality: 0.4 }),
     observation(2, false, { integrity: "unverified" }),
-    observation(3, false, { context: "region-b" }),
-    observation(4, false, { lineageId: "lineage-1" })
+    observation(3, false, { context: "region-b" })
   ];
   for (const item of cases) {
     const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
     assert.equal(cycle.observe({ predictionId: prediction.predictionId, observation: item }).decision, "unresolved");
   }
+  let prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  assert.equal(cycle.observe({ predictionId: prediction.predictionId, observation: observation(4, false) }).decision, "challenge");
+  prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  assert.equal(cycle.observe({ predictionId: prediction.predictionId, observation: observation(5, false, { lineageId: "lineage-4" }) }).decision, "unresolved");
   assert.equal(revisions.getCurrent("claim:region-a").version, 1);
 });
 
@@ -100,12 +103,25 @@ test("consistent observations clear a pending contradiction sequence", async t =
 });
 
 test("stale predictions cannot revise a newer current head", async t => {
-  const { cycle, revisions } = await setup(t);
-  const first = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  const { cycle, revisions, classification, sqlite } = await setup(t);
   const stale = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
-  cycle.observe({ predictionId: first.predictionId, observation: observation(1, false) });
-  cycle.observe({ predictionId: stale.predictionId, observation: observation(2, false) });
-  const third = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
-  cycle.observe({ predictionId: third.predictionId, observation: observation(3, false) });
-  assert.equal(revisions.getCurrent("claim:region-a").version, 1);
+  const createdAt = "2026-12-09T10:01:00.000Z";
+  const next = {
+    id: "belief-v2", content: "Externally revised belief", createdAt,
+    metadata: { learningState: { probability: 0.1, context: "region-a" } }
+  };
+  await sqlite.add(next);
+  classification.addRecord({
+    id: next.id, content: next.content, kind: "rule", status: "validated",
+    confidence: 0.9, tags: [], provenance: { sourceType: "experiment", sourceRef: "concurrent-fixture", recordedAt: createdAt },
+    evidenceRefs: ["external-evidence"]
+  });
+  revisions.reviseBelief({
+    beliefKey: "claim:region-a", expectedCurrentRecordId: "belief-v1", newRecord: next,
+    reason: "Concurrent independent revision", evidenceRefs: ["external-evidence"]
+  });
+  const result = cycle.observe({ predictionId: stale.predictionId, observation: observation(9, false) });
+  assert.equal(result.decision, "unresolved");
+  assert.equal(result.reason, "stale-prediction");
+  assert.equal(revisions.getCurrent("claim:region-a").version, 2);
 });
