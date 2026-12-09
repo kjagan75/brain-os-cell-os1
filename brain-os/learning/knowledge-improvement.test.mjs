@@ -581,3 +581,60 @@ test("P0.4 fresh Node.js process restores pending evidence and commits a revisio
   await sqlite.close();
   closed = true;
 });
+
+
+
+test("rejected evidence interrupts the confirmation window and cannot combine with later observations", async t => {
+  const { cycle, revisions } = await setup(t, 0.9, {
+    minimumIndependentEvidence: 5, minimumContradictions: 4, priorWeight: 3
+  });
+  const submit = (index, value, overrides = {}) => {
+    const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+    return cycle.observe({
+      predictionId: prediction.predictionId,
+      observation: observation(index, value, overrides)
+    });
+  };
+
+  assert.equal(submit(1, false).decision, "challenge");
+  submit(2, false);
+  submit(3, false);
+  const rejected = submit(4, false, { quality: 0.2 });
+  assert.equal(rejected.decision, "unresolved");
+  assert.equal(rejected.reason, "insufficient-quality");
+
+  const firstAfterGap = submit(5, true);
+  assert.equal(firstAfterGap.independentObservations, 1, "the old pre-gap evidence must not be restored into the window");
+  for (const index of [6, 7, 8, 9]) submit(index, true);
+  assert.equal(revisions.getCurrent("claim:region-a").version, 1);
+  assert.equal(revisions.getCurrent("claim:region-a").status, "active");
+  assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 0);
+});
+
+test("distribution-shift revisions require two fresh confirmation windows before reversing again", async t => {
+  const { cycle, revisions } = await setup(t, 0.9, {
+    minimumIndependentEvidence: 4, minimumContradictions: 3, priorWeight: 1
+  });
+  const submit = (index, value) => {
+    const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+    return cycle.observe({ predictionId: prediction.predictionId, observation: observation(index, value) });
+  };
+
+  assert.equal(submit(0, false).decision, "challenge");
+  submit(1, false);
+  submit(2, false);
+  submit(3, false);
+  const firstRevision = submit(4, false);
+  assert.equal(firstRevision.decision, "revised");
+  assert.equal(revisions.getCurrent("claim:region-a").version, 2);
+  assert.ok(revisions.getCurrent("claim:region-a").record.metadata.learningState.probability < 0.5);
+
+  assert.equal(submit(5, true).decision, "challenge");
+  const noisyReverseWindow = [true, true, true, false, true, true, false, false];
+  for (const [offset, value] of noisyReverseWindow.entries()) submit(6 + offset, value);
+
+  assert.equal(revisions.getCurrent("claim:region-a").version, 2,
+    "one strong-looking window must not reverse a revised belief");
+  assert.equal(revisions.getCurrent("claim:region-a").status, "challenged");
+  assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 1);
+});
