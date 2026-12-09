@@ -193,3 +193,41 @@ Interpretation:
 **Frozen acceptance gates:** in the combined reliable-contradiction and distribution-shift conditions, against both no-update and naive-overwrite, candidate-minus-control expected Brier must be <= -0.005 with CI upper bound < 0, and expected decision utility must be >= +0.02 with CI lower bound > 0. Stationary and transient-noise false-revision rates must each be <= 5%, and candidate-minus-naive false-revision rate must be <= -5 percentage points with CI upper bound < 0. Misleading/dependent evidence must cause zero candidate revisions. Context-mismatch false-revision rate must be <= 5%. Aggregate candidate regression rate must be <= 5%. All 7,200 candidate observation events must have complete journal audit fields. All six scenarios and all 20 seeds must complete for every policy with raw results retained. Full thresholds and calculation details are authoritative in the frozen manifest.
 
 **Execution control:** The held-out evaluator is wired to run once on the dedicated E005.4 PR branch. Its report artifact is retained even if an acceptance gate fails. A failed gate is a valid result, not permission to tune or rerun. No E005.3 acceptance or merge decision is implied by CI success alone.
+
+
+## E005.4 held-out results — executed once (2026-12-09)
+
+**Decision: NOT ACCEPTED.** The frozen candidate was evaluated once; no held-out seed was reused, no parameter was tuned, and no rerun is authorized or claimed.
+
+**Run evidence:** BRAIN-OS CI #621, run `48285195427`, PR head `9aae639a55aa1ffb0782d557369a7b2a851fb403`. The candidate implementation remained pinned to `93d7a53067677cca0d16066464c3a82d171de2ab`; configuration SHA-256 matched the frozen manifest. All 29 shared-core tests passed. The evaluator completed 480 policy/episode runs (six scenarios × 20 held-out seeds × four policies). Its raw report and summary were retained as artifact `16273831989` (artifact digest `sha256:3ce0bc29861d076222ede6c19d339a283a8f34482f785e3e9340b7495c4c747d`). CI failed because acceptance gates failed, not because the evaluator crashed.
+
+### Confirmatory comparisons
+
+Paired differences are candidate minus baseline; negative Brier and positive utility favour BRAIN-OS.
+
+| Combined reliable-contradiction + distribution-shift | Expected Brier difference (95% CI) | Expected utility difference (95% CI) | Gate |
+|---|---:|---:|---|
+| vs no-update (n=40) | -0.20089 [-0.22714, -0.17464] | +0.45700 [+0.37641, +0.53759] | Pass |
+| vs naive-overwrite (n=40) | -0.08664 [-0.09936, -0.07393] | +0.07383 [+0.05555, +0.09211] | Pass |
+| vs majority/recency (n=40; descriptive) | -0.00347 [-0.00456, -0.00237] | +0.00900 [+0.00303, +0.01497] | Better on both metrics; not an acceptance gate |
+
+### Scenario and safety gates
+
+| Gate | Held-out result | Decision |
+|---|---|---|
+| Stationary false revisions | 5.0%; candidate-minus-naive -0.45311, 95% CI [-0.51937, -0.38685] | Pass (at the 5% ceiling) |
+| Transient-noise false revisions | 5.0%; candidate-minus-naive -0.45298, 95% CI [-0.51901, -0.38695] | Pass (at the 5% ceiling) |
+| Misleading/dependent evidence | 2 committed revisions in seed 30017 (indices 27 and 46) | **Fail** |
+| Context mismatch false revisions | 2.5% | Pass |
+| Aggregate revision regression | 30 / 108 = 27.78%, against a 5% maximum; 23 of the 30 regressions occurred in distribution-shift episodes | **Fail** |
+| Audit completeness | All reported trace entries had required fields, but the evaluator summed cumulative per-episode traces (396,360 reported vs 7,200 expected). The shared journal reader defaults to the first 10,000 events; with prediction + observation events, this truncates long-run reconstructed traces. | **Fail / measurement not valid** |
+
+The two revisions in the misleading-dependent-evidence scenario occurred at indices 27 and 46; the deliberately low-quality/unverified block is indices 30–44. The current report does not establish that either revision directly promoted one of those low-quality observations. Nevertheless, the pre-registered zero-revision gate was not met.
+
+### Interpretation and next work
+
+The candidate clearly beats no-update and naive-overwrite on the combined change conditions, and it narrowly improves on majority/recency on both Brier and utility. It also meets the stationary, transient-noise and context-mismatch thresholds. Those gains do not compensate for the high revision-regression rate or the misleading-scenario gate failure.
+
+The audit result exposed an evaluation/recovery limitation: the cycle reconstructs its trace using `listLearningJournal()` with the default 10,000-event limit, while this experiment creates more than 10,000 prediction/observation journal events. The evaluator then sums cumulative snapshots as if they were per-episode counts. The reported 396,360 is therefore not a valid unique-event count. Before any future acceptance work, journal replay must be paginated or scoped by belief key, and audit accounting must count unique event IDs exactly once. This finding does not authorize another run on seeds 30000–30019.
+
+**Disposition:** E005.3 remains unaccepted; PR #55 stays draft/open/unmerged. Do not tune against, replace, or rerun this held-out set. Next work is a separate corrective increment addressing revision regressions under distribution shift, the misleading-evidence outcome, and bounded/paginated journal recovery. A new independent evaluation requires a new pre-registered held-out set and explicit approval.
