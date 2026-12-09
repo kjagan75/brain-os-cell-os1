@@ -88,7 +88,7 @@ test("candidate retains a prediction when observation persistence fails and retr
   assert.equal(retried.decision, "unresolved");
   assert.equal(retried.reason, "insufficient-quality");
   assert.equal(revisionRepository.listLearningJournal().filter(item => item.type === "observation").length, 1);
-  assert.throws(() => candidate.observe(input), /no preceding prediction/);
+  await assert.rejects(candidate.observe(input), /no preceding prediction/);
 });
 
 test("new contexts receive separate explicitly scoped beliefs", async t => {
