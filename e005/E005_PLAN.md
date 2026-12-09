@@ -1,6 +1,6 @@
 # E005 — Knowledge Improvement
 
-**Status:** S1 implementation and CI consolidation in draft PR #53; BRAIN-OS CI run #48221160272 passed on commit `a7e5e015f6083082288186ae3da2629370372f5a`. Baseline artifact #16246075064 contains 360 episodes. BRAIN-OS candidate remains pending S3; S1 is ready for review, not merged.
+**Status:** S1 implementation and CI consolidation in draft PR #53; BRAIN-OS CI run #48221315871 passed on source commit `926371449c6ac4e91d0348d940edd7b9b09988ab`. Latest baseline artifact #16244344611 contains 360 episodes. BRAIN-OS candidate remains pending S3; S1 is ready for review, not merged.
 **Branch:** `e005-knowledge-improvement`
 **Canonical milestone:** E005 in `docs/EXPERIMENT_ROADMAP.md`.
 **Architecture rule:** One shared BRAIN-OS cognitive system. E005 extends the existing knowledge, evidence, prediction, activation and memory lifecycle. It must not create a domain-specific intelligence engine, private application memory or a second knowledge graph.
@@ -10,7 +10,7 @@
 | Sprint | Status | Evidence / next gate |
 |---|---|---|
 | S0 — Design and contract | Complete (plan-only PR #52 merged) | Architecture constraints and append-only ADR recorded |
-| S1 — E005.1 benchmark | Ready for review | BRAIN-OS CI #48221160272 passed on commit `a7e5e015`; artifact #16246075064 contains 360 baseline episodes (6 scenarios × 20 held-out seeds × 3 controls). Review the baseline report and sprint exit criteria before approval; candidate is pending S3 |
+| S1 — E005.1 benchmark | Ready for review | BRAIN-OS CI #48221315871 passed on commit `926371449c6ac4e91d0348d940edd7b9b09988ab`; artifact #16244344611 contains 360 baseline episodes (6 scenarios × 20 held-out seeds × 3 controls). Review the baseline report and sprint exit criteria before approval; candidate is pending S3 |
 | S2 — E005.2 revision persistence | Not started | Depends on S1 contract review |
 | S3 — E005.2 cognitive loop | Not started | Depends on revision persistence and evidence gate |
 | S4 — E005.3 independent evaluation | Not started | Freeze thresholds and held-out manifest before test run |
