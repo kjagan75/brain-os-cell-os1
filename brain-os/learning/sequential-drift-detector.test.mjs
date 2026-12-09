@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   PageHinkleyResidualDetector,
-  FixedWindowResidualDetector
+  FixedWindowResidualDetector,
+  BidirectionalPageHinkleyResidualDetector
 } from "./sequential-drift-detector.mjs";
 
 test("Page-Hinkley detector remains quiet on a stable low-residual stream", () => {
@@ -50,4 +51,39 @@ test("detectors reject invalid residuals and invalid configuration", () => {
   assert.throws(() => detector.update(-0.1), /residual/);
   assert.throws(() => new PageHinkleyResidualDetector({ threshold: 0 }), /threshold/);
   assert.throws(() => new FixedWindowResidualDetector({ windowSize: 1 }), /windowSize/);
+});
+
+
+test("bidirectional Page-Hinkley detector detects both increased error and return to lower error", () => {
+  const detector = new BidirectionalPageHinkleyResidualDetector({
+    delta: 0.02, threshold: 0.8, minimumObservations: 6
+  });
+  for (let index = 0; index < 12; index += 1) detector.update(0.05);
+  let increase = null;
+  for (let index = 0; index < 12 && !increase; index += 1) {
+    const result = detector.update(0.9);
+    if (result.signal) increase = result;
+  }
+  assert.equal(increase?.direction, "residual-increase");
+  detector.reset();
+  for (let index = 0; index < 12; index += 1) detector.update(0.9);
+  let decrease = null;
+  for (let index = 0; index < 12 && !decrease; index += 1) {
+    const result = detector.update(0.05);
+    if (result.signal) decrease = result;
+  }
+  assert.equal(decrease?.direction, "residual-decrease");
+});
+
+test("fixed-window comparator detects a downward residual shift after re-baselining", () => {
+  const detector = new FixedWindowResidualDetector({ windowSize: 4, minimumDifference: 0.2 });
+  for (let index = 0; index < 4; index += 1) detector.update(0.05);
+  let increase = null;
+  for (let index = 0; index < 4 && !increase; index += 1) increase = detector.update(0.9);
+  assert.equal(increase?.direction, "residual-increase");
+  detector.reset();
+  for (let index = 0; index < 4; index += 1) detector.update(0.9);
+  let decrease = null;
+  for (let index = 0; index < 4 && !decrease; index += 1) decrease = detector.update(0.05);
+  assert.equal(decrease?.direction, "residual-decrease");
 });
