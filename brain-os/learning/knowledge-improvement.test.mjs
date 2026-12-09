@@ -88,6 +88,44 @@ test("four of five independent verified contradictions revise with a prior-weigh
   assert.deepEqual(revisions.listEvents("claim:region-a").map(event => event.eventType), ["bootstrap", "challenge", "revise"]);
 });
 
+test("failed revision persistence preserves prediction and evidence window for same-process retry", async t => {
+  const { cycle, revisions, classification } = await setup(t);
+  for (const [index, value] of [false, false, true, false].entries()) {
+    const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+    cycle.observe({ predictionId: prediction.predictionId, observation: observation(index + 1, value) });
+  }
+
+  const fifthPrediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  const originalCommit = revisions.reviseBeliefWithLearningEvent.bind(revisions);
+  let failOnce = true;
+  revisions.reviseBeliefWithLearningEvent = args => {
+    if (failOnce) {
+      failOnce = false;
+      throw new Error("injected revision transaction failure");
+    }
+    return originalCommit(args);
+  };
+
+  const fifthObservation = observation(5, false);
+  assert.throws(() => cycle.observe({
+    predictionId: fifthPrediction.predictionId,
+    observation: fifthObservation
+  }), /injected revision transaction failure/);
+  assert.equal(revisions.getCurrent("claim:region-a").record.id, "belief-v1");
+  assert.equal(revisions.getCurrent("claim:region-a").version, 1);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" }).length, 4);
+
+  const retried = cycle.observe({
+    predictionId: fifthPrediction.predictionId,
+    observation: fifthObservation
+  });
+  assert.equal(retried.decision, "revised");
+  assert.equal(revisions.getCurrent("claim:region-a").version, 2);
+  assert.equal(revisions.listEvents("claim:region-a").filter(event => event.eventType === "revise").length, 1);
+  assert.equal(revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "observation" }).length, 5);
+  assert.equal(classification.getRecord(revisions.getCurrent("claim:region-a").record.id).status, "validated");
+});
+
 test("a challenged belief is reaffirmed after a later independent evidence window supports it", async t => {
   const { cycle, revisions } = await setup(t);
   let prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
