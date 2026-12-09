@@ -249,9 +249,10 @@ const report = {
 if (Object.values(episodesByScenario).some(items => items.length !== manifest.data.episodesPerScenario)) {
   throw new Error("Episode completeness failure");
 }
-if (report.scope.pairedEpisodes !== seedEnd - seedStart + 1
-  ? false : false) {
-  throw new Error("Unreachable guard");
+const expectedEpisodes = (seedEnd - seedStart + 1) * scenarios.length;
+if (report.scope.pairedEpisodes !== expectedEpisodes
+  || report.scope.detectorEpisodeRuns !== expectedEpisodes * 2) {
+  throw new Error("Paired episode count does not match the frozen manifest");
 }
 const outputDir = path.join(here, "output");
 fs.mkdirSync(outputDir, { recursive: true });
