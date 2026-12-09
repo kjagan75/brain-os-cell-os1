@@ -109,7 +109,7 @@ test("sequential evidence accumulator requires two consistent comparisons out of
 
 test("confirmed detector rejects a five-observation transient and confirms sustained shift within eight", () => {
   const detector = new ConfirmedResidualShiftDetector();
-  const baseline = [0.05, 0.12, 0.08, 0.18, 0.10, 0.04, 0.14, 0.07, 0.09, 0.11, 0.06, 0.13];
+  const baseline = [0.05, 0.12, 0.08, 0.18, 0.10, 0.04, 0.14, 0.07, 0.09, 0.11, 0.06, 0.13, 0.08, 0.10, 0.06, 0.12];
   for (const value of baseline) detector.update(value);
   for (const value of [0.35, 0.42, 0.38, 0.45, 0.40]) {
     assert.equal(detector.update(value).signal, false);
@@ -147,7 +147,7 @@ test("one transient high-residual block is not enough to open a drift challenge"
 
 test("confirmed detector detects sustained increase and later return to baseline", () => {
   const detector = new ConfirmedResidualShiftDetector();
-  const baseline = [0.05, 0.12, 0.08, 0.18, 0.10, 0.04, 0.14, 0.07, 0.09, 0.11, 0.06, 0.13];
+  const baseline = [0.05, 0.12, 0.08, 0.18, 0.10, 0.04, 0.14, 0.07, 0.09, 0.11, 0.06, 0.13, 0.08, 0.10, 0.06, 0.12];
   for (const value of baseline) detector.update(value);
   const high = [0.35, 0.42, 0.38, 0.45, 0.40, 0.37, 0.44, 0.39];
   const increase = high.map(value => detector.update(value)).find(result => result.signal);
