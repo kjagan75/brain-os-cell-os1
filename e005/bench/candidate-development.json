@@ -1,13 +1,14 @@
 {
-  "version": 3,
+  "version": 4,
   "purpose": "E005.3 training and validation development only; never use as a held-out acceptance manifest",
-  "changeNote": "E005.3.1 development candidate: keep the first-revision gate at one 4-observation window with three contradictions; require three consecutive non-overlapping 4-observation windows, each with at least three contradictions, for every subsequent reversal. Validate on new development-only seeds; never reuse closed E005.4 acceptance seeds.",
+  "changeNote": "E005.3.2 development candidate: require all four observations to contradict for the first revision; retain three consecutive non-overlapping 4-observation windows with at least three contradictions each for subsequent reversals. Development only; validate on fresh seeds and preserve a separate untouched future acceptance set.",
   "learningParameters": {
     "minimumIndependentEvidence": 4,
     "minimumContradictions": 3,
     "priorWeight": 1,
     "predictionLearningRate": 0.25,
     "minimumQuality": 0.8,
-    "subsequentConfirmationWindows": 3
+    "subsequentConfirmationWindows": 3,
+    "firstRevisionMinimumContradictions": 4
   }
 }
