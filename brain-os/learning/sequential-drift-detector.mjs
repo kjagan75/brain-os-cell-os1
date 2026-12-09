@@ -236,10 +236,10 @@ export class ConfirmedResidualShiftDetector {
   #evidence = new SequentialEvidenceAccumulator({ windowSize: 3, requiredEvidence: 2 });
 
   constructor({
-    baselineWindowSize = 12,
+    baselineWindowSize = 16,
     comparisonWindowSize = 8,
     minimumEffect = 0.2,
-    confidenceMultiplier = 2.0,
+    confidenceMultiplier = 1.8,
     confirmationsRequired = 1
   } = {}) {
     if (!Number.isInteger(baselineWindowSize) || baselineWindowSize < 8) {
