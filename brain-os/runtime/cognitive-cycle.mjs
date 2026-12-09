@@ -68,7 +68,7 @@ export async function runCognitiveCycle({ task, retrieveKnowledge, maxResults = 
     }),
     openSuccessCriteria: Object.freeze([...normalizedTask.successCriteria]),
     nextActions: Object.freeze(normalizedTask.successCriteria.map((criterion, index) => ({
-      actionId: task.id + ":criterion:" + (index + 1),
+      actionId: normalizedTask.id + ":criterion:" + (index + 1),
       description: "Gather and assess evidence for: " + criterion,
       status: "pending"
     }))),
