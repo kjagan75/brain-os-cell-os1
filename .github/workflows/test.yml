@@ -40,7 +40,7 @@ jobs:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node e005/bench/run-e00534-development-benchmark.mjs > /tmp/e005.3.4-smoke-report.json
       - name: Run E005.3.4 paired development benchmark
-        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, '[E00534-DEV-ONCE-53000-53099]')
+        if: github.event_name == 'push' && github.ref == 'refs/heads/e005-3-sequential-drift-challenge' && contains(github.event.head_commit.message, 'one registered E005.3.4 development benchmark on branch push')
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
         run: node e005/bench/run-e00534-development-benchmark.mjs > e005/bench/e005.3.4-development-report.json
