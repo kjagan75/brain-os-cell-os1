@@ -1,8 +1,8 @@
 # BRAIN-OS / CELL-OS — Canonical Master Plan
 
-**Version:** 1.0  
-**Last reviewed:** 2026-12-08  
-**Status:** E005 active; E005.1 benchmark sprint starting  
+**Version:** 1.1  
+**Last reviewed:** 2026-12-09  
+**Status:** E005 active; E005.1 benchmark sprint in progress; application-specific and historical experiment reruns deferred  
 **Canonical rule:** This document is the long-range product and architecture plan. `docs/EXPERIMENT_ROADMAP.md` tracks experiment evidence and current status; each milestone plan defines its detailed implementation and acceptance gates.
 
 ## 1. Mission
@@ -32,9 +32,10 @@ Verified current project state for this plan:
 - E004.1G graph adapter and summary/cache evaluation is closed with evidence; SQLite remains the embedded reference baseline, Neo4j remains an evaluated alternative rather than a mandatory runtime dependency.
 - E004.2A activation substrate and E004.2B knowledge classification are merged.
 - CIV-001 integrated cognitive validation and the Thirukkural application foundation are merged.
-- A1.3 shared web research (#50) and A1.4 claim-level evidence validation (#51) remain open stacked draft PRs. Deterministic fixture validation has been reported; live Brave-provider operation still awaits user testing.
-- E005 design and append-only revision ADR are merged via plan-only PR #52. Sprint S1 implementation is open in draft PR #53; dedicated benchmark tests and benchmark command passed in CI workflow #48174983489, while full repository regression checks remain in progress. Runtime E005 implementation has not yet been accepted.
-- A1.5 is deferred. Live web access is optional and is not an E005 prerequisite.
+- A1.3/A1.4 web research and claim-level evidence work are deferred; neither is an E005 prerequisite. Live Brave-provider verification is not part of the active sprint.
+- E005 design and append-only revision ADR are merged via plan-only PR #52. Sprint S1 implementation is open in draft PR #53. Earlier CI runs included legacy/application workflows and are superseded by the consolidated workflow configuration now being added to PR #53; the consolidated CI result is pending. Runtime E005 implementation has not yet been accepted.
+- A1.3, A1.4 and A1.5 are deferred. Live web access is optional and is not an E005 prerequisite.
+- Thirukkural and other application-specific validations are deferred; their code remains in the repository but they are not current E005 gates.
 
 See [Experiment Roadmap](EXPERIMENT_ROADMAP.md) and [E005 plan](../e005/E005_PLAN.md) for the detailed evidence and current gates.
 
@@ -106,7 +107,7 @@ E005 is the only active experiment:
 - S2 revision persistence: same SQLite file, immutable E004 records, append-only events, current-head pointers and atomic transactions.
 - S3 shared cognitive loop: prediction error, alternatives, verification selection, shared evidence gate and revision decisions.
 - S4 independent held-out evaluation: frozen scenarios/seeds/thresholds, baselines, confidence intervals and error analysis.
-- S5 integration/release: restart/reload, ingestion compatibility, Thirukkural and coding regressions, full CI and release review.
+- S5 integration/release: restart/reload, ingestion compatibility, active shared-core regression, full CI and release review. Thirukkural and coding-application validation are deferred and are not E005 gates.
 
 E005 acceptance does not prove AGI. It demonstrates measurable, repeatable knowledge improvement in a bounded benchmark while preserving evidence integrity and revision history. See [E005 Plan](../e005/E005_PLAN.md) and [E005.1 Benchmark Plan](../e005/E005_1_BENCHMARK_PLAN.md).
 
@@ -143,3 +144,15 @@ The repository is the durable source of truth. At each session boundary, update:
 - evidence reports with immutable run identifiers and artifacts.
 
 In chat, status responses should show the same active milestone, last verified result, open PRs, blockers, and one next action. Never claim that a task is complete, merged or tested without repository evidence.
+
+## 12. Current execution policy (2026-12-09)
+
+- **Only active milestone:** E005.1 benchmark foundation on PR #53. Do not start E005.2 until E005.1 is accepted.
+- **Deferred applications:** Thirukkural and coding-application execution/validation are deferred. Their source remains available, but no application workflow is an E005 acceptance gate.
+- **Deferred historical work:** standalone E001–E003 and completed E004 experiment workflows are historical evidence. Do not rerun them as part of routine E005 pull-request validation.
+- **Deferred optional capabilities:** A1.3, A1.4 and A1.5 remain deferred; no live Brave access or web research dependency in E005.
+- **Exactly three automated GitHub Actions workflows:** BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. All legacy workflow definitions are retained as manual-only workflows for deliberate historical reruns.
+- **BRAIN-OS CI scope:** E005 tests and benchmark plus the shared E004 persistence, activation, classification, CIV and ingestion tests required by the active core. It excludes Thirukkural, coding applications and old standalone experiment suites.
+- **Release Validation:** repeat the active shared-core suite and deterministic E005 benchmark, retaining an immutable evidence artifact.
+- **Monitor:** read-only hourly status of the latest BRAIN-OS CI and Release Validation runs; it does not edit, rerun, merge or change thresholds.
+- A green CI run is necessary but not sufficient for scientific acceptance. S1 still requires artifact review and all pre-registered benchmark-contract checks.
