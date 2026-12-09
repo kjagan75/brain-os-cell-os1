@@ -750,6 +750,38 @@ test("rejected evidence interrupts the confirmation window and cannot combine wi
   assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 0);
 });
 
+test("stale contradictory evidence cannot revise after the stream has returned to baseline", async t => {
+  const { cycle, revisions } = await setup(t, 0.9, {
+    minimumIndependentEvidence: 4, minimumContradictions: 3,
+    firstRevisionEvidenceWindowSize: 8, firstRevisionMinimumContradictions: 4,
+    priorWeight: 1
+  });
+  const submit = (index, value) => {
+    const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+    return cycle.observe({ predictionId: prediction.predictionId, observation: observation(index, value) });
+  };
+
+  assert.equal(submit(0, false).decision, "challenge");
+  for (const [offset, value] of [false, false, false, false, false, false, true, true].entries()) {
+    submit(1 + offset, value);
+  }
+  assert.equal(revisions.getCurrent("claim:region-a").version, 1,
+    "six old-regime contradictions must not override two newest baseline observations");
+
+  for (let index = 9; index < 12; index += 1) submit(index, true);
+  assert.equal(revisions.getCurrent("claim:region-a").version, 1,
+    "continued baseline evidence must keep the original belief active");
+  assert.equal(revisions.getCurrent("claim:region-a").status, "challenged");
+
+  let finalResult;
+  for (let index = 12; index < 20; index += 1) finalResult = submit(index, false);
+  assert.equal(finalResult.decision, "revised",
+    "a later sustained shift with a fresh recent tail must still be learnable");
+  assert.equal(revisions.getCurrent("claim:region-a").version, 2);
+  assert.equal(finalResult.recentEvidenceWindowSize, 3);
+  assert.equal(finalResult.recentEvidenceContradictionCount, 3);
+});
+
 test("first revision uses a larger evidence window to retain moderate-shift sensitivity", async t => {
   const { cycle, revisions } = await setup(t, 0.9, {
     minimumIndependentEvidence: 4, minimumContradictions: 3,
@@ -765,7 +797,7 @@ test("first revision uses a larger evidence window to retain moderate-shift sens
   assert.equal(revisions.getCurrent("claim:region-a").version, 1,
     "five contradictions in an eight-observation window must not pass a six-of-eight gate");
 
-  for (const [offset, value] of [false, false, false, false, false, false, true, true].entries()) submit(9 + offset, value);
+  for (const [offset, value] of [true, true, false, false, false, false, false, false].entries()) submit(9 + offset, value);
   assert.equal(revisions.getCurrent("claim:region-a").version, 2,
     "six contradictions in a fresh eight-observation window should permit a genuine first revision");
 });
