@@ -12,9 +12,11 @@
     "firstRevisionEvidenceWindowSize": 8
   },
   "driftDetectorOptions": {
-    "delta": 0.02,
-    "threshold": 0.8,
-    "minimumObservations": 6
+    "baselineWindowSize": 16,
+    "comparisonWindowSize": 8,
+    "minimumEffect": 0.2,
+    "confidenceMultiplier": 1.8,
+    "confirmationsRequired": 1
   },
   "fixedWindowOptions": {
     "windowSize": 8,
