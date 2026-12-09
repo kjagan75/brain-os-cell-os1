@@ -327,7 +327,7 @@ test("verification executor runs selected check and durably records verified, un
   const events = revisions.listLearningJournal({ beliefKey: "claim:region-a", eventType: "verification-execution" });
   assert.equal(events.length, 3);
   assert.deepEqual(events.map(item => item.payload.status), ["verified", "unavailable", "failed"]);
-  assert.throws(() => cycle.executeVerification({
+  await assert.rejects(cycle.executeVerification({
     beliefKey: "claim:region-a", context: "region-a", candidates,
     executor: "not-a-function"
   }), /executor is required/);
