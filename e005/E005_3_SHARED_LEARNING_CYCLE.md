@@ -11,7 +11,8 @@
 - Associate observations with context, source, lineage, integrity, quality and evidence references.
 - Challenge on an initial verified contradiction; evaluate a rolling window of five independent, verified, high-quality observations and revise only when at least four contradict the current belief. Use a prior-weighted probability update rather than replacing the belief with one observation.
 - Keep low-quality, unverified, dependent and context-mismatched evidence unresolved. Reaffirm a challenged belief when a later independent window supports the current belief.
-- Select a discriminating verification check by expected information gain per unit cost when candidate checks and their likelihood models are supplied.
+- Compare 2–8 explicitly supplied alternative hypotheses using verified, independent, context-matched evidence; return a ranked result or an ambiguous outcome without mutating the current belief.
+- Select a discriminating verification check by expected information gain per unit cost, then execute it through a caller-supplied deterministic adapter. Verified, unavailable and failed outcomes are recorded in the shared journal; execution alone never revises a belief.
 - Append a new immutable knowledge version through the existing E005 revision repository after the evidence gate is met.
 - Keep an auditable append-only prediction/observation/verification journal in the existing E004.1P SQLite file. Restore outstanding predictions, lineage checks, rolling evidence windows and the audit trace when the learning-cycle adapter is reconstructed.
 
@@ -19,10 +20,10 @@
 
 - This increment uses a conservative deterministic rolling evidence threshold and prior-weighted estimate, not a learned causal model or calibrated Bayesian posterior.
 - It does not autonomously discover new context keys. A context mismatch remains unresolved until a separately registered scoped belief exists.
-- The deterministic information-gain selector is implemented and unit-tested, but it is not yet connected to an executor that performs real verification checks.
-- Prediction, observation and verification-selection traces are append-only in the shared SQLite file. The cycle restores outstanding predictions, lineage checks and rolling evidence windows from this journal after reconstruction.
+- Verification execution is an adapter boundary, not a built-in web or external-source client. The caller supplies the executor; this increment does not yet connect live web acquisition or automatically turn verification results into observations.
+- Prediction, observation, hypothesis-comparison, verification-selection and verification-execution traces are append-only in the shared SQLite file. The cycle restores outstanding predictions, lineage checks and rolling evidence windows from this journal after reconstruction.
 - A benchmark adapter now invokes this actual shared lifecycle through the existing E004.1P SQLite store and E005.2 revision repository. Its development runner uses training and validation seeds only; held-out candidate evaluation and pre-registered acceptance thresholds remain E005.4 work.
-- The current development parameters use five independent observations, at least four agreeing contradictions, prior weight 1 and minimum source quality 0.8. They are development parameters only and must be frozen before held-out evaluation.
+- The original development parameters used five independent observations and four agreeing contradictions. A sensitivity trial is now running with four observations and three agreeing contradictions, retaining prior weight 1 and minimum source quality 0.8. This trial is not accepted unless the full validation report shows faster genuine-change detection without unacceptable false revisions or context regressions. None of these parameters may be treated as held-out acceptance thresholds.
 - No live web acquisition, LLM self-validation, Thirukkural, coding application or A1.3/A1.4/A1.5 integration.
 
 ## Validation
