@@ -385,7 +385,9 @@ for (const scenario of manifest.data.scenarios) for (const seed of seeds) {
 const missingPolicyRuns = expectedKeys.filter(key => !index.has(key));
 const observedKeys = rawResults.map(row => [row.scenario,row.seed,row.policy].join("/"));
 const uniquePolicyRuns = new Set(observedKeys).size === observedKeys.length;
-const changeDetectionGates = Object.fromEntries(["reliable-contradiction","distribution-shift"].map(scenario => {\n  const rows = candidateRows(scenario);\n  const detectedRows = rows.filter(row => row.metrics.detectedChangeCount > 0);\n  const recall = mean(rows.map(row => row.metrics.correctionRecall ?? 0));\n  const delays = detectedRows.map(row => row.metrics.meanDetectionDelay).filter(Number.isFinite);\n  return [scenario, { episodes: rows.length, detectedEpisodes: detectedRows.length, correctionRecall: recall, minimumCorrectionRecall: 0.9, meanDetectionDelay: delays.length ? mean(delays) : null, pass: recall >= 0.9 }];\n}));\nconst gates={\n  completeness:{
+const changeDetectionGates = Object.fromEntries(["reliable-contradiction","distribution-shift"].map(scenario => {
+  const rows = candidateRows(scenario);\n  const detectedRows = rows.filter(row => row.metrics.detectedChangeCount > 0);\n  const recall = mean(rows.map(row => row.metrics.correctionRecall ?? 0));\n  const delays = detectedRows.map(row => row.metrics.meanDetectionDelay).filter(Number.isFinite);\n  return [scenario, { episodes: rows.length, detectedEpisodes: detectedRows.length, correctionRecall: recall, minimumCorrectionRecall: 0.9, meanDetectionDelay: delays.length ? mean(delays) : null, pass: recall >= 0.9 }];\n}));
+const gates={\n  completeness:{
     expectedPolicyRuns,observedPolicyRuns:rawResults.length,uniquePolicyRuns,
     missingPolicyRuns,
     pass:rawResults.length===expectedPolicyRuns&&uniquePolicyRuns&&missingPolicyRuns.length===0
@@ -408,7 +410,9 @@ const changeDetectionGates = Object.fromEntries(["reliable-contradiction","distr
     uniqueJournalEventIds:allJournalIdsUnique,
     pass:totalObservationEvents===expectedObservations&&totalJournalObservations===expectedObservations&&totalCompleteAudit===expectedObservations&&allJournalIdsUnique
   }
-};\ngates.changeDetection = changeDetectionGates;\nfor(const baseline of ["no-update","naive-overwrite"]) {
+};
+gates.changeDetection = changeDetectionGates;
+for(const baseline of ["no-update","naive-overwrite"]) {
   const result=pairedComparisons["combined/"+baseline];
   const criteria=manifest.acceptanceCriteria.efficacy.versusNoUpdateAndNaiveOverwrite;
   gates.efficacy[baseline]={
@@ -429,7 +433,8 @@ const changeDetectionGates = Object.fromEntries(["reliable-contradiction","distr
 gates.overallPass=gates.completeness.pass
  &&Object.values(gates.efficacy).every(item=>item.pass)
  &&Object.values(gates.revisionSafety).every(item=>item.pass)
- &&gates.persistenceAndAudit.pass\n &&Object.values(gates.changeDetection).every(item=>item.pass);
+ &&gates.persistenceAndAudit.pass
+ &&Object.values(gates.changeDetection).every(item=>item.pass);
 
 const developmentAcceptanceCriteria = structuredClone(manifest.acceptanceCriteria);
 developmentAcceptanceCriteria.revisionSafety.revisionGate = "Development candidate: first revision requires at least six contradictions in one fresh eight-observation window; each subsequent reversal requires three consecutive fresh non-overlapping four-observation windows, each with at least three contradictions.";\ndevelopmentAcceptanceCriteria.changeDetection = { minimumCorrectionRecall: 0.9, scenarios: ["reliable-contradiction", "distribution-shift"] };
