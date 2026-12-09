@@ -322,5 +322,14 @@ Five measured summary-cache trials on 250 nodes and 249 edges verified canonical
 - `confirmationsRequired` now directly configures the latest-three sequential evidence accumulator; accepted values are 2 or 3. The invalid/misleading value 1 is rejected. The active development candidate configuration is aligned to 2; historical consumed manifests and reports remain unchanged.
 - Added deterministic tests for below-floor sustained shifts, two qualifying windows separated by a quiet window, the linked seed-58018 missed-upshift/return path, effective configuration, and snapshot/reset state.
 - Challenge-only and evidence/provenance-gated knowledge revision semantics are unchanged. No benchmark was run, no seeds were allocated or consumed, and no held-out data was accessed.
-- **CI evidence:** [BRAIN-OS CI #48383867957](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48383867957) passed: active shared-core regression, detector unit tests, benchmark protocol syntax/preflight and smoke fixture. Efficacy benchmark steps were skipped. Legacy journal compatibility is retained: new configurations reject confirmation value 1, while replay maps historical value 1 metadata to the old effective two-of-three rule. A dedicated replay regression passed.
+- **CI evidence:** [BRAIN-OS CI #48384435714](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48383867957) passed: active shared-core regression, detector unit tests, benchmark protocol syntax/preflight and smoke fixture. Efficacy benchmark steps were skipped. Legacy journal compatibility is retained: new configurations reject confirmation value 1, while replay maps historical value 1 metadata to the old effective two-of-three rule. A dedicated replay regression passed.
 - **Next gate:** independent review of the corrected implementation, then propose a fresh development-only efficacy protocol. Integration remains blocked pending that review and any separately approved development efficacy evaluation.
+
+
+## E005.3.9 — independent implementation review (2026-12-09)
+
+- Review record: `e005/reviews/E005.3.9-independent-implementation-review.md`.
+- Decision: implementation review passes for a separately approved fresh development-only efficacy evaluation. This does not authorise integration, merge or held-out acceptance.
+- The E005.3.8 configuration fixes, deterministic boundary/state tests, legacy journal replay compatibility and challenge-only revision boundary passed static review. Canonical BRAIN-OS CI #48384435714 passed shared-core and detector validation; efficacy benchmark jobs were skipped.
+- Clarification before integration: the three-of-three confirmation policy still re-baselines from the latest two same-direction supporting micro-windows. Document and regression-test this deliberate distinction between confirmation count and baseline sample count.
+- Next: prepare a frozen development-only paired efficacy protocol, verify a genuinely unused range against manifests and CI history, then obtain explicit user approval before any execution. Seed range 58000–58019 remains permanently closed. Held-out acceptance remains blocked.
