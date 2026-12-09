@@ -74,7 +74,12 @@ jobs:
               });
               const attempted = jobs.some(job =>
                 job.name === "E005.3.10 one-shot execution" &&
-                job.status !== "queued" && job.status !== "skipped"
+                Array.isArray(job.steps) &&
+                job.steps.some(step =>
+                  step.name === "Execute the single approved development comparison" &&
+                  step.status !== "queued" &&
+                  step.conclusion !== "skipped"
+                )
               );
               if (attempted) {
                 core.setFailed("The E005.3.10 one-shot range has already been attempted. No rerun or replacement is permitted.");
