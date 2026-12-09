@@ -300,3 +300,23 @@ These are development/validation results only, not held-out acceptance evidence.
 
 
 **Latest corrective validation:** BRAIN-OS CI #644 passed on source `ff869188915e08839d154d6e11085766740f172b`; all shared-core tests, baseline benchmark and development benchmark passed. [CI #644](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48297872548). Development artifact `16280227279` (SHA-256 `d7a356a4f6b687c99558e0d90dad113c0d2f88d657968417ddff13abc3f548af`) reports 20 validation episodes per scenario: zero false revisions/regressions in stationary, transient, misleading and distribution-shift scenarios; one correct revision per episode in reliable contradiction, distribution shift and context mismatch; 100% audit completeness. These are development results only, not held-out acceptance.
+
+
+---
+
+## Authoritative current status — E005 corrective protocol freeze (2026-12-09)
+
+This section supersedes earlier status statements in this document where they conflict with the latest corrective PR and frozen manifest.
+
+- **PR #55:** draft/open/unmerged; the original E005.4 failure record and seeds 30000–30019 remain immutable.
+- **PR #57:** draft/open/unmerged; corrective implementation. Latest PR head is `0296987d67afeab4aadffb343a79b9221656e445`. BRAIN-OS CI #645 passed on this head.
+- **Candidate implementation pin:** `ff869188915e08839d154d6e11085766740f172b`.
+- **Development-only evidence:** CI #644/#645 passed; the 20-episode-per-scenario development report is not independent acceptance evidence.
+- **Corrective revision gate:** the first contradictory observation only challenges. The first revision requires one fresh, non-overlapping independent confirmation window. Each subsequent reversal requires two consecutive fresh, non-overlapping windows, each independently meeting the configured contradiction threshold. Inconclusive windows are discarded; rejected/stale observations clear pending evidence.
+- **Frozen E005.4 corrective protocol:** `e005/bench/e005.4-corrective-evaluation-frozen.json`.
+- **Manifest SHA-256:** `3684a28709c1e7ab24c70e54deb40d351c707cd951b2f9501b4dcaf7cf85fffb`.
+- **Pinned configuration:** `e005/bench/candidate-development.json`, SHA-256 `759587dd1bba881eeb62f220b393ecf7a9d9f8a73b3ebf556517a00c2f7484a2`.
+- **Proposed independent held-out set:** seeds 40000–40099; six scenarios; four policies; 2,400 policy-episodes. Seeds 30000–30019 are closed and must never be reused.
+- **Execution gate:** `executionAllowed=false`. The protocol is frozen, but the one-shot held-out evaluation has **not** been authorized or run. Explicit user approval is still required before execution.
+
+**Next gate:** obtain explicit approval for the one-shot evaluation on seeds 40000–40099. Do not tune, peek, replace seeds, or rerun after execution begins. A failed acceptance gate is a valid result, not permission to rerun.
