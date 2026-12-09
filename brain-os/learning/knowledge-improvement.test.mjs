@@ -110,7 +110,6 @@ test("stale predictions cannot revise a newer current head", async t => {
     id: "belief-v2", content: "Externally revised belief", createdAt,
     metadata: { learningState: { probability: 0.1, context: "region-a" } }
   };
-  await sqlite.add(next);
   classification.addRecord({
     id: next.id, content: next.content, kind: "rule", status: "validated",
     confidence: 0.9, tags: [], provenance: { sourceType: "experiment", sourceRef: "concurrent-fixture", recordedAt: createdAt },
