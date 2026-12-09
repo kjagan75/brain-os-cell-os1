@@ -1,6 +1,6 @@
 # E005 — Knowledge Improvement
 
-**Status:** S1 implementation and CI consolidation in PR #53; consolidated CI validation is pending on the updated branch head. Earlier legacy/application workflow results are not current E005 acceptance evidence.
+**Status:** S1 implementation and CI consolidation in draft PR #53; BRAIN-OS CI run #48221160272 passed on commit `a7e5e015f6083082288186ae3da2629370372f5a`. Baseline artifact #16246075064 contains 360 episodes. BRAIN-OS candidate remains pending S3; S1 is ready for review, not merged.
 **Branch:** `e005-knowledge-improvement`
 **Canonical milestone:** E005 in `docs/EXPERIMENT_ROADMAP.md`.
 **Architecture rule:** One shared BRAIN-OS cognitive system. E005 extends the existing knowledge, evidence, prediction, activation and memory lifecycle. It must not create a domain-specific intelligence engine, private application memory or a second knowledge graph.
@@ -10,7 +10,7 @@
 | Sprint | Status | Evidence / next gate |
 |---|---|---|
 | S0 — Design and contract | Complete (plan-only PR #52 merged) | Architecture constraints and append-only ADR recorded |
-| S1 — E005.1 benchmark | In progress | Deterministic six-scenario generator, three baseline controls, metric scorer and tests are implemented. CI is being consolidated to the three canonical workflows; validate the updated head and inspect its report artifact before acceptance |
+| S1 — E005.1 benchmark | Ready for review | BRAIN-OS CI #48221160272 passed on commit `a7e5e015`; artifact #16246075064 contains 360 baseline episodes (6 scenarios × 20 held-out seeds × 3 controls). Review the baseline report and sprint exit criteria before approval; candidate is pending S3 |
 | S2 — E005.2 revision persistence | Not started | Depends on S1 contract review |
 | S3 — E005.2 cognitive loop | Not started | Depends on revision persistence and evidence gate |
 | S4 — E005.3 independent evaluation | Not started | Freeze thresholds and held-out manifest before test run |
