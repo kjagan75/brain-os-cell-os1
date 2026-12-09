@@ -156,3 +156,32 @@ In chat, status responses should show the same active milestone, last verified r
 - **Release Validation:** repeat the active shared-core suite and deterministic E005 benchmark, retaining an immutable evidence artifact.
 - **Monitor:** read-only hourly status of the latest BRAIN-OS CI and Release Validation runs; it does not edit, rerun, merge or change thresholds.
 - A green CI run is necessary but not sufficient for scientific acceptance. S1 still requires artifact review and all pre-registered benchmark-contract checks.
+
+---
+
+## 13. Authoritative execution update — 2026-12-09
+
+This section supersedes stale execution statements in earlier sections where they conflict. The mission, shared-core architecture, E001–E014 strategic sequence, application neutrality, Quick BRAIN and Intelligence Grid target remain unchanged.
+
+### Current verified milestone state
+
+- **E001–E003:** historical experiment foundations retained; accepted results remain bounded by their documented synthetic environments.
+- **E004:** shared persistence, SQLite reference store, graph/activation foundations, typed knowledge classification and CIV-001 integration are established. SQLite remains the embedded reference; Neo4j is not a mandatory runtime dependency.
+- **E005.1:** benchmark foundation accepted and merged (PR #53).
+- **E005.2:** append-only revision persistence accepted and merged (PR #54); uses the existing SQLite knowledge store.
+- **E005.3:** shared cognitive learning implementation and corrective work remain draft/unmerged (PRs #55, #57, #58). The one-shot E005.4 held-out acceptance failed and is immutable; do not describe E005 as accepted.
+- **E005.3.4a:** current active development increment on PR #59, branch `e005-3-sequential-drift-challenge`. Pure sequential residual and fixed-window detectors plus unit tests were added. BRAIN-OS CI #704 passed shared-core regression and detector tests. This is component-level progress only; integration, journal recovery and scientific benchmark gates remain open.
+- **Next:** E005.3.4b integrates challenge-only drift detection into the shared learning cycle and existing SQLite journal, with restart/replay equivalence and structural tests proving a drift alert cannot revise knowledge. Then E005.3.4c paired development experiments and E005.3.4d candidate review/freeze.
+- **Acceptance safety:** no held-out rerun is authorised. Closed seed ranges 30000–30019, 40000–40099, 50000–50099, 51000–51099 and 52000–52099 must never be reused. Proposed 53000–53099 is development-only and must be checked against manifests and CI history before use.
+- **E006–E008:** remain planned and blocked by E005 completion/review. Do not start E006 while E005 is unaccepted.
+- **Deferred:** Thirukkural, language/application validation, coding application work, A1.3/A1.4/A1.5 and historical experiment reruns remain deferred and are not E005 gates.
+
+### Current operating rules
+
+- One active experiment at a time: E005.3.4.
+- Keep PR #59 draft until integration and fresh development evidence are reviewed. No merge is implied by a green unit/CI run.
+- Keep the three-workflow policy: BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor.
+- CI green means code checks passed; it does not mean benchmark efficacy or milestone acceptance passed.
+- Preserve the original E005.4 failure, raw evidence, manifest and closed seeds unchanged.
+- The repository master plan, experiment roadmap and E005 plan must agree on active milestone, PR, commit, test result, blockers and next action.
+
