@@ -216,8 +216,8 @@ export class SharedKnowledgeLearningCycle {
     detector.reset();
     this.#driftChallenges.delete(key);
     const payload = {
-      kind: "reset", detector: "page-hinkley-residual", context: prediction.context,
-      predictionId: prediction.predictionId, reason, recordedAt: occurredAt,
+      kind: "reset", detector: "bidirectional-page-hinkley-residual", context: prediction.context,
+      predictionId: prediction.predictionId, observationIndex, reason, recordedAt: occurredAt,
       options: this.#driftDetectorOptions
     };
     this.#revisions.appendLearningEvent({
