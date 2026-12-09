@@ -49,7 +49,7 @@ if (mode === "--validation") {
   const approved = authorization.approval?.status === "explicitly-approved"
     && authorization.frozenManifest?.sha256 === manifestSha256
     && authorization.candidate?.sourceCommit === manifest.candidate.sourceCommit
-    && authorization.execution?.status === "blocked-before-start";
+    && authorization.execution?.status === "approved-ready";
   if (!approved || process.env.BRAIN_OS_E0054_APPROVAL !== "EXECUTE-E0054-40000-40099") {
     throw new Error("held-out execution requires the recorded approval and explicit workflow confirmation");
   }
