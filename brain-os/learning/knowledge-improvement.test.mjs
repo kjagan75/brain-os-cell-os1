@@ -10,7 +10,7 @@ import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mj
 import { SqliteKnowledgeRevisionRepository } from "../../e0041p/src/sqlite-knowledge-revision-repository.mjs";
 import { SharedKnowledgeLearningCycle } from "./knowledge-improvement.mjs";
 
-async function setup(t, probability = 0.9) {
+async function setup(t, probability = 0.9, learningParameters = {}) {
   const dir = await mkdtemp(join(tmpdir(), "brain-os-e005-cycle-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const filePath = join(dir, "shared.sqlite");
@@ -28,7 +28,7 @@ async function setup(t, probability = 0.9) {
     evidenceRefs: ["initial-evidence"]
   });
   const revisions = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
-  const cycle = new SharedKnowledgeLearningCycle({ classificationStore: classification, revisionRepository: revisions });
+  const cycle = new SharedKnowledgeLearningCycle({ classificationStore: classification, revisionRepository: revisions, ...learningParameters });
   cycle.bootstrap({ beliefKey: "claim:region-a", recordId: record.id });
   t.after(async () => { await revisions.close(); await sqlite.close(); });
   return { cycle, revisions, classification, sqlite };
@@ -103,10 +103,12 @@ test("failed atomic challenge commit preserves prediction for retry", async t =>
   assert.equal(revisions.listEvents("claim:region-a").filter(event => event.eventType === "challenge").length, 1);
 });
 
-test("four of five independent verified contradictions revise with a prior-weighted probability", async t => {
-  const { cycle, revisions, classification } = await setup(t);
+test("a fresh independent confirmation window is required after the initial challenge", async t => {
+  const { cycle, revisions, classification } = await setup(t, 0.9, {
+    minimumIndependentEvidence: 5, minimumContradictions: 4, priorWeight: 3
+  });
   let result;
-  for (const [index, value] of [false, false, true, false, false].entries()) {
+  for (const [index, value] of [false, false, true, false, false, false].entries()) {
     const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
     result = cycle.observe({ predictionId: prediction.predictionId, observation: observation(index, value) });
   }
@@ -129,8 +131,10 @@ test("four of five independent verified contradictions revise with a prior-weigh
   assert.equal(duplicateLineage.reason, "dependent-evidence-lineage");
 });
 
-test("failed revision persistence preserves prediction and evidence window for same-process retry", async t => {
-  const { cycle, revisions, classification } = await setup(t);
+test("failed revision persistence preserves prediction and confirmation window for same-process retry", async t => {
+  const { cycle, revisions, classification } = await setup(t, 0.9, {
+    minimumIndependentEvidence: 4, minimumContradictions: 3, priorWeight: 1
+  });
   for (const [index, value] of [false, false, true, false].entries()) {
     const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
     cycle.observe({ predictionId: prediction.predictionId, observation: observation(index + 1, value) });
@@ -171,7 +175,7 @@ test("a challenged belief is reaffirmed after a later independent evidence windo
   const { cycle, revisions } = await setup(t);
   let prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
   cycle.observe({ predictionId: prediction.predictionId, observation: observation(1, false) });
-  for (const [index, value] of [true, true, true, true].entries()) {
+  for (const [index, value] of [true, true, true, true, true].entries()) {
     prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
     cycle.observe({ predictionId: prediction.predictionId, observation: observation(index + 2, value) });
   }
@@ -477,6 +481,17 @@ test("P0.4 fresh Node.js process restores pending evidence and commits a revisio
   });
   assert.equal(firstObservation.decision, "challenge");
 
+  const confirmationPrediction = firstCycle.predict({ beliefKey: "p04:process", context: "region-a" });
+  const confirmationObservation = firstCycle.observe({
+    predictionId: confirmationPrediction.predictionId,
+    observation: {
+      value: false, context: "region-a", sourceId: "process-source-b",
+      lineageId: "process-lineage-b", quality: 0.95, integrity: "verified",
+      observedAt: "2026-12-09T08:01:30.000Z"
+    }
+  });
+  assert.equal(confirmationObservation.decision, "challenge");
+
   const outstanding = firstCycle.predict({ beliefKey: "p04:process", context: "region-a" });
   await revisions.close();
   await sqlite.close();
@@ -542,7 +557,7 @@ test("P0.4 fresh Node.js process restores pending evidence and commits a revisio
     ["bootstrap", "challenge", "revise"]);
   assert.equal(revisions.listLearningJournal({
     beliefKey: "p04:process", eventType: "observation"
-  }).length, 2);
+  }).length, 3);
 
   const afterRestart = new SharedKnowledgeLearningCycle({
     classificationStore: restoredClassification,
