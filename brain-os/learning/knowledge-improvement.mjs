@@ -176,7 +176,7 @@ export class SharedKnowledgeLearningCycle {
   }
 
   #driftKey(beliefKey, context) {
-    return beliefKey + "::" + context;
+    return JSON.stringify([beliefKey, context]);
   }
 
   #getDriftDetector(key, options = this.#driftDetectorOptions, detectorName = "confirmed-residual-shift") {
@@ -786,8 +786,8 @@ export class SharedKnowledgeLearningCycle {
 
   getDriftChallenges() {
     return structuredClone([...this.#driftChallenges].map(key => {
-      const separator = key.indexOf("::");
-      return { beliefKey: key.slice(0, separator), context: key.slice(separator + 2) };
+      const [beliefKey, context] = JSON.parse(key);
+      return { beliefKey, context };
     }));
   }
 
