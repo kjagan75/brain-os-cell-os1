@@ -18,7 +18,7 @@ const [seedStart,seedEnd]=manifest.data.developmentSeeds;
 const fail=m=>{throw new Error(m);};
 function gitBlobSha(file){
  const bytes=fs.readFileSync(file);
- return crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob "+bytes.length+"\\0"),bytes])).digest("hex");
+ return crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob "+bytes.length+"\0"),bytes])).digest("hex");
 }
 if(manifest.protocol?.runnerBlobSha!==gitBlobSha(fileURLToPath(import.meta.url))) fail("runner source hash does not match frozen manifest");
 if(manifest.protocol?.validatorBlobSha!==gitBlobSha(path.join(here,"validate-e005310-report.mjs"))) fail("validator source hash does not match frozen manifest");
