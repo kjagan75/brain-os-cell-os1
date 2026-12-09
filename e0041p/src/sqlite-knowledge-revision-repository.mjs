@@ -485,21 +485,25 @@ export class SqliteKnowledgeRevisionRepository {
     return { eventId: event.eventId, eventType: event.eventType, beliefKey: event.beliefKey, predictionId: event.predictionId, payload: event.payload, occurredAt: event.occurredAt };
   }
 
-  listLearningJournal({ beliefKey = null, eventType = null, limit = 10000 } = {}) {
+  listLearningJournal({ beliefKey = null, beliefKeyPrefix = null, eventType = null, limit = 10000, afterSequence = 0 } = {}) {
     this.#assertOpen();
     if (beliefKey !== null) beliefKey = required(beliefKey, "beliefKey");
+    if (beliefKeyPrefix !== null) beliefKeyPrefix = required(beliefKeyPrefix, "beliefKeyPrefix");
+    if (beliefKey !== null && beliefKeyPrefix !== null) throw new Error("specify beliefKey or beliefKeyPrefix, not both");
     if (eventType !== null && !["prediction", "observation", "verification-selection", "hypothesis-comparison", "verification-execution"].includes(eventType)) {
       throw new Error("invalid learning journal eventType");
     }
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100000) throw new Error("limit must be an integer from 1 to 100000");
-    const clauses = [], values = [];
+    if (!Number.isInteger(limit) || limit < 1 || limit > 10000) throw new Error("limit must be an integer from 1 to 10000");
+    if (!Number.isSafeInteger(afterSequence) || afterSequence < 0) throw new Error("afterSequence must be a non-negative safe integer");
+    const clauses = ["sequence > ?"], values = [afterSequence];
     if (beliefKey !== null) { clauses.push("belief_key=?"); values.push(beliefKey); }
+    if (beliefKeyPrefix !== null) { clauses.push("substr(belief_key,1,?)=?"); values.push(beliefKeyPrefix.length, beliefKeyPrefix); }
     if (eventType !== null) { clauses.push("event_type=?"); values.push(eventType); }
     values.push(limit);
-    const where = clauses.length ? " WHERE " + clauses.join(" AND ") : "";
-    return this.#db.prepare("SELECT event_id,event_type,belief_key,prediction_id,payload_json,occurred_at FROM knowledge_learning_journal" + where + " ORDER BY sequence LIMIT ?")
+    const where = " WHERE " + clauses.join(" AND ");
+    return this.#db.prepare("SELECT sequence,event_id,event_type,belief_key,prediction_id,payload_json,occurred_at FROM knowledge_learning_journal" + where + " ORDER BY sequence LIMIT ?")
       .all(...values).map(row => ({
-        eventId: row.event_id, type: row.event_type, beliefKey: row.belief_key,
+        sequence: row.sequence, eventId: row.event_id, type: row.event_type, beliefKey: row.belief_key,
         predictionId: row.prediction_id, payload: JSON.parse(row.payload_json), occurredAt: row.occurred_at
       }));
   }
