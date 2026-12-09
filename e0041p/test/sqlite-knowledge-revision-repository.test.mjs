@@ -378,10 +378,40 @@ test("learning journal retries are idempotent and conflicting event ID reuse is 
   assert.equal(revisions.listEvents("claim:idempotent").filter(item => item.eventType === "revise").length, 1);
   assert.equal(revisions.listLearningJournal({ beliefKey: "claim:idempotent", eventType: "observation" }).length, 2);
   assert.throws(() => revisions.reviseBeliefWithLearningEvent({
+    beliefKey: "claim:idempotent", expectedCurrentRecordId: "v1",
+    newRecord: record("v2", "Revised"), reason: "different reason",
+    observationRefs: ["prediction:atomic-idempotent"], evidenceRefs: ["ev-2"],
+    learningEvent: revisionEvent
+  }), /does not match the committed revision/);
+  assert.throws(() => revisions.reviseBeliefWithLearningEvent({
     beliefKey: "claim:idempotent", expectedCurrentRecordId: "v2",
     newRecord: record("v3", "Conflicting revision"), reason: "conflicting retry",
     learningEvent: { ...revisionEvent, payload: { decision: "different" } }
   }), /conflicting reuse of learning eventId/);
+
+  const decisionEvent = {
+    eventId: "observation:decision-idempotent",
+    eventType: "observation",
+    beliefKey: "claim:idempotent",
+    predictionId: "prediction:decision-idempotent",
+    payload: { predictionId: "prediction:decision-idempotent", decision: "challenge" },
+    occurredAt: "2026-12-09T10:02:00.000Z"
+  };
+  const decisionArgs = {
+    beliefKey: "claim:idempotent", expectedCurrentRecordId: "v2",
+    eventType: "challenge", reason: "new evidence requires review",
+    observationRefs: ["prediction:decision-idempotent"], evidenceRefs: ["ev-3"],
+    evaluatorDecision: { action: "challenge" }, confidenceBefore: 0.8,
+    confidenceAfter: 0.6, occurredAt: decisionEvent.occurredAt,
+    learningEvent: decisionEvent
+  };
+  const firstDecision = revisions.recordDecisionWithLearningEvent(decisionArgs);
+  const retryDecision = revisions.recordDecisionWithLearningEvent(decisionArgs);
+  assert.deepEqual(retryDecision.decision, firstDecision.decision);
+  assert.equal(revisions.listEvents("claim:idempotent").filter(item => item.eventType === "challenge").length, 1);
+  assert.throws(() => revisions.recordDecisionWithLearningEvent({
+    ...decisionArgs, confidenceAfter: 0.5
+  }), /does not match the committed decision/);
 
   await revisions.close();
   await store.close();
