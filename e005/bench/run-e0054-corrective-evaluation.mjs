@@ -14,7 +14,7 @@ const mode = process.argv[2];
 if (!["--development", "--heldout"].includes(mode)) {
   throw new Error("Usage: node run-e0054-corrective-evaluation.mjs --development|--heldout");
 }
-const developmentSeeds = [51000, 51099];
+const developmentSeeds = [52000, 52099];
 const manifestText = await readFile(new URL("./e005.4-corrective-evaluation-frozen.json", import.meta.url), "utf8");
 const manifest = JSON.parse(manifestText);
 const configText = await readFile(new URL("./candidate-development.json", import.meta.url), "utf8");
@@ -70,6 +70,7 @@ for (const seed of seeds) {
   if (seed >= 20000 && seed <= 20019 && mode === "--heldout") throw new Error("held-out run overlaps historical validation range");
   if (seed >= 50000 && seed <= 50099 && mode === "--heldout") throw new Error("held-out run overlaps E005.3.1 development range");
   if (seed >= 51000 && seed <= 51099 && mode === "--heldout") throw new Error("held-out run overlaps E005.3.2 development range");
+  if (seed >= 52000 && seed <= 52099 && mode === "--heldout") throw new Error("held-out run overlaps E005.3.3 development range");
   if (seed >= 30000 && seed <= 30019) throw new Error("closed historical held-out range must never be reused");
   if (mode === "--heldout" && (seed < 40000 || seed > 40099)) throw new Error("held-out seed outside frozen range");
 }
@@ -384,8 +385,7 @@ for (const scenario of manifest.data.scenarios) for (const seed of seeds) {
 const missingPolicyRuns = expectedKeys.filter(key => !index.has(key));
 const observedKeys = rawResults.map(row => [row.scenario,row.seed,row.policy].join("/"));
 const uniquePolicyRuns = new Set(observedKeys).size === observedKeys.length;
-const gates={
-  completeness:{
+const changeDetectionGates = Object.fromEntries(["reliable-contradiction","distribution-shift"].map(scenario => {\n  const rows = candidateRows(scenario);\n  const detectedRows = rows.filter(row => row.metrics.detectedChangeCount > 0);\n  const recall = mean(rows.map(row => row.metrics.correctionRecall ?? 0));\n  const delays = detectedRows.map(row => row.metrics.meanDetectionDelay).filter(Number.isFinite);\n  return [scenario, { episodes: rows.length, detectedEpisodes: detectedRows.length, correctionRecall: recall, minimumCorrectionRecall: 0.9, meanDetectionDelay: delays.length ? mean(delays) : null, pass: recall >= 0.9 }];\n}));\nconst gates={\n  completeness:{
     expectedPolicyRuns,observedPolicyRuns:rawResults.length,uniquePolicyRuns,
     missingPolicyRuns,
     pass:rawResults.length===expectedPolicyRuns&&uniquePolicyRuns&&missingPolicyRuns.length===0
@@ -408,8 +408,7 @@ const gates={
     uniqueJournalEventIds:allJournalIdsUnique,
     pass:totalObservationEvents===expectedObservations&&totalJournalObservations===expectedObservations&&totalCompleteAudit===expectedObservations&&allJournalIdsUnique
   }
-};
-for(const baseline of ["no-update","naive-overwrite"]) {
+};\ngates.changeDetection = changeDetectionGates;\nfor(const baseline of ["no-update","naive-overwrite"]) {
   const result=pairedComparisons["combined/"+baseline];
   const criteria=manifest.acceptanceCriteria.efficacy.versusNoUpdateAndNaiveOverwrite;
   gates.efficacy[baseline]={
@@ -430,12 +429,12 @@ for(const baseline of ["no-update","naive-overwrite"]) {
 gates.overallPass=gates.completeness.pass
  &&Object.values(gates.efficacy).every(item=>item.pass)
  &&Object.values(gates.revisionSafety).every(item=>item.pass)
- &&gates.persistenceAndAudit.pass;
+ &&gates.persistenceAndAudit.pass\n &&Object.values(gates.changeDetection).every(item=>item.pass);
 
 const developmentAcceptanceCriteria = structuredClone(manifest.acceptanceCriteria);
-developmentAcceptanceCriteria.revisionSafety.revisionGate = "Development candidate: first revision requires four contradictory observations in one fresh four-observation window; each subsequent reversal requires three consecutive fresh non-overlapping windows, each with at least three contradictions among four independent observations.";
+developmentAcceptanceCriteria.revisionSafety.revisionGate = "Development candidate: first revision requires at least six contradictions in one fresh eight-observation window; each subsequent reversal requires three consecutive fresh non-overlapping four-observation windows, each with at least three contradictions.";\ndevelopmentAcceptanceCriteria.changeDetection = { minimumCorrectionRecall: 0.9, scenarios: ["reliable-contradiction", "distribution-shift"] };
 const report={
- experiment:"E005.3.2 first-revision and distribution-shift development",
+ experiment:"E005.3.3 first-revision sensitivity and distribution-shift development",
  mode:mode==="--development"?"development-only-new-candidate":"one-shot-independent-held-out",
  status:mode==="--development"?"development-only-not-acceptance":"completed-once",
  source:{
@@ -451,7 +450,7 @@ const report={
  acceptanceCriteria:developmentAcceptanceCriteria,
  pairedComparisons,perScenario,gates,rawResults
 };
-const outputPath=mode==="--development"?"e005/bench/e005.3.2-development-report.json":"e005/bench/e005.4-heldout-report.json";
+const outputPath=mode==="--development"?"e005/bench/e005.3.3-development-report.json":"e005/bench/e005.4-heldout-report.json";
 await writeFile(outputPath,JSON.stringify(report,null,2)+"\n");
 process.stdout.write(JSON.stringify({
  experiment:report.experiment,status:report.status,mode,seeds,scenarioCount:report.scenarioCount,
