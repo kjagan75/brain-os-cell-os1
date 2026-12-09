@@ -26,6 +26,26 @@ for(const [name,gate] of Object.entries(report.gates)){
  const recomputed=max?gate.actual<=gate.limit:gate.actual>=gate.limit;
  if(gate.passed!==recomputed) fail("gate recomputation "+name);
 }
+const expectedActuals={
+ stationaryFalseChallenge:report.values.stationaryFalseChallenge,
+ transientFalseChallenge:report.values.transientFalseChallenge,
+ contextMismatchRoutedFalseChallenge:report.values.contextMismatchRoutedFalseChallenge,
+ moderateShiftDetection:report.values.moderateShiftDetection,
+ nearBoundarySustainedShiftDetection:report.values.nearBoundarySustainedShiftDetection,
+ intermittentBoundaryFalseChallenge:report.values.intermittentBoundaryFalseChallenge,
+ returnToBaselineIncreaseDetection:report.values.returnToBaselineIncreaseDetection,
+ returnToBaselineDecreaseDetection:report.values.returnToBaselineDecreaseDetection
+};
+for(const [name,actual] of Object.entries(expectedActuals)) if(report.gates[name].actual!==actual) fail("gate evidence mismatch "+name);
+for(const scenario of manifest.data.scenarios){
+ const summaries=report.armSummaries?.[scenario];
+ if(!summaries) fail("missing arm summaries "+scenario);
+ for(const arm of ["legacy","priorConfirmed","sequential"]) if(summaries[arm]?.episodes!==20||typeof summaries[arm].episodesWithAnySignal!=="number") fail("incomplete arm summary "+scenario+"/"+arm);
+}
+for(const key of ["moderate","nearBoundary","returnToBaselineIncrease","returnToBaselineDecrease"]){
+ const p=report.pairedLatency?.[key];
+ if(!p||typeof p.pairedDetectionCount!=="number"||!Object.hasOwn(p,"meanPairedDelayDifference")||!Object.hasOwn(p,"approximate95PercentMeanDifferenceCI")) fail("missing paired latency evidence "+key);
+}
 const pass=Object.values(report.gates).every(x=>x.passed);
 if(report.overallPass!==pass) fail("overall pass recomputation");
 process.stdout.write(JSON.stringify({reportValidated:true,overallPass:pass,seedRange:report.scope.seedRange,pairedEpisodes:140,detectorEpisodeRuns:420,gates:report.gates},null,2)+"\n");
