@@ -170,6 +170,16 @@ for(const scenario of expectedScenarios){
    summary.medianDetectionDelay=median(ds.filter(Number.isFinite));
    summary.delaysBySeed=rows.map((r,i)=>({seed:r.seed,delay:ds[i]}));
   }
+  if(scenario==="return-to-baseline"){
+   const up=delay(rows,arm,24,40,"residual-increase");
+   const down=delay(rows,arm,40,60,"residual-decrease");
+   summary.increaseDetectionEpisodes=up.filter(Number.isFinite).length;
+   summary.decreaseDetectionEpisodes=down.filter(Number.isFinite).length;
+   summary.meanIncreaseDelay=mean(up.filter(Number.isFinite));
+   summary.meanDecreaseDelay=mean(down.filter(Number.isFinite));
+   summary.increaseDelaysBySeed=rows.map((r,i)=>({seed:r.seed,delay:up[i]}));
+   summary.decreaseDelaysBySeed=rows.map((r,i)=>({seed:r.seed,delay:down[i]}));
+  }
   armSummaries[scenario][arm]=summary;
  }
 }
