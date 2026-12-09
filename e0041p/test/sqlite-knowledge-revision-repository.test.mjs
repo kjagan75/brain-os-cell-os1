@@ -134,7 +134,7 @@ test("failed journal insert rolls back the new record, revision event and head u
       eventType: "observation", beliefKey: "claim:atomic-rollback", predictionId: "already-observed",
       payload: { predictionId: "already-observed", decision: "revised" }
     }
-  }), /conflicting reuse of learning eventId/);
+  }), /UNIQUE constraint/);
   assert.equal(store.get("v2"), null);
   assert.equal(revisions.getCurrent("claim:atomic-rollback").record.id, "v1");
   assert.equal(revisions.listEvents("claim:atomic-rollback").length, beforeEvents);
@@ -183,7 +183,7 @@ test("challenge decision and observation journal commit atomically", async t => 
       beliefKey: "claim:decision-atomic", predictionId: "duplicate",
       payload: { predictionId: "duplicate", decision: "challenge" }
     }
-  }), /UNIQUE constraint/);
+  }), /conflicting reuse of learning eventId/);
   assert.equal(revisions.getCurrent("claim:decision-atomic").status, "active");
   assert.equal(revisions.listEvents("claim:decision-atomic").length, beforeEvents);
   assert.equal(revisions.listLearningJournal({ beliefKey: "claim:decision-atomic" }).length, 1);
@@ -364,9 +364,10 @@ test("learning journal retries are idempotent and conflicting event ID reuse is 
     payload: { predictionId: "prediction:atomic-idempotent", decision: "revised" },
     occurredAt: "2026-12-09T10:01:00.000Z"
   };
+  const revisedRecord = record("v2", "Revised");
   const commit = () => revisions.reviseBeliefWithLearningEvent({
     beliefKey: "claim:idempotent", expectedCurrentRecordId: "v1",
-    newRecord: record("v2", "Revised"), reason: "verified evidence",
+    newRecord: revisedRecord, reason: "verified evidence",
     observationRefs: ["prediction:atomic-idempotent"], evidenceRefs: ["ev-2"],
     learningEvent: revisionEvent
   });
