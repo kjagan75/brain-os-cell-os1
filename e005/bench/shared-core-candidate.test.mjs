@@ -118,7 +118,7 @@ test("classification projection survives closing and reopening the shared SQLite
     content: headAfterReopen.record.content,
     kind: "rule",
     status: "validated",
-    confidence: 0.8,
+    confidence: 0.95,
     tags: ["e005-benchmark"],
     provenance: {
       sourceType: "experiment",
