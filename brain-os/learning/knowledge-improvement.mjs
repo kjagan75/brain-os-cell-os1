@@ -78,10 +78,24 @@ export class SharedKnowledgeLearningCycle {
       if (item.type === "prediction" && !consumed.has(item.predictionId)) {
         this.#predictions.set(item.predictionId, Object.freeze({ ...item.payload }));
       }
-      if (item.type === "observation" && item.payload.decision !== "unresolved") {
-        const lineageSet = this.#lineages.get(item.beliefKey) ?? new Set();
-        lineageSet.add(item.payload.lineageId);
-        this.#lineages.set(item.beliefKey, lineageSet);
+      if (item.type === "observation") {
+        const observation = item.payload;
+        const key = item.beliefKey + "::" + observation.context;
+        if (observation.decision === "revised") {
+          this.#pending.set(key, []);
+        } else if (observation.decision !== "unresolved") {
+          const lineageSet = this.#lineages.get(item.beliefKey) ?? new Set();
+          lineageSet.add(observation.lineageId);
+          this.#lineages.set(item.beliefKey, lineageSet);
+          const pending = this.#pending.get(key) ?? [];
+          pending.push({
+            ...observation,
+            probability: observation.value ? 1 : 0,
+            contradicts: observation.decision === "challenge"
+          });
+          if (pending.length > this.#minimumIndependentEvidence) pending.shift();
+          this.#pending.set(key, pending);
+        }
       }
     }
   }
