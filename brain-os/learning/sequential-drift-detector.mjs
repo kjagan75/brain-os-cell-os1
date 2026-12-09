@@ -212,12 +212,14 @@ export class BidirectionalPageHinkleyResidualDetector {
 
 
 /**
- * Confirmed two-window residual shift detector.
+ * Confirmed sequential residual shift detector.
  *
- * It estimates a stable context baseline, compares non-overlapping blocks,
- * and requires one complete, independent comparison block with a material, variance-aware change before opening a challenge. On a
- * confirmed signal, the confirming blocks become the new baseline so a later
- * return/change can be detected without resetting into transient noise.
+ * It estimates a stable context baseline, evaluates non-overlapping
+ * four-observation micro-windows, and requires two of the latest three
+ * comparisons to support the same direction with a material, variance-aware
+ * change before opening a challenge. A five-observation transient can supply
+ * only one complete micro-window. On a confirmed signal, observations from
+ * the new regime become the next baseline.
  */
 export class ConfirmedResidualShiftDetector {
   #baselineWindowSize;
