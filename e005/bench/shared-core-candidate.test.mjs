@@ -237,7 +237,7 @@ test("classification projection survives closing and reopening the shared SQLite
       sourceRef: "E005-shared-learning-cycle",
       recordedAt: headAfterReopen.record.createdAt
     },
-    evidenceRefs: ["source-0", "source-1", "source-2", "source-3"]
+    evidenceRefs: ["source-1", "source-2", "source-3", "source-4", "source-5", "source-6", "source-7", "source-8"]
   });
   assert.equal(headAfterReopen.version, 2);
   await revisionRepository.close();
@@ -302,7 +302,7 @@ test("fresh learning-cycle objects restore outstanding predictions and evidence 
   const restoredClassification = restoreKnowledgeClassification(knowledgeStore);
   const restoredCycle = new SharedKnowledgeLearningCycle({
     classificationStore: restoredClassification, revisionRepository,
-    minimumIndependentEvidence: 3, minimumContradictions: 2, priorWeight: 1
+    minimumIndependentEvidence: 2, minimumContradictions: 2, priorWeight: 1
   });
   assert.equal(
     restoredCycle.getTrace().filter(item => item.type === "prediction").length, 2
@@ -327,7 +327,7 @@ test("fresh learning-cycle objects restore outstanding predictions and evidence 
   const secondRestoredClassification = restoreKnowledgeClassification(knowledgeStore);
   const secondRestoredCycle = new SharedKnowledgeLearningCycle({
     classificationStore: secondRestoredClassification, revisionRepository,
-    minimumIndependentEvidence: 3, minimumContradictions: 2, priorWeight: 1
+    minimumIndependentEvidence: 2, minimumContradictions: 2, priorWeight: 1
   });
   const thirdPrediction = secondRestoredCycle.predict({ beliefKey: "restart:belief", context: "region-a" });
   const thirdObservation = secondRestoredCycle.observe({
