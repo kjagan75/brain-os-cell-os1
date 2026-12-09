@@ -158,7 +158,9 @@ export class SharedCoreCandidatePolicy {
         confirmationEvidence: result.confirmationEvidence ?? [],
         confirmationWindowContradictionCounts: result.confirmationWindowContradictionCounts ?? [],
         confirmationWindowEvidenceSize: result.confirmationWindowEvidenceSize ?? null,
-        confirmationWindowsRequired: result.confirmationWindowsRequired ?? null
+        confirmationWindowsRequired: result.confirmationWindowsRequired ?? null,
+        recentEvidenceWindowSize: result.recentEvidenceWindowSize ?? null,
+        recentEvidenceContradictionCount: result.recentEvidenceContradictionCount ?? null
       });
     }
     return result;
