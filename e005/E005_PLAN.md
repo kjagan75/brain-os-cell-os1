@@ -376,3 +376,18 @@ The next safe step is a separately versioned E005.5 development cycle using a ne
 Proposal: `e005/bench/e005.5-development-cycle-proposal.md`.
 
 **Current Git state:** PR #55 and PR #57 remain draft/open/unmerged. The E005.4 candidate remains unaccepted. New acceptance requires a separately frozen candidate, configuration, evaluator, untouched held-out range, and explicit user approval.
+
+
+---
+
+## E005.5 — revision stability investigation (2026-12-09)
+
+- E005.4 remains completed once with acceptance failed; seeds 30000–30019 and 40000–40099 remain closed. No held-out traces were inspected for the E005.5 investigation.
+- Permitted development data revealed two distribution-shift regressions in the 20-episode training split (seeds 10001 and 10003). The 20-episode validation split had zero regressions, but its one-sided 95% Wilson upper bound is 11.92%, too wide to establish a rate below 5%.
+- The likely cause is the binary `probability >= 0.5` contradiction test applied to a stochastic Bernoulli regime whose true rate after the shift is 0.35. Once the point estimate falls below 0.5, expected positive samples are mislabelled as evidence of reversal. The 3-of-4-per-window gate is statistically too permissive for that regime; a simple probability calculation predicts a false-reversal rate close to the observed aggregate 3/100.
+- Proposed E005.5 direction: retain the shared architecture and evidence store; replace binary contradiction counting with a Beta-Bernoulli belief state and a sequential challenger-vs-active-regime likelihood ratio. Use one symmetric promotion rule for every regime change.
+- Proposed independent acceptance: a separately implemented evaluator-owned generator and sealed corpus—not just a new seed range—with six varied scenario families and 150 episodes per scenario. No seed range is assigned until a central registry and all manifests have been audited.
+- Full investigation, Tesla/robot/LLM comparison, proposed learning model, and frozen-protocol outline: `e005/bench/e005.5-revision-stability-analysis.md`.
+- **Status:** proposal only. No E005.5 code, seed allocation, acceptance manifest, held-out run, or merge is authorized. PR #55 and PR #57 remain draft/open/unmerged.
+
+**Next action:** review and approve the E005.5-A scope (registry audit plus targeted Beta-Bernoulli/challenger prototype). Do not start implementation or allocate acceptance data until this scope is approved.
