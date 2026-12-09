@@ -1,7 +1,5 @@
 name: E003.2 hypothesis-driven experimentation
 on:
-  push:
-    branches: [e003-2-hypothesis-driven-experiments]
   workflow_dispatch:
 permissions:
   contents: read
