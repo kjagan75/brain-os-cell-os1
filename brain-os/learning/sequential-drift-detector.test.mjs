@@ -182,7 +182,7 @@ test("confirmed detector excludes pre-shift comparison windows from the next bas
 test("confirmed detector configuration and reset are deterministic", () => {
   const detector = new ConfirmedResidualShiftDetector({
     baselineWindowSize: 12, comparisonWindowSize: 8,
-    minimumEffect: 0.2, confidenceMultiplier: 2.35, confirmationsRequired: 1
+    minimumEffect: 0.2, confidenceMultiplier: 2.35, confirmationsRequired: 2
   });
   for (const value of [0.05, 0.12, 0.08]) detector.update(value);
   const before = detector.snapshot();
@@ -190,7 +190,8 @@ test("confirmed detector configuration and reset are deterministic", () => {
   assert.equal(detector.snapshot().observations, 0);
   assert.deepEqual(detector.snapshot().baseline, []);
   assert.equal(before.observations, 3);
-  assert.throws(() => new ConfirmedResidualShiftDetector({ confirmationsRequired: 0 }), /confirmationsRequired/);
+  assert.throws(() => new ConfirmedResidualShiftDetector({ confirmationsRequired: 1 }), /confirmationsRequired/);
+  assert.throws(() => new ConfirmedResidualShiftDetector({ comparisonWindowSize: 7 }), /comparisonWindowSize/);
 });
 
 
@@ -220,4 +221,85 @@ test("fixed-seed calibration bounds stationary false alerts and retains moderate
   }
   assert.ok(stationaryAlerts <= 10, "stationary false-alert rate must remain <=5%");
   assert.ok(moderateShiftDetections >= 180, "moderate-shift detection recall must remain >=90%");
+});
+
+
+test("comparisonWindowSize controls the effective non-overlapping micro-window size", () => {
+  const detector = new ConfirmedResidualShiftDetector({
+    baselineWindowSize: 12,
+    comparisonWindowSize: 6,
+    confirmationsRequired: 3
+  });
+  for (const value of Array(12).fill(0.1)) detector.update(value);
+  const snapshot = detector.snapshot();
+  assert.equal(snapshot.comparisonWindowSize, 6);
+  assert.equal(snapshot.rollingWindowSize, 3);
+  assert.equal(snapshot.confirmationWindowSize, 3);
+  assert.equal(snapshot.confirmationsRequired, 3);
+  assert.equal(snapshot.evidence.requiredEvidence, 3);
+  const results = [];
+  for (const value of Array(9).fill(0.36)) results.push(detector.update(value));
+  assert.equal(results.at(-1).signal, true);
+  assert.equal(results.at(-1).direction, "residual-increase");
+});
+
+test("borderline sustained shift below the material-effect floor does not confirm", () => {
+  const detector = new ConfirmedResidualShiftDetector();
+  for (const value of Array(16).fill(0.1)) detector.update(value);
+  const results = [];
+  for (const value of Array(20).fill(0.289)) results.push(detector.update(value));
+  assert.ok(results.every(result => result.signal === false));
+  assert.equal(detector.snapshot().baselineEstablished, false);
+});
+
+test("two qualifying same-direction windows separated by one quiet window confirm", () => {
+  const detector = new ConfirmedResidualShiftDetector();
+  for (const value of Array(16).fill(0.1)) detector.update(value);
+  const stream = [
+    ...Array(4).fill(0.36),
+    ...Array(4).fill(0.1),
+    ...Array(4).fill(0.36)
+  ];
+  const results = stream.map(value => detector.update(value));
+  assert.equal(results.at(-1).signal, true);
+  assert.equal(results.at(-1).direction, "residual-increase");
+  assert.deepEqual(detector.snapshot().baseline, [...Array(4).fill(0.36), ...Array(4).fill(0.36)]);
+});
+
+test("seed-58018 boundary pattern remains unresolved and does not invent a return challenge", () => {
+  const detector = new ConfirmedResidualShiftDetector();
+  const baseline = Array(16).fill(0.137555);
+  for (const value of baseline) detector.update(value);
+  const highWindowMeans = [0.3274, 0.3553, 0.3232, 0.3037, 0.3814];
+  const stream = highWindowMeans.flatMap(mean => Array(4).fill(mean));
+  stream.push(...Array(8).fill(0.137555));
+  const results = stream.map(value => detector.update(value));
+  assert.ok(results.every(result => result.signal === false));
+  const snapshot = detector.snapshot();
+  assert.equal(snapshot.baselineEstablished, false);
+  assert.deepEqual(snapshot.baseline, baseline);
+  assert.equal(snapshot.observations, 16 + stream.length);
+});
+
+test("snapshot and reset expose the effective detector state", () => {
+  const detector = new ConfirmedResidualShiftDetector({
+    baselineWindowSize: 12,
+    comparisonWindowSize: 6,
+    confirmationsRequired: 3
+  });
+  for (const value of Array(12).fill(0.1)) detector.update(value);
+  for (const value of Array(6).fill(0.36)) detector.update(value);
+  const before = detector.snapshot();
+  assert.equal(before.observations, 18);
+  assert.equal(before.rollingWindowSize, 3);
+  assert.equal(before.evidence.requiredEvidence, 3);
+  assert.equal(before.confirmations, 2);
+  detector.reset();
+  const after = detector.snapshot();
+  assert.equal(after.observations, 0);
+  assert.equal(after.rollingWindowSize, 3);
+  assert.equal(after.confirmationsRequired, 3);
+  assert.deepEqual(after.baseline, []);
+  assert.deepEqual(after.recent, []);
+  assert.deepEqual(after.evidence.history, []);
 });
