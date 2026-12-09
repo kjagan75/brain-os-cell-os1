@@ -11,10 +11,10 @@ import { scoreEpisode } from "./metrics.mjs";
 import { SharedCoreCandidatePolicy } from "./shared-core-candidate.mjs";
 
 const mode = process.argv[2];
-if (!["--validation", "--heldout"].includes(mode)) {
-  throw new Error("Usage: node run-e0054-corrective-evaluation.mjs --validation|--heldout");
+if (!["--development", "--heldout"].includes(mode)) {
+  throw new Error("Usage: node run-e0054-corrective-evaluation.mjs --development|--heldout");
 }
-const validationSeeds = [20000, 20019];
+const developmentSeeds = [50000, 50099];
 const manifestText = await readFile(new URL("./e005.4-corrective-evaluation-frozen.json", import.meta.url), "utf8");
 const manifest = JSON.parse(manifestText);
 const configText = await readFile(new URL("./candidate-development.json", import.meta.url), "utf8");
