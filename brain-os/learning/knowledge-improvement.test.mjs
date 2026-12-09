@@ -103,19 +103,19 @@ test("failed atomic challenge commit preserves prediction for retry", async t =>
   assert.equal(revisions.listEvents("claim:region-a").filter(event => event.eventType === "challenge").length, 1);
 });
 
-test("a fresh independent confirmation window is required after the initial challenge", async t => {
+test("two fresh independent confirmation windows are required after the initial challenge", async t => {
   const { cycle, revisions, classification } = await setup(t, 0.9, {
     minimumIndependentEvidence: 5, minimumContradictions: 4, priorWeight: 3
   });
   let result;
-  for (const [index, value] of [false, false, true, false, false, false].entries()) {
+  for (const [index, value] of [false, false, true, false, false, false, false, true, false, false, false].entries()) {
     const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
     result = cycle.observe({ predictionId: prediction.predictionId, observation: observation(index, value) });
   }
   assert.equal(result.decision, "revised");
   const head = revisions.getCurrent("claim:region-a");
   assert.equal(head.version, 2);
-  assert.equal(head.record.metadata.learningState.probability, 0.4625);
+  assert.equal(head.record.metadata.learningState.probability, 4.7 / 13);
   assert.equal(classification.getRecord(head.record.id).status, "validated");
   assert.deepEqual(revisions.listEvents("claim:region-a").map(event => event.eventType), ["bootstrap", "challenge", "revise"]);
 
@@ -135,12 +135,12 @@ test("failed revision persistence preserves prediction and confirmation window f
   const { cycle, revisions, classification } = await setup(t, 0.9, {
     minimumIndependentEvidence: 4, minimumContradictions: 3, priorWeight: 1
   });
-  for (const [index, value] of [false, false, true, false].entries()) {
+  for (const [index, value] of [false, false, false, true, false, false, false, true].entries()) {
     const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
     cycle.observe({ predictionId: prediction.predictionId, observation: observation(index + 1, value) });
   }
 
-  const fifthPrediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+  const ninthPrediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
   const originalCommit = revisions.reviseBeliefWithLearningEvent.bind(revisions);
   let failOnce = true;
   revisions.reviseBeliefWithLearningEvent = args => {
@@ -151,10 +151,10 @@ test("failed revision persistence preserves prediction and confirmation window f
     return originalCommit(args);
   };
 
-  const fifthObservation = observation(5, false);
+  const ninthObservation = observation(9, false);
   assert.throws(() => cycle.observe({
-    predictionId: fifthPrediction.predictionId,
-    observation: fifthObservation
+    predictionId: ninthPrediction.predictionId,
+    observation: ninthObservation
   }), /injected revision transaction failure/);
   assert.equal(revisions.getCurrent("claim:region-a").record.id, "belief-v1");
   assert.equal(revisions.getCurrent("claim:region-a").version, 1);
@@ -175,7 +175,7 @@ test("a challenged belief is reaffirmed after a later independent evidence windo
   const { cycle, revisions } = await setup(t);
   let prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
   cycle.observe({ predictionId: prediction.predictionId, observation: observation(1, false) });
-  for (const [index, value] of [true, true, true, true, true].entries()) {
+  for (const [index, value] of [true, true, true, true, true, true, true, true, true, true].entries()) {
     prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
     cycle.observe({ predictionId: prediction.predictionId, observation: observation(index + 2, value) });
   }
@@ -522,15 +522,23 @@ test("P0.4 fresh Node.js process restores pending evidence and commits a revisio
     if (!cycle.getTrace().some(item => item.type === "prediction" && item.predictionId === predictionId)) {
       throw new Error("fresh process did not restore the outstanding prediction");
     }
-    const result = cycle.observe({
-      predictionId,
+    const observe = (id, sourceId, lineageId, observedAt) => cycle.observe({
+      predictionId: id,
       observation: {
-        value: false, context: "region-a", sourceId: "process-source-c",
-        lineageId: "process-lineage-c", quality: 0.95, integrity: "verified",
-        observedAt: "2026-12-09T08:02:00.000Z"
+        value: false, context: "region-a", sourceId, lineageId,
+        quality: 0.95, integrity: "verified", observedAt
       }
     });
-    if (result.decision !== "revised") throw new Error("fresh process did not complete the evidence window: " + JSON.stringify(result));
+    observe(predictionId, "process-source-c", "process-lineage-c", "2026-12-09T08:02:00.000Z");
+    let result = observe(
+      cycle.predict({ beliefKey: "p04:process", context: "region-a" }).predictionId,
+      "process-source-d", "process-lineage-d", "2026-12-09T08:02:30.000Z"
+    );
+    result = observe(
+      cycle.predict({ beliefKey: "p04:process", context: "region-a" }).predictionId,
+      "process-source-e", "process-lineage-e", "2026-12-09T08:03:00.000Z"
+    );
+    if (result.decision !== "revised") throw new Error("fresh process did not complete the two-window evidence gate: " + JSON.stringify(result));
     await new Promise(resolve => process.stdout.write(JSON.stringify({
       decision: result.decision, currentRecordId: result.currentRecordId
     }), resolve));
@@ -557,7 +565,7 @@ test("P0.4 fresh Node.js process restores pending evidence and commits a revisio
     ["bootstrap", "challenge", "revise"]);
   assert.equal(revisions.listLearningJournal({
     beliefKey: "p04:process", eventType: "observation"
-  }).length, 3);
+  }).length, 5);
 
   const afterRestart = new SharedKnowledgeLearningCycle({
     classificationStore: restoredClassification,
@@ -605,7 +613,7 @@ test("rejected evidence interrupts the confirmation window and cannot combine wi
 
   const firstAfterGap = submit(5, true);
   assert.equal(firstAfterGap.independentObservations, 1, "the old pre-gap evidence must not be restored into the window");
-  for (const index of [6, 7, 8, 9]) submit(index, true);
+  for (const index of [6, 7, 8, 9, 10, 11, 12, 13, 14]) submit(index, true);
   assert.equal(revisions.getCurrent("claim:region-a").version, 1);
   assert.equal(revisions.getCurrent("claim:region-a").status, "active");
   assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 0);
@@ -621,31 +629,27 @@ test("distribution-shift revisions require two fresh confirmation windows before
   };
 
   assert.equal(submit(0, false).decision, "challenge");
-  submit(1, false);
-  submit(2, false);
-  submit(3, false);
-  const firstRevision = submit(4, false);
-  assert.equal(firstRevision.decision, "revised");
+  for (let index = 1; index <= 8; index += 1) submit(index, false);
   assert.equal(revisions.getCurrent("claim:region-a").version, 2);
   assert.ok(revisions.getCurrent("claim:region-a").record.metadata.learningState.probability < 0.5);
 
-  assert.equal(submit(5, true).decision, "challenge");
+  assert.equal(submit(9, true).decision, "challenge");
   const noisyReverseWindow = [true, true, true, false, true, true, false, false];
-  for (const [offset, value] of noisyReverseWindow.entries()) submit(6 + offset, value);
+  for (const [offset, value] of noisyReverseWindow.entries()) submit(10 + offset, value);
 
   assert.equal(revisions.getCurrent("claim:region-a").version, 2,
-    "one strong-looking window must not reverse a revised belief");
+    "one inconclusive pair of windows must not reverse a revised belief");
   assert.equal(revisions.getCurrent("claim:region-a").status, "challenged");
   assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 1);
 
   const sustainedReverse = [true, true, true, false, true, true, true, false];
   let secondRevision;
-  for (const [offset, value] of sustainedReverse.entries()) secondRevision = submit(14 + offset, value);
+  for (const [offset, value] of sustainedReverse.entries()) secondRevision = submit(18 + offset, value);
   assert.equal(secondRevision.decision, "revised",
     "two separate confirmation windows should still permit a sustained genuine reversal");
   const finalHead = revisions.getCurrent("claim:region-a");
   assert.equal(finalHead.version, 3);
-  assert.equal(finalHead.record.metadata.learningState.priorProbability, 0.18,
+  assert.equal(finalHead.record.metadata.learningState.priorProbability, 0.1,
     "the second revision must use the current belief as its prior");
   assert.ok(finalHead.record.metadata.learningState.probability > 0.5);
   assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 2);
@@ -678,7 +682,7 @@ test("misleading syndicated evidence is rejected and cannot bridge a long eviden
     assert.equal(result.decision, "unresolved");
     assert.equal(result.reason, "insufficient-quality");
   }
-  for (let index = 45; index < 49; index += 1) submit(index, true);
+  for (let index = 45; index < 53; index += 1) submit(index, true);
 
   assert.equal(revisions.getCurrent("claim:region-a").version, 1);
   assert.equal(revisions.getCurrent("claim:region-a").status, "active");
