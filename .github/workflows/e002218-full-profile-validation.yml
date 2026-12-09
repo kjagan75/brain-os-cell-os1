@@ -1,13 +1,7 @@
 name: E002 final full-profile scientific validation
 
 on:
-  push:
-    branches: [e00218-6-cpu-optimisation]
-    paths:
-      - "e00218/bench/full-profile-validation.mjs"
-      - ".github/workflows/e002218-full-profile-validation.yml"
   workflow_dispatch:
-
 permissions:
   contents: read
 

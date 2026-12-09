@@ -1,117 +1,41 @@
-name: Node.js experiments
+name: BRAIN-OS CI
+# Canonical automated CI for the single shared cognitive core and the active E005 milestone.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brain-os-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  core-validation:
+    name: Shared-core and active-milestone validation
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - name: Check out repository
+      - name: Check out source
         uses: actions/checkout@v4
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
-      # Run the baseline first, then the new local-learning experiment.
-      - name: Test E001
-        run: npm --prefix e001 test
-      - name: Run E001 baseline
-        run: npm run e001
-      - name: Test E002.4
-        run: npm --prefix e0024 test
-      - name: Run E002.4 single-seed and 25-seed benchmark
-        run: npm --prefix e0024 start
-
-      - name: Test E002.5
-        run: npm --prefix e0025 test
-      - name: Run E002.5 controlled shock and 25-seed benchmark
-        run: npm --prefix e0025 start
-
-      - name: Test E002.6
-        run: npm --prefix e0026 test
-      - name: Run E002.6 dynamic population and 25-seed benchmark
-        run: npm --prefix e0026 start
-
-      - name: Test E002.7
-        run: npm --prefix e0027 test
-      - name: Run E002.7 self-organisation and 25-seed benchmark
-        run: npm --prefix e0027 start
-
-      - name: Test E002.8
-        run: npm --prefix e0028 test
-      - name: Run E002.8 capacity negotiation and 25-seed benchmark
-        run: npm --prefix e0028 start
-
-      - name: Test E002.9
-        run: npm --prefix e0029 test
-      - name: Run E002.9 confidence and reservation 25-seed benchmark
-        run: npm --prefix e0029 start
-
-      - name: Test E002.10
-        run: npm --prefix e00210 test
-      - name: Run E002.10 persistence and hysteresis 25-seed benchmark
-        run: npm --prefix e00210 start
-
-      - name: Test E002.11
-        run: npm --prefix e00211 test
-      - name: Run E002.11 optional peer influence 25-seed benchmark
-        run: npm --prefix e00211 start
-
-      - name: Test E002.12
-        run: npm --prefix e00212 test
-      - name: Run E002.12 receiver-validated knowledge transfer 25-seed benchmark
-        run: npm --prefix e00212 start
-
-      - name: Test E002.13
-        run: npm --prefix e00213 test
-      - name: Run E002.13 independent knowledge acquisition 25-seed benchmark
-        run: npm --prefix e00213 start
-
-      - name: Test E002.14
-        run: npm --prefix e00214 test
-      - name: Run E002.14 stale-knowledge detection benchmark
-        run: npm --prefix e00214 start
-
-      - name: Test E002.15
-        run: npm --prefix e00215 test
-      - name: Run E002.15 competing hypotheses and selective revalidation benchmark
-        run: npm --prefix e00215 start
-
-      - name: Test E002.16
-        run: npm --prefix e00216 test
-      - name: Run E002.16 active information acquisition and 25-seed benchmark
-        run: npm --prefix e00216 start
-
-      - name: Test E002.17
-        run: npm --prefix e00217 test
-      - name: Run E002.17 value-of-information and 25-seed benchmark
-        run: npm --prefix e00217 start
-
-      - name: Test E002.18
-        run: npm --prefix e00218 test
-      - name: Run E002.18 selective acquisition and 25-seed benchmark
-        run: npm --prefix e00218 start
-
-      # Keep the E002.3 comparison and older experiments as regression coverage.
-      - name: Test E002.3
-        run: npm --prefix e0023 test
-      - name: Run E002.3 single-seed and 25-seed benchmark
-        run: npm --prefix e0023 start
-
-      # Retain regression coverage for earlier experiments.
-      - name: Test E002
-        run: npm --prefix e002 test
-      - name: Run E002 simulation suite
-        run: npm run e002
-      - name: Test E002.1
-        run: npm --prefix e0021 test
-      - name: Run E002.1 single-seed and 25-seed benchmark
-        run: npm --prefix e0021 start
-      - name: Test E002.2
-        run: npm --prefix e0022 test
-      - name: Run E002.2 single-seed and 25-seed benchmark
-        run: npm --prefix e0022 start
+      - name: Run active shared-core regression suite
+        run: npm run test:core
+      - name: Run E005.1 deterministic baseline benchmark
+        env:
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node e005/bench/run-benchmark.mjs > e005/bench/report.json
+      - name: Retain E005.1 baseline report
+        uses: actions/upload-artifact@v4
+        with:
+          name: e005.1-baseline-report
+          path: e005/bench/report.json
+          if-no-files-found: error
+          retention-days: 90

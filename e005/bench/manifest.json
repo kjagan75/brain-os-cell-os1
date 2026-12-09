@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "experiment": "E005.1",
+  "description": "Deterministic benchmark contract for evidence-aware knowledge improvement",
+  "stepsPerEpisode": 60,
+  "trainingSeeds": [10000, 10019],
+  "validationSeeds": [20000, 20019],
+  "heldOutTestSeeds": [30000, 30019],
+  "scenarios": [
+    "stationary-noise",
+    "reliable-contradiction",
+    "distribution-shift",
+    "transient-noise",
+    "misleading-dependent-evidence",
+    "context-definition-mismatch"
+  ],
+  "baselines": ["no-update", "naive-overwrite", "majority-recency"],
+  "candidate": {
+    "id": "brain-os-e005-shared-core",
+    "status": "pending-s3-adapter",
+    "note": "No candidate result may be reported until the shared cognitive lifecycle is implemented."
+  },
+  "leakageControls": [
+    "Learner receives no scenario label",
+    "Learner receives no hidden truth probabilities",
+    "Learner receives no future change point",
+    "Held-out test seeds are not used for tuning"
+  ],
+  "scoring": {
+    "probabilityThreshold": 0.5,
+    "majorityWindow": 7,
+    "majorityPriorWeight": 3,
+    "brierScore": "mean squared probability error",
+    "expectedBrierScore": "mean Bernoulli expected squared error using evaluator-only truth probability"
+  }
+}

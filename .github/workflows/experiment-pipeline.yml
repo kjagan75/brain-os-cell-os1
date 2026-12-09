@@ -1,12 +1,7 @@
 name: Experiment evidence pipeline
 
 on:
-  workflow_run:
-    workflows: ["Node.js experiments"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
 

@@ -1,9 +1,22 @@
 # E005 — Knowledge Improvement
 
-**Status:** Design reviewed; implementation not started.
+**Status:** E005.1 S1 implementation and benchmark review fixes are in draft PR #53. BRAIN-OS CI run #48222787671 passed on source commit `6c131eb586a28deedd77962ed69ede5b48f7e24f`; artifact #16246766797 contains 360 baseline episodes, episode-level descriptive confidence intervals, limitations and the S2 dependency. S1 is ready for acceptance review; PR remains unmerged. BRAIN-OS candidate remains pending S3.
 **Branch:** `e005-knowledge-improvement`
 **Canonical milestone:** E005 in `docs/EXPERIMENT_ROADMAP.md`.
 **Architecture rule:** One shared BRAIN-OS cognitive system. E005 extends the existing knowledge, evidence, prediction, activation and memory lifecycle. It must not create a domain-specific intelligence engine, private application memory or a second knowledge graph.
+
+## Current sprint tracker (2026-12-09)
+
+| Sprint | Status | Evidence / next gate |
+|---|---|---|
+| S0 — Design and contract | Complete (plan-only PR #52 merged) | Architecture constraints and append-only ADR recorded |
+| S1 — E005.1 benchmark | Ready for acceptance review | BRAIN-OS CI #48222787671 passed on commit `6c131eb586a28deedd77962ed69ede5b48f7e24f`; artifact #16246766797 contains 360 baseline episodes (6 scenarios × 20 held-out seeds × 3 controls), descriptive intervals and limitations. Review the report and S1 exit criteria before acceptance; candidate is pending S3 |
+| S2 — E005.2 revision persistence | Not started | Depends on S1 contract review |
+| S3 — E005.2 cognitive loop | Not started | Depends on revision persistence and evidence gate |
+| S4 — E005.3 independent evaluation | Not started | Freeze thresholds and held-out manifest before test run |
+| S5 — E005.4 integration/release | Not started | Root shared-core regression and release validation |
+
+The S1 BRAIN-OS candidate adapter is deliberately pending S3. Baseline results must not be presented as BRAIN-OS cognitive-learning results.
 
 ## 1. Research question
 
@@ -80,12 +93,12 @@ Report per scenario and in aggregate:
 - Correction precision and recall for genuinely invalidated beliefs.
 - False-revision rate on stationary and transient-noise episodes.
 - False-confidence rate: high-confidence conclusions that are wrong or insufficiently supported.
-- Regression rate: previously correct held-out predictions made worse by a revision.
+- Regression rate: revisions that turn a previously correct decision into an incorrect decision against evaluator truth at the revision index; report revision denominator and count.
 - Detection delay and verification-step cost.
 - Evidence quality: independent source lineages, freshness, integrity and contradiction handling.
 - Audit completeness: every revision links to the prior version, triggering observation, evidence decision and reason.
 
-Do not collapse these into one score. Publish raw counts, denominators, confidence intervals and scenario-level results.
+Do not collapse these into one score. Publish raw counts, denominators, scenario-level results and episode-level descriptive confidence intervals. E005.3 must additionally calculate paired confidence intervals for policy differences.
 
 ## 7. Pre-registered acceptance gates
 
@@ -98,7 +111,7 @@ E005.1 is accepted only if:
 4. Context-distinct claims remain separately scoped in the definition-mismatch condition.
 5. Every accepted revision has complete provenance and append-only lineage; restart/reload preserves revision history and current-head resolution.
 6. Calibration, false-confidence and regression rates are reported; there is no hidden-label or test-set leakage.
-7. Dedicated tests, root regression tests and configured BRAIN-OS CI pass.
+7. Dedicated tests, the active shared-core regression suite and configured BRAIN-OS CI pass.
 
 Minimum practical effect sizes, maximum false-revision rate and maximum regression rate must be frozen in the manifest before held-out evaluation.
 
@@ -119,9 +132,10 @@ Deliver in small reviewable increments. Each sprint ends with a demonstrable art
 
 - One sprint is one reviewable PR (split only when a dependency genuinely requires it).
 - PRs state scope, architecture impact, tests, observed results, limitations and next dependency.
-- Keep the existing three-workflow policy: BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. Do not add a one-off E005 workflow.
-- Use deterministic fixtures first; live Brave research is optional and is not a dependency.
-- Keep A1.5 deferred. A1.3/A1.4 remain optional shared evidence capabilities, not a prerequisite for E005.
+- Keep exactly three automated workflows: BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. Legacy workflows are retained as manual-only and must not run automatically for E005.
+- BRAIN-OS CI runs E005 plus only the shared-core persistence, activation, classification, CIV and ingestion regression needed by the active milestone. It excludes old standalone experiments and application-specific workflows.
+- Thirukkural, coding applications and all application-specific validation remain deferred; they are not E005.1 or E005 acceptance gates.
+- A1.3/A1.4/A1.5 and live Brave research are deferred and are not E005 dependencies.
 - Do not merge implementation PRs merely because unit tests pass; require integration and regression evidence at the relevant gate.
 
 ## 9. Explicit non-goals

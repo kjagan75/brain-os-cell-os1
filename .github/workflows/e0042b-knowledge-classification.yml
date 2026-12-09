@@ -1,20 +1,5 @@
 name: E004.2B Knowledge Classification
 on:
-  push:
-    branches: [e004-2b-knowledge-classification]
-    paths:
-      - "e0042b/**"
-      - "package.json"
-      - "docs/EXPERIMENT_ROADMAP.md"
-      - "README.md"
-      - ".github/workflows/e0042b-knowledge-classification.yml"
-  pull_request:
-    paths:
-      - "e0042b/**"
-      - "package.json"
-      - "docs/EXPERIMENT_ROADMAP.md"
-      - "README.md"
-      - ".github/workflows/e0042b-knowledge-classification.yml"
   workflow_dispatch:
 permissions:
   contents: read

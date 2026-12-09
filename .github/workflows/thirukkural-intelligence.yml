@@ -1,16 +1,5 @@
 name: Thirukkural Intelligence
 on:
-  push:
-    branches: [app-thirukkural-intelligence]
-    paths:
-      - "thirukkural/**"
-      - "package.json"
-      - ".github/workflows/thirukkural-intelligence.yml"
-  pull_request:
-    paths:
-      - "thirukkural/**"
-      - "package.json"
-      - ".github/workflows/thirukkural-intelligence.yml"
   workflow_dispatch:
 permissions:
   contents: read

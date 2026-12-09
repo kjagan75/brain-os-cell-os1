@@ -1,14 +1,5 @@
 name: E004.2A Neuron Synapse Activation
 on:
-  push:
-    branches: [e004-2a-neuron-synapse-state]
-    paths:
-      - "e0042a/**"
-      - ".github/workflows/e0042a-activation.yml"
-  pull_request:
-    paths:
-      - "e0042a/**"
-      - ".github/workflows/e0042a-activation.yml"
   workflow_dispatch:
 permissions:
   contents: read

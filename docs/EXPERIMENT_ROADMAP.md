@@ -1,5 +1,7 @@
 # BRAIN-OS / CELL-OS experiment roadmap
 
+> **Canonical long-range plan:** [BRAIN-OS Master Plan](BRAIN_OS_MASTER_PLAN.md). This file records experiment sequencing, verified status and evidence. Historical snapshots below are retained for audit; the latest dated status block is authoritative.
+
 ## Operating rules
 
 1. One experiment is active at a time.
@@ -11,7 +13,22 @@
 7. No production deployment, external service calls, destructive actions or use of employer-confidential code.
 8. The CI pipeline validates and records evidence. It does not autonomously invent code fixes; code changes remain reviewable commits.
 
-## Status at roadmap creation
+## Current execution status (2026-12-09 — authoritative)
+
+- **Active milestone:** E005.1 benchmark foundation only, on draft PR [#53](https://github.com/kjagan75/brain-os-cell-os1/pull/53). S1 implementation, review fixes and automated validation are complete; S1 is ready for acceptance review. Do not start E005.2 until S1 acceptance is explicitly reviewed.
+- **Latest validation:** BRAIN-OS CI run [#48222787671](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48222787671) passed on source commit `6c131eb586a28deedd77962ed69ede5b48f7e24f`. It passed the active shared-core regression suite, all E005 tests, deterministic baseline benchmark and artifact upload.
+- **Benchmark evidence:** artifact #16246766797 contains 360 episodes (6 scenarios × 20 held-out seeds × 3 baselines), scenario-level baseline summaries, episode-level descriptive confidence intervals, raw episode results, limitations and the next dependency. BRAIN-OS candidate remains pending S3; no candidate performance is claimed.
+- **Review corrections:** evaluator truth is now separate from transient/misleading observation noise; revision regression counts only revisions that turn a previously correct decision into an incorrect one; all six scenario fixtures and deterministic baseline replay are tested; the report states that paired policy-difference intervals are still required for final performance acceptance.
+- **Deferred applications:** Thirukkural, coding applications and all application-specific development/validation are deferred. Existing source and prior evidence are retained; none are current sprint work or E005 acceptance gates.
+- **Deferred historical work:** E001–E003 standalone experiment reruns and completed E004 standalone workflow reruns are deferred. Their accepted historical evidence remains unchanged.
+- **Deferred optional capabilities:** A1.3, A1.4 and A1.5 are deferred. Live Brave/web research is not an E005 prerequisite.
+- **Exactly three automated GitHub Actions workflows:** BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. Legacy workflow files remain manual-dispatch-only.
+- **BRAIN-OS CI:** runs the E005 benchmark tests and deterministic baseline report, plus the active shared-core persistence, activation, classification, CIV and ingestion regression suite. It excludes Thirukkural, coding applications and old standalone experiment suites.
+- **Release Validation:** repeats active shared-core tests and the deterministic E005 benchmark on manual request or a version tag, and retains evidence.
+- **Monitor:** hourly, read-only summary of the latest BRAIN-OS CI and Release Validation runs. It does not edit code, rerun jobs, change thresholds or merge.
+- **Merge policy:** PR #53 remains draft and unmerged. Acceptance and merge require your explicit approval.
+
+## Historical status snapshot (retained for audit; superseded by the latest dated status)
 
 - **E002.18 — Selective Experiment Acquisition:** code and unit tests passed in Node.js experiments run #216 at commit `ea0f4f40852b69df67d8eebb08ad88d06255b720`. The evidence pipeline reruns its tests and 25-seed benchmark in three environments and stores a 90-day artifact. Scientific acceptance review remains separate from a green CI result.
 - **E003 — Independent Learning:** E003.1 through E003.5 accepted on separate experiment branches; E003 validation is complete.
@@ -29,7 +46,7 @@ This update supersedes conflicting historical status statements later in this do
 - Thirukkural Intelligence application foundation PR #8 is merged.
 - E004.1G summary/cache closure evidence is recorded below; its earlier outstanding-gate text is historical.
 - A1.3 shared web research PR #50 and A1.4 claim-level evidence validation PR #51 are open stacked drafts. Their deterministic CI evidence exists; live Brave-provider verification remains pending user testing.
-- E005 is the next active canonical experiment. A1.5 is intentionally deferred. Do not start E006 until E005's acceptance gates pass and are reviewed.
+- E005 is the active canonical experiment. Its design/ADR plan-only PR #52 is merged; Sprint S1 implementation is open as draft PR [#53](https://github.com/kjagan75/brain-os-cell-os1/pull/53) on branch `brain-os-master-plan-e005-1`. Its dedicated E005 tests and benchmark command passed in workflow #48174983489; full repository regression checks remain in progress and S1 is not yet accepted. A1.5 is intentionally deferred. Do not start E006 until E005 acceptance gates pass and are reviewed.
 
 ## E003 — Independent Learning
 
@@ -45,7 +62,7 @@ This update supersedes conflicting historical status statements later in this do
 
 ## E005 — Knowledge Improvement
 
-**Current status (2026-12-08):** Active planning on branch `e005-knowledge-improvement`. Architecture and agile plan are under review in `e005/E005_PLAN.md`. Implementation has not started. A1.5 is deferred; A1.3/A1.4 remain optional shared evidence capabilities and are not E005 prerequisites.
+**Current status (2026-12-09):** E005.1 is active on draft PR #53. E005.1 implementation is in progress; consolidated BRAIN-OS CI validation is pending. A1.3/A1.4/A1.5, Thirukkural/coding applications, and standalone historical experiment reruns are deferred and are not E005 gates.
 
 **Goal:** Detect contradictions and prediction failures, compare explanations, selectively revalidate beliefs and correct errors.
 

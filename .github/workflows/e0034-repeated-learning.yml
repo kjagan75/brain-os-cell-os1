@@ -1,7 +1,5 @@
 name: E003.4 repeated learning
 on:
-  push:
-    branches: [e003-4-repeated-learning]
   workflow_dispatch:
 permissions:
   contents: read
