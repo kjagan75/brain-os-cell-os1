@@ -1,21 +1,18 @@
+import { validateGoalTask } from "./goal-task.mjs";
 import { normalizeKnowledgeRecord } from "../../e0042b/src/knowledge-classification.mjs";
 
 const MAX_CRITERIA = 20;
 const ASSESSMENT_STATUSES = new Set(["satisfied", "not_satisfied", "unknown"]);
 
 function validateTask(task) {
-  if (!task || typeof task !== "object" || Array.isArray(task)) throw new TypeError("task is required");
-  if (task.schemaVersion !== 1) throw new Error("unsupported task schemaVersion");
-  if (typeof task.id !== "string" || !task.id.trim()) throw new Error("task.id is required");
-  if (typeof task.goal !== "string" || !task.goal.trim()) throw new Error("task.goal is required");
-  if (task.status !== "ready") throw new Error("task must be ready before evaluation");
-  if (!Array.isArray(task.successCriteria) || task.successCriteria.length === 0) {
-    throw new Error("task.successCriteria must be a non-empty array");
+  const normalized = validateGoalTask(task);
+  if (normalized.status !== "ready" || normalized.successCriteria.length === 0) {
+    throw new Error("task must be ready with explicit success criteria before evaluation");
   }
-  if (task.successCriteria.length > MAX_CRITERIA) throw new RangeError("task exceeds the 20-criterion evaluation limit");
-  if (task.successCriteria.some(item => typeof item !== "string" || !item.trim())) {
-    throw new Error("task.successCriteria must contain non-empty strings");
+  if (normalized.successCriteria.length > MAX_CRITERIA) {
+    throw new RangeError("task exceeds the 20-criterion evaluation limit");
   }
+  return normalized;
 }
 
 function evidenceRecords(raw, criterion) {
@@ -31,26 +28,26 @@ function evidenceRecords(raw, criterion) {
 export async function evaluateTaskAndPlanRecovery({
   task, retrieveKnowledge, assessCriterion, execution
 } = {}) {
-  validateTask(task);
+  const normalizedTask = validateTask(task);
   if (typeof retrieveKnowledge !== "function") throw new TypeError("retrieveKnowledge adapter is required");
   if (typeof assessCriterion !== "function") throw new TypeError("assessCriterion adapter is required");
   if (execution !== undefined &&
-      (!execution || typeof execution !== "object" || execution.taskId !== task.id)) {
+      (!execution || typeof execution !== "object" || execution.taskId !== normalizedTask.id)) {
     throw new Error("execution trace taskId must match evaluation task");
   }
 
   const assessments = [];
-  for (let index = 0; index < task.successCriteria.length; index += 1) {
-    const criterion = task.successCriteria[index];
+  for (let index = 0; index < normalizedTask.successCriteria.length; index += 1) {
+    const criterion = normalizedTask.successCriteria[index];
     const raw = await retrieveKnowledge({
-      taskId: task.id, goal: criterion, successCriteria: [criterion]
+      taskId: normalizedTask.id, goal: criterion, successCriteria: [criterion]
     });
     const records = evidenceRecords(raw, criterion);
     const byId = new Map(records.map(record => [record.id, record]));
     if (byId.size !== records.length) throw new Error("retrieval returned duplicate knowledge IDs");
 
     const proposed = await assessCriterion({
-      task: structuredClone(task),
+      task: structuredClone(normalizedTask),
       criterion,
       execution: execution ? structuredClone(execution) : null,
       availableEvidence: structuredClone(records)
@@ -81,7 +78,7 @@ export async function evaluateTaskAndPlanRecovery({
     }
 
     assessments.push({
-      criterionId: task.id + ":criterion:" + (index + 1),
+      criterionId: normalizedTask.id + ":criterion:" + (index + 1),
       criterion,
       status,
       reason,
@@ -106,7 +103,7 @@ export async function evaluateTaskAndPlanRecovery({
 
   return Object.freeze({
     schemaVersion: 1,
-    taskId: task.id,
+    taskId: normalizedTask.id,
     assessments: Object.freeze(assessments),
     summary: Object.freeze({
       totalCriteria: assessments.length, satisfied, notSatisfied, unknown
