@@ -1,11 +1,14 @@
-const clamp = value => Math.max(0, Math.min(1, value));
-
 class BasePolicy {
   constructor(episode) {
     this.episodeId = episode.episodeId;
     this.initialBeliefs = { ...episode.initialBeliefs };
     this.revisions = [];
   }
+
+  initialBelief(context) {
+    return this.initialBeliefs[context] ?? 0.5;
+  }
+
   recordRevision(context, before, after, observation) {
     if ((before >= 0.5) !== (after >= 0.5)) {
       this.revisions.push({ index: observation.index, context, before, after });
@@ -14,20 +17,26 @@ class BasePolicy {
 }
 
 export class NoUpdatePolicy extends BasePolicy {
-  predict(context) { return this.initialBeliefs[context] ?? 0.5; }
+  predict(context) { return this.initialBelief(context); }
   observe() {}
 }
 
 export class NaiveOverwritePolicy extends BasePolicy {
   constructor(episode) {
     super(episode);
-    this.belief = Object.values(episode.initialBeliefs)[0] ?? 0.5;
+    this.beliefs = { ...episode.initialBeliefs };
   }
-  predict() { return this.belief; }
+
+  predict(context) {
+    return this.beliefs[context] ?? 0.5;
+  }
+
   observe(observation) {
-    const before = this.belief;
-    this.belief = observation.value ? 1 : 0;
-    this.recordRevision(observation.context, before, this.belief, observation);
+    const context = observation.context;
+    const before = this.predict(context);
+    const after = observation.value ? 1 : 0;
+    this.beliefs[context] = after;
+    this.recordRevision(context, before, after, observation);
   }
 }
 
@@ -36,17 +45,23 @@ export class MajorityRecencyPolicy extends BasePolicy {
     super(episode);
     if (!Number.isInteger(window) || window < 1) throw new Error("window must be a positive integer");
     this.window = window;
-    this.values = [];
+    this.valuesByContext = new Map();
   }
-  predict() {
-    if (this.values.length === 0) return Object.values(this.initialBeliefs)[0] ?? 0.5;
-    return this.values.reduce((sum, value) => sum + value, 0) / this.values.length;
+
+  predict(context) {
+    const values = this.valuesByContext.get(context) ?? [];
+    if (values.length === 0) return this.initialBelief(context);
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
   }
+
   observe(observation) {
-    const before = this.predict();
-    this.values.push(observation.value ? 1 : 0);
-    if (this.values.length > this.window) this.values.shift();
-    this.recordRevision(observation.context, before, this.predict(), observation);
+    const context = observation.context;
+    const before = this.predict(context);
+    const values = this.valuesByContext.get(context) ?? [];
+    values.push(observation.value ? 1 : 0);
+    if (values.length > this.window) values.shift();
+    this.valuesByContext.set(context, values);
+    this.recordRevision(context, before, this.predict(context), observation);
   }
 }
 
