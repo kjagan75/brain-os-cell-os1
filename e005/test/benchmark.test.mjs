@@ -88,6 +88,38 @@ test("baseline policies do not mix evidence across distinct contexts", () => {
   assert.equal(majority.predict("region-b"), 1);
 });
 
+
+test("naive overwrite accepts a single low-quality dependent observation without validation", () => {
+  const episode = { episodeId: "low-quality", initialBeliefs: { "region-a": 0.9 }, observations: [] };
+  const noUpdate = createBaseline("no-update", episode);
+  const naive = createBaseline("naive-overwrite", episode);
+  const misleading = {
+    index: 0,
+    context: "region-a",
+    value: false,
+    sourceId: "copy-1",
+    lineageId: "one-origin",
+    quality: 0.1,
+    integrity: "unverified",
+    observedAt: 1
+  };
+  noUpdate.observe(misleading);
+  naive.observe(misleading);
+  assert.equal(noUpdate.predict("region-a"), 0.9);
+  assert.equal(naive.predict("region-a"), 0);
+});
+
+test("majority-recency dampens a single transient observation relative to naive overwrite", () => {
+  const episode = { episodeId: "transient", initialBeliefs: { "region-a": 0.9 }, observations: [] };
+  const naive = createBaseline("naive-overwrite", episode);
+  const majority = createBaseline("majority-recency", episode, { window: 7 });
+  const transient = { index: 20, context: "region-a", value: false };
+  naive.observe(transient);
+  majority.observe(transient);
+  assert.equal(naive.predict("region-a"), 0);
+  assert.ok(majority.predict("region-a") > 0.5);
+});
+
 test("metric calculations match a hand-calculated fixture", () => {
   const result = scoreEpisode({
     predictions: [0.8, 0.2],
