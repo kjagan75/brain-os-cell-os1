@@ -611,10 +611,10 @@ test("rejected evidence interrupts the confirmation window and cannot combine wi
   assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 0);
 });
 
-test("first revision requires the stricter configured contradiction threshold", async t => {
+test("first revision uses a larger evidence window to retain moderate-shift sensitivity", async t => {
   const { cycle, revisions } = await setup(t, 0.9, {
     minimumIndependentEvidence: 4, minimumContradictions: 3,
-    firstRevisionMinimumContradictions: 4, priorWeight: 1
+    firstRevisionEvidenceWindowSize: 8, firstRevisionMinimumContradictions: 6, priorWeight: 1
   });
   const submit = (index, value) => {
     const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
@@ -622,13 +622,13 @@ test("first revision requires the stricter configured contradiction threshold", 
   };
 
   assert.equal(submit(0, false).decision, "challenge");
-  for (const [offset, value] of [false, false, false, true].entries()) submit(1 + offset, value);
+  for (const [offset, value] of [false, false, false, false, false, true, true, true].entries()) submit(1 + offset, value);
   assert.equal(revisions.getCurrent("claim:region-a").version, 1,
-    "three contradictions in a four-observation window must not pass a four-of-four first-revision gate");
+    "five contradictions in an eight-observation window must not pass a six-of-eight gate");
 
-  for (let index = 5; index <= 8; index += 1) submit(index, false);
+  for (const [offset, value] of [false, false, false, false, false, false, true, true].entries()) submit(9 + offset, value);
   assert.equal(revisions.getCurrent("claim:region-a").version, 2,
-    "a fresh four-of-four independent window should permit a genuine first revision");
+    "six contradictions in a fresh eight-observation window should permit a genuine first revision");
 });
 
 test("distribution-shift revisions require three fresh confirmation windows before reversing again", async t => {
