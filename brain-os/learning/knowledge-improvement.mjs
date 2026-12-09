@@ -567,7 +567,7 @@ export class SharedKnowledgeLearningCycle {
       predictionId, beliefKey: prediction.beliefKey, recordId: prediction.recordId,
       context, sourceId, lineageId, evidenceRef, value: observation.value,
       quality: unit(observation.quality, "observation.quality"),
-      integrity: observation.integrity, observedAt
+      integrity: observation.integrity, observedAt, index: observation.index ?? null
     };
     const occurredAt = new Date(observedAt).toISOString();
     const forecastBefore = this.#forecast.get(prediction.beliefKey + "::" + prediction.context) ?? prediction.probability;
