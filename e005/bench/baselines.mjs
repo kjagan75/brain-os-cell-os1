@@ -41,10 +41,12 @@ export class NaiveOverwritePolicy extends BasePolicy {
 }
 
 export class MajorityRecencyPolicy extends BasePolicy {
-  constructor(episode, { window = 7 } = {}) {
+  constructor(episode, { window = 7, priorWeight = 3 } = {}) {
     super(episode);
     if (!Number.isInteger(window) || window < 1) throw new Error("window must be a positive integer");
+    if (!Number.isInteger(priorWeight) || priorWeight < 1) throw new Error("priorWeight must be a positive integer");
     this.window = window;
+    this.priorWeight = priorWeight;
     this.valuesByContext = new Map();
   }
 
@@ -57,7 +59,8 @@ export class MajorityRecencyPolicy extends BasePolicy {
   observe(observation) {
     const context = observation.context;
     const before = this.predict(context);
-    const values = this.valuesByContext.get(context) ?? [];
+    const values = this.valuesByContext.get(context)
+      ?? Array.from({ length: Math.min(this.priorWeight, this.window) }, () => this.initialBelief(context));
     values.push(observation.value ? 1 : 0);
     if (values.length > this.window) values.shift();
     this.valuesByContext.set(context, values);
