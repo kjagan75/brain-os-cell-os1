@@ -15,18 +15,18 @@
 
 ## Current execution status (2026-12-09 — authoritative)
 
-- **Active milestone:** E005.1 benchmark foundation only, on draft PR [#53](https://github.com/kjagan75/brain-os-cell-os1/pull/53). S1 implementation, review fixes and automated validation are complete; S1 is ready for acceptance review. Do not start E005.2 until S1 acceptance is explicitly reviewed.
-- **Latest validation:** BRAIN-OS CI run [#48222787671](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48222787671) passed on source commit `6c131eb586a28deedd77962ed69ede5b48f7e24f`. It passed the active shared-core regression suite, all E005 tests, deterministic baseline benchmark and artifact upload.
-- **Benchmark evidence:** artifact #16246766797 contains 360 episodes (6 scenarios × 20 held-out seeds × 3 baselines), scenario-level baseline summaries, episode-level descriptive confidence intervals, raw episode results, limitations and the next dependency. BRAIN-OS candidate remains pending S3; no candidate performance is claimed.
-- **Review corrections:** evaluator truth is now separate from transient/misleading observation noise; revision regression counts only revisions that turn a previously correct decision into an incorrect one; all six scenario fixtures and deterministic baseline replay are tested; the report states that paired policy-difference intervals are still required for final performance acceptance.
+- **Active milestone:** E005.2 revision persistence only, on branch `e005-2-append-only-revision-persistence`. E005.1 benchmark foundation was explicitly accepted and merged via PR [#53](https://github.com/kjagan75/brain-os-cell-os1/pull/53), merge commit `6f81ec8aa8e134e0ba19ddbc2abad238f6556651`.
+- **E005.1 validation:** BRAIN-OS CI run [#500](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48222904929) passed on the exact PR head `df0e9eb35159a56393f28e19715f5bc49f158293`. Artifact #16246766797 contains 360 baseline episodes and descriptive episode-level intervals. This accepts the benchmark harness and controls; it does not claim BRAIN-OS candidate performance.
+- **E005.2 implementation:** new `SqliteKnowledgeRevisionRepository` is being added under E004.1P persistence and points to the same SQLite file and `knowledge_records` table. Planned contract: explicit bootstrap of existing records, append-only revision events, current-head pointers, atomic revision transaction, optimistic concurrency, historical retrieval and restart recovery.
+- **Active validation gate:** dedicated persistence tests plus the existing E004.1P test suite, then BRAIN-OS CI. PR remains unmerged until review; no code is merged automatically.
 - **Deferred applications:** Thirukkural, coding applications and all application-specific development/validation are deferred. Existing source and prior evidence are retained; none are current sprint work or E005 acceptance gates.
 - **Deferred historical work:** E001–E003 standalone experiment reruns and completed E004 standalone workflow reruns are deferred. Their accepted historical evidence remains unchanged.
-- **Deferred optional capabilities:** A1.3, A1.4 and A1.5 are deferred. Live Brave/web research is not an E005 prerequisite.
+- **Deferred optional capabilities:** A1.3, A1.4 and A1.5 are deferred. Live web research is not an E005 prerequisite.
 - **Exactly three automated GitHub Actions workflows:** BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. Legacy workflow files remain manual-dispatch-only.
 - **BRAIN-OS CI:** runs the E005 benchmark tests and deterministic baseline report, plus the active shared-core persistence, activation, classification, CIV and ingestion regression suite. It excludes Thirukkural, coding applications and old standalone experiment suites.
 - **Release Validation:** repeats active shared-core tests and the deterministic E005 benchmark on manual request or a version tag, and retains evidence.
 - **Monitor:** hourly, read-only summary of the latest BRAIN-OS CI and Release Validation runs. It does not edit code, rerun jobs, change thresholds or merge.
-- **Merge policy:** PR #53 remains draft and unmerged. Acceptance and merge require your explicit approval.
+- **Merge policy:** implementation PRs require explicit approval before merge.
 
 ## Historical status snapshot (retained for audit; superseded by the latest dated status)
 
