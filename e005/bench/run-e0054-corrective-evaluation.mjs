@@ -14,7 +14,7 @@ const mode = process.argv[2];
 if (!["--development", "--heldout"].includes(mode)) {
   throw new Error("Usage: node run-e0054-corrective-evaluation.mjs --development|--heldout");
 }
-const developmentSeeds = [50000, 50099];
+const developmentSeeds = [51000, 51099];
 const manifestText = await readFile(new URL("./e005.4-corrective-evaluation-frozen.json", import.meta.url), "utf8");
 const manifest = JSON.parse(manifestText);
 const configText = await readFile(new URL("./candidate-development.json", import.meta.url), "utf8");
@@ -69,6 +69,7 @@ for (const seed of seeds) {
   if (seed >= 10000 && seed <= 10019) throw new Error("seed overlaps training range");
   if (seed >= 20000 && seed <= 20019 && mode === "--heldout") throw new Error("held-out run overlaps historical validation range");
   if (seed >= 50000 && seed <= 50099 && mode === "--heldout") throw new Error("held-out run overlaps E005.3.1 development range");
+  if (seed >= 51000 && seed <= 51099 && mode === "--heldout") throw new Error("held-out run overlaps E005.3.2 development range");
   if (seed >= 30000 && seed <= 30019) throw new Error("closed historical held-out range must never be reused");
   if (mode === "--heldout" && (seed < 40000 || seed > 40099)) throw new Error("held-out seed outside frozen range");
 }
@@ -431,23 +432,26 @@ gates.overallPass=gates.completeness.pass
  &&Object.values(gates.revisionSafety).every(item=>item.pass)
  &&gates.persistenceAndAudit.pass;
 
+const developmentAcceptanceCriteria = structuredClone(manifest.acceptanceCriteria);
+developmentAcceptanceCriteria.revisionSafety.revisionGate = "Development candidate: first revision requires four contradictory observations in one fresh four-observation window; each subsequent reversal requires three consecutive fresh non-overlapping windows, each with at least three contradictions among four independent observations.";
 const report={
- experiment:"E005.3.1 distribution-shift safety development",
+ experiment:"E005.3.2 first-revision and distribution-shift development",
  mode:mode==="--development"?"development-only-new-candidate":"one-shot-independent-held-out",
  status:mode==="--development"?"development-only-not-acceptance":"completed-once",
  source:{
   evaluatorSourceCommit:process.env.BRAIN_OS_EVALUATOR_SOURCE_COMMIT??process.env.BRAIN_OS_SOURCE_COMMIT??process.env.GITHUB_SHA??"local-uncommitted",
   candidateSourceCommit:mode==="--heldout"?manifest.candidate.sourceCommit:(process.env.BRAIN_OS_CANDIDATE_SOURCE_COMMIT??"development-branch-unpinned"),
+  candidateLearningParameters:config.learningParameters,
   manifestSha256,configurationSha256:configSha256
  },
  seeds,scenarioCount:manifest.data.scenarios.length,episodesPerScenario:seeds.length,
  policies:["brain-os-e005",...manifest.data.baselines],
  totalEpisodePolicyRuns:rawResults.length,
- statisticalProtocol:{...manifest.statistics,rateIntervalUnit:"per-scenario episode incidence: an episode is counted when it contains at least one qualifying safety event"},
- acceptanceCriteria:manifest.acceptanceCriteria,
+ statisticalProtocol:{...manifest.statistics,revisionGate:developmentAcceptanceCriteria.revisionSafety.revisionGate,rateIntervalUnit:"per-scenario episode incidence: an episode is counted when it contains at least one qualifying safety event"},
+ acceptanceCriteria:developmentAcceptanceCriteria,
  pairedComparisons,perScenario,gates,rawResults
 };
-const outputPath=mode==="--development"?"e005/bench/e005.3.1-development-report.json":"e005/bench/e005.4-heldout-report.json";
+const outputPath=mode==="--development"?"e005/bench/e005.3.2-development-report.json":"e005/bench/e005.4-heldout-report.json";
 await writeFile(outputPath,JSON.stringify(report,null,2)+"\n");
 process.stdout.write(JSON.stringify({
  experiment:report.experiment,status:report.status,mode,seeds,scenarioCount:report.scenarioCount,
