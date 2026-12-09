@@ -182,9 +182,22 @@ test("a replayed drift alert alone cannot change the knowledge head or revision 
 });
 
 test("interleaved contexts use independent detector state and replay independently", async t => {
-  const { cycle, revisions, classification } = await setup(t, 0.9);
+  const { cycle, revisions, classification, sqlite } = await setup(t, 0.9);
+  const secondRecord = {
+    id: "belief-v2", content: "The measured outcome is usually positive in region B",
+    createdAt: "2026-12-09T10:00:00.000Z",
+    metadata: { learningState: { probability: 0.9, context: "region-b" } }
+  };
+  await sqlite.add(secondRecord);
+  classification.addRecord({
+    id: secondRecord.id, content: secondRecord.content, kind: "rule", status: "validated",
+    confidence: 0.9, tags: [], provenance: { sourceType: "experiment", sourceRef: "fixture-b", recordedAt: secondRecord.createdAt },
+    evidenceRefs: ["initial-evidence-b"]
+  });
+  cycle.bootstrap({ beliefKey: "claim:region-b", recordId: secondRecord.id });
   const submit = (context, index, value) => {
-    const prediction = cycle.predict({ beliefKey: "claim:region-a", context });
+    const beliefKey = "claim:" + context;
+    const prediction = cycle.predict({ beliefKey, context });
     return cycle.observe({
       predictionId: prediction.predictionId,
       observation: observation(index, value, {
