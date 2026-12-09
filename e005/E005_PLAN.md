@@ -11,7 +11,7 @@
 |---|---|---|
 | S0 — Design and contract | Complete (plan-only PR #52 merged) | Architecture constraints and append-only ADR recorded |
 | S1 — E005.1 benchmark | Accepted (PR #53 merged) | CI #500 passed on exact PR head `df0e9eb`; artifact #16246766797 contains 360 baseline episodes. This accepts the benchmark harness and baseline controls only; no candidate result is claimed |
-| S2 — E005.2 revision persistence | In progress | Branch `e005-2-append-only-revision-persistence`; implementing revision events and current heads in the existing E004.1P SQLite file, with atomic writes and restart tests |
+| S2 — E005.2 revision persistence | Implementation and CI passed; review in progress | PR #54; BRAIN-OS CI #505 passed on head `8ff9b42`; dedicated revision persistence tests and full active shared-core regression suite passed. Awaiting acceptance review; PR remains draft and unmerged |
 | S3 — E005.2 cognitive loop | Not started | Depends on revision persistence and evidence gate |
 | S4 — E005.3 independent evaluation | Not started | Freeze thresholds and held-out manifest before test run |
 | S5 — E005.4 integration/release | Not started | Root shared-core regression and release validation |
