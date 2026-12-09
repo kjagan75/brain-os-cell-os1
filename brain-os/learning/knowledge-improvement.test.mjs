@@ -1,7 +1,5 @@
 import test from "node:test";
 import { createRequire } from "node:module";
-const requireFromPersistence = createRequire(new URL("../../e0041p/package.json", import.meta.url));
-const Database = requireFromPersistence("better-sqlite3");
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -13,6 +11,9 @@ import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mj
 import { SqliteKnowledgeRevisionRepository } from "../../e0041p/src/sqlite-knowledge-revision-repository.mjs";
 import { SharedKnowledgeLearningCycle } from "./knowledge-improvement.mjs";
 import { PageHinkleyResidualDetector } from "./sequential-drift-detector.mjs";
+
+const requireFromPersistence = createRequire(new URL("../../e0041p/package.json", import.meta.url));
+const Database = requireFromPersistence("better-sqlite3");
 
 async function setup(t, probability = 0.9, learningParameters = {}) {
   const dir = await mkdtemp(join(tmpdir(), "brain-os-e005-cycle-"));
