@@ -336,3 +336,10 @@ The executor uses explicit registered adapters only; dry-run is default; executi
 **Status:** implementation and dedicated tests added to draft PR #76; CI run #48413979932 passed.
 
 The evaluator checks each criterion using an injected domain assessor and shared knowledge retrieval. Satisfied/not-satisfied outcomes require cited, existing, validated E004 records with source evidence. Provisional/missing/unknown evidence cannot complete a task. All criteria must be satisfied to mark completion; otherwise the system proposes evidence gathering or plan revision. Recovery does not automatically alter memory or execute actions. Domain-assessor quality remains an explicit validation requirement.
+
+
+### V0.1-6 — Integrated booking-workflow demonstration (2026-12-09)
+
+**Status:** implementation and integration tests added to draft PR #77; CI pending.
+
+The local CPU-first demo composes V0.1-1 through V0.1-5: goal, retrieval, persistent SQLite memory, allowlisted synthetic actions, independent persisted-state verification, evidence-backed evaluation and a JSON trace. It stores a booking before emitting its confirmation, writes a verification artifact, then creates validated evidence records referencing that artifact. It is local-only, synthetic, and designed to be idempotent on repeated runs. No external booking provider or real messaging is used.
