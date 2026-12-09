@@ -611,6 +611,26 @@ test("rejected evidence interrupts the confirmation window and cannot combine wi
   assert.equal(revisions.listEvents("claim:region-a").filter(item => item.eventType === "revise").length, 0);
 });
 
+test("first revision requires the stricter configured contradiction threshold", async t => {
+  const { cycle, revisions } = await setup(t, 0.9, {
+    minimumIndependentEvidence: 4, minimumContradictions: 3,
+    firstRevisionMinimumContradictions: 4, priorWeight: 1
+  });
+  const submit = (index, value) => {
+    const prediction = cycle.predict({ beliefKey: "claim:region-a", context: "region-a" });
+    return cycle.observe({ predictionId: prediction.predictionId, observation: observation(index, value) });
+  };
+
+  assert.equal(submit(0, false).decision, "challenge");
+  for (const [offset, value] of [false, false, false, true].entries()) submit(1 + offset, value);
+  assert.equal(revisions.getCurrent("claim:region-a").version, 1,
+    "three contradictions in a four-observation window must not pass a four-of-four first-revision gate");
+
+  for (let index = 5; index <= 8; index += 1) submit(index, false);
+  assert.equal(revisions.getCurrent("claim:region-a").version, 2,
+    "a fresh four-of-four independent window should permit a genuine first revision");
+});
+
 test("distribution-shift revisions require three fresh confirmation windows before reversing again", async t => {
   const { cycle, revisions } = await setup(t, 0.9, {
     minimumIndependentEvidence: 4, minimumContradictions: 3,
