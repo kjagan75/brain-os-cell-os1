@@ -4,7 +4,7 @@ import { generateEpisode, SCENARIO_IDS } from "../bench/scenarios.mjs";
 import { createBaseline, BASELINE_IDS } from "../bench/baselines.mjs";
 import { scoreEpisode } from "../bench/metrics.mjs";
 
-test("all six scenario generators are deterministic for a fixed seed", () => {
+test("all scenario generators are deterministic for a fixed seed", () => {
   for (const scenario of SCENARIO_IDS) assert.deepEqual(generateEpisode({ scenario, seed: 30001 }), generateEpisode({ scenario, seed: 30001 }));
 });
 
@@ -33,6 +33,15 @@ test("reliable contradiction uses high-quality independent evidence after its ch
 test("distribution shift changes the underlying outcome distribution at its change point", () => {
   const { evaluation } = generateEpisode({ scenario: "distribution-shift", seed: 30005 });
   assert.deepEqual(evaluation.changePoints, [30]); assert.equal(evaluation.truth[29].probability, 0.9); assert.equal(evaluation.truth[30].probability, 0.35);
+});
+
+test("return-to-baseline scenario has two independently scored distribution changes", () => {
+  const { evaluation } = generateEpisode({ scenario: "return-to-baseline", seed: 53001 });
+  assert.deepEqual(evaluation.changePoints, [30, 45]);
+  assert.equal(evaluation.truth[29].probability, 0.9);
+  assert.equal(evaluation.truth[30].probability, 0.35);
+  assert.equal(evaluation.truth[44].probability, 0.35);
+  assert.equal(evaluation.truth[45].probability, 0.9);
 });
 
 test("transient noise is a bounded low-quality burst while truth remains stable", () => {
