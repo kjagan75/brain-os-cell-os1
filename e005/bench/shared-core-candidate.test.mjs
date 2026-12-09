@@ -91,6 +91,68 @@ test("candidate retains a prediction when observation persistence fails and retr
   await assert.rejects(candidate.observe(input), /no preceding prediction/);
 });
 
+
+test("benchmark adapter restores pending predictions and existing beliefs after SQLite restart", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-e005-adapter-restart-"));
+  const filePath = join(directory, "shared.sqlite");
+  let knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
+  let revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  let closed = false;
+  t.after(async () => {
+    if (!closed) {
+      await revisionRepository.close();
+      await knowledgeStore.close();
+    }
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const episode = {
+    episodeId: "adapter-restart",
+    initialBeliefs: { "region-a": 0.9 },
+    observations: []
+  };
+  let classificationStore = new KnowledgeClassification();
+  let candidate = new SharedCoreCandidatePolicy({
+    episode, classificationStore, knowledgeStore, revisionRepository,
+    namespace: "adapter-restart"
+  });
+  await candidate.predict("region-a");
+  const originalBelief = revisionRepository.getCurrent("e005:adapter-restart:region-a");
+  assert.equal(originalBelief.version, 1);
+
+  await revisionRepository.close();
+  await knowledgeStore.close();
+  closed = true;
+
+  knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
+  revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  closed = false;
+  classificationStore = restoreKnowledgeClassification(knowledgeStore);
+  candidate = new SharedCoreCandidatePolicy({
+    episode, classificationStore, knowledgeStore, revisionRepository,
+    namespace: "adapter-restart"
+  });
+  const resumed = await candidate.observe(observation(0, false));
+  assert.equal(resumed.decision, "challenge");
+  assert.equal(revisionRepository.getCurrent("e005:adapter-restart:region-a").version, 1);
+
+  await revisionRepository.close();
+  await knowledgeStore.close();
+  closed = true;
+
+  knowledgeStore = await new SqliteKnowledgeStore({ filePath }).open();
+  revisionRepository = await new SqliteKnowledgeRevisionRepository({ filePath }).open();
+  closed = false;
+  classificationStore = restoreKnowledgeClassification(knowledgeStore);
+  candidate = new SharedCoreCandidatePolicy({
+    episode, classificationStore, knowledgeStore, revisionRepository,
+    namespace: "adapter-restart"
+  });
+  const resumedForecast = await candidate.predict("region-a");
+  assert.equal(resumedForecast, 0.45);
+  assert.equal(revisionRepository.getCurrent("e005:adapter-restart:region-a").version, 1);
+});
+
 test("new contexts receive separate explicitly scoped beliefs", async t => {
   const episode = { episodeId: "candidate-context", initialBeliefs: { "region-a": 0.9 }, observations: [] };
   const { candidate, revisionRepository } = await setup(t, episode);
