@@ -352,6 +352,6 @@ The local CPU-first demo composes V0.1-1 through V0.1-5: goal, retrieval, persis
 
 ### V0.2-1 — Deterministic evidence-grounded planner
 
-**Status:** implementation, unit tests and booking-demo integration added to draft PR #79; CI pending.
+**Status:** implementation, unit tests and booking-demo integration added to draft PR #79; CI run #48476900777 passed on exact head b16065a886828c7c98247d7a6affb2bbec2f89ea, including the integrated-demo test step. Artifact #16368252738 retained.
 
 The planner maps each explicit task success criterion to exactly one registered capability, requires declared validated-knowledge prerequisites from the cognitive cycle, recursively includes dependencies, and uses stable topological ordering. Missing/ambiguous coverage, missing evidence, registry/risk mismatch, dependency cycles and input/action bounds fail closed. It does not use an LLM, discover capabilities from natural language or execute actions. Execution remains in the bounded executor; completion remains unevaluated until post-action verification and evidence-gated evaluation.
