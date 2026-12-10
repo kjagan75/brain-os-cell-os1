@@ -1,3 +1,14 @@
+## V0.2-8 — interrupted execution recovery and reconciliation (2026-12-10)
+
+- Active branch: `brain-os-v0.2-8-crash-reconciliation`, based on V0.2-7 PR #85 head `4f2c2f8911141b0a3e5384e0e8c5981bb52c5b00`.
+- Adds `brain-os/runtime/sqlite-execution-reconciliation.mjs` and focused tests.
+- Detects durable approvals left in `consumed` without a confirmed terminal reconciliation event.
+- Records append-only `unknown`, `confirmed_completed` and `confirmed_failed` decisions. Confirmed outcomes require evidence references and a host-verified reviewer identity attestation.
+- Unknown can later be resolved by a new evidence-backed event. Confirmed outcomes cannot be overwritten.
+- The journal shares the existing E004.1P SQLite file/dependency. It does not retry, execute, mutate the original approval ledger or infer the outcome from process disappearance.
+- Host must establish exclusive ownership before reconciliation. No distributed lease or OS/container sandbox is claimed.
+- CI run [#48486404761](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48486404761) passed on exact head `83a0d0e996d23480a34515103db59a6fc5801195`; all 8 dedicated reconciliation tests, shared-core regression, integrated demo and E005.1 baseline passed. Artifact #16372118565 retained to 2027-03-10. Independent review pending. Draft PR #86 only; no merge. No E005 efficacy benchmark or held-out-data access.
+
 
 ## V0.2-7 — durable approval ledger and replay protection (2026-12-10)
 

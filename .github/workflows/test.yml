@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger]
+    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation]
   workflow_dispatch:
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
       - name: Run BRAIN-OS recovery-review contract tests
         run: node --test brain-os/runtime/recovery-review.test.mjs
       - name: Run BRAIN-OS integrated booking demo tests
-        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref == 'brain-os-v0.1-5-evaluation-recovery' || github.event.pull_request.base.ref == 'brain-os-v0.1-6-integrated-demo-v2' || github.event.pull_request.base.ref == 'brain-os-v0.2-1-deterministic-planner' || github.event.pull_request.base.ref == 'brain-os-v0.2-2-execution-reconciliation' || github.event.pull_request.base.ref == 'brain-os-v0.2-3-structured-recovery' || github.event.pull_request.base.ref == 'brain-os-v0.2-4-recovery-review' || github.event.pull_request.base.ref == 'brain-os-v0.2-5-recovery-to-replanning' || github.event.pull_request.base.ref == 'brain-os-v0.2-6-execution-authorization-v2' || github.event.pull_request.base.ref == 'brain-os-v0.2-7-durable-approval-ledger'
+        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref == 'brain-os-v0.1-5-evaluation-recovery' || github.event.pull_request.base.ref == 'brain-os-v0.1-6-integrated-demo-v2' || github.event.pull_request.base.ref == 'brain-os-v0.2-1-deterministic-planner' || github.event.pull_request.base.ref == 'brain-os-v0.2-2-execution-reconciliation' || github.event.pull_request.base.ref == 'brain-os-v0.2-3-structured-recovery' || github.event.pull_request.base.ref == 'brain-os-v0.2-4-recovery-review' || github.event.pull_request.base.ref == 'brain-os-v0.2-5-recovery-to-replanning' || github.event.pull_request.base.ref == 'brain-os-v0.2-6-execution-authorization-v2' || github.event.pull_request.base.ref == 'brain-os-v0.2-7-durable-approval-ledger' || github.event.pull_request.base.ref == 'brain-os-v0.2-8-crash-reconciliation'
         run: npm run test:brain-os-demo
       - name: Run BRAIN-OS execution-authorization contract tests
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-v0.2-6-execution-authorization-v2'
@@ -90,3 +90,20 @@ jobs:
         run: npm install --prefix e0041p --no-audit --no-fund
       - name: Run BRAIN-OS durable approval ledger contract tests
         run: node --test brain-os/runtime/sqlite-execution-approval-ledger.test.mjs
+
+  execution-reconciliation-contract:
+    name: Interrupted execution reconciliation contract validation
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-v0.2-8-crash-reconciliation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install shared SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run BRAIN-OS execution-reconciliation contract tests
+        run: node --test brain-os/runtime/sqlite-execution-reconciliation.test.mjs
