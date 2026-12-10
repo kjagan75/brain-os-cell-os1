@@ -183,8 +183,6 @@ export async function evaluateTaskAndPlanRecovery({
     }
     if (plan && (!executionAssessment.complete ||
         plannedSteps.length === 0 ||
-        plannedSteps.some(step => !executionAssessment.incompleteCriteria.includes(criterion) &&
-          executionAssessment.status !== "complete") ||
         executionAssessment.incompleteCriteria.includes(criterion))) {
       status = "unknown";
       reason = "The plan/execution trace does not show all required actions completed in dependency order.";
