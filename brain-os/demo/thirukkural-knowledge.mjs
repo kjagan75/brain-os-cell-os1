@@ -19,6 +19,7 @@ export async function runThirukkuralKnowledgeDemo(){
 }
 if(process.argv[1] && import.meta.url.endsWith(process.argv[1])){
  const result=await runThirukkuralKnowledgeDemo();
- const byId=new Map(result.cognition.knowledge.validatedEvidence.map(item=>[item.id,item]));
+ const records=[...result.cognition.knowledge.validatedEvidence,...result.cognition.knowledge.provisional];
+ const byId=new Map(records.map(item=>[item.id,item]));
  console.log(JSON.stringify({goal:result.task.goal,input:{kural:391,tamil:byId.get("kural-391-tamil")?.content},output:{englishRendering:byId.get("kural-391-english-rendering")?.content,explanation:byId.get("kural-391-explanation")?.content},evidence:{validatedRecordIds:result.cognition.knowledge.validatedEvidence.map(item=>item.id),provisionalRecordIds:result.cognition.knowledge.provisional.map(item=>item.id),excludedRecordIds:result.cognition.knowledge.excluded.map(item=>item.id)},plan:result.planning.plan.actions,execution:result.execution.status,completion:result.completion.status,governance:result.governance},null,2));
 }
