@@ -1,3 +1,15 @@
+
+## V0.2-7 — durable approval ledger and replay protection (2026-12-10)
+
+- Branch: `brain-os-v0.2-7-durable-approval-ledger`, based on V0.2-6 PR #84 head `6ff80f4bba3e2f3db6215c78eec4fc115cad00bb`. Draft PR to follow after CI.
+- Added `brain-os/runtime/sqlite-execution-approval-ledger.mjs` and dedicated tests. Reuses `better-sqlite3` from the existing E004.1P persistence package; no separate store or dependency.
+- Stores the approval ID, exact task/plan digests, full approval record and exact step/action scope, expiry, host-verified reviewer identity attestation, one-way state, execution ID and final outcome.
+- `consume` checks current task/plan digests, scope and validity and uses one SQLite transaction to change `pending` to `consumed`. Concurrent or subsequent attempts fail. The state survives close/reopen.
+- The host must authenticate the reviewer and only supply `verified: true` identity attestations after verification. The ledger does not authenticate a user or verify provider signatures.
+- The orchestrator must commit `consume` before calling `executeApprovedPlan`. A crash after consumption does not release the approval; crash recovery/reconciliation and exactly-once external side effects are not claimed.
+- Completion/failure is recorded once for the matching execution ID. Only temporary databases and synthetic plans are tested; no real external actions.
+- CI adds a dedicated V0.2-7 ledger job and extends the three-workflow CI trigger/base policy. No PR merge, E005 efficacy benchmark or held-out-data access is authorized.
+
 # BRAIN-OS / CELL-OS — Continuity Handover
 
 ## Current handover — 2026-12-10
