@@ -132,7 +132,8 @@ test("does not accept satisfied claims when a planned action failed", async () =
   });
   assert.equal(result.completion.verified, false);
   assert.equal(result.executionTrace.planReconciliation.status, "incomplete");
-  assert.equal(result.assessments.every(item => item.status === "unknown"), true);
+  assert.equal(result.assessments[0].status, "satisfied");
+  assert.equal(result.assessments[1].status, "unknown");
   assert.match(result.recovery.actions[0].action, /planned action results/);
 });
 
@@ -192,4 +193,31 @@ test("rejects unexpected, duplicate and mismatched execution results", async () 
     execution: { ...completeExecution, results: [{ ...completeExecution.results[0], actionId: "other" }, completeExecution.results[1]] },
     retrieveKnowledge, assessCriterion: saysSatisfied
   }), /does not match planned action/);
+});
+
+
+test("keeps unaffected criteria assessed but blocks overall completion on a failed helper action", async () => {
+  const planWithHelper = {
+    ...reconciledPlan,
+    actions: [
+      ...reconciledPlan.actions,
+      { stepId: "audit", actionId: "booking.audit", satisfiesCriteria: [], dependsOn: ["confirm"] }
+    ]
+  };
+  const executionWithHelperFailure = {
+    ...completeExecution, stopReason: "action-failed",
+    results: [
+      ...completeExecution.results,
+      { stepId: "audit", actionId: "booking.audit", status: "failed" }
+    ]
+  };
+  const result = await evaluateTaskAndPlanRecovery({
+    task, plan: planWithHelper, execution: executionWithHelperFailure,
+    retrieveKnowledge, assessCriterion: saysSatisfied
+  });
+  assert.equal(result.summary.satisfied, 2);
+  assert.equal(result.completion.status, "incomplete");
+  assert.equal(result.completion.verified, false);
+  const planRecovery = result.recovery.actions.find(item => item.criterion === "Execution plan");
+  assert.deepEqual(planRecovery.relatedActionIds, ["booking.audit"]);
 });
