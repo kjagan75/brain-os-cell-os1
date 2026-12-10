@@ -168,7 +168,7 @@ export function analyzeMemoryConsolidation({
  */
 export function createMemoryConsolidationAnalyzer({ store, maxRecords = MAX_RECORDS } = {}) {
   if (!store || typeof store.list !== "function" || typeof store.listRelations !== "function") {
-    throw new TypeError("an open shared SQLite knowledge store is required");
+    throw new TypeError("an open shared SQLite knowledge store with list and listRelations is required");
   }
   if (!Number.isInteger(maxRecords) || maxRecords < 1 || maxRecords > MAX_RECORDS) {
     throw new RangeError("maxRecords must be an integer from 1 to " + MAX_RECORDS);

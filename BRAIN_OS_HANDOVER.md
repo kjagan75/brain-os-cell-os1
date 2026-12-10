@@ -483,3 +483,5 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - SQLite adapter takes a bounded snapshot (maximum 2,000 records) and reports store revision. It does not mutate the store. No automatic merge, relation creation, status transition or evidence upgrade.
 - Dedicated tests cover candidate detection, conflict preservation, stale review, ranking and SQLite no-write behavior.
 - Exact-head CI pending. No execution, completion claim, E005.3 experiment, seed allocation or held-out-data access.
+
+- **Initial CI feedback:** V0.3.4 focused tests passed, but the shared-core run caught one assertion-message mismatch (110/111 passed). The adapter correctly rejected a store missing relation APIs; its diagnostic now explicitly names `listRelations`. Re-run all exact-head checks before marking validated.

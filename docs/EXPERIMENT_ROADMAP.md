@@ -640,3 +640,5 @@ The dependency chain is not cleared for a sequential merge that leaves PR #89's 
 - Strictly read-only: no record merges, relation writes, status changes or evidence upgrades. Every candidate requires review. Uses a bounded snapshot of at most 2,000 records.
 - Tests cover duplicate detection, repeated patterns, contradiction surfacing, age review, relevance ranking, SQLite snapshot revision and no-write invariant.
 - Execution remains not_started; completion remains not_evaluated. No E005.3 experiment, seed allocation or held-out-data access.
+
+- **Initial CI feedback / test correction:** the first shared-core run passed 110/111 tests; the remaining failure was a test expecting the adapter's error text to mention `listRelations`. The adapter validation was correct; its error message is made more explicit. No acceptance behavior was relaxed. Corrected exact-head CI pending.
