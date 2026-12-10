@@ -359,3 +359,18 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - The earlier PR #87 deferred-transaction allegation was withdrawn: the source already used `transaction.immediate()`.
 - No merges, E005.3 experiments, held-out data access, seed allocation or external actions are authorized.
 - This tracker-only update requires its own exact-head CI check; use the resulting PR #90 head rather than the implementation SHA above for the final check.
+
+
+## Independent integration-readiness review — PRs #85–#90 (2026-12-10)
+
+**Decision: top-of-stack PR #90 has passing exact-head CI, but the dependency chain is not cleared for sequential merge. No PR approval or merge was performed.**
+
+- PR #85 current branch source: host-issued reviewer verifier is mandatory; returned identity must match both reviewer principal and issuer; approval consumption calls `transaction.immediate()`; startup awaits the shared bounded WAL helper. Exact-head CI [48528943229](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48528943229) passed.
+- PR #86 current branch source: shared WAL helper is awaited; reconciliation read/write uses `transaction.immediate()`; reviewer and evidence verifiers are mandatory; evidence verifier output must bind the exact evidence reference, approval, execution and decision. Exact-head CI [48531683459](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531683459) passed.
+- PR #87 current branch source: `transaction.immediate()` is used, and journal append plus approval-ledger terminal transition are atomic. The new review allegation that the code used a deferred transaction does not match the inspected source. Exact-head CI [48531723318](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531723318) passed.
+- PR #88 review gaps on deterministic contention and issuer-scoped identity are handled downstream in PR #89. Exact-head CI [48531772744](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531772744) passed.
+- PR #89 uses a third-connection write lock to force actual worker contention and compares reviewer identity as `(issuer, principalId)`. Exact-head CI [48531824064](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531824064) passed, but earlier run #1060 exposed an intermittent E004.1P concurrent first-open WAL failure. PR #89's own branch does not include the downstream PR #90 fix; do not merge it as a standalone ready state or leave that known failure in the integrated branch.
+- PR #90 corrects the prior reviewed defects: valid bounded SQLITE_BUSY-only WAL retry, production open path awaits the helper, and a real five-trial independent-process fresh-database regression. Exact-head CI [48524759100](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48524759100) passed; job output confirms shared-core, durable approval/replay, and reconciliation contract suites ran successfully, along with the existing E005.1 baseline.
+
+### Next gate
+Before any merge, decide how to integrate PR #89 and PR #90 without exposing an intermediate branch that still contains the E004.1P first-open race, then run CI on the resulting integration head. All PRs #85–#90 remain open/draft/unmerged. No E005.3 experiment, held-out data access, seed allocation or external side effect was authorized.
