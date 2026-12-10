@@ -30,7 +30,7 @@ const observations = [
   { schemaVersion: 1, observationId: "obs-2", taskId: task.id, planId, stepId: "step-2", actionId: "action.two", attemptId: "attempt-1", observedAt: "2026-12-10T10:59:50.000Z", observer: "fixture-adapter@1", status: "completed", evidenceRecordIds: ["ev-2"], provenance: { sourceRef: "fixture:obs-two" } }
 ];
 const assessments = [
-  { schemaVersion: 1, assessmentId: "assessment-1", taskId: task.id, planId, criterionId: task.id + ":criterion:1", status: "satisfied", observationIds: ["obs-1"], evidenceRecordIds: ["ev-1"], assessor: { identity: "fixture-assessor@1", method: "synthetic-rule" } },
+  { schemaVersion: 1, assessmentId: "assessment-1", taskId: task.id, planId, criterionId: task.id + ":criterion:1", status: "satisfied", observationIds: ["obs-1"], evidenceRecordIds: ["ev-1"], assessor: { identity: "fixture-assessor@1", method: "synthetic-rule" }, assessedAt: "2026-12-10T10:59:55.000Z" },
   { schemaVersion: 1, assessmentId: "assessment-2", taskId: task.id, planId, criterionId: task.id + ":criterion:2", status: "satisfied", observationIds: ["obs-2"], evidenceRecordIds: ["ev-2"], assessor: { identity: "fixture-assessor@1", method: "synthetic-rule" } }
 ];
 const run = (overrides = {}) => reconcilePlanObservations({
