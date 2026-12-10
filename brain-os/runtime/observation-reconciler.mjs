@@ -288,9 +288,7 @@ export function reconcilePlanObservations({
       for (const item of badEvidence) unresolved.push({ recordId: item.id, reason: "evidence_" + item.status });
       continue;
     }
-    if (status === "completed") {
-      for (const item of records) accepted.push({ recordId: item.observationId, kind: "observation" });
-    }
+    for (const item of records) accepted.push({ recordId: item.observationId, kind: "observation" });
     stepStatus.set(stepId, status);
     stepResults.push({ stepId, actionId: step.actionId, status, observationIds: records.map(item => item.observationId), evidenceRecordIds: evidenceIds });
   }
@@ -349,9 +347,8 @@ export function reconcilePlanObservations({
     const evidenceRefs = uniqueStringArray(assessment.evidenceRecordIds, "assessment.evidenceRecordIds");
     const obsById = new Map(selectedObservations.map(item => [item.observationId, item]));
     const linkedObservations = observationRefs.map(id => obsById.get(id));
-    const validLinks = linkedObservations.every(Boolean) &&
-      linkedObservations.every(item => item.status === "completed");
-    const linkedEvidence = evidenceRefs.every(id =>
+    const validLinks = linkedObservations.length > 0 && linkedObservations.every(Boolean);
+    const linkedEvidence = evidenceRefs.length > 0 && evidenceRefs.every(id =>
       linkedObservations.some(item => item.evidenceRecordIds.includes(id)) && checkEvidence(id) === "valid");
     const requiredSteps = validatedPlan.orderedIds.filter(id =>
       validatedPlan.steps.get(id).satisfiesCriteria.includes(criterion));
@@ -362,7 +359,8 @@ export function reconcilePlanObservations({
         return result && result.observationIds.some(obsId => observationRefs.includes(obsId));
       });
     let status = assessment.status;
-    if (status === "satisfied" && (!validLinks || evidenceRefs.length === 0 || !linkedEvidence || !requiredComplete)) {
+    if (!validLinks || !linkedEvidence ||
+        (status === "satisfied" && (!linkedObservations.every(item => item.status === "completed") || !requiredComplete))) {
       status = "unknown";
     }
     if (status === "unknown" || status === "not_satisfied") {
