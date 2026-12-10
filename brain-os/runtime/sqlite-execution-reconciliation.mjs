@@ -200,8 +200,16 @@ export class SqliteExecutionReconciliationJournal {
         throw new Error("reconciliation must match an existing consumed approval and execution ID");
       }
       const originalReviewer = JSON.parse(row.reviewer_identity_json);
-      if (normalizedIdentity.principalId === originalReviewer.principalId) {
-        throw new Error("recovery reviewer must differ from the original approval reviewer");
+      // principalId is issuer-scoped, not globally unique. Separation of duties
+      // therefore compares the verified identity tuple, not principalId alone.
+      const originalIssuer = typeof originalReviewer.issuer === "string" ? originalReviewer.issuer.trim() : "";
+      const originalPrincipal = typeof originalReviewer.principalId === "string" ? originalReviewer.principalId.trim() : "";
+      if (!originalIssuer || !originalPrincipal) {
+        // Legacy/malformed approval identities cannot safely establish separation of duties.
+        throw new Error("original approval reviewer identity is missing a valid issuer or principalId");
+      }
+      if (normalizedIdentity.issuer === originalIssuer && normalizedIdentity.principalId === originalPrincipal) {
+        throw new Error("recovery reviewer must differ from the original approval reviewer within the same issuer");
       }
       const latest = this.#db.prepare(`
         SELECT decision, recorded_at FROM execution_reconciliation_events

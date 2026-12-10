@@ -155,8 +155,11 @@ test("rejects mismatched execution IDs, backdated events and future reviewer aut
   other.close();
 });
 
-test("overlapping worker-thread recovery writers serialize to one terminal outcome", async t => {
+test("two recovery writers contend behind a held SQLite write lock and serialize to one terminal outcome", async t => {
   const { journal, filePath } = await fixture(t);
+  const lock = new Database(filePath);
+  lock.pragma("busy_timeout = 5000");
+  lock.exec("BEGIN IMMEDIATE");
   const workerSource = `
     const { parentPort, workerData } = require("node:worker_threads");
     (async () => {
@@ -172,12 +175,13 @@ test("overlapping worker-thread recovery writers serialize to one terminal outco
       }).open();
       parentPort.postMessage({ready:true});
       await new Promise(resolve => parentPort.once("message", resolve));
+      parentPort.postMessage({attempting:true});
       try {
         j.recordDecision({
           eventId: workerData.eventId, approvalId:"approval-1", executionId:"execution-1",
           decision:workerData.decision, reviewerAttestation:token,
           evidenceRefs:["verification://trusted/" + workerData.eventId],
-          reason:"Concurrent recovery worker test", recordedAt:"2026-12-10T10:05:00.000Z"
+          reason:"Deterministic SQLite lock-contention test", recordedAt:"2026-12-10T10:05:00.000Z"
         });
         parentPort.postMessage({result:"committed"});
       } catch (error) {
@@ -188,21 +192,24 @@ test("overlapping worker-thread recovery writers serialize to one terminal outco
   const makeWorker = (eventId, outcome) => new Worker(workerSource, {eval:true,workerData:{
     filePath,moduleUrl:new URL("./sqlite-execution-reconciliation.mjs",import.meta.url).href,eventId,decision:outcome
   }});
-  const a=makeWorker("worker-a","confirmed_completed"), b=makeWorker("worker-b","confirmed_failed");
-  t.after(async()=>{await Promise.all([a,b].map(w=>w.terminate()));});
-  const waitReady=w=>new Promise((resolve,reject)=>{
-    w.once("message",m=>m.ready?resolve():reject(new Error(m.fatal ?? "worker failed")));
-    w.once("error",reject);
+  const workers=[makeWorker("worker-a","confirmed_completed"),makeWorker("worker-b","confirmed_failed")];
+  t.after(async()=>{lock.close();await Promise.all(workers.map(w=>w.terminate()));});
+  const waitMessage=(w,predicate)=>new Promise((resolve,reject)=>{
+    const handler=m=>{if(predicate(m)){w.off("message",handler);resolve(m);} else if(m.fatal){w.off("message",handler);reject(new Error(m.fatal));}};
+    w.on("message",handler);w.once("error",reject);
   });
-  await Promise.all([waitReady(a),waitReady(b)]);
-  const run=w=>new Promise((resolve,reject)=>{
-    const handler=m=>{if(m.result||m.fatal){w.off("message",handler);resolve(m);}};
-    w.on("message",handler); w.postMessage({go:true});
-  });
-  const results=await Promise.all([run(a),run(b)]);
+  await Promise.all(workers.map(w=>waitMessage(w,m=>m.ready===true)));
+  const attempts=workers.map(w=>waitMessage(w,m=>m.attempting===true));
+  const resultsPromise=Promise.all(workers.map(w=>waitMessage(w,m=>Boolean(m.result))));
+  for(const w of workers) w.postMessage({go:true});
+  await Promise.all(attempts);
+  // Both workers have reached the call site while a third connection owns the
+  // RESERVED write lock. Releasing it now forces real SQLite writer contention.
+  lock.exec("COMMIT");
+  const results=await resultsPromise;
   assert.equal(results.filter(x=>x.result==="committed").length,1);
   assert.equal(results.filter(x=>x.result==="rejected").length,1);
-  const rejected = results.find(x=>x.result==="rejected");
+  const rejected=results.find(x=>x.result==="rejected");
   assert.match(rejected.message,/reconciliation must match an existing consumed approval and execution ID/);
   assert.notEqual(rejected.code,"SQLITE_BUSY");
   assert.equal(journal.getHistory("execution-1").length,1);
@@ -223,14 +230,34 @@ test("journal append rolls back when ledger finalization is fault-injected to fa
   reopened.close();
 });
 
-test("recovery reviewer must differ from original approval reviewer", async t => {
+test("same principal within the same issuer cannot approve and recover", async t => {
   const {journal,filePath}=await fixture(t);
-  const same={...verifierOptions,verifyReviewerAttestation:()=>({...verifiedIdentity,principalId:"reviewer-1"})};
+  const same={...verifierOptions,verifyReviewerAttestation:()=>({...verifiedIdentity,principalId:"reviewer-1",issuer:"test-idp"})};
   const other=new SqliteExecutionReconciliationJournal({filePath,...same});
   await other.open();
-  assert.throws(()=>other.recordDecision(decision()),/must differ from the original approval reviewer/);
+  assert.throws(()=>other.recordDecision(decision()),/must differ from the original approval reviewer within the same issuer/);
   assert.equal(other.getHistory("execution-1").length,0);
   other.close();
+});
+
+test("same principal identifier from a different issuer is a distinct namespaced identity", async t => {
+  const {journal,filePath}=await fixture(t);
+  const distinct={...verifierOptions,verifyReviewerAttestation:()=>({...verifiedIdentity,principalId:"reviewer-1",issuer:"other-idp"})};
+  const other=new SqliteExecutionReconciliationJournal({filePath,...distinct});
+  await other.open();
+  other.recordDecision(decision());
+  assert.equal(other.getApprovalState("approval-1").state,"completed");
+  other.close();
+});
+
+test("rejects malformed original reviewer identity without issuer namespace", async t => {
+  const {journal,filePath}=await fixture(t);
+  const db=new Database(filePath);
+  db.prepare("UPDATE execution_approval_ledger SET reviewer_identity_json=? WHERE approval_id=?")
+    .run(JSON.stringify({principalId:"reviewer-1"}),"approval-1");
+  db.close();
+  assert.throws(()=>journal.recordDecision(decision()),/original approval reviewer identity is missing a valid issuer or principalId/);
+  assert.equal(journal.getHistory("execution-1").length,0);
 });
 
 test("rejects evidence references verified for another execution or outcome", async t => {
