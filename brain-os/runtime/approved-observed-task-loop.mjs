@@ -159,12 +159,12 @@ export async function runApprovedObservedTask({
         if (!record || typeof record !== "object" || Array.isArray(record)) {
           throw new TypeError("observer evidence record must be an object");
         }
-        nonEmpty(record.evidenceRecordId, "evidenceRecordId");
+        const evidenceRecordId = nonEmpty(record.evidenceRecordId, "evidenceRecordId");
         if (!record.provenance || typeof record.provenance.sourceRef !== "string" ||
             !record.provenance.sourceRef.trim()) {
           throw new Error("observer evidence requires provenance.sourceRef");
         }
-        return safeClone(record, "evidence record");
+        return { ...safeClone(record, "evidence record"), evidenceRecordId };
       });
       observed = { ...candidate, evidenceRecords: normalizedEvidence };
     } catch (error) {
