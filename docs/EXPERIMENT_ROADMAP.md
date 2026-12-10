@@ -343,3 +343,15 @@ The evaluator checks each criterion using an injected domain assessor and shared
 **Status:** implementation and integration tests added to draft PR #77. CI run #48418686982 passed all shared-core, goal/task, cognitive, memory, bounded-execution, evaluation, integrated-demo and E005.1 baseline steps on commit 069821ddc6384aa47817c2131a9d5e25db7751ba. A follow-up telemetry/provenance improvement is now on the PR branch and awaits its matching CI run.
 
 The local CPU-first demo composes V0.1-1 through V0.1-5: goal, retrieval, persistent SQLite memory, allowlisted synthetic actions, independent persisted-state verification, evidence-backed evaluation and a JSON trace. It stores a booking before emitting its confirmation, writes a verification artifact, then creates validated evidence records referencing that artifact. It is local-only, synthetic, and designed to be idempotent on repeated runs. No external booking provider or real messaging is used. The action plan is explicitly labelled as a fixed demo fixture rather than cognitive-cycle-generated; uncertainty counts are not calibrated probabilities; elapsed time and process-memory snapshots are descriptive, not peak or isolated per-task metrics. The executor is process-local, not a hard OS/container sandbox. The current follow-up explicitly labels the action plan as a fixed fixture (not cognitive-cycle generated), adds unresolved-criterion counts, elapsed time and process-memory snapshots; these are descriptive, not calibrated confidence or peak-memory claims. The executor is process-local, not a hard OS/container sandbox.
+
+
+
+## BRAIN-OS V0.2 — deepen the vertical slice (2026-12-10)
+
+**Strategy:** V0.1 established a complete, inspectable CPU-first path. V0.2 now strengthens the capabilities inside that path, beginning with goal-grounded planning. This does not renumber E001–E008 or alter E005 scientific gates.
+
+### V0.2-1 — Deterministic evidence-grounded planner
+
+**Status:** implementation, unit tests and booking-demo integration added to draft PR #79; CI pending.
+
+The planner maps each explicit task success criterion to exactly one registered capability, requires declared validated-knowledge prerequisites from the cognitive cycle, recursively includes dependencies, and uses stable topological ordering. Missing/ambiguous coverage, missing evidence, registry/risk mismatch, dependency cycles and input/action bounds fail closed. It does not use an LLM, discover capabilities from natural language or execute actions. Execution remains in the bounded executor; completion remains unevaluated until post-action verification and evidence-gated evaluation.
