@@ -97,9 +97,11 @@ test("marks a review stale when task, plan or proposal changes", () => {
 });
 
 test("rejects malformed or mismatched review bindings without authorizing anything", () => {
-  assert.throws(() => reviewRecoveryProposal({
+  const wrongProposalBinding = reviewRecoveryProposal({
     task, plan, proposal, review: { ...baseReview, binding: { ...binding, proposalId: "other" } }
-  }), /incomplete|valid decision|binding/);
+  });
+  assert.equal(wrongProposalBinding.status, "stale");
+  assert.equal(wrongProposalBinding.replanningAuthorized, false);
   const staleBinding = { ...binding, planDigest: "0".repeat(64) };
   const result = reviewRecoveryProposal({
     task, plan, proposal, review: { ...baseReview, binding: staleBinding }
