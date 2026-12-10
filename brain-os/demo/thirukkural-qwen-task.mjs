@@ -119,9 +119,9 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1])) {
   const tamil = process.argv.slice(2).join(" ").trim() || DEFAULT_KURAL;
   try {
     const result = await runQwenThirukkuralTask({ tamil });
-    process.stdout.write(JSON.stringify(result, null, 2) + "\\n");
+    process.stdout.write(JSON.stringify(result, null, 2) + "\n");
   } catch (error) {
-    process.stderr.write(`BRAIN-OS Qwen Thirukkural task failed: ${error.message}\\n`);
+    process.stderr.write(`BRAIN-OS Qwen Thirukkural task failed: ${error.message}\n`);
     process.exitCode = 1;
   }
 }
