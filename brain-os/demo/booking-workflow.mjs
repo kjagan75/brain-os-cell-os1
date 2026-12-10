@@ -6,6 +6,7 @@ import { performance } from "node:perf_hooks";
 import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { normalizeKnowledgeRecord } from "../../e0042b/src/knowledge-classification.mjs";
 import { runCognitiveCycle } from "../runtime/cognitive-cycle.mjs";
+import { buildDeterministicPlan } from "../runtime/deterministic-planner.mjs";
 import { createSqliteKnowledgeRetriever } from "../runtime/sqlite-knowledge-retriever.mjs";
 import { createActionRegistry, runBoundedExecution } from "../runtime/bounded-executor.mjs";
 import { evaluateTaskAndPlanRecovery } from "../runtime/task-evaluator.mjs";
@@ -13,7 +14,7 @@ import { evaluateTaskAndPlanRecovery } from "../runtime/task-evaluator.mjs";
 const taskFor = bookingId => createGoalTask({
   id: "booking-task:" + bookingId,
   goal: "Create a booking and verify its persistence and confirmation",
-  constraints: ["Use the local synthetic booking adapter only", "Persist before emitting confirmation"],
+  constraints: ["bookingId=" + bookingId, "Use the local synthetic booking adapter only", "Persist before emitting confirmation"],
   successCriteria: [
     "Booking record is persisted in SQLite",
     "Confirmation event is emitted after persistence"
@@ -146,13 +147,33 @@ export async function runBookingWorkflowDemo({
       }
     ]);
 
-    const executionPlan = {
-      schemaVersion: 1, taskId: task.id,
-      actions: [
-        { stepId: "persist-booking", actionId: "booking.persist", input: { bookingId } },
-        { stepId: "emit-confirmation", actionId: "booking.emit_confirmation", input: { bookingId } }
+    const planned = buildDeterministicPlan({
+      task,
+      cognitive,
+      registry,
+      capabilities: [
+        {
+          actionId: "booking.persist",
+          risk: "low",
+          satisfiesCriteria: [task.successCriteria[0]],
+          requiresValidatedKnowledge: ["booking-policy:persist-before-confirm"],
+          buildInput: ({ task: currentTask }) => ({
+            bookingId: currentTask.constraints.find(item => item.startsWith("bookingId=")).slice("bookingId=".length)
+          })
+        },
+        {
+          actionId: "booking.emit_confirmation",
+          risk: "low",
+          satisfiesCriteria: [task.successCriteria[1]],
+          dependsOn: ["booking.persist"],
+          requiresValidatedKnowledge: ["booking-policy:persist-before-confirm"],
+          buildInput: ({ task: currentTask }) => ({
+            bookingId: currentTask.constraints.find(item => item.startsWith("bookingId=")).slice("bookingId=".length)
+          })
+        }
       ]
-    };
+    });
+    const executionPlan = planned.plan;
     const execution = await runBoundedExecution({
       plan: executionPlan,
       registry,
@@ -231,10 +252,8 @@ export async function runBookingWorkflowDemo({
         deltaBytes: Object.fromEntries(Object.keys(memoryStart).map(key => [key, memoryEnd[key] - memoryStart[key]]))
       },
       planning: {
-        strategy: "deterministic_demo_fixture",
-        derivedFromCognitiveOutput: false,
-        actionIds: executionPlan.actions.map(action => action.actionId),
-        note: "The cognitive cycle retrieves and classifies evidence; this first demo uses a fixed, inspectable sample plan."
+        ...planned.trace,
+        note: "The planner maps each success criterion to an explicit registered capability and checks its validated knowledge prerequisites; no language model is used."
       },
       uncertainty,
       runId,
