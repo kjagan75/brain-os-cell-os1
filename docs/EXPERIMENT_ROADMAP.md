@@ -404,3 +404,14 @@ Evaluation recovery is now represented as one of three explicit proposal types: 
 
 
 **Implementation update:** draft PR #82 adds a digest-bound review contract and dedicated tests. The review decision is bound to the task, proposal and exact plan; approval authorizes replanning only, never execution. Rejected, needs-revision and stale decisions fail closed. CI pending.
+
+
+### V0.2-8 — Interrupted execution recovery and reconciliation
+
+**Status:** implementation and dedicated contract tests on draft PR #86; BRAIN-OS CI run [#48486517795](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48486517795) passed on exact head `102b232e35bb61e5b6cddce22f7454b2528ad6c9`. Eight dedicated reconciliation tests passed; the full shared-core suite, integrated demo and E005.1 baseline passed. Artifact #16372118565 retained to 2027-03-10. Independent review remains pending. This increment follows V0.2-7 without changing its one-use approval semantics.
+
+The new SQLite reconciliation journal reads consumed approvals that have no confirmed terminal outcome and exposes them as `needs_reconciliation`. A human reviewer may append an `unknown`, `confirmed_completed` or `confirmed_failed` decision. Confirmed outcomes require evidence references and a host-verified reviewer identity attestation. An unknown outcome remains visible and can later be resolved by a new evidence-backed event. Confirmed outcomes are terminal and cannot be overwritten.
+
+The journal is append-only, shares the existing E004.1P SQLite dependency, and preserves approval ID, execution ID, task/plan digests, reviewer attestation, evidence references, reason and timestamp. It does not retry, execute, mutate the original approval ledger, or infer success/failure from a process crash. The host must establish exclusive ownership before reconciling; this library does not provide distributed worker leases or an OS-level execution sandbox.
+
+**Acceptance gates:** dedicated restart/persistence tests (8/8 passed in CI); detection of consumed-but-unfinalized executions; unknown-outcome handling; evidence-required terminal decisions; exact approval/execution binding; verified reviewer attestation; immutable audit history; rejection of contradictory terminal decisions; full BRAIN-OS CI. Synthetic SQLite fixtures only; no external actions. CI success is necessary but not sufficient for acceptance.
