@@ -63,6 +63,8 @@
     "test:brain-os-runtime": "node --test brain-os/runtime/*.test.mjs",
     "brain-os:general-reasoning": "node brain-os/demo/general-reasoning.mjs",
     "brain-os:thirukkural": "node brain-os/demo/thirukkural-knowledge.mjs",
-    "test:brain-os-thirukkural": "node --test brain-os/demo/thirukkural-knowledge.test.mjs"
+    "test:brain-os-thirukkural": "node --test brain-os/demo/thirukkural-knowledge.test.mjs",
+    "brain-os:thirukkural-qwen": "node brain-os/demo/thirukkural-qwen-task.mjs",
+    "test:brain-os-thirukkural-qwen": "node --test brain-os/demo/thirukkural-qwen-task.test.mjs"
   }
 }
