@@ -1,5 +1,15 @@
 # BRAIN-OS / CELL-OS experiment roadmap
 
+## Current delivery overlay — V0.2-7 (2026-12-10)
+
+- **V0.2-7 validated:** [PR #85](https://github.com/kjagan75/brain-os-cell-os1/pull/85) is draft/open/unmerged. CI [#48484081632](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48484081632) passed on implementation/test head `5581b48496287560da58f9b0755fd21266c11a93`: dedicated ledger tests 11/11 and full shared-core validation passed. Artifact #16371926058 retained to 2027-03-10. PR and branch remain unmerged.
+- **Contract:** persist only explicit `approved_for_execution` decisions in the shared E004.1P SQLite dependency; bind the record to the exact task and plan digests; require a host-verified reviewer identity attestation; atomically consume an approval once before execution; persist completion/failure outcome; reject replay, expiry, stale task/plan, scope mismatch and unverified identity.
+- **Crash semantics:** consumption commits before the executor is called. If the process crashes after consumption, the approval remains consumed and cannot be replayed. Recovery/reconciliation of an interrupted execution is a later explicit increment; this is intentionally at-most-once authorization, not exactly-once external side effects.
+- **Security boundary:** the ledger stores the host's verified identity assertion but does not authenticate users or verify identity-provider signatures. The host must authenticate the reviewer, construct the attestation and protect the SQLite file. The new `executeDurablyApprovedPlan` orchestration helper consumes the approval before invoking the existing bounded executor, then records completion or failure. This is not an OS/container sandbox.
+- **Validation scope:** temporary SQLite databases and synthetic plans only. No real booking provider, inventory, payment, messaging or other external action is invoked. No E005 benchmark or held-out data access.
+- **Merge policy:** PRs remain draft/unmerged unless explicitly approved by the user.
+
+
 ## Current delivery overlay — 2026-12-10
 
 This delivery overlay is authoritative for the active BRAIN-OS Agent OS vertical slice; older dated snapshots below are retained for audit.
