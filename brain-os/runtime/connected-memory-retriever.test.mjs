@@ -47,8 +47,8 @@ async function withStore(run) {
 function task() {
   return createGoalTask({
     id: "photosynthesis-memory-task",
-    goal: "Explain the photosynthesis observation using light energy",
-    successCriteria: ["Connect the observation to the role of chlorophyll"],
+    goal: "Review the leaf sample observation",
+    successCriteria: ["Explain the sample record"],
     createdAt: recordedAt
   });
 }
@@ -56,7 +56,7 @@ function task() {
 test("retrieves direct evidence and validated associated knowledge from shared SQLite", async () => {
   await withStore(async ({ store }) => {
     const retrieveKnowledge = createConnectedMemoryRetriever({ store });
-    const result = await retrieveKnowledge({ goal: "photosynthesis observation", successCriteria: ["light energy"] });
+    const result = await retrieveKnowledge({ goal: "leaf sample observation", successCriteria: ["leaf sample record"] });
     assert.equal(result[0].id, "episode-photosynthesis");
     assert.ok(result.some(item => item.id === "concept-chlorophyll"));
     assert.equal(result.find(item => item.id === "concept-chlorophyll").retrievalTrace.source, "associated");
@@ -108,7 +108,7 @@ test("can explicitly include proposed relations while preserving their status in
     const retrieveKnowledge = createConnectedMemoryRetriever({
       store, maxHops: 2, relationStatuses: ["validated", "proposed"]
     });
-    const result = await retrieveKnowledge({ goal: "photosynthesis observation" });
+    const result = await retrieveKnowledge({ goal: "leaf sample observation" });
     const procedure = result.find(item => item.id === "procedure-observe-leaf");
     assert.ok(procedure);
     assert.equal(procedure.retrievalTrace.path[1].status, "proposed");

@@ -627,3 +627,5 @@ The dependency chain is not cleared for a sequential merge that leaves PR #89's 
 - Cognitive cycle now reports retrieved memory-kind counts and explicit association paths. Related knowledge is contextual; it is not automatically upgraded to validated evidence.
 - Tests cover direct retrieval, associated retrieval, relation-status filtering, memory-kind reporting, SQLite restart persistence and bounded configuration.
 - Execution remains `not_started`; completion remains `not_evaluated`. No LLM, external side effect, E005.3 experiment, seed allocation or held-out-data access.
+
+- **Initial CI feedback / fixture correction:** the first V0.3.3 run exposed that the fixture query matched unrelated memory records directly, so the tests incorrectly assumed the episode would rank first and unrelated kinds would be absent. Narrowed the test query to the episode's unique terms so the test specifically proves one direct match followed by validated relationship traversal. No production retrieval behavior or acceptance threshold was weakened. Corrected exact-head CI is pending.

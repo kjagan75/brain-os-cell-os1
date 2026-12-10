@@ -470,3 +470,5 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - Dedicated tests cover direct and connected retrieval, episodic/semantic/procedural record kinds, restart persistence and relation-status controls.
 - No execution or completion claim: execution remains `not_started`; completion remains `not_evaluated`. No E005.3 experiment, seed allocation, held-out-data access, approval or merge.
 - Exact-head CI pending. Keep PR draft until dedicated connected-memory tests and shared-core CI pass.
+
+- **V0.3.3 first CI feedback:** CI correctly returned four fixture records because the original test query matched them directly; this was a fixture expectation defect, not a retrieval failure. The test query is narrowed to the episode's unique terms to isolate the direct-to-associated path. Corrected exact-head CI is pending.
