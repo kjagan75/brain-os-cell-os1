@@ -654,4 +654,4 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - Initial focused CI passed, but independent review found a semantic mismatch: locally supplied, unverified fixture records had been marked `validated` solely because they carried fixture evidence references.
 - Corrected the Tamil input to `observed`; the illustrative English rendering and explanation are `inferred`. Tests now assert zero validated records and the exact provisional classifications.
 - Removed `requiresValidatedKnowledge` from these presentation-only plan capabilities. The demo remains a plan-only example and does not claim that the fixture content is externally verified.
-- Re-run exact-head push and PR CI after this correction before considering V0.3.15 accepted.
+- Re-run exact-head push and PR CI after this correction before considering V0.3.15 accepted. Latest correction commits: `e5bf8c9` (demo), `f344599` (tests), `e3e1bd7` (handover); CI status to be confirmed on the final branch head.
