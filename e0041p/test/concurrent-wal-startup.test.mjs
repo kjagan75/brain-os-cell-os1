@@ -58,8 +58,10 @@ test("E004.1P retries concurrent WAL first-open across two processes on five fre
     ]);
     assert.equal(results.length, 2);
     for (const result of results) {
-      assert.equal(result.count, 120);
-      assert.equal(result.revision, 120);
+      // A process may finish before its peer commits; the final reopened
+      // database below is the authoritative combined-write assertion.
+      assert.ok(result.count >= 60 && result.count <= 120);
+      assert.ok(result.revision >= 60 && result.revision <= 120);
     }
 
     const reopened = await new SqliteKnowledgeStore({ filePath }).open();
