@@ -91,6 +91,11 @@ test("requires explicit attempt selection when observations span multiple attemp
   assert.equal(unresolved.trace.unresolved.some(item => item.reason === "explicit_attempt_selection_policy_required"), true);
   const selected = run({
     observations: [...observations, ...secondAttempt],
+    criterionAssessments: assessments.map((item, index) => ({
+      ...item,
+      assessmentId: item.assessmentId + "-retry",
+      observationIds: [secondAttempt[index].observationId]
+    })),
     attemptSelection: { attemptId: "attempt-2", policyId: "operator-selected-attempt-v1" }
   });
   assert.equal(selected.completion.verified, true);
