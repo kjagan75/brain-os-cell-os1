@@ -620,7 +620,7 @@ The dependency chain is not cleared for a sequential merge that leaves PR #89's 
 
 ## V0.3.3 — connected memory integration (2026-12-10)
 
-- Branch: `brain-os-v0.3-3-connected-memory`, stacked on V0.3.2 PR #97 exact head `08437dba8aa575503075c27b96919946e6b31678`. Draft PR and exact-head CI are pending.
+- Branch: `brain-os-v0.3-3-connected-memory`, stacked on V0.3.2 PR #97 exact head `08437dba8aa575503075c27b96919946e6b31678`. Draft PR #98: https://github.com/kjagan75/brain-os-cell-os1/pull/98.
 - Reuses the existing E004.1P SQLite knowledge store and E004.2B `AssociativeKnowledgeRetriever`; no parallel database or duplicate graph implementation.
 - Adds `createConnectedMemoryRetriever`: deterministic lexical retrieval plus bounded traversal of explicit persisted relations. Validated relations are followed by default; proposed relations are opt-in and retain their status in the retrieval trace.
 - Connects existing knowledge kinds to memory categories: event/observation (episodic), concept/entity/rule (semantic), and skill/procedure (procedural). These remain one provenance-bearing knowledge record model.

@@ -469,6 +469,6 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - Cognitive cycle exposes `memory.kinds` and `memory.associations`; associated context does not itself become proof of a success criterion.
 - Dedicated tests cover direct and connected retrieval, episodic/semantic/procedural record kinds, restart persistence and relation-status controls.
 - No execution or completion claim: execution remains `not_started`; completion remains `not_evaluated`. No E005.3 experiment, seed allocation, held-out-data access, approval or merge.
-- Exact-head CI pending. Keep PR draft until dedicated connected-memory tests and shared-core CI pass.
+- Exact-head CI passed on corrected head `aa18d56fda129db8e44e1e599c177d060b12784f`: push [48580776348](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48580776348) and PR [48580786705](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48580786705). Shared-core, dedicated connected-memory, cognitive-engine/result, persistent-memory, WAL startup and E005.1 baseline checks passed. This is CI validation only; E005.1 is not a new E005.3 experiment.
 
 - **V0.3.3 first CI feedback:** CI correctly returned four fixture records because the original test query matched them directly; this was a fixture expectation defect, not a retrieval failure. The test query is narrowed to the episode's unique terms to isolate the direct-to-associated path. Corrected exact-head CI is pending.
