@@ -103,6 +103,14 @@ function reconcilePlanExecution(task, plan, execution) {
   const allStepsComplete = [...steps.keys()].every(id => stepComplete.get(id) === true);
   const complete = execution.stopReason === "completed" &&
     resultByStep.size === steps.size && allStepsComplete;
+  const problemStepIds = [...new Set([
+    ...unexecutedStepIds,
+    ...failedStepIds,
+    ...dependencyIssues.map(issue => issue.stepId)
+  ])];
+  const unassociatedProblemActionIds = problemStepIds
+    .filter(stepId => (steps.get(stepId)?.satisfiesCriteria ?? []).length === 0)
+    .map(stepId => steps.get(stepId).actionId);
 
   return {
     status: complete ? "complete" : "incomplete",
@@ -114,7 +122,8 @@ function reconcilePlanExecution(task, plan, execution) {
     unexecutedStepIds,
     failedStepIds,
     dependencyIssues,
-    incompleteCriteria
+    incompleteCriteria,
+    unassociatedProblemActionIds
   };
 }
 
@@ -181,11 +190,10 @@ export async function evaluateTaskAndPlanRecovery({
       status = "unknown";
       reason = "No validated evidence records were supplied for this assessment.";
     }
-    if (plan && (!executionAssessment.complete ||
-        plannedSteps.length === 0 ||
+    if (plan && (plannedSteps.length === 0 ||
         executionAssessment.incompleteCriteria.includes(criterion))) {
       status = "unknown";
-      reason = "The plan/execution trace does not show all required actions completed in dependency order.";
+      reason = "The plan/execution trace does not show this criterion's required actions completed in dependency order.";
     }
 
     assessments.push({
@@ -201,16 +209,19 @@ export async function evaluateTaskAndPlanRecovery({
   const satisfied = assessments.filter(item => item.status === "satisfied").length;
   const notSatisfied = assessments.filter(item => item.status === "not_satisfied").length;
   const unknown = assessments.filter(item => item.status === "unknown").length;
-  const completionStatus = satisfied === assessments.length ? "completed" :
+  const executionIncomplete = Boolean(plan && executionAssessment && !executionAssessment.complete);
+  const completionStatus = executionIncomplete ? "incomplete" :
+    satisfied === assessments.length ? "completed" :
     notSatisfied > 0 ? "incomplete" : "needs_evidence";
 
   const recoveryActions = assessments.filter(item => item.status !== "satisfied").map(item => {
-    const executionIncomplete = Boolean(plan && executionAssessment && !executionAssessment.complete);
+    const criterionExecutionIncomplete = Boolean(plan && executionAssessment &&
+      executionAssessment.incompleteCriteria.includes(item.criterion));
     return {
       actionId: item.criterionId + ":recovery",
       criterion: item.criterion,
       relatedActionIds: item.plannedActionIds,
-      action: executionIncomplete ?
+      action: criterionExecutionIncomplete ?
         "Review the planned action results and dependency order; repair or obtain approval for the incomplete capability before reassessment." :
         item.status === "not_satisfied" ?
           "Revise the task plan to address the validated counter-evidence." :
@@ -218,6 +229,15 @@ export async function evaluateTaskAndPlanRecovery({
       status: "proposed"
     };
   });
+  if (executionAssessment?.unassociatedProblemActionIds.length) {
+    recoveryActions.push({
+      actionId: normalizedTask.id + ":execution:recovery",
+      criterion: "Execution plan",
+      relatedActionIds: executionAssessment.unassociatedProblemActionIds,
+      action: "Review and repair the incomplete supporting capability before treating the overall plan as complete.",
+      status: "proposed"
+    });
+  }
 
   return Object.freeze({
     schemaVersion: 1,
@@ -230,8 +250,10 @@ export async function evaluateTaskAndPlanRecovery({
       status: completionStatus,
       verified: completionStatus === "completed",
       reason: completionStatus === "completed" ?
-        "Every success criterion has validated, evidence-backed support and its planned actions completed." :
-        "One or more criteria remain unsatisfied, lack acceptable evidence, or have incomplete execution."
+        "Every success criterion has validated, evidence-backed support and all planned actions completed." :
+        executionIncomplete ?
+          "The overall plan did not complete every planned action, even if some criteria have supporting evidence." :
+          "One or more criteria remain unsatisfied or lack acceptable evidence."
     }),
     recovery: Object.freeze({
       required: recoveryActions.length > 0,
