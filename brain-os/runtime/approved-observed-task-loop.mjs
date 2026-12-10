@@ -178,34 +178,27 @@ export async function runApprovedObservedTask({
 
     const observedAt = utc(clock(), "clock()");
     const stepEvidenceIds = [];
-    for (const record of observed.evidenceRecords) {
-      const evidenceRecordId = record.evidenceRecordId.trim();
-      if (evidenceRecords.some(item => item.evidenceRecordId === evidenceRecordId)) {
-        observed = {
-          ...observed,
-          status: "unknown",
-          evidenceRecords: [],
-          rationale: "Duplicate evidenceRecordId returned by independent observers."
-        };
-        break;
-      }
-      evidenceRecords.push({
-        ...record,
-        evidenceRecordId,
-        taskId: task.id,
-        planId,
-        capturedAt: observedAt
-      });
-      stepEvidenceIds.push(evidenceRecordId);
+    const candidateEvidenceIds = observed.evidenceRecords.map(item => item.evidenceRecordId);
+    if (new Set(candidateEvidenceIds).size !== candidateEvidenceIds.length ||
+        candidateEvidenceIds.some(id => evidenceRecords.some(item => item.evidenceRecordId === id))) {
+      observed = {
+        ...observed,
+        status: "unknown",
+        evidenceRecords: [],
+        rationale: "Duplicate evidenceRecordId returned by independent observers."
+      };
     }
-    if (observed.status === "unknown") {
-      // Keep any evidence only as trace context; it cannot validate an unknown observation.
-      stepEvidenceIds.length = 0;
-      for (let index = evidenceRecords.length - 1; index >= 0; index -= 1) {
-        if (evidenceRecords[index].taskId === task.id && evidenceRecords[index].planId === planId &&
-            observed.evidenceRecords.some(item => item.evidenceRecordId === evidenceRecords[index].evidenceRecordId)) {
-          evidenceRecords.splice(index, 1);
-        }
+    if (observed.status !== "unknown") {
+      for (const record of observed.evidenceRecords) {
+        const evidenceRecordId = record.evidenceRecordId.trim();
+        evidenceRecords.push({
+          ...record,
+          evidenceRecordId,
+          taskId: task.id,
+          planId,
+          capturedAt: observedAt
+        });
+        stepEvidenceIds.push(evidenceRecordId);
       }
     }
 
