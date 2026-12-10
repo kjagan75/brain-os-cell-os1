@@ -1,3 +1,14 @@
+## Current continuation — V0.3.7 task-engine continuity audit (2026-12-10)
+
+- Audit report: `brain-os/runtime/V0.3.7-TASK-ENGINE-CONTINUITY-AUDIT.md`.
+- V0.3.7 confirms the existing task engine components and tests; do not recreate them.
+- Core existing modules: `goal-task.mjs`, `cognitive-engine.mjs`, `cognitive-cycle.mjs`, `deterministic-planner.mjs`, `cognitive-result.mjs`, `task-evaluator.mjs`, `recovery-review.mjs`, `recovery-to-replanning.mjs`, `bounded-executor.mjs`, `execution-authorization.mjs`, SQLite approval/reconciliation modules and `brain-os/learning/ingestion.mjs`.
+- Current planner selects among explicit registered capabilities by exact criterion coverage and dependency ordering. General task candidate generation, competing-plan scoring, general goal decomposition and resource-aware selection are not yet implemented.
+- Current V0.3 cognitive engine deliberately produces a plan only. The older execution/approval/evaluation/recovery components remain separate. The next increment should integrate these existing contracts into a thin, domain-neutral task loop without bypassing separate execution approval or evidence-based completion.
+- E007 status: foundations implemented; complete autonomous task loop and general candidate search remain incomplete.
+- V0.3.6 branch head at audit start: `ff3b339c48a013c6364d55d9ca6db71e3dcec713`; PR #101 remains draft/unmerged. Exact-head BRAIN-OS CI on this commit passed push run [48604601695](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48604601695) and PR run [48604620473](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48604620473).
+- No merge, approval, execution, E005.3 experiment, seed allocation or held-out-data access.
+
 # CURRENT AUTHORITATIVE HANDOVER — 2026-12-10
 
 ## Project identity and non-negotiable direction

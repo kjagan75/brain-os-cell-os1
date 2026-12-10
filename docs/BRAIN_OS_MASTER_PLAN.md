@@ -1,3 +1,7 @@
+## V0.3.7 task-engine continuity audit — 2026-12-10
+
+The audit is recorded in [V0.3.7 task-engine continuity audit](../brain-os/runtime/V0.3.7-TASK-ENGINE-CONTINUITY-AUDIT.md). The task engine is not missing: goal intake, cognitive retrieval, deterministic capability planning, evaluation, recovery, bounded execution, approval and learning-ingestion components already exist. The gap is a verified end-to-end composition path connecting the V0.3 cognitive plan-only engine to the existing separately governed execution/evaluation/recovery/learning components. General candidate generation, multi-alternative utility/risk selection, unconstrained goal decomposition and resource scheduling are not implemented as general task-engine capabilities. Preserve existing modules; do not rebuild them. E007 should be treated as **foundations implemented; full autonomous task loop and general candidate search incomplete**. V0.3.7 is the audit; the next implementation should be a thin integration layer with all existing approval and evidence gates preserved.
+
 # AUTHORITATIVE BRAIN-OS / CELL-OS PLAN UPDATE — 2026-12-10
 
 This update supersedes older active-delivery snapshots below where they conflict. It does not delete, renumber or replace the E001–E008 programme, existing task engine, storage, activation, memory, learning or execution components.

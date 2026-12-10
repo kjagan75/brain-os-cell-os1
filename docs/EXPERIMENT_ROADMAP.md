@@ -1,3 +1,12 @@
+## V0.3.7 — Task-engine continuity audit (2026-12-10)
+
+- **Status:** repository audit completed; no runtime implementation or execution was changed in this audit-only increment.
+- **Existing foundations confirmed:** goal/task envelope; cognitive engine/cycle; connected SQLite/graph memory; deterministic capability planner; readiness/evaluation; recovery/replanning; bounded executor; separate execution authorisation and durable approval/reconciliation; shared learning-ingestion contract.
+- **Gap:** the V0.3 cognitive engine remains plan-only. The older execution/evaluation/recovery/learning components are separate; a single verified general-purpose composition path has not been demonstrated.
+- **Candidate search status:** planner performs exact declared-capability coverage and dependency ordering. General candidate generation, multi-plan utility/risk/resource selection and arbitrary goal decomposition remain unimplemented. E004.2B relation candidates are not task-solution candidates. The current E001 package is a collective-cell simulation, not an autonomous task planner.
+- **Next:** specify and implement a thin end-to-end task-loop composition layer over existing contracts. Keep dry-run default; execution requires its own separate approval; completion requires evaluator evidence. No duplicate planner, memory store, approval ledger or recovery engine.
+- **Governance:** no PR approval/merge, external side effects, E005.3 experiment, seed allocation or held-out-data access.
+
 # AUTHORITATIVE STATUS UPDATE — 2026-12-10
 
 This current status supersedes older active-sprint snapshots below. The canonical E001–E008 sequence remains unchanged; V0.x is the integrated BRAIN-OS product-delivery track, not a replacement experiment numbering system.
