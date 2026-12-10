@@ -346,3 +346,16 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - The earlier PR #87 transaction-mode allegation was withdrawn: the source already invoked `transaction.immediate()`. The missing WAL startup retry was the actual PR #87 code change.
 - The tracker-only update changes PR #90's head; the resulting documentation commit must have its own exact-head CI check before integration readiness is reconsidered.
 - No E005.3 benchmark, held-out data, seed allocation or external action is authorized.
+
+
+## Final V0.2 review-remediation status — 2026-12-10
+
+- PR #85: durable approval now requires host-verified reviewer attestation, with issuer-bound identity matching and immediate transaction semantics. Shared bounded WAL startup retry is used. True worker-thread write contention and independent-process first-open regressions pass.
+- PR #86: reconciliation now requires host-issued reviewer and evidence verifiers; evidence is bound to the exact reference, approval, execution and decision. Separation of duties compares issuer plus principal ID. WAL retry and immediate transaction are in place. Forged identity, mismatched evidence, same-reviewer and independent-process startup tests pass.
+- PR #87: atomic journal plus canonical ledger finalization remains immediate and transactional; host verifier, evidence binding, reviewer separation and shared WAL startup retry are retained.
+- PR #86–#90 were rebased onto the corrected upstream dependency in order. All PRs #85–#90 remain open, draft and unmerged.
+- Exact-head CI: #85 [48528943229](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48528943229), #86 [48531683459](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531683459), #87 [48531723318](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531723318), #88 [48531772744](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531772744), #89 [48531824064](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531824064), and #90 [48531894487](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531894487) all passed on the exact implementation heads recorded in the roadmap. Top-of-stack PR #90 passed 12/12 approval-ledger, 16/16 reconciliation and 87/87 shared-core tests.
+- Both SQLite journal startup races are covered by independent-process tests. The E004.1P first-open WAL race is also covered and passed on PR #90.
+- The earlier PR #87 deferred-transaction allegation was withdrawn: the source already used `transaction.immediate()`.
+- No merges, E005.3 experiments, held-out data access, seed allocation or external actions are authorized.
+- This tracker-only update requires its own exact-head CI check; use the resulting PR #90 head rather than the implementation SHA above for the final check.
