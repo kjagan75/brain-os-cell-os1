@@ -1,3 +1,14 @@
+## Current handover — V0.2-9.1 (2026-12-10)
+
+- Active branch: `brain-os-v0.2-9-1-booking-approval-integration`; draft PR #94 targets `main`: https://github.com/kjagan75/brain-os-cell-os1/pull/94.
+- The booking demo now requires a host-supplied approval provider and reviewer-attestation verifier. There is no implicit/default approval path.
+- Review binds to exact task and plan digests, the complete approved step list and action allowlist. The returned attestation is verified by the host before the approval enters the SQLite ledger.
+- The existing durable ledger is used to persist and atomically consume approval once; execution then goes through the registered local synthetic booking adapters and the matching terminal result is recorded. Replanning remains unauthorized.
+- Tests: approved booking lifecycle; restart with fresh approval; missing provider; rejected review; forged attestation. Exact-head BRAIN-OS CI [48569910684](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48569910684) passed on `c8a5c292dddce81d09901d1f58c6cd80bfd8406a`.
+- Test reviewer credentials are fixtures only. A production host must supply a real authentication/attestation verifier. CLI execution without a host approval adapter intentionally fails closed.
+- Synthetic SQLite only. No external booking provider, inventory, payment or messaging. No E005.3 experiment, seed allocation or held-out-data access. PR #94 remains draft/unmerged; no approval or merge was performed.
+- Next: V0.2-9.2 — exercise the one-use authorization lifecycle under restart, replay and crash conditions through the integrated workflow, without weakening reconciliation guarantees.
+
 ## Current integration status — 2026-12-10 (authoritative)
 
 - **Merged to `main`:** PRs #85–#90 were integrated in dependency order into `brain-os-v0.2-6-execution-authorization-v2`; integration PR [#92](https://github.com/kjagan75/brain-os-cell-os1/pull/92) then merged that complete stack into `main`.
