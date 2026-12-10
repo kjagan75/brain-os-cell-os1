@@ -1,4 +1,6 @@
-import Database from "better-sqlite3";
+import { createRequire } from "node:module";
+const require = createRequire(new URL("../../e0041p/package.json", import.meta.url));
+const Database = require("better-sqlite3");
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { createExecutionApprovalBinding } from "./execution-authorization.mjs";
