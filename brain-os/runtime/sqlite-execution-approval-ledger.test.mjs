@@ -216,13 +216,16 @@ test("durable handoff records executor failure and never releases the approval",
     actionId: "synthetic.prepare", risk: "low",
     execute: async () => { throw new Error("synthetic adapter failure"); }
   }]);
-  await assert.rejects(() => executeDurablyApprovedPlan({
+  const result = await executeDurablyApprovedPlan({
     ledger, approvalId: approved.approvalRecord.approvalId, executionId: "durable-failure",
     task, plan, registry, now: "2026-12-10T10:02:00.000Z"
-  }), /synthetic adapter failure/);
+  });
+  assert.equal(result.status, "execution_stopped");
+  assert.equal(result.durableApprovalState, "failed");
   const stored = ledger.get(approved.approvalRecord.approvalId);
   assert.equal(stored.state, "failed");
-  assert.equal(stored.failure.message, "synthetic adapter failure");
+  assert.equal(stored.failure.name, "ExecutionStopped");
+  assert.equal(stored.failure.execution.execution.stopReason, "action_failed");
   assert.throws(() => ledger.consume({
     approvalId: approved.approvalRecord.approvalId, task, plan,
     executionId: "after-failure-replay", now: "2026-12-10T10:03:00.000Z"
