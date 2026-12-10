@@ -41,7 +41,7 @@ jobs:
       - name: Run BRAIN-OS evaluation and recovery contract tests
         run: node --test brain-os/runtime/task-evaluator.test.mjs
       - name: Run BRAIN-OS integrated booking demo tests
-        if: github.event.pull_request.base.ref == 'brain-os-v0.1-5-evaluation-recovery'
+        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref == 'brain-os-v0.1-5-evaluation-recovery' || github.event.pull_request.base.ref == 'brain-os-v0.1-6-integrated-demo-v2'
         run: npm run test:brain-os-demo
       - name: Run E005.1 deterministic baseline benchmark
         env:
