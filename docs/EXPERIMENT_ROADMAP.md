@@ -1,3 +1,13 @@
+## Current delivery status — V0.2-9.1 (2026-12-10)
+
+- **Scope implemented:** the synthetic booking workflow now requires an explicit host-provided human approval provider and host reviewer-attestation verifier before execution. Approval is bound to the exact task digest, plan digest, approved step IDs and allowed action IDs.
+- **Durable handoff:** the approval is persisted to the existing SQLite approval ledger, atomically consumed once, executed only through the existing registered local synthetic adapters, and finalized with the execution outcome. The workflow report records the approval ID, verified reviewer identity, terminal ledger state and the fact that replanning is not authorized.
+- **Fail-closed regressions:** missing approval provider, rejected review and forged reviewer attestation all prevent creation of the synthetic booking and confirmation. The restart/idempotency test now obtains a fresh explicit approval for each run.
+- **Branch / PR:** `brain-os-v0.2-9-1-booking-approval-integration`, draft PR #94: https://github.com/kjagan75/brain-os-cell-os1/pull/94. No merge or PR approval was performed.
+- **Exact-head validation:** BRAIN-OS CI run [48569910684](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48569910684) passed on implementation head `c8a5c292dddce81d09901d1f58c6cd80bfd8406a`. Shared-core, cognitive/planning/recovery contracts, integrated booking demo tests, E004.1P concurrent WAL startup regression and the existing E005.1 CI baseline all passed. This is not a new E005 experiment.
+- **Boundary:** tests use an explicitly labelled test-only reviewer fixture. Production execution still requires the host application to provide real reviewer authentication and attestation verification. Synthetic local SQLite only; no external booking, inventory, payment or messaging. No E005.3 experiment, seed allocation or held-out-data access.
+- **Next increment:** V0.2-9.2 — connect the one-use authorization record to the execution lifecycle and prove restart/replay behavior across the integrated workflow, retaining the existing reconciliation safeguards. PR #94 remains draft and unmerged pending independent review and any subsequent user approval.
+
 ## Current integration status — 2026-12-10 (authoritative)
 
 - **Merged to `main`:** PRs #85–#90 were integrated in dependency order into `brain-os-v0.2-6-execution-authorization-v2`; integration PR [#92](https://github.com/kjagan75/brain-os-cell-os1/pull/92) then merged that complete stack into `main`.
