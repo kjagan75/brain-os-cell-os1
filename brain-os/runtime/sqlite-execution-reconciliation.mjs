@@ -181,7 +181,11 @@ export class SqliteExecutionReconciliationJournal {
         const verified = this.#verifyEvidenceReference(ref, {
           approvalId: approval, executionId: execution, decision, recordedAt: when
         });
-        if (verified !== true) throw new Error("host evidence verification failed for reference: " + ref);
+        if (!verified || typeof verified !== "object" || verified.verified !== true ||
+            verified.reference !== ref || verified.approvalId !== approval ||
+            verified.executionId !== execution || verified.decision !== decision) {
+          throw new Error("host evidence verification failed or evidence binding mismatch for reference: " + ref);
+        }
       }
     }
 
@@ -189,11 +193,15 @@ export class SqliteExecutionReconciliationJournal {
     // The journal append and authoritative ledger transition are one atomic unit.
     const transaction = this.#db.transaction(() => {
       const row = this.#db.prepare(`
-        SELECT approval_id, execution_id, state FROM execution_approval_ledger
+        SELECT approval_id, execution_id, state, reviewer_identity_json FROM execution_approval_ledger
         WHERE approval_id=?
       `).get(approval);
       if (!row || row.state !== "consumed" || row.execution_id !== execution) {
         throw new Error("reconciliation must match an existing consumed approval and execution ID");
+      }
+      const originalReviewer = JSON.parse(row.reviewer_identity_json);
+      if (normalizedIdentity.principalId === originalReviewer.principalId) {
+        throw new Error("recovery reviewer must differ from the original approval reviewer");
       }
       const latest = this.#db.prepare(`
         SELECT decision, recorded_at FROM execution_reconciliation_events

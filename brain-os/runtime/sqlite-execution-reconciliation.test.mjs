@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
+import { Worker } from "node:worker_threads";
 import { SqliteExecutionReconciliationJournal } from "./sqlite-execution-reconciliation.mjs";
 
 const require = createRequire(new URL("../../e0041p/package.json", import.meta.url));
@@ -22,8 +23,8 @@ const approval = {
 };
 const verifierOptions = {
   verifyReviewerAttestation: (candidate, context) =>
-    candidate === attestation && context.approvalId === "approval-1" ? verifiedIdentity : null,
-  verifyEvidenceReference: ref => ref.startsWith("verification://trusted/")
+    candidate?.token === attestation.token && context.approvalId === "approval-1" ? verifiedIdentity : null,
+  verifyEvidenceReference: (ref, context) => ref.startsWith("verification://trusted/") ? ({verified:true,reference:ref,approvalId:context.approvalId,executionId:context.executionId,decision:context.decision}) : null
 };
 async function fixture(t, { openJournal = true } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "brain-os-reconcile-"));
@@ -41,13 +42,13 @@ async function fixture(t, { openJournal = true } = {}) {
   `);
   db.prepare(`
     INSERT INTO execution_approval_ledger VALUES(?,?,?,?,?,'consumed',?,?,?,?,?,?,?, ?,?)
-  `).run("approval-1","task-1","task-digest","plan-digest","{}",
+  `).run("approval-1","task-1","task-digest","plan-digest",JSON.stringify({principalId:"reviewer-1",issuer:"test-idp",assertionId:"approval-assertion"}),
     "2026-12-10T09:50:00.000Z","2026-12-10T09:55:00.000Z",
     "2026-12-10T10:10:00.000Z","2026-12-10T09:56:00.000Z",
     "execution-1",null,null,null,JSON.stringify(approval));
   db.close();
   const journal = openJournal ? await new SqliteExecutionReconciliationJournal({ filePath, ...verifierOptions }).open() : null;
-  t.after(async () => { journal?.close(); await rm(dir,{recursive:true,force:true}); });
+  t.after(async () => { journal?.close(); await rm(dir, {recursive:true,force:true}); });
   return { journal, filePath };
 }
 function decision(overrides = {}) {
@@ -154,17 +155,95 @@ test("rejects mismatched execution IDs, backdated events and future reviewer aut
   other.close();
 });
 
-test("two independent recovery writers cannot commit competing terminal decisions", async t => {
+test("overlapping worker-thread recovery writers serialize to one terminal outcome", async t => {
   const { journal, filePath } = await fixture(t);
-  const second = await openSecond(filePath);
-  t.after(()=>second.close());
-  journal.recordDecision(decision());
-  assert.throws(() => second.recordDecision(decision({
-    eventId:"event-2",decision:"confirmed_failed",
-    evidenceRefs:["verification://trusted/failure"]
-  })),/consumed approval/);
-  assert.equal(second.getApprovalState("approval-1").state,"completed");
-  assert.equal(second.getHistory("execution-1").length,1);
+  const workerSource = `
+    const { parentPort, workerData } = require("node:worker_threads");
+    (async () => {
+      const { SqliteExecutionReconciliationJournal } = await import(workerData.moduleUrl);
+      const token = { token: "host-signed-reviewer-attestation" };
+      const j = await new SqliteExecutionReconciliationJournal({
+        filePath: workerData.filePath, busyTimeoutMs: 5000,
+        verifyReviewerAttestation: (candidate, context) => candidate?.token === token.token && context.approvalId === "approval-1" ? {
+          principalId: "reviewer-2", issuer: "test-idp", assertionId: "worker-assertion",
+          authenticatedAt: "2026-12-10T10:00:00.000Z"
+        } : null,
+        verifyEvidenceReference: (ref, context) => ({verified:true,reference:ref,approvalId:context.approvalId,executionId:context.executionId,decision:context.decision})
+      }).open();
+      parentPort.postMessage({ready:true});
+      await new Promise(resolve => parentPort.once("message", resolve));
+      try {
+        j.recordDecision({
+          eventId: workerData.eventId, approvalId:"approval-1", executionId:"execution-1",
+          decision:workerData.decision, reviewerAttestation:token,
+          evidenceRefs:["verification://trusted/" + workerData.eventId],
+          reason:"Concurrent recovery worker test", recordedAt:"2026-12-10T10:05:00.000Z"
+        });
+        parentPort.postMessage({result:"committed"});
+      } catch (error) {
+        parentPort.postMessage({result:"rejected",code:error.code ?? null,message:error.message});
+      } finally { j.close(); }
+    })().catch(error => parentPort.postMessage({fatal:error.message}));
+  `;
+  const makeWorker = (eventId, outcome) => new Worker(workerSource, {eval:true,workerData:{
+    filePath,moduleUrl:new URL("./sqlite-execution-reconciliation.mjs",import.meta.url).href,eventId,decision:outcome
+  }});
+  const a=makeWorker("worker-a","confirmed_completed"), b=makeWorker("worker-b","confirmed_failed");
+  t.after(async()=>{await Promise.all([a,b].map(w=>w.terminate()));});
+  const waitReady=w=>new Promise((resolve,reject)=>{
+    w.once("message",m=>m.ready?resolve():reject(new Error(m.fatal ?? "worker failed")));
+    w.once("error",reject);
+  });
+  await Promise.all([waitReady(a),waitReady(b)]);
+  const run=w=>new Promise((resolve,reject)=>{
+    const handler=m=>{if(m.result||m.fatal){w.off("message",handler);resolve(m);}};
+    w.on("message",handler); w.postMessage({go:true});
+  });
+  const results=await Promise.all([run(a),run(b)]);
+  assert.equal(results.filter(x=>x.result==="committed").length,1);
+  assert.equal(results.filter(x=>x.result==="rejected").length,1);
+  const rejected = results.find(x=>x.result==="rejected");
+  assert.match(rejected.message,/reconciliation must match an existing consumed approval and execution ID/);
+  assert.notEqual(rejected.code,"SQLITE_BUSY");
+  assert.equal(journal.getHistory("execution-1").length,1);
+  assert.ok(["completed","failed"].includes(journal.getApprovalState("approval-1").state));
+});
+
+test("journal append rolls back when ledger finalization is fault-injected to fail", async t => {
+  const {journal,filePath}=await fixture(t), db=new Database(filePath);
+  db.exec("CREATE TRIGGER reject_finalization BEFORE UPDATE ON execution_approval_ledger BEGIN SELECT RAISE(ABORT,'injected finalization failure'); END;");
+  db.close();
+  assert.throws(()=>journal.recordDecision(decision()),/injected finalization failure/);
+  assert.equal(journal.getHistory("execution-1").length,0);
+  assert.equal(journal.getApprovalState("approval-1").state,"consumed");
+  journal.close();
+  const reopened=await openSecond(filePath);
+  assert.equal(reopened.getHistory("execution-1").length,0);
+  assert.equal(reopened.getApprovalState("approval-1").state,"consumed");
+  reopened.close();
+});
+
+test("recovery reviewer must differ from original approval reviewer", async t => {
+  const {journal,filePath}=await fixture(t);
+  const same={...verifierOptions,verifyReviewerAttestation:()=>({...verifiedIdentity,principalId:"reviewer-1"})};
+  const other=new SqliteExecutionReconciliationJournal({filePath,...same});
+  await other.open();
+  assert.throws(()=>other.recordDecision(decision()),/must differ from the original approval reviewer/);
+  assert.equal(other.getHistory("execution-1").length,0);
+  other.close();
+});
+
+test("rejects evidence references verified for another execution or outcome", async t => {
+  const {filePath}=await fixture(t);
+  const wrong={...verifierOptions,verifyEvidenceReference:(ref,context)=>({
+    verified:true,reference:ref,approvalId:context.approvalId,executionId:"other-execution",decision:"confirmed_failed"
+  })};
+  const other=new SqliteExecutionReconciliationJournal({filePath,...wrong});
+  await other.open();
+  assert.throws(()=>other.recordDecision(decision()),/evidence verification failed or evidence binding mismatch/);
+  assert.equal(other.getHistory("execution-1").length,0);
+  assert.equal(other.getApprovalState("approval-1").state,"consumed");
+  other.close();
 });
 
 test("foreign keys and append-only journal are enforced across restart", async t => {
@@ -191,21 +270,9 @@ test("two independent Node processes initialize the verified reconciliation jour
   const { filePath } = await fixture(t, { openJournal: false });
   const moduleUrl = new URL("./sqlite-execution-reconciliation.mjs", import.meta.url).href;
   const code = `import { SqliteExecutionReconciliationJournal } from ${JSON.stringify(moduleUrl)};
-const journal = await new SqliteExecutionReconciliationJournal({
-  filePath: process.argv[1], busyTimeoutMs: 10000,
-  verifyReviewerAttestation: () => ({principalId:"startup",issuer:"test-idp",assertionId:"startup",authenticatedAt:"2026-12-10T10:00:00.000Z"}),
-  verifyEvidenceReference: () => true
-}).open();
+const journal = await new SqliteExecutionReconciliationJournal({filePath:process.argv[1],busyTimeoutMs:10000,verifyReviewerAttestation:()=>({principalId:"startup",issuer:"test-idp",assertionId:"startup",authenticatedAt:"2026-12-10T10:00:00.000Z"}),verifyEvidenceReference:()=>true}).open();
 journal.close();`;
-  const run = tag => new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ["--input-type=module", "-e", code, filePath, tag], {stdio:"inherit"});
-    child.on("error", reject);
-    child.on("exit", code => code === 0 ? resolve() : reject(new Error("verified journal opener " + tag + " failed: " + code)));
-  });
-  await Promise.all([run("A"), run("B")]);
-  const db = new Database(filePath);
-  assert.equal(db.pragma("journal_mode", {simple:true}), "wal");
-  assert.equal(db.pragma("quick_check")[0].quick_check, "ok");
-  assert.deepEqual(db.pragma("foreign_key_check"), []);
-  db.close();
+  const run = tag => new Promise((resolve,reject) => { const child=spawn(process.execPath,["--input-type=module","-e",code,filePath,tag],{stdio:"inherit"}); child.on("error",reject); child.on("exit",code=>code===0?resolve():reject(new Error("journal opener "+tag+" failed: "+code))); });
+  await Promise.all([run("A"),run("B")]);
+  const db=new Database(filePath); assert.equal(db.pragma("journal_mode",{simple:true}),"wal"); assert.equal(db.pragma("quick_check")[0].quick_check,"ok"); assert.deepEqual(db.pragma("foreign_key_check"),[]); db.close();
 });
