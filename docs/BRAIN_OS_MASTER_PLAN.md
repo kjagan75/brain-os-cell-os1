@@ -5,6 +5,20 @@
 **Status:** BRAIN-OS V0.1 end-to-end vertical slice active; E005.3.12 scenario/gate redesign awaits explicit user approval; application-specific and historical experiment reruns deferred  
 **Canonical rule:** This document is the long-range product and architecture plan. `docs/EXPERIMENT_ROADMAP.md` tracks experiment evidence and current status; each milestone plan defines its detailed implementation and acceptance gates.
 
+## Current delivery overlay — 2026-12-10
+
+This overlay records the active implementation sequence without changing the E001–E008 experiment identifiers or the model-independent architecture defined below.
+
+- **Delivery approach:** Agile increments with deep engineering within each increment. Deliver a small end-to-end capability, define its contract, test failure cases, run CI, review evidence, and update the roadmap before moving on.
+- **V0.1–V0.2 purpose:** build a lightweight end-to-end BRAIN-OS task loop before expanding domain-specific intelligence. The shared core remains authoritative; optional LLM adapters do not own memory, planning truth or validation.
+- **Synthetic booking task:** the current demonstration is a local Node.js workflow with synthetic policy/evidence and a local SQLite booking record. The system plans registered capabilities, persists a synthetic booking, verifies persistence and action ordering, and emits a synthetic confirmation only after persistence. No real booking provider, inventory reservation, payment or external message is involved.
+- **V0.2-4:** digest-bound human review for structured recovery proposals. Approval authorizes replanning only; execution authorization remains false. PR #82 CI run #48479054887 passed on current head `536b9d11f3cbca6fc12f66ef2db847198ec3cbe3`; PR remains draft/open/unmerged.
+- **V0.2-5 active:** integrate approved recovery with deterministic replanning. Recheck exact task/proposal/plan binding, create a revised plan from validated cognitive evidence and registered capabilities, compare it against the original plan and affected criteria, and preserve the no-execution/no-knowledge-mutation boundary. Current branch: `brain-os-v0.2-5-recovery-to-replanning`.
+- **Safety invariant:** human approval to replan never authorizes action execution. Any later consequential execution requires its own separate approval gate.
+- **E005 remains separate:** the candidate detector is not accepted; use the prior confirmed detector as fallback. No E005 efficacy benchmark or held-out-data access without explicit design approval and approval of an unused development seed range.
+- **Deferred applications:** Thirukkural/language, coding, web research integration and other application-specific validations remain deferred until the shared core vertical slice is complete.
+
+
 ## 1. Mission
 
 Build a general-purpose, adaptive, model-independent intelligence system that can learn from experience, preserve and revise knowledge, reason about unfamiliar problems, plan and act safely, and transfer capability across domains.
