@@ -61,6 +61,7 @@ export async function runApprovedObservedTask({
   attemptId,
   observerId,
   observeStep,
+  verifyEvidenceRecord,
   assessCriterion,
   traceStore,
   freshnessPolicy,
@@ -73,6 +74,7 @@ export async function runApprovedObservedTask({
     throw new TypeError("an open SqliteExecutionApprovalLedger is required");
   }
   if (typeof observeStep !== "function") throw new TypeError("an independent observeStep adapter is required");
+  if (typeof verifyEvidenceRecord !== "function") throw new TypeError("an independent verifyEvidenceRecord adapter is required");
   if (typeof assessCriterion !== "function") throw new TypeError("an assessCriterion adapter is required");
   if (!traceStore || typeof traceStore.append !== "function") {
     throw new TypeError("a durable task trace store is required");
@@ -155,17 +157,33 @@ export async function runApprovedObservedTask({
           !candidate.provenance.sourceRef.trim() || !Array.isArray(candidate.evidenceRecords)) {
         throw new Error("observer returned a malformed observation");
       }
-      const normalizedEvidence = candidate.evidenceRecords.map(record => {
+      const normalizedEvidence = [];
+      for (const record of candidate.evidenceRecords) {
         if (!record || typeof record !== "object" || Array.isArray(record)) {
           throw new TypeError("observer evidence record must be an object");
         }
         const evidenceRecordId = nonEmpty(record.evidenceRecordId, "evidenceRecordId");
-        if (!record.provenance || typeof record.provenance.sourceRef !== "string" ||
-            !record.provenance.sourceRef.trim()) {
-          throw new Error("observer evidence requires provenance.sourceRef");
+        const verified = await verifyEvidenceRecord(safeClone(record, "untrusted observer evidence"), {
+          task: safeClone(task, "task"),
+          plan: safeClone(plan, "plan"),
+          planId,
+          step: safeClone(step, "step"),
+          executionId,
+          attemptId
+        });
+        if (!verified || typeof verified !== "object" || Array.isArray(verified) ||
+            verified.verified !== true || verified.evidenceRecordId !== evidenceRecordId ||
+            verified.taskId !== task.id || verified.planId !== planId ||
+            verified.status !== "validated" ||
+            !verified.provenance || typeof verified.provenance.sourceRef !== "string" ||
+            !verified.provenance.sourceRef.trim()) {
+          throw new Error("independent evidence verifier did not validate the scoped evidence record");
         }
-        return { ...safeClone(record, "evidence record"), evidenceRecordId };
-      });
+        normalizedEvidence.push({
+          ...safeClone(verified, "verified evidence record"),
+          evidenceRecordId
+        });
+      }
       observed = { ...candidate, evidenceRecords: normalizedEvidence };
     } catch (error) {
       observed = {
