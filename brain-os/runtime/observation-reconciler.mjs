@@ -377,8 +377,8 @@ export function reconcilePlanObservations({
   const hasFailure = stepResults.some(item => ["failed", "timed_out"].includes(item.status)) ||
     criterionResults.some(item => item.status === "not_satisfied");
   const verified = Boolean(selectedAttemptId && allStepsComplete && allCriteriaSatisfied && rejected.length === 0 && unresolved.length === 0);
-  const completionStatus = verified ? "verified" : hasBlocked ? "blocked" :
-    hasFailure ? "incomplete" : "needs_evidence";
+  const completionStatus = verified ? "verified" : hasFailure ? "incomplete" :
+    hasBlocked ? "blocked" : "needs_evidence";
 
   return Object.freeze({
     schemaVersion: 1,
