@@ -5,6 +5,7 @@ import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { enableWalMode } from "./sqlite-wal.mjs";
 import { derivePlanId } from "./observation-reconciler.mjs";
+import { createExecutionApprovalBinding } from "./execution-authorization.mjs";
 
 function nonEmpty(value, label) {
   if (typeof value !== "string" || !value.trim()) throw new TypeError(label + " must be a non-empty string");
@@ -85,6 +86,30 @@ export class SqliteTaskTraceStore {
         !trace.reconciliation?.completion || typeof trace.reconciliation.completion.status !== "string") {
       throw new Error("a complete version 1 reconciled task trace with matching approval and execution lineage is required");
     }
+    const binding = createExecutionApprovalBinding({ task: trace.task, plan: trace.plan });
+    const ledgerRecord = trace.approvalLedgerRecord;
+    const ledgerApproval = ledgerRecord?.approvalRecord;
+    const executionCompleted = trace.execution?.status === "execution_completed";
+    const executionStopped = trace.execution?.status === "execution_stopped";
+    const lineageMatches =
+      trace.execution?.approvalId === trace.approval?.approvalId &&
+      trace.execution?.execution?.taskId === trace.task.id &&
+      trace.approval?.taskId === trace.task.id &&
+      trace.approval?.binding?.taskDigest === binding.taskDigest &&
+      trace.approval?.binding?.planDigest === binding.planDigest &&
+      ledgerRecord?.taskId === trace.task.id &&
+      ledgerRecord?.taskDigest === binding.taskDigest &&
+      ledgerRecord?.planDigest === binding.planDigest &&
+      ledgerApproval?.approvalId === trace.approval?.approvalId &&
+      ledgerApproval?.binding?.taskDigest === binding.taskDigest &&
+      ledgerApproval?.binding?.planDigest === binding.planDigest &&
+      ((executionCompleted && ledgerRecord?.state === "completed") ||
+       (executionStopped && ledgerRecord?.state === "failed"));
+    if (!lineageMatches ||
+        (trace.reconciliation.completion.verified === true && !executionCompleted)) {
+      throw new Error("task trace approval, execution and reconciliation outcomes do not match");
+    }
+
     const executionId = nonEmpty(trace.executionId, "executionId");
     const taskId = nonEmpty(trace.task.id, "task.id");
     const planId = nonEmpty(trace.planId, "planId");
