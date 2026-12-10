@@ -9,7 +9,7 @@
 | Item | Status | Evidence / notes |
 |---|---|---|
 | Integrated product track | V0.3 in progress | Build a small, safe end-to-end cognitive/task loop first, then deepen capabilities. |
-| Current increment | V0.3.10 — observation and outcome evidence contracts | PR [#104](https://github.com/kjagan75/brain-os-cell-os1/pull/104), draft/open/unmerged. Documentation only. |
+| Current increment | V0.3.11 — read-only plan/observation reconciler | PR [#105](https://github.com/kjagan75/brain-os-cell-os1/pull/105), draft/open/unmerged; exact-head validation pending. |
 | Current implementation boundary | Dry-run only | V0.3.9 composes cognition, evidence-readiness evaluation and a dry-run preview. It does not execute external actions. |
 | Experiments | E005.3 execution prohibited | No seed allocation, experiment runs or held-out-data access without a separately frozen protocol and explicit user approval. |
 | Mainline changes | Approval required | Never approve or merge a PR without the user's explicit instruction. |
@@ -43,7 +43,7 @@
 | V0.3.6 general reasoning demo | #101 | `brain-os-v0.3-6-general-reasoning-demo` | Draft/open/unmerged | Exact-head push #48604601695 and PR #48604620473 passed. Canonical roadmap/handover docs updated in this PR. |
 | V0.3.7 task-engine continuity audit | #102 | `brain-os-v0.3-7-task-engine-continuity-audit` | Draft/open/unmerged | Head `7595f3209b1d7e1cc01e235b2e57d87cb84ccb9e`; exact-head CI run #48627992218 passed. |
 | V0.3.9 safe task-loop dry run | #103 | `brain-os-v0.3-9-safe-task-loop-dry-run` | Reviewed; draft/open/unmerged | Head `a0f4d7828ef116d1f714970907a369860d5d171d`; push CI #48632660076 and PR CI #48632672756 passed. Independent review found no blocking defect within dry-run scope. |
-| V0.3.10 observation/outcome evidence contracts | #104 | `brain-os-v0.3-10-observation-outcome-contracts` | Draft/open/unmerged; review pending | Adds `brain-os/runtime/V0.3.10-OBSERVATION-OUTCOME-CONTRACTS.md`. Documentation only. CI not yet verified. |
+| V0.3.10 observation/outcome evidence contracts | #104 | `brain-os-v0.3-10-observation-outcome-contracts` | Draft/open/unmerged; contract amended after review | Contract now defines canonical SHA-256 plan identity, attempt IDs/selection, scoped evidence envelopes, explicit freshness policy and trusted evaluation time. Documentation only; no runtime CI required. Head `cafd61c3ddf43c2828d5e685960456d60676a1f3`. |\n| V0.3.11 read-only plan/observation reconciler | #105 | `brain-os-v0.3-11-read-only-observation-reconciler` | Draft/open/unmerged; exact-head CI and independent code review pending | Head `2c2db9dc2d32d3dc6cf539df76530fb74426f55d`. Adds `observation-reconciler.mjs` and synthetic tests. No workflow run surfaced yet for this exact head. |
 
 **Stacking:** PR #103 is based on PR #102's branch. PR #104 is based on PR #103's branch. Keep this dependency chain explicit; do not retarget or merge branches casually.
 
