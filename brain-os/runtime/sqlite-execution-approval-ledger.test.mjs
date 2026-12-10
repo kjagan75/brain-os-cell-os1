@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Worker } from "node:worker_threads";
+import { createRequire } from "node:module";
+const require = createRequire(new URL("../../e0041p/package.json", import.meta.url));
+const Database = require("better-sqlite3");
 import { createGoalTask } from "./goal-task.mjs";
 import { createExecutionApprovalBinding, reviewPlanExecution } from "./execution-authorization.mjs";
 import { createActionRegistry } from "./bounded-executor.mjs";
@@ -74,20 +78,56 @@ test("atomically consumes an approval once and rejects replay", async t => {
 test("only one of two concurrent consumers can claim the same approval", async t => {
   const path = await fixture(t);
   const a = await createLedger(path);
-  const b = await new SqliteExecutionApprovalLedger({ filePath: path }).open();
-  const outcomes = await Promise.allSettled([
-    Promise.resolve().then(() => a.consume({
-      approvalId: approved.approvalRecord.approvalId, task, plan,
-      executionId: "concurrent-a", now: "2026-12-10T10:02:00.000Z"
-    })),
-    Promise.resolve().then(() => b.consume({
-      approvalId: approved.approvalRecord.approvalId, task, plan,
-      executionId: "concurrent-b", now: "2026-12-10T10:02:00.000Z"
-    }))
-  ]);
-  assert.equal(outcomes.filter(item => item.status === "fulfilled").length, 1);
-  assert.equal(outcomes.filter(item => item.status === "rejected").length, 1);
-  a.close(); b.close();
+  a.close();
+  const lock = new Database(path);
+  lock.pragma("busy_timeout = 5000");
+  lock.exec("BEGIN IMMEDIATE");
+  const moduleUrl = new URL("./sqlite-execution-approval-ledger.mjs", import.meta.url).href;
+  const workerSource = `
+    const { parentPort, workerData } = require("node:worker_threads");
+    (async () => {
+      const { SqliteExecutionApprovalLedger } = await import(workerData.moduleUrl);
+      const ledger = await new SqliteExecutionApprovalLedger({
+        filePath: workerData.filePath, busyTimeoutMs: 5000,
+        verifyReviewerAttestation: () => workerData.identity
+      }).open();
+      parentPort.postMessage({ ready: true });
+      await new Promise(resolve => parentPort.once("message", resolve));
+      parentPort.postMessage({ attempting: true });
+      try {
+        ledger.consume({ approvalId: workerData.approvalId, task: workerData.task, plan: workerData.plan,
+          executionId: workerData.executionId, now: "2026-12-10T10:02:00.000Z" });
+        parentPort.postMessage({ result: "committed" });
+      } catch (error) {
+        parentPort.postMessage({ result: "rejected", code: error.code ?? null, message: error.message });
+      } finally { ledger.close(); }
+    })().catch(error => parentPort.postMessage({ fatal: error.message }));
+  `;
+  const makeWorker = executionId => new Worker(workerSource, { eval: true, workerData: {
+    filePath: path, moduleUrl, approvalId: approved.approvalRecord.approvalId,
+    task, plan, identity: verifiedIdentity, executionId
+  }});
+  const workers = [makeWorker("concurrent-a"), makeWorker("concurrent-b")];
+  t.after(async () => { lock.close(); await Promise.all(workers.map(worker => worker.terminate())); });
+  const waitMessage = (worker, predicate) => new Promise((resolve, reject) => {
+    const handler = message => {
+      if (predicate(message)) { worker.off("message", handler); resolve(message); }
+      else if (message.fatal) { worker.off("message", handler); reject(new Error(message.fatal)); }
+    };
+    worker.on("message", handler);
+    worker.once("error", reject);
+  });
+  await Promise.all(workers.map(worker => waitMessage(worker, message => message.ready === true)));
+  const attempts = workers.map(worker => waitMessage(worker, message => message.attempting === true));
+  const resultsPromise = Promise.all(workers.map(worker => waitMessage(worker, message => Boolean(message.result))));
+  for (const worker of workers) worker.postMessage({ go: true });
+  await Promise.all(attempts);
+  lock.exec("COMMIT");
+  const outcomes = await resultsPromise;
+  assert.equal(outcomes.filter(item => item.result === "committed").length, 1);
+  assert.equal(outcomes.filter(item => item.result === "rejected").length, 1);
+  assert.ok(outcomes.every(item => item.code !== "SQLITE_BUSY"));
+  assert.match(outcomes.find(item => item.result === "rejected").message, /already been consumed/);
 });
 
 test("changed task or plan cannot consume an approval", async t => {
@@ -127,7 +167,7 @@ test("rejects unverified or mismatched reviewer identity", async t => {
   const ledger = await new SqliteExecutionApprovalLedger({ filePath: await fixture(t), verifyReviewerAttestation }).open();
   assert.throws(() => ledger.create({
     approvalRecord: approved.approvalRecord, reviewerAttestation: { token: "forged" }, createdAt: reviewedAt
-  }), /verified reviewer identity/);
+  }), /host reviewer-attestation verification failed/);
   assert.throws(() => ledger.create({
     approvalRecord: approved.approvalRecord, reviewerAttestation: { token: "host-issued-test-attestation", principalId: "someone-else" }, createdAt: reviewedAt
   }), /does not match/);
@@ -174,7 +214,7 @@ test("rejects rejected approvals, duplicate IDs and invalid execution IDs", asyn
       approvedStepIds: ["step-1"], allowedActionIds: ["synthetic.prepare"]
     }
   });
-  assert.throws(() => ledger.create({ approvalRecord: rejected.approvalRecord, reviewerIdentity: identity, createdAt: reviewedAt }), /approved_for_execution/);
+  assert.throws(() => ledger.create({ approvalRecord: rejected.approvalRecord, reviewerAttestation: attestation, createdAt: reviewedAt }), /approved_for_execution/);
   ledger.create({ approvalRecord: approved.approvalRecord, reviewerIdentity: identity, createdAt: reviewedAt });
   assert.throws(() => ledger.create({ approvalRecord: approved.approvalRecord, reviewerIdentity: identity, createdAt: reviewedAt }), /UNIQUE constraint/);
   assert.throws(() => ledger.consume({
@@ -215,7 +255,7 @@ test("durable handoff consumes before executing and records the matching outcome
 });
 
 test("durable handoff records executor failure and never releases the approval", async t => {
-  const ledger = await new SqliteExecutionApprovalLedger({ filePath: await fixture(t) }).open();
+  const ledger = await new SqliteExecutionApprovalLedger({ filePath: await fixture(t), verifyReviewerAttestation }).open();
   ledger.create({ approvalRecord: approved.approvalRecord, reviewerIdentity: identity, createdAt: reviewedAt });
   const registry = createActionRegistry([{
     actionId: "synthetic.prepare", risk: "low",
