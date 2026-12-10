@@ -242,4 +242,4 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - `reviewRecoveryProposal` accepts approve/reject/request_revision and emits approved_for_replanning/rejected/needs_revision/stale.
 - Approval authorizes replanning only. `executionAuthorized` is always false. No executor, memory mutation or external calls are invoked.
 - Reviewer identity is trusted as a host-supplied value; authentication and durable audit-ledger persistence are not implemented in this increment.
-- CI pending; do not merge without explicit approval.
+- CI run #48478956540 passed on exact head f571db7c9792b64566c9b4cbc90686c593d89699; artifact #16369595650 retained. Do not merge without explicit approval.
