@@ -85,7 +85,7 @@ test("restarts from the same SQLite database and remains idempotent", async () =
     assert.ok(store.get("booking-confirmation:B-2002"));
     await store.close();
 
-    const second = await runBookingWorkflowDemo({ databasePath, reportPath, bookingId: "B-2002" });
+    const second = await runBookingWorkflowDemo({ databasePath, reportPath, bookingId: "B-2002", ...testApprovalAdapters() });
     store = await new SqliteKnowledgeStore({ filePath: databasePath }).open();
     assert.equal(store.count, firstCount);
     assert.equal(second.evaluation.completion.status, "completed");
