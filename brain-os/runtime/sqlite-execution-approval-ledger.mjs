@@ -3,6 +3,7 @@ const require = createRequire(new URL("../../e0041p/package.json", import.meta.u
 const Database = require("better-sqlite3");
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
+import { enableWalMode } from "./sqlite-wal.mjs";
 import { createExecutionApprovalBinding, executeApprovedPlan } from "./execution-authorization.mjs";
 
 const MAX_APPROVAL_WINDOW_MS = 15 * 60 * 1000;
@@ -46,15 +47,18 @@ function decode(row) {
 export class SqliteExecutionApprovalLedger {
   #filePath;
   #busyTimeoutMs;
+  #verifyReviewerAttestation;
   #db = null;
   #closed = true;
 
-  constructor({ filePath, busyTimeoutMs = 5000 } = {}) {
+  constructor({ filePath, busyTimeoutMs = 5000, verifyReviewerAttestation } = {}) {
     this.#filePath = nonEmpty(filePath, "filePath");
     if (!Number.isInteger(busyTimeoutMs) || busyTimeoutMs < 0 || busyTimeoutMs > 30000) {
       throw new RangeError("busyTimeoutMs must be between 0 and 30000");
     }
+    if (typeof verifyReviewerAttestation !== "function") throw new TypeError("a host reviewer-attestation verifier is required");
     this.#busyTimeoutMs = busyTimeoutMs;
+    this.#verifyReviewerAttestation = verifyReviewerAttestation;
   }
 
   async open() {
@@ -63,7 +67,7 @@ export class SqliteExecutionApprovalLedger {
     const db = new Database(this.#filePath);
     try {
       db.pragma("busy_timeout = " + this.#busyTimeoutMs);
-      db.pragma("journal_mode = WAL");
+      await enableWalMode(db, { busyTimeoutMs: this.#busyTimeoutMs });
       db.pragma("synchronous = FULL");
       db.pragma("foreign_keys = ON");
       db.exec(`
@@ -98,7 +102,7 @@ export class SqliteExecutionApprovalLedger {
     }
   }
 
-  create({ approvalRecord, reviewerIdentity, createdAt = new Date().toISOString() } = {}) {
+  create({ approvalRecord, reviewerAttestation, createdAt = new Date().toISOString() } = {}) {
     this.#assertOpen();
     if (!approvalRecord || typeof approvalRecord !== "object" ||
         approvalRecord.status !== "approved_for_execution" ||
@@ -111,13 +115,24 @@ export class SqliteExecutionApprovalLedger {
         !Array.isArray(approvalRecord.allowedActionIds) || !approvalRecord.allowedActionIds.length) {
       throw new Error("only a complete approved_for_execution record can enter the ledger");
     }
-    if (!reviewerIdentity || reviewerIdentity.verified !== true ||
+    const reviewerIssuer = nonEmpty(approvalRecord.reviewerIssuer, "approvalRecord.reviewerIssuer");
+    const reviewerIdentity = this.#verifyReviewerAttestation(reviewerAttestation, {
+      approvalId: approvalRecord.approvalId,
+      reviewerId: approvalRecord.reviewerId,
+      reviewerIssuer,
+      taskDigest: approvalRecord.binding.taskDigest,
+      planDigest: approvalRecord.binding.planDigest,
+      decision: approvalRecord.decision,
+      reviewedAt: approvalRecord.reviewedAt,
+      expiresAt: approvalRecord.expiresAt
+    });
+    if (!reviewerIdentity || typeof reviewerIdentity !== "object" || Array.isArray(reviewerIdentity) ||
         typeof reviewerIdentity.principalId !== "string" || !reviewerIdentity.principalId.trim() ||
         typeof reviewerIdentity.issuer !== "string" || !reviewerIdentity.issuer.trim() ||
         typeof reviewerIdentity.authMethod !== "string" || !reviewerIdentity.authMethod.trim() ||
         typeof reviewerIdentity.authenticatedAt !== "string" ||
         typeof reviewerIdentity.assertionId !== "string" || !reviewerIdentity.assertionId.trim()) {
-      throw new Error("a host-verified reviewer identity attestation is required");
+      throw new Error("host reviewer-attestation verification failed");
     }
     const created = iso(createdAt, "createdAt");
     const reviewed = iso(approvalRecord.reviewedAt, "reviewedAt");
@@ -127,7 +142,7 @@ export class SqliteExecutionApprovalLedger {
         expiresMs - reviewedMs > MAX_APPROVAL_WINDOW_MS) {
       throw new Error("approval timestamps or 15-minute validity window are invalid");
     }
-    if (reviewerIdentity.principalId.trim() !== approvalRecord.reviewerId) {
+    if (reviewerIdentity.principalId.trim() !== approvalRecord.reviewerId || reviewerIdentity.issuer.trim() !== reviewerIssuer) {
       throw new Error("authenticated reviewer does not match the approval reviewer");
     }
     const record = structuredClone(approvalRecord);
@@ -181,7 +196,7 @@ export class SqliteExecutionApprovalLedger {
       if (result.changes !== 1) throw new Error("execution approval was consumed concurrently");
       return decode(this.#db.prepare("SELECT * FROM execution_approval_ledger WHERE approval_id=?").get(id));
     });
-    return transaction();
+    return transaction.immediate();
   }
 
   complete({ approvalId, executionId, result, completedAt = new Date().toISOString() } = {}) {
