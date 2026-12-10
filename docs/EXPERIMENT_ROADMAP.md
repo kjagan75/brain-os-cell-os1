@@ -488,3 +488,27 @@ The journal is append-only, shares the existing E004.1P SQLite dependency, and p
 The #90 exact-head run also confirms the independent-process WAL initialization tests passed for both approval ledger and reconciliation journal. PR #90's E004.1P concurrent first-open test remains green as part of the shared-core suite. E005.1 deterministic baseline is the existing CI baseline only, not a newly authorized experiment.
 
 **Governance:** no PR approvals or merges, no E005.3 experiment, no held-out data access or seed allocation, and no external booking/payment/messaging/inventory actions. The final tracker-only follow-up is validated by the exact-head CI check attached to the resulting PR #90 head; see the PR checks for the current SHA.
+
+
+## Final review-remediation status — 2026-12-10 (supersedes earlier matrix)
+
+**All independent review findings across PRs #85–#87 have now been implemented, including the host-trust boundary in both PR #85 and the intermediate PR #86. PRs #88–#90 have been rebased in dependency order. Exact-head CI is green for all six implementation heads.**
+
+- **PR #85:** durable approval creation requires an injected host reviewer-attestation verifier; caller-supplied `verified: true` is not accepted. The verified principal ID and issuer must match the approval's issuer-namespaced reviewer identity; issuer participates in the approval binding. Consumption uses `transaction.immediate()`. Shared bounded SQLITE_BUSY-only WAL initialization is used. Tests prove worker-thread contention and simultaneous first-open from two independent Node processes.
+- **PR #86:** the reconciliation journal now also requires host reviewer-attestation and evidence-reference verifiers. It rejects forged caller claims, requires evidence verification bound to exact reference/approval/execution/outcome, and enforces reviewer separation of duties using `(issuer, principalId)`. Startup uses the shared bounded WAL helper; read/append uses `transaction.immediate()`. Tests cover forged attestation, mismatched evidence, same reviewer rejection, and concurrent first-open by independent processes.
+- **PR #87:** confirmed reconciliation and authoritative approval-ledger finalization remain atomic in one immediate transaction. Host verifier/evidence binding and separation-of-duties checks remain mandatory; shared WAL startup retry and independent-process startup coverage are present. The earlier allegation that PR #87 used a deferred transaction was withdrawn; it already used `.immediate()`.
+- **Stack rebases:** #86 onto #85; #87 onto #86; #88 onto #87; #89 onto #88; #90 onto #89. The original PRs and base-branch dependency chain are preserved.
+
+### Updated exact-head CI matrix
+| PR | Exact implementation head | Exact-head BRAIN-OS CI | Dedicated validation |
+|---|---|---|---|
+| #85 | `77786a9916e8eaaf431a331e14322b5c1c0431dc` | [#48528943229](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48528943229) | Approval ledger 12/12 |
+| #86 | `4e8a902984ed34341ca95520e75745446148cd09` | [#48531683459](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531683459) | Reconciliation 11/11 |
+| #87 | `b370ffa2e0b27c5a45be81dc586a180660b9723f` | [#48531723318](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531723318) | Approval 12/12; reconciliation 11/11 |
+| #88 | `d0df571091a7bc54a8684e450b065d82f96c13c8` | [#48531772744](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531772744) | Approval 12/12; reconciliation 14/14 |
+| #89 | `b05e77d68824b1f7e29b5143a99575aad2eaf582` | [#48531824064](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531824064) | Approval 12/12; reconciliation 16/16 |
+| #90 | `5bfa0d43d0d855851fdbc1caf08bf792b4c80035` | [#48531894487](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48531894487) | Approval 12/12; reconciliation 16/16; shared-core 87/87 |
+
+Both approval-ledger and reconciliation-journal independent-process WAL startup regressions passed on the top-of-stack PR #90 exact head. The E004.1P concurrent first-open regression also passed. E005.1 remains only the existing deterministic CI baseline, not a new experiment.
+
+**Governance:** PRs #85–#90 remain open, draft, unmerged and mergeable. No approval or merge, no E005.3 experiment, no held-out data access or seed allocation, and no external booking/payment/messaging/inventory action was performed. The documentation-only tracker commit is revalidated by its own exact-head CI before integration readiness is reconsidered.
