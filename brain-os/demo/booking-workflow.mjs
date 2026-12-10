@@ -185,8 +185,7 @@ export async function runBookingWorkflowDemo({
       approvalProvider,
       verifyReviewerAttestation,
       ledgerPath: approvalLedgerPath ?? database + ".approvals.sqlite",
-      executionId: "booking-execution:" + bookingId + ":" + startedAt,
-      now: new Date().toISOString()
+      executionId: "booking-execution:" + bookingId + ":" + startedAt
     });
     const execution = authorized.execution;
 
