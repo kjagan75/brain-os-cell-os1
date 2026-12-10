@@ -225,7 +225,7 @@ test("durable handoff records executor failure and never releases the approval",
   const stored = ledger.get(approved.approvalRecord.approvalId);
   assert.equal(stored.state, "failed");
   assert.equal(stored.failure.name, "ExecutionStopped");
-  assert.equal(stored.failure.execution.execution.stopReason, "action_failed");
+  assert.equal(stored.failure.execution.execution.stopReason, "action-failed");
   assert.throws(() => ledger.consume({
     approvalId: approved.approvalRecord.approvalId, task, plan,
     executionId: "after-failure-replay", now: "2026-12-10T10:03:00.000Z"
