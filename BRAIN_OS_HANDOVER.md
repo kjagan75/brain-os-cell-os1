@@ -485,3 +485,5 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - Exact-head CI pending. No execution, completion claim, E005.3 experiment, seed allocation or held-out-data access.
 
 - **Initial CI feedback:** V0.3.4 focused tests passed, but the shared-core run caught one assertion-message mismatch (110/111 passed). The adapter correctly rejected a store missing relation APIs; its diagnostic now explicitly names `listRelations`. Re-run all exact-head checks before marking validated.
+
+- **CI trigger correction:** the first V0.3.4 PR did not receive a PR workflow because the `pull_request.branches` filter omitted its V0.3.3 base. The workflow now includes both V0.3.3 and V0.3.4 as PR target branches. Revalidate exact head on push and pull_request before considering this increment complete.

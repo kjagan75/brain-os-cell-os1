@@ -642,3 +642,5 @@ The dependency chain is not cleared for a sequential merge that leaves PR #89's 
 - Execution remains not_started; completion remains not_evaluated. No E005.3 experiment, seed allocation or held-out-data access.
 
 - **Initial CI feedback / test correction:** the first shared-core run passed 110/111 tests; the remaining failure was a test expecting the adapter's error text to mention `listRelations`. The adapter validation was correct; its error message is made more explicit. No acceptance behavior was relaxed. Corrected exact-head CI pending.
+
+- **CI trigger correction:** the first PR #99 did not receive a pull-request run because the workflow's `pull_request.branches` filter omitted its base branch V0.3.3. Added V0.3.3/V0.3.4 to that filter. Exact-head push and PR checks are pending on the corrected workflow head.
