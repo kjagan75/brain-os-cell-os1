@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createGoalTask } from "./goal-task.mjs";
 import { createExecutionApprovalBinding, reviewPlanExecution } from "./execution-authorization.mjs";
-import { SqliteExecutionApprovalLedger } from "./sqlite-execution-approval-ledger.mjs";
+import { createActionRegistry } from "./bounded-executor.mjs";
+import { SqliteExecutionApprovalLedger, executeDurablyApprovedPlan } from "./sqlite-execution-approval-ledger.mjs";
 
 const task = createGoalTask({
   id: "ledger-task-1", goal: "Prepare a synthetic booking",
@@ -175,5 +176,56 @@ test("rejects rejected approvals, duplicate IDs and invalid execution IDs", asyn
     approvalId: approved.approvalRecord.approvalId, task, plan, executionId: " ",
     now: "2026-12-10T10:02:00.000Z"
   }), /executionId/);
+  ledger.close();
+});
+
+
+test("durable handoff consumes before executing and records the matching outcome", async t => {
+  const path = await fixture(t);
+  const ledger = await new SqliteExecutionApprovalLedger({ filePath: path }).open();
+  ledger.create({ approvalRecord: approved.approvalRecord, reviewerIdentity: identity, createdAt: reviewedAt });
+  const calls = [];
+  const registry = createActionRegistry([{
+    actionId: "synthetic.prepare", risk: "low",
+    execute: async () => { calls.push("executed"); return { persisted: true }; }
+  }]);
+  const result = await executeDurablyApprovedPlan({
+    ledger, approvalId: approved.approvalRecord.approvalId, executionId: "durable-execution-1",
+    task, plan, registry, now: "2026-12-10T10:02:00.000Z"
+  });
+  assert.deepEqual(calls, ["executed"]);
+  assert.equal(result.status, "execution_completed");
+  assert.equal(result.durableApprovalState, "completed");
+  const stored = ledger.get(approved.approvalRecord.approvalId);
+  assert.equal(stored.state, "completed");
+  assert.equal(stored.executionId, "durable-execution-1");
+  assert.equal(stored.executionResult.status, "execution_completed");
+  assert.equal(stored.finalizedAt, "2026-12-10T10:02:00.000Z");
+  await assert.rejects(() => executeDurablyApprovedPlan({
+    ledger, approvalId: approved.approvalRecord.approvalId, executionId: "durable-replay",
+    task, plan, registry, now: "2026-12-10T10:03:00.000Z"
+  }), /already been consumed/);
+  assert.deepEqual(calls, ["executed"]);
+  ledger.close();
+});
+
+test("durable handoff records executor failure and never releases the approval", async t => {
+  const ledger = await new SqliteExecutionApprovalLedger({ filePath: await fixture(t) }).open();
+  ledger.create({ approvalRecord: approved.approvalRecord, reviewerIdentity: identity, createdAt: reviewedAt });
+  const registry = createActionRegistry([{
+    actionId: "synthetic.prepare", risk: "low",
+    execute: async () => { throw new Error("synthetic adapter failure"); }
+  }]);
+  await assert.rejects(() => executeDurablyApprovedPlan({
+    ledger, approvalId: approved.approvalRecord.approvalId, executionId: "durable-failure",
+    task, plan, registry, now: "2026-12-10T10:02:00.000Z"
+  }), /synthetic adapter failure/);
+  const stored = ledger.get(approved.approvalRecord.approvalId);
+  assert.equal(stored.state, "failed");
+  assert.equal(stored.failure.message, "synthetic adapter failure");
+  assert.throws(() => ledger.consume({
+    approvalId: approved.approvalRecord.approvalId, task, plan,
+    executionId: "after-failure-replay", now: "2026-12-10T10:03:00.000Z"
+  }), /already been consumed/);
   ledger.close();
 });
