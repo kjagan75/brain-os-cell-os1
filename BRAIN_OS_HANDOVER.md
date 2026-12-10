@@ -209,7 +209,7 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 
 - Branch: `brain-os-v0.2-2-execution-reconciliation`; draft PR #80 targets V0.2-1 branch `brain-os-v0.2-1-deterministic-planner`.
 - Evaluator now accepts the exact plan passed to the bounded executor. It checks unique step/action identity, criterion coverage, one result per planned step, completion status and dependency order.
-- Unexpected/duplicate/mismatched results are rejected. Failed, blocked, timed-out, approval-required or unexecuted steps prevent task completion and force affected criteria to unknown.
+- Unexpected/duplicate/mismatched results are rejected. Failed, blocked, timed-out, approval-required or unexecuted steps force affected criteria to unknown. Unaffected criteria may remain satisfied, but any incomplete planned action blocks overall task completion.
 - Recovery output identifies related action IDs and remains advisory; no automatic retry or memory mutation.
 - Booking demo passes the exact generated plan to evaluation.
-- Dedicated evaluator tests cover complete/failed/partial/out-of-order execution, missing coverage and malformed traces. CI run #48477290717 passed on exact head 6eb4cfc912858d00fd590e6d8aee56e17ff06392; artifact #16369515884 retained.
+- Dedicated evaluator tests cover complete/failed/partial/out-of-order execution, missing coverage and malformed traces. CI run #48477636366 passed on exact head 87ab0384184978b26e2369c239227833836ca1a3; artifact #16369210925 retained.
