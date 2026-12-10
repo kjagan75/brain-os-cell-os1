@@ -59,3 +59,17 @@ jobs:
           path: e005/bench/report.json
           if-no-files-found: error
           retention-days: 90
+  execution-authorization-contract:
+    name: Execution authorization contract validation
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-v0.2-6-execution-authorization-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run BRAIN-OS execution-authorization contract tests
+        run: node --test brain-os/runtime/execution-authorization.test.mjs
