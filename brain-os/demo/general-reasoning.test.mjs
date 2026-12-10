@@ -19,7 +19,7 @@ test("demonstrates a general reasoning task through retrieval, evidence, reasoni
     "reasoning.identify-resistive-forces",
     "reasoning.trace-energy-transfer"
   ]);
-  assert.deepEqual(result.planning.plan.actions[2].dependsOn, [result.planning.plan.actions[0].stepId]);
+  assert.deepEqual(result.planning.plan.actions[2].dependsOn, [result.planning.plan.actions[1].stepId]);
   assert.equal(result.planning.trace.modelUsed, false);
   assert.equal(result.execution.status, "not_started");
   assert.equal(result.completion.status, "not_evaluated");
