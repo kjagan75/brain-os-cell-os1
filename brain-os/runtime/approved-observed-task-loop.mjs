@@ -141,7 +141,7 @@ export async function runApprovedObservedTask({
 
     let observed;
     try {
-      observed = await observeStep({
+      const candidate = await observeStep({
         task: safeClone(task, "task"),
         plan: safeClone(plan, "plan"),
         step: safeClone(step, "step"),
@@ -149,6 +149,24 @@ export async function runApprovedObservedTask({
         executionId,
         attemptId
       });
+      if (!candidate || typeof candidate !== "object" || Array.isArray(candidate) ||
+          !OBSERVATION_STATUSES.has(candidate.status) ||
+          !candidate.provenance || typeof candidate.provenance.sourceRef !== "string" ||
+          !candidate.provenance.sourceRef.trim() || !Array.isArray(candidate.evidenceRecords)) {
+        throw new Error("observer returned a malformed observation");
+      }
+      const normalizedEvidence = candidate.evidenceRecords.map(record => {
+        if (!record || typeof record !== "object" || Array.isArray(record)) {
+          throw new TypeError("observer evidence record must be an object");
+        }
+        nonEmpty(record.evidenceRecordId, "evidenceRecordId");
+        if (!record.provenance || typeof record.provenance.sourceRef !== "string" ||
+            !record.provenance.sourceRef.trim()) {
+          throw new Error("observer evidence requires provenance.sourceRef");
+        }
+        return safeClone(record, "evidence record");
+      });
+      observed = { ...candidate, evidenceRecords: normalizedEvidence };
     } catch (error) {
       observed = {
         status: "unknown",
@@ -158,36 +176,37 @@ export async function runApprovedObservedTask({
       };
     }
 
-    if (!observed || typeof observed !== "object" || Array.isArray(observed) ||
-        !OBSERVATION_STATUSES.has(observed.status) ||
-        !observed.provenance || typeof observed.provenance.sourceRef !== "string" ||
-        !observed.provenance.sourceRef.trim() ||
-        !Array.isArray(observed.evidenceRecords)) {
-      throw new Error("observeStep must return a status, provenance.sourceRef and evidenceRecords array");
-    }
-
     const observedAt = utc(clock(), "clock()");
     const stepEvidenceIds = [];
     for (const record of observed.evidenceRecords) {
-      if (!record || typeof record !== "object" || Array.isArray(record)) {
-        throw new TypeError("observer evidence record must be an object");
-      }
-      const evidenceRecordId = nonEmpty(record.evidenceRecordId, "evidenceRecordId");
+      const evidenceRecordId = record.evidenceRecordId.trim();
       if (evidenceRecords.some(item => item.evidenceRecordId === evidenceRecordId)) {
-        throw new Error("observer returned a duplicate evidenceRecordId: " + evidenceRecordId);
-      }
-      const provenance = record.provenance;
-      if (!provenance || typeof provenance.sourceRef !== "string" || !provenance.sourceRef.trim()) {
-        throw new Error("observer evidence requires provenance.sourceRef");
+        observed = {
+          ...observed,
+          status: "unknown",
+          evidenceRecords: [],
+          rationale: "Duplicate evidenceRecordId returned by independent observers."
+        };
+        break;
       }
       evidenceRecords.push({
-        ...safeClone(record, "evidence record"),
+        ...record,
         evidenceRecordId,
         taskId: task.id,
         planId,
         capturedAt: observedAt
       });
       stepEvidenceIds.push(evidenceRecordId);
+    }
+    if (observed.status === "unknown") {
+      // Keep any evidence only as trace context; it cannot validate an unknown observation.
+      stepEvidenceIds.length = 0;
+      for (let index = evidenceRecords.length - 1; index >= 0; index -= 1) {
+        if (evidenceRecords[index].taskId === task.id && evidenceRecords[index].planId === planId &&
+            observed.evidenceRecords.some(item => item.evidenceRecordId === evidenceRecords[index].evidenceRecordId)) {
+          evidenceRecords.splice(index, 1);
+        }
+      }
     }
 
     observations.push({
@@ -221,6 +240,18 @@ export async function runApprovedObservedTask({
         observations: safeClone(observations, "observations"),
         evidenceRecords: safeClone(evidenceRecords, "evidence records")
       });
+      if (!proposed || typeof proposed !== "object" || Array.isArray(proposed) ||
+          !["satisfied", "not_satisfied", "unknown"].includes(proposed.status) ||
+          !proposed.assessor || typeof proposed.assessor.identity !== "string" ||
+          !proposed.assessor.identity.trim() || typeof proposed.assessor.method !== "string" ||
+          !proposed.assessor.method.trim()) {
+        throw new Error("assessCriterion returned a malformed assessment");
+      }
+      proposed = {
+        ...proposed,
+        observationIds: uniqueStrings(proposed.observationIds, "assessment.observationIds"),
+        evidenceRecordIds: uniqueStrings(proposed.evidenceRecordIds, "assessment.evidenceRecordIds")
+      };
     } catch (error) {
       proposed = {
         status: "unknown",
@@ -230,13 +261,6 @@ export async function runApprovedObservedTask({
         rationale: String(error?.message ?? "criterion assessment failed").slice(0, 300)
       };
     }
-    if (!proposed || typeof proposed !== "object" || Array.isArray(proposed) ||
-        !["satisfied", "not_satisfied", "unknown"].includes(proposed.status) ||
-        !proposed.assessor || typeof proposed.assessor.identity !== "string" ||
-        !proposed.assessor.identity.trim() || typeof proposed.assessor.method !== "string" ||
-        !proposed.assessor.method.trim()) {
-      throw new Error("assessCriterion must return a status and assessor identity/method");
-    }
     criterionAssessments.push({
       schemaVersion: 1,
       assessmentId: executionId + ":assessment:" + (index + 1),
@@ -244,8 +268,8 @@ export async function runApprovedObservedTask({
       planId,
       criterionId,
       status: proposed.status,
-      observationIds: uniqueStrings(proposed.observationIds, "assessment.observationIds"),
-      evidenceRecordIds: uniqueStrings(proposed.evidenceRecordIds, "assessment.evidenceRecordIds"),
+      observationIds: proposed.observationIds,
+      evidenceRecordIds: proposed.evidenceRecordIds,
       assessor: safeClone(proposed.assessor, "assessor"),
       assessedAt: utc(clock(), "clock()"),
       ...(typeof proposed.rationale === "string" ? { rationale: proposed.rationale.slice(0, 500) } : {})
