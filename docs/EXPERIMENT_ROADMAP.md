@@ -646,3 +646,16 @@ The dependency chain is not cleared for a sequential merge that leaves PR #89's 
 - **CI trigger correction:** the first PR #99 did not receive a pull-request run because the workflow's `pull_request.branches` filter omitted its base branch V0.3.3. Added V0.3.3/V0.3.4 to that filter. Exact-head push and PR checks are pending on the corrected workflow head.
 
 - **Implementation/test validation passed:** corrected code/test head `d767914fe972325ddddb63bdaa2d23812c353f9a` passed the dedicated memory-consolidation tests and shared-core suite after the adapter diagnostic correction. The subsequent workflow-filter/tracker head is documentation/CI configuration only and is being revalidated on its exact head.
+
+
+## V0.3.5 — memory-guided reasoning integration (2026-12-10)
+
+- Purpose: connect V0.3.4 relevance ranking to the actual general-purpose cognitive cycle. Retrieval, relevance ranking, contradiction surfacing and knowledge-gap reporting now form one inspectable path before deterministic planning.
+- Implementation: `runCognitiveCycle` uses `rankRelevantMemory` with the task's explicit timestamp and a goal-plus-success-criteria query. The selected context retains per-record score components and retrieval provenance/path.
+- Reasoning trace: reports selected memories, explicit contradiction relations found on retrieved paths, and per-criterion lexical validated-memory candidates or knowledge gaps. A lexical candidate is never treated as proof that a criterion is satisfied.
+- Epistemic boundaries: validated, provisional, refuted and superseded records remain separated. Contradictions are surfaced with their existing status for review; no conflict is resolved or status promoted. All success criteria remain open; execution remains not_started and completion remains not_evaluated.
+- Determinism: ranking uses task.createdAt as the explicit as-of timestamp; tie-breaking remains stable by record ID. No LLM is required and no external side effects occur.
+- Validation: pending exact-head CI. Dedicated tests cover relevance ranking, refuted-memory visibility, contradiction paths, knowledge gaps and non-completion claims. The shared-core suite remains required.
+- Dependency: stacked on V0.3.4 branch `brain-os-v0.3-4-memory-consolidation` at `09955e219bccfec4c54b23b286c96f10bc88ec30`. PR remains draft until exact-head push and PR checks pass.
+- V0.3.4 status correction: PR #99 exact head `09955e219bccfec4c54b23b286c96f10bc88ec30` passed push CI [48595262814](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48595262814) and PR CI [48595278430](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48595278430). Earlier pending-validation notes are superseded. PR #99 remains draft and unmerged.
+- Governance: no E005.3 experiment, seed allocation, held-out-data access, external action, approval or merge.
