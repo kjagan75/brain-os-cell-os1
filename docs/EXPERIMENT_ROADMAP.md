@@ -415,3 +415,14 @@ The new SQLite reconciliation journal reads consumed approvals that have no conf
 The journal is append-only, shares the existing E004.1P SQLite dependency, and preserves approval ID, execution ID, task/plan digests, reviewer attestation, evidence references, reason and timestamp. It does not retry, execute, mutate the original approval ledger, or infer success/failure from a process crash. The host must establish exclusive ownership before reconciling; this library does not provide distributed worker leases or an OS-level execution sandbox.
 
 **Acceptance gates:** dedicated restart/persistence tests (8/8 passed in CI); detection of consumed-but-unfinalized executions; unknown-outcome handling; evidence-required terminal decisions; exact approval/execution binding; verified reviewer attestation; immutable audit history; rejection of contradictory terminal decisions; full BRAIN-OS CI. Synthetic SQLite fixtures only; no external actions. CI success is necessary but not sufficient for acceptance.
+
+
+## V0.2-8.1 — atomic crash reconciliation hardening
+- **Branch:** `brain-os-v0.2-8-1-atomic-reconciliation`; stacked on V0.2-8 / V0.2-7; no merge.
+- Confirmed reconciliation and the approval-ledger transition now commit in one SQLite `BEGIN IMMEDIATE` transaction. Completed/failed decisions update the authoritative ledger state and retain an explicitly labelled reconciliation audit payload; unknown leaves the approval consumed.
+- Reviewer attestations and evidence references are validated through mandatory synchronous host-supplied verifier functions. Caller-controlled `verified: true` is not accepted as proof.
+- SQLite startup runs `quick_check` and `foreign_key_check`; foreign keys remain enabled.
+- Competing recovery writers are serialized by SQLite's immediate write transaction and guarded by conditional state transitions. Reconciliation performs no external side effects. This is a single-database writer-serialization contract, **not** a distributed lease or exactly-once external execution guarantee.
+- CI on this branch runs both V0.2-7 durable approval/replay tests and V0.2-8.1 reconciliation tests.
+- Synthetic SQLite fixtures only. No external booking, payment, messaging or inventory actions; no E005 benchmark or held-out data access.
+- **Acceptance pending:** require matching green CI on the exact branch head, then independent review. Do not merge without explicit approval.
