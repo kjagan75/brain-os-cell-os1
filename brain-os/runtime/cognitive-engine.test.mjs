@@ -11,7 +11,7 @@ const evidence = {
   confidence: 0.98,
   tags: ["water-cycle", "evaporation", "condensation"],
   provenance: {
-    sourceType: "corpus",
+    sourceType: "experiment",
     sourceRef: "fixture:water-cycle-reference",
     recordedAt: createdAt
   },
