@@ -30,6 +30,8 @@ test("marks task completed only when every criterion has validated evidence", as
   assert.equal(result.completion.verified, true);
   assert.equal(result.summary.satisfied, 2);
   assert.equal(result.recovery.required, false);
+  assert.equal(result.recovery.status, "not_required");
+  assert.equal(result.recovery.autoExecutionAllowed, false);
   assert.equal(result.executionTrace.completedActions, 1);
 });
 
@@ -42,6 +44,10 @@ test("does not allow a hypothesis or missing evidence ID to satisfy a criterion"
   assert.equal(result.completion.status, "needs_evidence");
   assert.equal(result.assessments[0].status, "unknown");
   assert.equal(result.recovery.required, true);
+  assert.equal(result.recovery.actions[0].type, "collect_evidence");
+  assert.equal(result.recovery.actions[0].cause, "insufficient_validated_evidence");
+  assert.equal(result.recovery.actions[0].requiresHumanApproval, true);
+  assert.equal(result.recovery.actions[0].autoExecutable, false);
 });
 
 test("creates a recovery proposal when validated counter-evidence shows a criterion is not met", async () => {
@@ -53,6 +59,8 @@ test("creates a recovery proposal when validated counter-evidence shows a criter
   assert.equal(result.completion.status, "incomplete");
   assert.equal(result.recovery.actions[0].status, "proposed");
   assert.match(result.recovery.actions[0].action, /Revise the task plan/);
+  assert.equal(result.recovery.actions[0].type, "revise_plan");
+  assert.equal(result.recovery.actions[0].cause, "validated_counter_evidence");
 });
 
 test("fails closed when assessor returns unsupported status or no evidence", async () => {
@@ -135,6 +143,8 @@ test("does not accept satisfied claims when a planned action failed", async () =
   assert.equal(result.assessments[0].status, "satisfied");
   assert.equal(result.assessments[1].status, "unknown");
   assert.match(result.recovery.actions[0].action, /planned action results/);
+  assert.equal(result.recovery.actions[0].type, "repair_execution");
+  assert.equal(result.recovery.actions[0].cause, "action_failed");
 });
 
 test("does not accept completion when planned steps were never executed", async () => {
@@ -220,4 +230,8 @@ test("keeps unaffected criteria assessed but blocks overall completion on a fail
   assert.equal(result.completion.verified, false);
   const planRecovery = result.recovery.actions.find(item => item.criterion === "Execution plan");
   assert.deepEqual(planRecovery.relatedActionIds, ["booking.audit"]);
+  assert.equal(planRecovery.type, "repair_execution");
+  assert.equal(planRecovery.cause, "unassociated_action_incomplete");
+  assert.equal(planRecovery.requiresHumanApproval, true);
+  assert.equal(planRecovery.autoExecutable, false);
 });

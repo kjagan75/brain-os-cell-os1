@@ -363,3 +363,11 @@ The planner maps each explicit task success criterion to exactly one registered 
 **Status:** implementation and regression tests added to draft PR #80; CI run #48477636366 passed on exact head 87ab0384184978b26e2369c239227833836ca1a3, including integrated-demo tests. Artifact #16369210925 retained.
 
 The evaluator now accepts the exact plan passed to the bounded executor and reconciles each planned step against the execution trace. It rejects unexpected, duplicate and action-mismatched results; checks that every task criterion is covered; and requires each criterion's mapped actions and dependencies to complete in order before that criterion can be marked satisfied. Failed, blocked, timed-out, approval-required or unexecuted steps force affected criteria to unknown; any incomplete planned action still blocks overall task completion. Recovery proposals identify related action IDs and remain advisory. The booking demo now passes its exact generated plan into evaluation.
+
+
+
+### V0.2-3 — Structured, approval-gated recovery
+
+**Status:** typed recovery proposals and regression tests added to draft PR #81; CI run #48477985205 passed on exact head 8df864c9015ea669a7378228a8f24617e2338ed6, including evaluator and integrated-demo tests. Artifact #16368873913 retained.
+
+Evaluation recovery is now represented as one of three explicit proposal types: `repair_execution`, `collect_evidence` or `revise_plan`. Each proposal includes a cause, affected criteria, related action IDs, recommendation, stable ID and explicit human-approval requirement. All proposals are marked non-auto-executable; the evaluator never retries, changes memory or executes a recovery action. Overall task completion remains blocked by any incomplete planned action.

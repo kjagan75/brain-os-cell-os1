@@ -215,26 +215,55 @@ export async function evaluateTaskAndPlanRecovery({
     notSatisfied > 0 ? "incomplete" : "needs_evidence";
 
   const recoveryActions = assessments.filter(item => item.status !== "satisfied").map(item => {
+    const relatedSteps = plan ? plan.actions.filter(step =>
+      Array.isArray(step.satisfiesCriteria) && step.satisfiesCriteria.includes(item.criterion)
+    ) : [];
+    const relatedStepIds = relatedSteps.map(step => step.stepId);
+    const failedRelated = relatedStepIds.some(id => executionAssessment?.failedStepIds.includes(id));
+    const dependencyRelated = relatedStepIds.some(id =>
+      executionAssessment?.dependencyIssues.some(issue => issue.stepId === id)
+    );
+    const unexecutedRelated = relatedStepIds.some(id => executionAssessment?.unexecutedStepIds.includes(id));
     const criterionExecutionIncomplete = Boolean(plan && executionAssessment &&
       executionAssessment.incompleteCriteria.includes(item.criterion));
+    const type = criterionExecutionIncomplete ? "repair_execution" :
+      item.status === "not_satisfied" ? "revise_plan" : "collect_evidence";
+    const cause = failedRelated ? "action_failed" :
+      dependencyRelated ? "dependency_order_violation" :
+      unexecutedRelated ? "action_not_run" :
+      item.status === "not_satisfied" ? "validated_counter_evidence" : "insufficient_validated_evidence";
     return {
+      proposalId: item.criterionId + ":recovery",
       actionId: item.criterionId + ":recovery",
+      type,
+      cause,
+      criterionId: item.criterionId,
       criterion: item.criterion,
+      affectedCriterionIds: [item.criterionId],
       relatedActionIds: item.plannedActionIds,
-      action: criterionExecutionIncomplete ?
+      action: type === "repair_execution" ?
         "Review the planned action results and dependency order; repair or obtain approval for the incomplete capability before reassessment." :
-        item.status === "not_satisfied" ?
+        type === "revise_plan" ?
           "Revise the task plan to address the validated counter-evidence." :
           "Collect or validate additional evidence before reassessing this criterion.",
+      requiresHumanApproval: true,
+      autoExecutable: false,
       status: "proposed"
     };
   });
   if (executionAssessment?.unassociatedProblemActionIds.length) {
     recoveryActions.push({
+      proposalId: normalizedTask.id + ":execution:recovery",
       actionId: normalizedTask.id + ":execution:recovery",
+      type: "repair_execution",
+      cause: "unassociated_action_incomplete",
+      criterionId: null,
       criterion: "Execution plan",
+      affectedCriterionIds: [],
       relatedActionIds: executionAssessment.unassociatedProblemActionIds,
       action: "Review and repair the incomplete supporting capability before treating the overall plan as complete.",
+      requiresHumanApproval: true,
+      autoExecutable: false,
       status: "proposed"
     });
   }
@@ -256,8 +285,11 @@ export async function evaluateTaskAndPlanRecovery({
           "One or more criteria remain unsatisfied or lack acceptable evidence."
     }),
     recovery: Object.freeze({
+      status: recoveryActions.length > 0 ? "proposed" : "not_required",
       required: recoveryActions.length > 0,
-      actions: Object.freeze(recoveryActions)
+      requiresHumanApproval: recoveryActions.length > 0,
+      autoExecutionAllowed: false,
+      actions: Object.freeze(recoveryActions.map(action => Object.freeze(action)))
     }),
     executionTrace: execution ? Object.freeze({
       mode: execution.mode ?? "unknown",
