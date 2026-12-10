@@ -169,10 +169,15 @@ test("rejects unverified or mismatched reviewer identity", async t => {
   assert.throws(() => ledger.create({
     approvalRecord: approved.approvalRecord, reviewerAttestation: { token: "forged" }, createdAt: reviewedAt
   }), /host reviewer-attestation verification failed/);
-  assert.throws(() => ledger.create({
-    approvalRecord: approved.approvalRecord, reviewerAttestation: { token: "host-issued-test-attestation", principalId: "someone-else" }, createdAt: reviewedAt
-  }), /does not match/);
   ledger.close();
+  const mismatched = await new SqliteExecutionApprovalLedger({
+    filePath: await fixture(t),
+    verifyReviewerAttestation: () => ({ ...verifiedIdentity, principalId: "someone-else" })
+  }).open();
+  assert.throws(() => mismatched.create({
+    approvalRecord: approved.approvalRecord, reviewerAttestation: attestation, createdAt: reviewedAt
+  }), /does not match/);
+  mismatched.close();
 });
 
 test("only the matching consumed execution can be finalized once", async t => {
@@ -277,4 +282,26 @@ test("durable handoff records executor failure and never releases the approval",
     executionId: "after-failure-replay", now: "2026-12-10T10:03:00.000Z"
   }), /already been consumed/);
   ledger.close();
+});
+
+
+test("two independent Node processes initialize the approval ledger WAL concurrently", async t => {
+  const path = await fixture(t);
+  const moduleUrl = new URL("./sqlite-execution-approval-ledger.mjs", import.meta.url).href;
+  const code = `import { SqliteExecutionApprovalLedger } from ${JSON.stringify(moduleUrl)};
+const ledger = await new SqliteExecutionApprovalLedger({
+  filePath: process.argv[1], busyTimeoutMs: 10000,
+  verifyReviewerAttestation: () => ({principalId:"worker",issuer:"test-host",authMethod:"test",authenticatedAt:"2026-12-10T10:00:00.000Z",assertionId:"worker"})
+}).open();
+ledger.close();`;
+  const run = tag => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["--input-type=module", "-e", code, path, tag], { stdio: "inherit" });
+    child.on("error", reject);
+    child.on("exit", code => code === 0 ? resolve() : reject(new Error("ledger opener " + tag + " failed: " + code)));
+  });
+  await Promise.all([run("A"), run("B")]);
+  const db = new Database(path);
+  assert.equal(db.pragma("journal_mode", { simple: true }), "wal");
+  assert.equal(db.pragma("quick_check")[0].quick_check, "ok");
+  db.close();
 });
