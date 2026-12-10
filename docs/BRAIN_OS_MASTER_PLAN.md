@@ -211,6 +211,49 @@ Only after the thin loop works, improve the layers one at a time while keeping t
 
 Each improvement must be tested through the same complete task loop, not only isolated unit tests.
 
+### Increment 3A — Add adaptive cognitive strategies to the shared reasoning core
+
+**Purpose:** improve how the existing BRAIN-OS cognitive core reasons, not create separate personality agents, specialist brains or another memory system.
+
+Introduce a **Cognitive Strategy Engine** inside the existing reasoning capability. It selects and composes reusable reasoning operations according to the task, evidence, uncertainty, expected value and resource cost. The historical thinkers below are design inspirations, not claims that BRAIN-OS reproduces their brains.
+
+| Strategy inspiration | Reusable cognitive operation | Required behavior |
+|---|---|---|
+| Einstein — conceptual imagination | First-principles and conceptual modelling | Surface assumptions, construct alternative models and use thought experiments. |
+| Newton — mathematical unification | Formal and quantitative reasoning | Derive relationships, constraints and equations where the domain supports them. |
+| Leonardo da Vinci — multidisciplinary observation | Cross-domain association and visual/structural reasoning | Find potentially useful connections across domains; label analogies as candidates, not evidence. |
+| Ramanujan — intuitive pattern discovery | Candidate pattern and conjecture generation | Generate possible patterns for later testing; intuition never promotes a claim to fact. |
+| Feynman — mechanistic explanation | Decomposition and causal/mechanistic reasoning | Break a problem into components, dependencies and causal hypotheses. |
+| Darwin — evidence-driven discovery | Hypothesis generation and comparison | Build competing explanations from observations and revise them against evidence. |
+| Curie — experimental discipline | Experiment and measurement design | Propose discriminating, bounded tests and assess measured outcomes. |
+| Synthesis | Reconciliation and model composition | Combine compatible results, expose disagreements and preserve unresolved uncertainty. |
+
+**Architecture and reuse constraints**
+- Reuse the current cognitive engine, deterministic planner, evaluator, evidence contracts, metacognition, shared SQLite knowledge store and existing provenance/revision lifecycle.
+- Do not create seven LLM agents, a separate translation/reasoning engine, a second graph, a second memory store or a parallel orchestration framework.
+- Strategies are callable operations under one controller. The controller may invoke one or several, or none beyond the baseline, based on task suitability and resource budget.
+- Model use remains optional. Local Qwen may assist language-facing tasks through the existing adapter boundary; it is not the authoritative reasoner, evidence verifier or memory.
+- Keep observations, retrieved facts, analogies, hypotheses, predictions, experiments and validated conclusions epistemically distinct. Store provenance, confidence, evidence links and revision history in the existing SQLite-backed knowledge lifecycle.
+- Independent evaluation must challenge assumptions, check evidence and freshness, compare predictions with observations, detect contradictions and fail closed when support is missing. A strategy's own output is not independent validation.
+- Strategy selection should eventually learn from measured outcomes which combinations help which task classes, including when not to invoke an expensive strategy. Do not treat more strategies or longer deliberation as inherently better.
+
+**Agile implementation sequence**
+1. **C1 — Strategy contract:** define a small versioned interface for strategy input/output, applicability, evidence references, assumptions, hypotheses, confidence, resource cost and trace metadata. No new persistence subsystem.
+2. **C2 — Three initial strategies:** implement conceptual/first-principles modelling, mechanistic decomposition and evidence/hypothesis comparison. Reuse existing reasoning and evidence components wherever possible.
+3. **C3 — End-to-end composition:** route one existing general task through strategy selection, execution, synthesis and independent evaluation. Keep the current task lifecycle, approval, observation, verification and trace persistence intact.
+4. **C4 — Evidence-linked learning:** persist accepted strategy traces, useful/failed hypotheses and corrections through the existing SQLite knowledge/revision path. Unverified model or intuition output remains a candidate.
+5. **C5 — Extend strategy coverage:** add mathematical derivation, cross-domain association, pattern/conjecture generation and experimental design only when an end-to-end task demonstrates need.
+6. **C6 — Adaptive selection:** learn strategy/task suitability from validated outcomes and measured cost; retain a deterministic baseline and safe fallback.
+7. **C7 — Independent evaluation:** test generalisation, calibration, contradiction handling, restart persistence, model-off behavior and resource use on held-out tasks under the existing experiment approval rules.
+
+**Acceptance and experiments**
+- Compare the existing baseline against individual strategies and selected combinations on the same task set.
+- Measure task accuracy, evidence quality, useful-hypothesis yield, unsupported-claim rate, contradiction detection, prediction accuracy, confidence calibration, generalisation and latency/CPU/memory cost.
+- Include negative and adversarial cases: plausible but false patterns, misleading analogies, incomplete/stale evidence, conflicting sources and tasks where a strategy should not run.
+- Require an observed improvement over the baseline on predeclared measures without unacceptable regressions or resource cost. Report per-task results; do not infer general intelligence from a small demonstration.
+- Keep held-out data isolated. Any E005.3 experiment, seed allocation or held-out-data access still requires explicit approval of a frozen protocol and a genuinely fresh range.
+- Add the strategy engine only after the current end-to-end task path remains stable; preserve its full regression suite at every increment.
+
 ### Increment 4 — E005 knowledge improvement
 
 Connect the E005 benchmark and revision persistence to actual predictions and trusted task outcomes. Implement prediction-before-observation, prediction-error detection, competing explanations, verification selection and evidence-gated revision. Preserve append-only history and lineage.
