@@ -355,3 +355,11 @@ The local CPU-first demo composes V0.1-1 through V0.1-5: goal, retrieval, persis
 **Status:** implementation, unit tests and booking-demo integration added to draft PR #79; CI run #48476900777 passed on exact head b16065a886828c7c98247d7a6affb2bbec2f89ea, including the integrated-demo test step. Artifact #16368252738 retained.
 
 The planner maps each explicit task success criterion to exactly one registered capability, requires declared validated-knowledge prerequisites from the cognitive cycle, recursively includes dependencies, and uses stable topological ordering. Missing/ambiguous coverage, missing evidence, registry/risk mismatch, dependency cycles and input/action bounds fail closed. It does not use an LLM, discover capabilities from natural language or execute actions. Execution remains in the bounded executor; completion remains unevaluated until post-action verification and evidence-gated evaluation.
+
+
+
+### V0.2-2 — Plan/execution reconciliation
+
+**Status:** implementation and regression tests added to draft PR #80; CI pending.
+
+The evaluator now accepts the exact plan passed to the bounded executor and reconciles each planned step against the execution trace. It rejects unexpected, duplicate and action-mismatched results; checks that every task criterion is covered; and requires every planned action to complete with dependencies in order before any criterion can be marked satisfied. Failed, blocked, timed-out, approval-required or unexecuted steps force affected criteria to unknown. Recovery proposals identify related action IDs and remain advisory. The booking demo now passes its exact generated plan into evaluation.
