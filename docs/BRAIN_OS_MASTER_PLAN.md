@@ -5,7 +5,7 @@ V0.2-7 adds a durable, one-use execution-approval ledger to the V0.1/V0.2 end-to
 
 The ledger is deliberately not an authentication system. The host must authenticate the reviewer and provide a verified identity attestation; the host also owns SQLite file protection. `executeDurablyApprovedPlan` consumes the approval before invoking the bounded executor and records the outcome. A consumed approval is never made pending again after restart. A crash after consumption can leave an execution outcome unknown; the approval remains non-replayable. Exactly-once external side effects and crash reconciliation are not claimed. Existing bounded execution remains a process-local capability boundary, not an OS/container sandbox.
 
-Tests use temporary SQLite files and synthetic actions only. No external booking, payment, messaging or inventory system is contacted. E005 detector efficacy work remains separately gated and is not run by this increment.
+Tests use temporary SQLite files and synthetic actions only. No external booking, payment, messaging or inventory system is contacted. CI run [#48484081632](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48484081632) passed on implementation/test head `5581b48496287560da58f9b0755fd21266c11a93` (11/11 dedicated ledger tests plus full shared-core validation); artifact #16371926058 retained to 2027-03-10. PR #85 remains draft/open/unmerged. E005 detector efficacy work remains separately gated and is not run by this increment.
 
 # BRAIN-OS / CELL-OS — Canonical Master Plan
 
