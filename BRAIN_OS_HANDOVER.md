@@ -223,4 +223,4 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - Each proposal includes cause, criterion/action lineage, stable ID, recommendation, human-approval requirement and `autoExecutable=false`.
 - Completed tasks have no proposals; recovery status and auto-execution policy are explicit.
 - No automatic retry, action execution, memory mutation or belief revision is permitted.
-- Dedicated tests cover action failure, missing evidence, counter-evidence and unassociated helper failures. CI pending.
+- Dedicated tests cover action failure, missing evidence, counter-evidence and unassociated helper failures. CI run #48477985205 passed on exact head 8df864c9015ea669a7378228a8f24617e2338ed6; artifact #16368873913 retained.
