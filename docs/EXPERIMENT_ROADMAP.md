@@ -360,6 +360,6 @@ The planner maps each explicit task success criterion to exactly one registered 
 
 ### V0.2-2 — Plan/execution reconciliation
 
-**Status:** implementation and regression tests added to draft PR #80; CI pending.
+**Status:** implementation and regression tests added to draft PR #80; CI run #48477290717 passed on exact head 6eb4cfc912858d00fd590e6d8aee56e17ff06392, including integrated-demo tests. Artifact #16369515884 retained.
 
 The evaluator now accepts the exact plan passed to the bounded executor and reconciles each planned step against the execution trace. It rejects unexpected, duplicate and action-mismatched results; checks that every task criterion is covered; and requires every planned action to complete with dependencies in order before any criterion can be marked satisfied. Failed, blocked, timed-out, approval-required or unexecuted steps force affected criteria to unknown. Recovery proposals identify related action IDs and remain advisory. The booking demo now passes its exact generated plan into evaluation.
