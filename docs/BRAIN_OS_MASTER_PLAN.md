@@ -1,9 +1,33 @@
+
+## Active delivery increment — V0.2-7 (2026-12-10)
+
+V0.2-7 adds a durable, one-use execution-approval ledger to the V0.1/V0.2 end-to-end agent slice. It uses the existing E004.1P SQLite dependency rather than introducing a second database. An approval is persisted with task/plan digests, exact step/action scope, expiry, decision and a host-verified reviewer identity attestation. SQLite transactionally changes pending to consumed before any executor invocation; only the matching execution can be finalized with a completion/failure record.
+
+The ledger is deliberately not an authentication system. The host must authenticate the reviewer and provide a verified identity attestation; the host also owns SQLite file protection. `executeDurablyApprovedPlan` consumes the approval before invoking the bounded executor and records the outcome. A consumed approval is never made pending again after restart. A crash after consumption can leave an execution outcome unknown; the approval remains non-replayable. Exactly-once external side effects and crash reconciliation are not claimed. Existing bounded execution remains a process-local capability boundary, not an OS/container sandbox.
+
+Tests use temporary SQLite files and synthetic actions only. No external booking, payment, messaging or inventory system is contacted. CI run [#48484081632](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48484081632) passed on implementation/test head `5581b48496287560da58f9b0755fd21266c11a93` (11/11 dedicated ledger tests plus full shared-core validation); artifact #16371926058 retained to 2027-03-10. PR #85 remains draft/open/unmerged. E005 detector efficacy work remains separately gated and is not run by this increment.
+
 # BRAIN-OS / CELL-OS — Canonical Master Plan
 
 **Version:** 1.1  
 **Last reviewed:** 2026-12-09  
-**Status:** E005 active; E005.1 benchmark sprint in progress; application-specific and historical experiment reruns deferred  
+**Status:** BRAIN-OS V0.1 end-to-end vertical slice active; E005.3.12 scenario/gate redesign awaits explicit user approval; application-specific and historical experiment reruns deferred  
 **Canonical rule:** This document is the long-range product and architecture plan. `docs/EXPERIMENT_ROADMAP.md` tracks experiment evidence and current status; each milestone plan defines its detailed implementation and acceptance gates.
+
+## Current delivery overlay — 2026-12-10
+
+This overlay records the active implementation sequence without changing the E001–E008 experiment identifiers or the model-independent architecture defined below.
+
+- **Delivery approach:** Agile increments with deep engineering within each increment. Deliver a small end-to-end capability, define its contract, test failure cases, run CI, review evidence, and update the roadmap before moving on.
+- **V0.1–V0.2 purpose:** build a lightweight end-to-end BRAIN-OS task loop before expanding domain-specific intelligence. The shared core remains authoritative; optional LLM adapters do not own memory, planning truth or validation.
+- **Synthetic booking task:** the current demonstration is a local Node.js workflow with synthetic policy/evidence and a local SQLite booking record. The system plans registered capabilities, persists a synthetic booking, verifies persistence and action ordering, and emits a synthetic confirmation only after persistence. No real booking provider, inventory reservation, payment or external message is involved.
+- **V0.2-4:** digest-bound human review for structured recovery proposals. Approval authorizes replanning only; execution authorization remains false. PR #82 CI run #48479054887 passed on current head `536b9d11f3cbca6fc12f66ef2db847198ec3cbe3`; PR remains draft/open/unmerged.
+- **V0.2-5 complete:** [PR #83](https://github.com/kjagan75/brain-os-cell-os1/pull/83) remains draft/open/unmerged; follow-up CI run [#48480708625](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48480708625) passed on its tracker-updated head. The implementation rechecks exact task/proposal/plan binding, creates a revised plan from validated cognitive evidence and registered capabilities, compares original and revised plans, and never executes or mutates knowledge.
+- **V0.2-6 implemented; CI passed:** [PR #84](https://github.com/kjagan75/brain-os-cell-os1/pull/84) is draft/open/unmerged. CI [#48482899864](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48482899864) passed on exact head `d549aeaa9e560aa6bf8741ed3ee52129ce79fed4`, including the dedicated execution-authorization job and full shared-core regression. Artifact #16371337305 retained to 2027-03-10. The implementation binds an explicit human approve/reject decision to the exact task and revised plan; approves every step/action ID; enforces a maximum 15-minute approval window; rechecks binding, time, registry and risk before bounded sequential execution. Replanning approval never authorizes execution. Host authentication and durable one-time approval consumption remain host responsibilities; this module is not an OS/container sandbox.
+- **Safety invariant:** human approval to replan never authorizes action execution. Any later consequential execution requires its own separate approval gate.
+- **E005 remains separate:** the candidate detector is not accepted; use the prior confirmed detector as fallback. No E005 efficacy benchmark or held-out-data access without explicit design approval and approval of an unused development seed range.
+- **Deferred applications:** Thirukkural/language, coding, web research integration and other application-specific validations remain deferred until the shared core vertical slice is complete.
+
 
 ## 1. Mission
 
@@ -147,7 +171,8 @@ In chat, status responses should show the same active milestone, last verified r
 
 ## 12. Current execution policy (2026-12-09)
 
-- **Only active milestone:** E005.1 benchmark foundation on PR #53. Do not start E005.2 until E005.1 is accepted.
+- **Active product-development track:** BRAIN-OS V0.1 lightweight end-to-end vertical slice (PRs #73–#77, all draft/open/unmerged unless noted). Continue the approved V0.1 sequence independently of the E005 detector candidate.
+- **E005 scientific track:** E005.3.12 scenario/gate redesign is a proposal awaiting explicit user approval; do not execute a new efficacy benchmark, access held-out data or allocate seeds without approval of the frozen protocol and exact fresh development range.
 - **Deferred applications:** Thirukkural and coding-application execution/validation are deferred. Their source remains available, but no application workflow is an E005 acceptance gate.
 - **Deferred historical work:** standalone E001–E003 and completed E004 experiment workflows are historical evidence. Do not rerun them as part of routine E005 pull-request validation.
 - **Deferred optional capabilities:** A1.3, A1.4 and A1.5 remain deferred; no live Brave access or web research dependency in E005.
@@ -156,3 +181,69 @@ In chat, status responses should show the same active milestone, last verified r
 - **Release Validation:** repeat the active shared-core suite and deterministic E005 benchmark, retaining an immutable evidence artifact.
 - **Monitor:** read-only hourly status of the latest BRAIN-OS CI and Release Validation runs; it does not edit, rerun, merge or change thresholds.
 - A green CI run is necessary but not sufficient for scientific acceptance. S1 still requires artifact review and all pre-registered benchmark-contract checks.
+
+
+## 13. BRAIN-OS V0.1 — end-to-end vertical slice (2026-12-09)
+
+**Current delivery strategy:** build a lightweight end-to-end, CPU-first vertical slice before deepening individual capabilities. This is the active product-development track and does not renumber or replace E001–E008. The E005 detector candidate remains isolated; use the previously confirmed detector only as a safe fallback behind an interface where needed. Detector-only evaluation must not trigger learning or knowledge revision. No new E005 efficacy benchmark or held-out access without explicit approval of the frozen protocol and exact fresh development range.
+
+**V0.1 increments:**
+1. V0.1-1 Goal/task contract — implemented on PR #73; CI passed. Structured goal, constraints, success criteria and provenance.
+2. V0.1-2 Cognitive cycle — implemented on PR #74; latest CI passed at run #48411871474. Validates a ready task, retrieves through an injected adapter, separates validated evidence from provisional and excluded knowledge, and leaves completion explicitly unevaluated.
+3. V0.1-3 Persistent memory — implemented on PR #74; CI run #48412421840 passed, including restart/retrieval tests. Connects the cognitive cycle to the existing shared E004.1P SQLite store using deterministic lexical retrieval and validates restart persistence. This is not semantic retrieval or a new private memory graph.
+4. V0.1-4 Bounded execution — implemented on PR #75; CI run #48413353664 passed. Process-local capability boundary, not a hard OS/container sandbox.
+5. V0.1-5 Evaluation and recovery — implemented on PR #76; CI run #48413979932 passed. The domain assessor still requires application-specific validation.
+6. V0.1-6 Integrated demonstration — implemented on PR #77; CI run #48476338088 passed. Purpose-built Node.js booking-workflow sample with inspectable trace, evidence-backed persistent knowledge, bounded local actions, verification, uncertainty counts and resource snapshots. The action plan is a deterministic demo fixture, not generated by the cognitive cycle.
+
+**Architecture constraints:** shared model-independent core; optional LLM only as an interface/interpretation adapter; one authoritative E004 knowledge store; explicit evidence/provenance and epistemic status; task/action limits and human approval for consequential actions. No language translation, Thirukkural, coding-app work or humanoid-specific workflow is pulled into the initial vertical slice unless separately re-prioritised.
+
+**Review state:** PR #73 and PR #74 are draft/open/unmerged. Passing CI does not authorize merge. The V0.1-3 adapter is deliberately lexical and bounded (maximum 10,000 rows scanned); semantic matching, relation-aware retrieval, indexing, consolidation and concurrent access hardening remain future increments.
+
+
+### V0.1-4 update — bounded execution
+
+V0.1-4 is implemented on PR #75 (draft/open; CI run #48413353664 passed). It dispatches only to explicitly registered capability adapters, defaults to dry-run, requires an explicit allowlist for execution, binds consequential-action approval to an exact step ID, executes sequentially, caps plans at 20 actions, caps adapter timeout at 30 seconds, and limits JSON inputs/outputs to 64 KiB. It stops on the first failure or policy denial and never treats execution as proof of goal completion. This is a process-local capability boundary, not an OS/container sandbox; adapters must honour AbortSignal and remain trusted code. Initial demo actions must be local, synthetic and reversible.
+
+
+### V0.1-5 update — evaluation and recovery
+
+V0.1-5 implementation added to draft PR #76; CI run #48413979932 passed. It evaluates each explicit success criterion through an injected domain assessor, but accepts satisfied/not-satisfied only when the assessor cites existing validated E004 records with source evidence. Missing, provisional or non-existent evidence forces unknown. The task is completed only when every criterion is satisfied; otherwise it emits proposed evidence-collection or plan-revision actions. Recovery is advisory and does not mutate memory or execute actions. The assessor's semantic judgement remains an application-specific capability requiring validation.
+
+
+### V0.1-6 update — integrated booking demonstration
+
+Implementation is on draft PR #77. CI run #48418686982 passed all shared-core, vertical-slice and E005.1 baseline steps on commit 069821ddc6384aa47817c2131a9d5e25db7751ba. A follow-up commit adds explicit action-plan provenance, unresolved-criterion counts, elapsed time and process-memory snapshots; its CI is pending. The demo composes the cognitive cycle, shared SQLite memory, bounded local action adapters, deterministic post-action verification and evidence-gated task evaluation. It persists a synthetic booking and then a confirmation event, verifies ordering and persistence, writes a verification artifact, and only then adds validated evidence records referencing that artifact. Repeated runs with the same database/booking ID are designed to be idempotent. No real booking provider or external messaging is connected. The plan is a deterministic demo fixture, not generated by the cognitive cycle. Uncertainty counts are not calibrated probabilities; memory snapshots are not peak or isolated per-task measurements. The executor is a process-local capability boundary, not a hard OS/container sandbox. The plan is a deterministic demo fixture, not generated by the cognitive cycle. Uncertainty counts are not calibrated probabilities; memory snapshots are not peak or isolated per-task measurements. The executor is a process-local capability boundary, not a hard OS/container sandbox.
+
+
+
+## 14. BRAIN-OS V0.2 — deepen the vertical slice (2026-12-10)
+
+After completing the V0.1 end-to-end demonstration, deepen the core capabilities without creating a separate domain-specific intelligence engine.
+
+### V0.2-1 — Deterministic evidence-grounded planning
+
+Implementation is on draft PR #79; CI run #48476900777 passed on exact head b16065a886828c7c98247d7a6affb2bbec2f89ea, including planner and integrated-demo tests. Artifact #16368252738 retained. The planner consumes a validated task, its cognitive-cycle result, a registered action map and explicit capability declarations. It requires exact one-to-one coverage for every success criterion, checks declared validated-knowledge prerequisites, includes dependencies and orders them with a stable topological sort. Missing/ambiguous mappings, unavailable evidence, unregistered actions, risk mismatch, dependency cycles and bounds fail closed. The booking demo now derives its plan from retrieved evidence and explicit capabilities rather than a hard-coded action list. No LLM is used; capability discovery, learning and autonomous repair remain future work. The planner does not execute actions or claim completion.
+
+**Next after V0.2-1:** independently review plan quality and failure handling, then improve evaluation/recovery to compare planned outcomes with observed outcomes. Keep semantic retrieval, web research, coding applications and language tasks deferred until the shared planning/evaluation loop is stronger.
+
+
+
+## 15. BRAIN-OS V0.2-2 — plan/execution reconciliation (2026-12-10)
+
+Implementation is on draft PR #80; CI run #48477636366 passed on exact head 87ab0384184978b26e2369c239227833836ca1a3, including evaluator and integrated-demo tests. Artifact #16369210925 retained. The evaluator receives the exact plan used by the bounded executor and reconciles planned steps, action IDs, completion statuses and dependency order. Missing, duplicate, unexpected or mismatched results fail closed. A criterion cannot be marked satisfied when it has no plan coverage or its mapped actions/dependencies did not complete. Unrelated criteria can retain their own supported status, but any incomplete planned action blocks overall task completion. Recovery proposals identify related capabilities but do not automatically retry, mutate memory or execute actions. This closes the gap between a successful-looking evidence record and the actual action trace.
+
+
+
+## 16. BRAIN-OS V0.2-3 — structured, approval-gated recovery (2026-12-10)
+
+Implementation is on draft PR #81; latest CI run #48478075440 passed on exact head be83d262733e296f5d6e19fcbeb599c91425fbe2, including evaluator, integrated-demo and E005.1 baseline checks. Artifact #16369462419 retained. Evaluation now emits typed recovery proposals: repair execution, collect evidence, or revise the plan. Each proposal identifies its cause and affected criteria/actions, requires human approval and is explicitly non-auto-executable. The evaluator does not retry, mutate knowledge or run recovery actions. This makes the failure-to-recovery handoff machine-readable while preserving the human safety boundary.
+
+
+## 17. BRAIN-OS V0.2-4 — recovery review and approval gate
+
+Next increment: add an explicit, deterministic human-review decision contract for V0.2-3 recovery proposals. A review must bind to the exact task, proposal and plan revision and identify the reviewer and review time. Approved proposals may proceed only to a separately validated replanning step; approval is not execution permission. Rejected, stale, mismatched or unreviewed proposals cannot change the plan or run actions. The review decision is auditable, and no automatic retry, memory mutation or external action is introduced. Implementation will be a separate draft PR with focused tests and full BRAIN-OS CI.
+
+
+### V0.2-4 implementation update
+
+Draft PR #82 adds `createRecoveryReviewBinding` and `reviewRecoveryProposal`. SHA-256 digests bind the review to the normalized task, pending proposal and exact versioned plan. Decisions are `approve`, `reject` or `request_revision`; results distinguish approved-for-replanning, rejected, needs-revision and stale. The output explicitly sets `executionAuthorized=false`. Reviewer identity is supplied by the host application; this module does not authenticate users or persist the review ledger. Tests cover valid approval, rejection, revision, stale task/plan/proposal changes, malformed bindings, duplicate review IDs and immutability. PR #82 is draft; CI run #48478956540 passed on exact head f571db7c9792b64566c9b4cbc90686c593d89699. Artifact #16369595650 retained.

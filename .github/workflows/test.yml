@@ -2,9 +2,9 @@ name: BRAIN-OS CI
 # Canonical automated CI for the single shared cognitive core and the active E005 milestone.
 on:
   push:
-    branches: [main]
+    branches: [main, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention]
   pull_request:
-    branches: [main]
+    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,30 @@ jobs:
           node-version: 20
       - name: Run active shared-core regression suite
         run: npm run test:core
+      - name: Run BRAIN-OS goal-task contract tests
+        run: node --test brain-os/runtime/goal-task.test.mjs
+      - name: Run BRAIN-OS cognitive-cycle contract tests
+        run: node --test brain-os/runtime/cognitive-cycle.test.mjs
+      - name: Run BRAIN-OS deterministic-planner contract tests
+        run: node --test brain-os/runtime/deterministic-planner.test.mjs
+      - name: Run BRAIN-OS persistent-memory contract tests
+        run: node --test brain-os/runtime/sqlite-knowledge-retriever.test.mjs
+      - name: Run BRAIN-OS bounded-execution contract tests
+        run: node --test brain-os/runtime/bounded-executor.test.mjs
+      - name: Run BRAIN-OS evaluation and recovery contract tests
+        run: node --test brain-os/runtime/task-evaluator.test.mjs
+      - name: Run BRAIN-OS recovery-review contract tests
+        run: node --test brain-os/runtime/recovery-review.test.mjs
+      - name: Run BRAIN-OS integrated booking demo tests
+        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref == 'brain-os-v0.1-5-evaluation-recovery' || github.event.pull_request.base.ref == 'brain-os-v0.1-6-integrated-demo-v2' || github.event.pull_request.base.ref == 'brain-os-v0.2-1-deterministic-planner' || github.event.pull_request.base.ref == 'brain-os-v0.2-2-execution-reconciliation' || github.event.pull_request.base.ref == 'brain-os-v0.2-3-structured-recovery' || github.event.pull_request.base.ref == 'brain-os-v0.2-4-recovery-review' || github.event.pull_request.base.ref == 'brain-os-v0.2-5-recovery-to-replanning' || github.event.pull_request.base.ref == 'brain-os-v0.2-6-execution-authorization-v2' || github.event.pull_request.base.ref == 'brain-os-v0.2-7-durable-approval-ledger' || github.event.pull_request.base.ref == 'brain-os-v0.2-8-crash-reconciliation' || github.event.pull_request.base.ref == 'brain-os-v0.2-8-1-1-review-hardening' || github.event.pull_request.base.ref == 'brain-os-v0.2-8-1-2-deterministic-review-hardening' || github.event.pull_request.base.ref == 'brain-os-v0.2-8-1-3-wal-startup-contention'
+        run: npm run test:brain-os-demo
+      - name: Run BRAIN-OS execution-authorization contract tests
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-v0.2-6-execution-authorization-v2'
+        run: node --test brain-os/runtime/execution-authorization.test.mjs
+      - name: Install E004.1P SQLite dependency for focused startup regression
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run dedicated E004.1P concurrent WAL startup regression
+        run: node --test e0041p/test/concurrent-wal-startup.test.mjs
       - name: Run E005.1 deterministic baseline benchmark
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -39,3 +63,53 @@ jobs:
           path: e005/bench/report.json
           if-no-files-found: error
           retention-days: 90
+  execution-authorization-contract:
+    name: Execution authorization contract validation
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-v0.2-6-execution-authorization-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run BRAIN-OS execution-authorization contract tests
+        run: node --test brain-os/runtime/execution-authorization.test.mjs
+
+  durable-approval-ledger-contract:
+    name: Durable approval ledger and replay-protection validation
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-v0.2-7-durable-approval-ledger'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install shared SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run BRAIN-OS durable approval ledger contract tests
+        run: node --test brain-os/runtime/sqlite-execution-approval-ledger.test.mjs
+
+  execution-reconciliation-contract:
+    name: Interrupted execution reconciliation contract validation
+    if: (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'brain-os-v0.2-8-crash-reconciliation' || github.event.pull_request.head.ref == 'brain-os-v0.2-8-1-atomic-reconciliation' || github.event.pull_request.head.ref == 'brain-os-v0.2-8-1-1-review-hardening' || github.event.pull_request.head.ref == 'brain-os-v0.2-8-1-2-deterministic-review-hardening' || github.event.pull_request.head.ref == 'brain-os-v0.2-8-1-3-wal-startup-contention')) || (github.event_name == 'push' && (github.ref_name == 'brain-os-v0.2-8-1-atomic-reconciliation' || github.ref_name == 'brain-os-v0.2-8-1-1-review-hardening' || github.ref_name == 'brain-os-v0.2-8-1-2-deterministic-review-hardening' || github.ref_name == 'brain-os-v0.2-8-1-3-wal-startup-contention'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install shared SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run V0.2-7 durable approval and replay-protection regression tests
+        run: node --test brain-os/runtime/sqlite-execution-approval-ledger.test.mjs
+      - name: Run V0.2-8.1 atomic reconciliation contract tests
+        run: node --test brain-os/runtime/sqlite-execution-reconciliation.test.mjs
