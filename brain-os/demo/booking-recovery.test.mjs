@@ -115,7 +115,7 @@ test("refuses to confirm failure if a durable booking side effect exists", async
   }), /failure cannot be confirmed/);
 });
 
-test("fails closed for missing execution, missing host adapters and forged evidence", async t => {
+test("fails closed for missing execution and missing host adapters", async t => {
   const paths = await fixture(t);
   await assert.rejects(() => reconcileInterruptedBookingExecution({
     ...paths, bookingId: "B-1", executionId: "missing",
@@ -125,4 +125,56 @@ test("fails closed for missing execution, missing host adapters and forged evide
     ...paths, bookingId: "B-1", executionId: "execution-1",
     recoveryProvider: provider("unknown")
   }), /host reviewer-attestation verifier is required/);
+});
+
+
+test("recovers from a separate Node process after the original process has exited", async t => {
+  const paths = await fixture(t, { booking: true, confirmation: true });
+  const moduleUrl = new URL("./booking-recovery.mjs", import.meta.url).href;
+  const args = JSON.stringify({
+    ...paths, bookingId: "B-1", executionId: "execution-1",
+    recordedAt: "2026-12-10T10:06:00.000Z"
+  });
+  const source = `
+    import { reconcileInterruptedBookingExecution } from ${JSON.stringify(moduleUrl)};
+    const args = JSON.parse(process.argv[1]);
+    const reviewerAttestation = {token:"recovery-reviewer"};
+    const verifyReviewerAttestation = candidate => candidate?.token === reviewerAttestation.token ? ({
+      principalId:"recovery-reviewer",issuer:"test-idp",authMethod:"test-mfa",
+      assertionId:"recovery-assertion",authenticatedAt:"2026-12-10T10:00:00.000Z"
+    }) : null;
+    const verifyEvidenceReference = (reference,context) => reference.startsWith("trusted://booking/") ? ({
+      verified:true,reference,approvalId:context.approvalId,executionId:context.executionId,decision:context.decision
+    }) : null;
+    const result = await reconcileInterruptedBookingExecution({
+      ...args,recoveryProvider:async()=>({
+        eventId:"recovery-event-child",decision:"confirmed_completed",
+        reviewerAttestation,evidenceRefs:["trusted://booking/B-1/completed"],
+        reason:"Independent child-process recovery review"
+      }),verifyReviewerAttestation,verifyEvidenceReference
+    });
+    process.stdout.write(JSON.stringify({decision:result.event.decision,state:result.approvalState.state,actionReplayed:result.actionReplayed}));
+  `;
+  const child = await new Promise((resolve,reject) => {
+    const process = spawn(process.execPath, ["--input-type=module","-e",source,args], {stdio:["ignore","pipe","pipe"]});
+    let stdout="",stderr="";
+    process.stdout.on("data",chunk=>stdout+=chunk);
+    process.stderr.on("data",chunk=>stderr+=chunk);
+    process.on("error",reject);
+    process.on("exit",code=>code===0?resolve(stdout):reject(new Error("recovery child failed: "+stderr)));
+  });
+  assert.deepEqual(JSON.parse(child), {
+    decision:"confirmed_completed",state:"completed",actionReplayed:false
+  });
+});
+
+test("rejects forged evidence from the host evidence verifier", async t => {
+  const paths = await fixture(t, { booking: true, confirmation: true });
+  await assert.rejects(() => reconcileInterruptedBookingExecution({
+    ...paths,bookingId:"B-1",executionId:"execution-1",
+    recoveryProvider:provider("confirmed_completed",["untrusted://forged"]),
+    verifyReviewerAttestation,
+    verifyEvidenceReference:()=>null,
+    recordedAt:"2026-12-10T10:05:00.000Z"
+  }),/host evidence verification failed/);
 });
