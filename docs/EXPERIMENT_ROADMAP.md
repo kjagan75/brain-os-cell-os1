@@ -616,3 +616,14 @@ The dependency chain is not cleared for a sequential merge that leaves PR #89's 
 - **Validation:** pending exact-head CI. Do not mark complete until dedicated result-contract tests and shared-core CI pass.
 - **Next:** V0.3.3 — connect episodic/semantic/procedural memory and relationship retrieval to the same general cognitive cycle, without introducing domain-specific orchestration.
 - **Governance:** no E005.3 experiment, seed allocation, held-out-data access, external action, approval or merge.
+
+
+## V0.3.3 — connected memory integration (2026-12-10)
+
+- Branch: `brain-os-v0.3-3-connected-memory`, stacked on V0.3.2 PR #97 exact head `08437dba8aa575503075c27b96919946e6b31678`. Draft PR and exact-head CI are pending.
+- Reuses the existing E004.1P SQLite knowledge store and E004.2B `AssociativeKnowledgeRetriever`; no parallel database or duplicate graph implementation.
+- Adds `createConnectedMemoryRetriever`: deterministic lexical retrieval plus bounded traversal of explicit persisted relations. Validated relations are followed by default; proposed relations are opt-in and retain their status in the retrieval trace.
+- Connects existing knowledge kinds to memory categories: event/observation (episodic), concept/entity/rule (semantic), and skill/procedure (procedural). These remain one provenance-bearing knowledge record model.
+- Cognitive cycle now reports retrieved memory-kind counts and explicit association paths. Related knowledge is contextual; it is not automatically upgraded to validated evidence.
+- Tests cover direct retrieval, associated retrieval, relation-status filtering, memory-kind reporting, SQLite restart persistence and bounded configuration.
+- Execution remains `not_started`; completion remains `not_evaluated`. No LLM, external side effect, E005.3 experiment, seed allocation or held-out-data access.
