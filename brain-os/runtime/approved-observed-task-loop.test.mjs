@@ -100,6 +100,7 @@ function evidenceVerifier(state) {
       taskId: context.task.id,
       planId: context.planId,
       status: verified ? "validated" : "observed",
+      capturedAt: context.observedAt,
       provenance: { sourceRef: "fixture:independent-evidence-verifier" }
     };
   };
@@ -291,4 +292,31 @@ test("does not report verified status when the trace cannot be persisted", async
   assert.equal(result.tracePersistence.persisted, false);
   assert.equal(result.taskCompletion.verified, false);
   assert.equal(result.taskCompletion.status, "trace_not_persisted");
+});
+
+test("does not refresh stale evidence using the runtime observation timestamp", async t => {
+  const f = await fixture(t);
+  const baseVerifier = evidenceVerifier(f.state);
+  const result = await runApprovedObservedTask({
+    ...f.common,
+    review: f.review,
+    reviewerAttestation: { fixture: "approved-by-test" },
+    ledger: f.ledger,
+    executionId: "local-execution-stale-evidence-001",
+    attemptId: "local-attempt-stale-evidence-001",
+    observerId: "local-state-observer@1",
+    observeStep: observer(f.state),
+    verifyEvidenceRecord: async (record, context) => ({
+      ...(await baseVerifier(record, context)),
+      capturedAt: "2026-12-10T11:00:00.000Z"
+    }),
+    assessCriterion: assessor(),
+    traceStore: f.traceStore,
+    freshnessPolicy,
+    clock
+  });
+  assert.equal(result.evidenceRecords[0].capturedAt, "2026-12-10T11:00:00.000Z");
+  assert.equal(result.reconciliation.completion.verified, false);
+  assert.equal(result.taskCompletion.verified, false);
+  assert.equal(result.tracePersistence.persisted, true);
 });
