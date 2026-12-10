@@ -181,3 +181,30 @@ test("persists an unverified outcome when independent evidence is missing", asyn
   assert.equal(result.tracePersistence.persisted, true);
   assert.equal(f.traceStore.get("local-execution-no-evidence-001").reconciliation.completion.status, "needs_evidence");
 });
+
+test("observer and assessor failures are retained as unknown and never become verified completion", async t => {
+  const f = await fixture(t);
+  const result = await runApprovedObservedTask({
+    ...f.common,
+    review: f.review,
+    reviewerAttestation: { fixture: "approved-by-test" },
+    ledger: f.ledger,
+    executionId: "local-execution-observer-failure-001",
+    attemptId: "local-attempt-observer-failure-001",
+    observerId: "local-state-observer@1",
+    observeStep: async () => { throw new Error("independent state readback unavailable"); },
+    assessCriterion: async () => ({
+      status: "invalid",
+      observationIds: [],
+      evidenceRecordIds: [],
+      assessor: { identity: "bad-assessor", method: "malformed" }
+    }),
+    traceStore: f.traceStore,
+    freshnessPolicy,
+    clock
+  });
+  assert.equal(result.taskCompletion.verified, false);
+  assert.equal(result.observations[0].status, "unknown");
+  assert.equal(result.criterionAssessments[0].status, "unknown");
+  assert.equal(result.tracePersistence.persisted, true);
+});
