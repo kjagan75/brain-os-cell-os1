@@ -17,7 +17,7 @@ const records = [
   { id: "concept-chlorophyll", content: "Chlorophyll absorbs light energy used in photosynthesis", metadata: {
     kind: "concept", status: "validated", confidence: 0.97, tags: ["semantic", "light", "energy"], provenance, evidenceRefs: ["fixture://science/chlorophyll"]
   }},
-  { id: "procedure-observe-leaf", content: "Use a microscope to inspect leaf cells", metadata: {
+  { id: "procedure-observe-leaf", content: "Use a microscope to inspect cellular structures", metadata: {
     kind: "procedure", status: "observed", confidence: 0.8, tags: ["procedural", "microscope"], provenance, evidenceRefs: ["fixture://lab/procedure"]
   }},
   { id: "superseded-claim", content: "Photosynthesis occurs only at night", metadata: {
