@@ -301,3 +301,12 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - Competing terminal recovery writers are serialized and a second writer fails closed. No external action is run during reconciliation. No distributed lease or exactly-once external side-effect guarantee is claimed.
 - Synthetic fixtures only. No external booking/payment/messaging/inventory action, no E005 benchmark and no held-out data access.
 - PR remains draft/unmerged; integration approval and merge are not authorized. Check exact-head CI and independent review before requesting approval.
+
+
+## V0.2-8.1.1 — independent review-gap closure
+- Branch: `brain-os-v0.2-8-1-1-review-hardening`, stacked on V0.2-8.1 PR #87; no upstream branch is modified.
+- Add true overlapping worker-thread recovery writers against one SQLite database; assert exactly one terminal decision commits and one is rejected. This tests local multi-connection writer serialization, not distributed leases or exactly-once external effects.
+- Add a trigger-injected ledger-finalization failure and close/reopen assertions proving the preceding reconciliation journal insert rolls back atomically.
+- Enforce separation of duties by comparing the host-verified recovery principal with the original approval reviewer stored in the durable ledger; self-review is rejected.
+- Require the host evidence verifier to return a structured binding for the exact reference, approval ID, execution ID and terminal decision; mismatched binding is rejected.
+- Synthetic SQLite fixtures and worker threads only; no external actions, E005.3 experiment or held-out data access. Standard CI also ran the existing E005.1 deterministic baseline check. Exact-head BRAIN-OS CI run #1046 passed on `7ac0a7c556472fcca9a3b0a03f3f8371e217fdf1`; independent review remains pending. No merge or integration approval is requested.

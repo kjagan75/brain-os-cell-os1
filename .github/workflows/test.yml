@@ -2,9 +2,9 @@ name: BRAIN-OS CI
 # Canonical automated CI for the single shared cognitive core and the active E005 milestone.
 on:
   push:
-    branches: [main, brain-os-v0.2-8-1-atomic-reconciliation]
+    branches: [main, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening]
   pull_request:
-    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation]
+    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation]
   workflow_dispatch:
 
 permissions:
@@ -93,7 +93,7 @@ jobs:
 
   execution-reconciliation-contract:
     name: Interrupted execution reconciliation contract validation
-    if: (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'brain-os-v0.2-8-crash-reconciliation' || github.event.pull_request.head.ref == 'brain-os-v0.2-8-1-atomic-reconciliation')) || (github.event_name == 'push' && github.ref_name == 'brain-os-v0.2-8-1-atomic-reconciliation')
+    if: (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'brain-os-v0.2-8-crash-reconciliation' || github.event.pull_request.head.ref == 'brain-os-v0.2-8-1-atomic-reconciliation' || github.event.pull_request.head.ref == 'brain-os-v0.2-8-1-1-review-hardening')) || (github.event_name == 'push' && (github.ref_name == 'brain-os-v0.2-8-1-atomic-reconciliation' || github.ref_name == 'brain-os-v0.2-8-1-1-review-hardening'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
