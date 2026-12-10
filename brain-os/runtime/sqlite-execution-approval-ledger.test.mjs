@@ -22,22 +22,26 @@ const expiresAt = "2026-12-10T10:10:00.000Z";
 const binding = createExecutionApprovalBinding({ task, plan });
 const approved = reviewPlanExecution({
   task, plan, review: {
-    decision: "approve", reviewerId: "reviewer-1", reviewedAt, expiresAt, binding,
+    decision: "approve", reviewerId: "reviewer-1", reviewerIssuer: "test-host", reviewedAt, expiresAt, binding,
     approvedStepIds: ["step-1"], allowedActionIds: ["synthetic.prepare"]
   }
 });
-const identity = {
-  verified: true, principalId: "reviewer-1", issuer: "test-host",
+const attestation = Object.freeze({ token: "host-issued-test-attestation" });
+const verifiedIdentity = {
+  principalId: "reviewer-1", issuer: "test-host",
   authMethod: "test-auth", authenticatedAt: reviewedAt, assertionId: "assertion-1"
 };
+const verifyReviewerAttestation = (candidate, context) =>
+  candidate?.token === attestation.token && context.reviewerId === "reviewer-1" && context.reviewerIssuer === "test-host"
+    ? verifiedIdentity : null;
 async function fixture(t) {
   const directory = await mkdtemp(join(tmpdir(), "brain-os-approval-ledger-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   return join(directory, "approvals.sqlite");
 }
 async function createLedger(filePath) {
-  const ledger = await new SqliteExecutionApprovalLedger({ filePath }).open();
-  ledger.create({ approvalRecord: approved.approvalRecord, reviewerIdentity: identity, createdAt: reviewedAt });
+  const ledger = await new SqliteExecutionApprovalLedger({ filePath, verifyReviewerAttestation }).open();
+  ledger.create({ approvalRecord: approved.approvalRecord, reviewerAttestation: attestation, createdAt: reviewedAt });
   return ledger;
 }
 
@@ -47,8 +51,9 @@ test("stores approved decision and verified reviewer attestation durably", async
   const record = ledger.get(approved.approvalRecord.approvalId);
   assert.equal(record.state, "pending");
   assert.equal(record.reviewerIdentity.principalId, "reviewer-1");
+  assert.equal(record.reviewerIdentity.issuer, "test-host");
   ledger.close();
-  const reopened = await new SqliteExecutionApprovalLedger({ filePath: path }).open();
+  const reopened = await new SqliteExecutionApprovalLedger({ filePath: path, verifyReviewerAttestation }).open();
   assert.equal(reopened.get(record.approvalId).state, "pending");
   reopened.close();
 });
@@ -119,12 +124,12 @@ test("expired and not-yet-valid approvals fail closed", async t => {
 });
 
 test("rejects unverified or mismatched reviewer identity", async t => {
-  const ledger = await new SqliteExecutionApprovalLedger({ filePath: await fixture(t) }).open();
+  const ledger = await new SqliteExecutionApprovalLedger({ filePath: await fixture(t), verifyReviewerAttestation }).open();
   assert.throws(() => ledger.create({
-    approvalRecord: approved.approvalRecord, reviewerIdentity: { ...identity, verified: false }, createdAt: reviewedAt
+    approvalRecord: approved.approvalRecord, reviewerAttestation: { token: "forged" }, createdAt: reviewedAt
   }), /verified reviewer identity/);
   assert.throws(() => ledger.create({
-    approvalRecord: approved.approvalRecord, reviewerIdentity: { ...identity, principalId: "someone-else" }, createdAt: reviewedAt
+    approvalRecord: approved.approvalRecord, reviewerAttestation: { token: "host-issued-test-attestation", principalId: "someone-else" }, createdAt: reviewedAt
   }), /does not match/);
   ledger.close();
 });
