@@ -482,7 +482,7 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - `rankRelevantMemory` returns deterministic, explainable lexical relevance with status/confidence/recency components. It does not claim semantic understanding; refuted and superseded knowledge remain visible with no positive status bonus.
 - SQLite adapter takes a bounded snapshot (maximum 2,000 records) and reports store revision. It does not mutate the store. No automatic merge, relation creation, status transition or evidence upgrade.
 - Dedicated tests cover candidate detection, conflict preservation, stale review, ranking and SQLite no-write behavior.
-- Exact-head CI pending. No execution, completion claim, E005.3 experiment, seed allocation or held-out-data access.
+- Corrected implementation/test head `d767914fe972325ddddb63bdaa2d23812c353f9a` passed the V0.3.4 focused tests and shared-core suite. The final workflow-filter/tracker commit is being revalidated on its exact head. No execution, completion claim, E005.3 experiment, seed allocation or held-out-data access.
 
 - **Initial CI feedback:** V0.3.4 focused tests passed, but the shared-core run caught one assertion-message mismatch (110/111 passed). The adapter correctly rejected a store missing relation APIs; its diagnostic now explicitly names `listRelations`. Re-run all exact-head checks before marking validated.
 
