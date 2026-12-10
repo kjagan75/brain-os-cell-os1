@@ -31,6 +31,7 @@ function decode(row) {
     executionId: row.execution_id,
     executionResult: row.execution_result_json ? JSON.parse(row.execution_result_json) : null,
     failure: row.failure_json ? JSON.parse(row.failure_json) : null,
+    finalizedAt: row.finalized_at,
     approvalRecord: JSON.parse(row.approval_record_json)
   };
 }
@@ -78,6 +79,7 @@ export class SqliteExecutionApprovalLedger {
           execution_id TEXT UNIQUE,
           execution_result_json TEXT,
           failure_json TEXT,
+          finalized_at TEXT,
           approval_record_json TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS execution_approval_state_expiry
@@ -138,10 +140,9 @@ export class SqliteExecutionApprovalLedger {
       INSERT INTO execution_approval_ledger(
         approval_id,task_id,task_digest,plan_digest,reviewer_identity_json,state,
         created_at,reviewed_at,expires_at,approval_record_json
-      ) VALUES(?,?,?,?,?,'pending',?,?,?,?,?)
-    `.replace("VALUES(?,?,?,?,?,'pending',?,?,?,?,?)","VALUES(?,?,?,?,?,'pending',?,?,?,?)"))
-      .run(record.approvalId, record.taskId, record.binding.taskDigest, record.binding.planDigest,
-        JSON.stringify(identity), created, reviewed, expires, JSON.stringify(record));
+      ) VALUES(?,?,?,?,?,'pending',?,?,?,?)
+    `).run(record.approvalId, record.taskId, record.binding.taskDigest, record.binding.planDigest,
+      JSON.stringify(identity), created, reviewed, expires, JSON.stringify(record));
     return this.get(record.approvalId);
   }
 
@@ -194,10 +195,10 @@ export class SqliteExecutionApprovalLedger {
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new TypeError("execution outcome must be an object");
     const result = this.#db.prepare(`
       UPDATE execution_approval_ledger
-      SET state=?, execution_result_json=?, failure_json=?
+      SET state=?, execution_result_json=?, failure_json=?, finalized_at=?
       WHERE approval_id=? AND execution_id=? AND state='consumed'
     `).run(state, state === "completed" ? JSON.stringify(payload) : null,
-      state === "failed" ? JSON.stringify(payload) : null, id, runId);
+      state === "failed" ? JSON.stringify(payload) : null, when, id, runId);
     if (result.changes !== 1) throw new Error("only the matching consumed execution can be finalized once");
     return this.get(id);
   }
