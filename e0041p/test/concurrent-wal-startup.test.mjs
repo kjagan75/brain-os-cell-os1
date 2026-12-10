@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { join } from "node:path";
 import { SqliteKnowledgeStore } from "../src/sqlite-knowledge-store.mjs";
 
 async function freshDatabase(t, trial) {
@@ -14,7 +13,7 @@ async function freshDatabase(t, trial) {
 }
 
 function runWriter(filePath, prefix) {
-  const moduleUrl = pathToFileURL(resolve("e0041p/src/sqlite-knowledge-store.mjs")).href;
+  const moduleUrl = new URL("../src/sqlite-knowledge-store.mjs", import.meta.url).href;
   const source = `
     const { SqliteKnowledgeStore } = await import(${JSON.stringify(moduleUrl)});
     const store = await new SqliteKnowledgeStore({ filePath: process.env.BRAIN_OS_DB }).open();
