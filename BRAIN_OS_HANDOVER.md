@@ -11,7 +11,7 @@
 - V0.2-4 PR #82 remains draft/open/unmerged. Latest run #48479054887 passed on head `536b9d11f3cbca6fc12f66ef2db847198ec3cbe3`.
 - [PR #83](https://github.com/kjagan75/brain-os-cell-os1/pull/83) remains draft/open/unmerged. Follow-up CI run [#48480708625](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48480708625) passed on the tracker-updated head; initial implementation CI also passed. Artifact #16370287783 (`e005.1-baseline-report`) was retained to 2027-03-10.
 - **Current increment V0.2-6:** branch `brain-os-v0.2-6-execution-authorization-v2`. Add exact-plan human execution approval, step/action allowlisting, 15-minute expiry, revalidation of plan digest and registered action risk, then controlled sequential execution via existing bounded executor. No approval is inferred from V0.2-4 or V0.2-5. Host must authenticate reviewer identity and persist/consume approval IDs; this library module alone cannot guarantee replay prevention or isolate arbitrary JavaScript adapters.
-- PR/CI for V0.2-6 pending. No merge authorization.
+- PR #84 is draft/open/unmerged. The CI workflow now includes a PR-head-specific execution-authorization test step, so the existing V0.2-5 CI remains unchanged while PR #84 runs its new tests. Awaiting a fresh CI run on the updated PR head. No merge authorization.
 
 ### Booking workflow clarification
 The current task is a synthetic local Node.js booking workflow: retrieve a synthetic booking policy, plan registered local capabilities, persist a synthetic booking record in SQLite, verify persistence and dependency order, then emit a synthetic confirmation. It is not connected to a booking provider and does not reserve real inventory, take payment or send real messages.
