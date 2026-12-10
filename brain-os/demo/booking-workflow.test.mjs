@@ -13,6 +13,13 @@ test("integrates goal, cognition, persistent memory, bounded actions and evidenc
   try {
     const result = await runBookingWorkflowDemo({ databasePath, reportPath, bookingId: "B-1001" });
     assert.equal(result.cognitive.stages.retrievalCompleted, true);
+    assert.equal(result.planning.strategy, "deterministic_demo_fixture");
+    assert.equal(result.planning.derivedFromCognitiveOutput, false);
+    assert.equal(result.uncertainty.unknownCriteria, 0);
+    assert.equal(result.uncertainty.unresolvedCriteria, 0);
+    assert.ok(result.elapsedMs >= 0);
+    assert.ok(result.resourceUsage.start.rssBytes > 0);
+    assert.ok(Number.isFinite(result.resourceUsage.deltaBytes.heapUsedBytes));
     assert.deepEqual(result.execution.results.map(item => item.status), ["completed", "completed"]);
     assert.deepEqual(result.verification.checks, { bookingPersisted: true, confirmationEmitted: true });
     assert.equal(result.evaluation.completion.status, "completed");
@@ -20,6 +27,9 @@ test("integrates goal, cognition, persistent memory, bounded actions and evidenc
     const report = JSON.parse(await readFile(reportPath, "utf8"));
     assert.equal(report.bookingId, "B-1001");
     assert.equal(report.evaluation.completion.status, "completed");
+    assert.equal(report.planning.derivedFromCognitiveOutput, false);
+    assert.equal(report.uncertainty.unresolvedCriteria, 0);
+    assert.equal(report.resourceUsage.measurement.startsWith("process.memoryUsage snapshots"), true);
     assert.ok(JSON.parse(await readFile(reportPath + ".verification.json", "utf8")).checks.bookingPersisted);
   } finally {
     await rm(directory, { recursive: true, force: true });
