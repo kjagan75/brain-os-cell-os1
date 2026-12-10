@@ -269,3 +269,26 @@ test("rejects observer evidence that the independent verifier cannot validate", 
   assert.equal(result.evidenceRecords.length, 0);
   assert.equal(result.tracePersistence.persisted, true);
 });
+
+test("does not report verified status when the trace cannot be persisted", async t => {
+  const f = await fixture(t);
+  const result = await runApprovedObservedTask({
+    ...f.common,
+    review: f.review,
+    reviewerAttestation: { fixture: "approved-by-test" },
+    ledger: f.ledger,
+    executionId: "local-execution-trace-write-failure-001",
+    attemptId: "local-attempt-trace-write-failure-001",
+    observerId: "local-state-observer@1",
+    observeStep: observer(f.state),
+    verifyEvidenceRecord: evidenceVerifier(f.state),
+    assessCriterion: assessor(),
+    traceStore: { append: async () => { throw new Error("synthetic disk failure"); } },
+    freshnessPolicy,
+    clock
+  });
+  assert.equal(result.reconciliation.completion.verified, true);
+  assert.equal(result.tracePersistence.persisted, false);
+  assert.equal(result.taskCompletion.verified, false);
+  assert.equal(result.taskCompletion.status, "trace_not_persisted");
+});
