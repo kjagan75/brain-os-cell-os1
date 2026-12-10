@@ -69,6 +69,9 @@ function normaliseRelation(input) {
 async function enableWalMode(db, { attempts = 8, initialDelayMs = 10 } = {}) {
   for (let attempt = 0; ; attempt += 1) {
     try {
+      // Changing/confirming journal mode needs a database lock. Concurrent first-open
+      // processes can briefly return SQLITE_BUSY even with busy_timeout configured.
+      // Retry this startup-only pragma with bounded exponential backoff.
       db.pragma("journal_mode = WAL");
       return;
     } catch (error) {
@@ -130,7 +133,7 @@ export class SqliteKnowledgeStore {
     const db = new Database(this.#filePath);
     try {
       db.pragma("busy_timeout = " + this.#busyTimeoutMs);
-      db.pragma("journal_mode = WAL");
+      await enableWalMode(db);
       db.pragma("synchronous = FULL");
       db.pragma("foreign_keys = ON");
       db.exec(`

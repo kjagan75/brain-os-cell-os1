@@ -440,3 +440,51 @@ The journal is append-only, shares the existing E004.1P SQLite dependency, and p
 - Workflow triggers both durable approval/replay and reconciliation tests on this branch and PRs stacked on V0.2-8.1.1.
 - Review baseline: PR #88 exact head `eec73fa5e42ad50277b9caa7430337431d0fed9f`; BRAIN-OS CI run #1051 passed: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48514140110. The earlier #1046 / `7ac0a7c` reference is superseded.
 - **Validation:** BRAIN-OS CI run #1056 passed on implementation head `d317161b088174ba7b8a8af447fd053e8b2ab702`: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48521436982. Both durable approval/replay and reconciliation test steps passed; shared-core and active-milestone validation also passed. Independent review found no remaining issue in the three remediation areas. Synthetic SQLite fixtures only; no external actions, no E005.3 experiment, and no held-out data access. The shared CI retains its existing E005.1 deterministic baseline check. No merge or integration approval is requested.
+
+
+## V0.2-8.1.3 — E004.1P concurrent WAL startup hardening
+- **Branch:** `brain-os-v0.2-8-1-3-wal-startup-contention`, based on PR #89 exact head `475c2c3ce7a634a9cd6bae84279566e08d0a1dc1`; proposed PR #90 remains stacked on PR #89. No merge.
+- **Failure evidence:** PR #89 CI #1060 failed in the existing E004.1P two-process writer regression. The child process raised `SQLITE_BUSY` at `SqliteKnowledgeStore.open()` while executing `PRAGMA journal_mode = WAL`; the other 23 E004.1P tests passed.
+- **Root cause:** `enableWalMode()` already provided bounded exponential retry for `SQLITE_BUSY`, but `open()` bypassed it and executed the WAL pragma directly. Concurrent first-open processes can contend while SQLite establishes/confirms WAL mode; `busy_timeout` alone did not prevent the observed failure.
+- **Fix:** `open()` now awaits the existing `enableWalMode(db)` retry helper after setting `busy_timeout`. The retry is restricted to the startup WAL-mode pragma, retries only `SQLITE_BUSY`, and uses bounded exponential backoff. Other errors still fail closed.
+- **Regression:** the two-independent-process E004.1P test is explicitly named/documented as covering concurrent WAL initialization and writes. It still verifies all 120 records and revision increments survive without loss.
+- **Validation pending:** run the focused E004.1P suite, full BRAIN-OS CI on the exact PR #90 head, and repeat the concurrent-process test to check flakiness. Do not treat PR #89 CI #1059 as proof of this fix.
+- **Scope:** local synthetic SQLite database and child processes only. No external actions, no E005.3 experiment, no seed allocation, and no held-out-data access. PRs #85–#90 remain unmerged; preserve the dependency chain.
+
+- **Validation update:** push CI #1061 passed on source head `5cc2c008c8d8f47312122f825b2098c35ee1b849` (including the full E004.1P suite and shared-core tests); PR CI #1062 also passed, including shared-core and reconciliation/replay contract jobs. Links: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48523342952 and https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48523371741. The two independent full-suite runs both passed the two-process WAL initialization regression. Final tracker commit will require a fresh exact-head CI run.
+
+- **Final tracker-head validation:** after the tracker/handover update, source head `c2a0c1dfb63154958ce5afd869c27f8bf9c778ec` passed push CI #1065 and PR CI #1066. Both shared-core jobs (including E004.1P) and both reconciliation/replay jobs passed. Links: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48523485897 and https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48523495790. These are the latest passing runs before this final tracker note; recheck CI after this note's commit.
+
+
+## V0.2-8.1.3 independent review remediation — 2026-12-10
+- Independent review of PR #90 exact head `38e9935510bb97117d4ceac2312e527695cda95e` found three blocking defects: literal escaped newlines swallowed the WAL helper body, `open()` still bypassed the retry helper, and the intended two-process regression declaration was commented out. The prior green CI did not validate the claimed fix.
+- Remediation: the helper now executes `db.pragma("journal_mode = WAL")` and retries only `SQLITE_BUSY` with bounded exponential backoff; `open()` awaits the helper after configuring `busy_timeout`; the concurrency test is a real test declaration and repeats five fresh-database concurrent first-open trials, checking 120 records, revision 120 and unique IDs each time.
+- Workflow `pull_request.branches` now includes the V0.2-8.1.3 branch so PRs targeting this branch trigger CI. The integrated-demo target condition is also kept consistent with the stacked branch chain.
+- **Validation status:** remediation committed; focused E004.1P and exact-head CI must pass before this change is considered validated. Previous CI #1069 is explicitly superseded and does not validate the corrected code.
+- **Governance:** PRs #85–#90 remain open/draft/unmerged. No E005.3 experiment, seed allocation, held-out data access or external side effect is authorized.
+
+- **Validation update:** corrected exact source/workflow/test head `3a9e098e20e94e9cae2c77b33d2f4556664d90bf` passed BRAIN-OS CI #1078: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48524582273. Shared-core and active-milestone validation passed; the E004.1P concurrent first-open test was discovered and passed (the test runs five fresh-database two-process trials); V0.2-7 durable approval/replay and V0.2-8.1 reconciliation contract jobs passed. The E005.1 deterministic baseline also passed (existing CI baseline only, not a new experiment). The tracker/handover update requires a fresh exact-head CI run.
+
+
+## V0.2 durable approval / reconciliation review remediation — 2026-12-10
+
+**Implementation status:** fixes applied across PRs #85–#87; stacked descendants #88–#90 rebased onto the corrected dependency chain. Exact-head BRAIN-OS CI passed on every current implementation head listed below. All PRs remain open, draft and unmerged.
+
+- **PR #85:** injected host reviewer-attestation verification replaces caller-supplied `verified: true`; verified principal ID and issuer must match the approval's issuer-namespaced reviewer identity. The approval ID includes reviewer issuer. Approval consumption uses `transaction.immediate()`. Shared bounded SQLITE_BUSY-only WAL initialization is applied before schema creation. Regression tests exercise two worker-thread consumers behind a held write lock and simultaneous fresh-database open from two independent Node processes.
+- **PR #86:** reconciliation journal now uses the shared bounded WAL initializer and `transaction.immediate()` for read/append. Added independent-process first-open regression.
+- **PR #87:** already used `transaction.immediate()` for atomic journal append plus authoritative ledger finalization; it now uses the shared WAL initializer and has independent-process startup coverage. Earlier review allegation about deferred transaction mode was explicitly withdrawn after exact-source recheck.
+- **Stack integrity:** PR #86 rebased onto updated #85; #87 onto updated #86; #88 onto updated #87; #89 onto updated #88; #90 onto updated #89. The same PR dependency branches are retained; all six remain unmerged.
+
+### Exact-head validation
+| PR | Exact head | BRAIN-OS CI | Result |
+|---|---|---|---|
+| #85 | `77786a9916e8eaaf431a331e14322b5c1c0431dc` | [#48528943229](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48528943229) | Passed; durable-ledger 12/12 |
+| #86 | `9e41a96737224bec3803b65ae01f93c06cd77f05` | [#48529170026](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48529170026) | Passed; reconciliation 9/9 |
+| #87 | `2958e021f26e6a28e51e9da5fe63e8caca4c9ffe` | [#48529433558](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48529433558) | Passed; ledger 12/12, reconciliation 11/11 |
+| #88 | `0e8594a50c310e27cc09a6a2acb9f64472465ca7` | [#48529770469](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48529770469) | Passed; ledger 12/12, reconciliation 14/14 |
+| #89 | `684b33a1e0a219394a8ec6ed2c9dc8fe098085e5` | [#48529836895](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48529836895) | Passed; ledger 12/12, reconciliation 16/16 |
+| #90 | `2825ca2439342fe1a45c26956dbd65083c5fb308` | [#48529904935](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48529904935) | Passed; ledger 12/12, reconciliation 16/16; shared-core 87/87 |
+
+The #90 exact-head run also confirms the independent-process WAL initialization tests passed for both approval ledger and reconciliation journal. PR #90's E004.1P concurrent first-open test remains green as part of the shared-core suite. E005.1 deterministic baseline is the existing CI baseline only, not a newly authorized experiment.
+
+**Governance:** no PR approvals or merges, no E005.3 experiment, no held-out data access or seed allocation, and no external booking/payment/messaging/inventory actions. The final tracker-only follow-up is validated by the exact-head CI check attached to the resulting PR #90 head; see the PR checks for the current SHA.
