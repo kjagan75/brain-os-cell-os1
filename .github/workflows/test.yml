@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery]
+    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review]
   workflow_dispatch:
 
 permissions:
@@ -40,8 +40,10 @@ jobs:
         run: node --test brain-os/runtime/bounded-executor.test.mjs
       - name: Run BRAIN-OS evaluation and recovery contract tests
         run: node --test brain-os/runtime/task-evaluator.test.mjs
+      - name: Run BRAIN-OS recovery-review contract tests
+        run: node --test brain-os/runtime/recovery-review.test.mjs
       - name: Run BRAIN-OS integrated booking demo tests
-        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref == 'brain-os-v0.1-5-evaluation-recovery' || github.event.pull_request.base.ref == 'brain-os-v0.1-6-integrated-demo-v2' || github.event.pull_request.base.ref == 'brain-os-v0.2-1-deterministic-planner' || github.event.pull_request.base.ref == 'brain-os-v0.2-2-execution-reconciliation' || github.event.pull_request.base.ref == 'brain-os-v0.2-3-structured-recovery'
+        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref == 'brain-os-v0.1-5-evaluation-recovery' || github.event.pull_request.base.ref == 'brain-os-v0.1-6-integrated-demo-v2' || github.event.pull_request.base.ref == 'brain-os-v0.2-1-deterministic-planner' || github.event.pull_request.base.ref == 'brain-os-v0.2-2-execution-reconciliation' || github.event.pull_request.base.ref == 'brain-os-v0.2-3-structured-recovery' || github.event.pull_request.base.ref == 'brain-os-v0.2-4-recovery-review'
         run: npm run test:brain-os-demo
       - name: Run E005.1 deterministic baseline benchmark
         env:

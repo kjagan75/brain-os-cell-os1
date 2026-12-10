@@ -218,3 +218,8 @@ Implementation is on draft PR #81; latest CI run #48478075440 passed on exact he
 ## 17. BRAIN-OS V0.2-4 — recovery review and approval gate
 
 Next increment: add an explicit, deterministic human-review decision contract for V0.2-3 recovery proposals. A review must bind to the exact task, proposal and plan revision and identify the reviewer and review time. Approved proposals may proceed only to a separately validated replanning step; approval is not execution permission. Rejected, stale, mismatched or unreviewed proposals cannot change the plan or run actions. The review decision is auditable, and no automatic retry, memory mutation or external action is introduced. Implementation will be a separate draft PR with focused tests and full BRAIN-OS CI.
+
+
+### V0.2-4 implementation update
+
+Draft PR #82 adds `createRecoveryReviewBinding` and `reviewRecoveryProposal`. SHA-256 digests bind the review to the normalized task, pending proposal and exact versioned plan. Decisions are `approve`, `reject` or `request_revision`; results distinguish approved-for-replanning, rejected, needs-revision and stale. The output explicitly sets `executionAuthorized=false`. Reviewer identity is supplied by the host application; this module does not authenticate users or persist the review ledger. Tests cover valid approval, rejection, revision, stale task/plan/proposal changes, malformed bindings, duplicate review IDs and immutability. PR #82 is draft; CI run #48478956540 passed on exact head f571db7c9792b64566c9b4cbc90686c593d89699. Artifact #16369595650 retained.

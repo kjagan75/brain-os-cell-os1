@@ -232,3 +232,14 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - V0.2-4 is the next increment: recovery review/approval gate bound to exact task, proposal and plan revision. Approval permits only a separate replanning step, never direct execution. Rejected/stale/mismatched proposals remain non-actionable.
 - CI workflow is being extended to trigger for PRs targeting the V0.2-3 branch and to run the integrated-demo suite there, preventing the next stacked PR from silently missing CI.
 - No PR merge, E005 efficacy benchmark or held-out-data access is authorized by this update.
+
+
+## V0.2-4 handover — recovery review gate
+
+- Draft PR #82: `brain-os-v0.2-4-recovery-review`, based on V0.2-3 branch.
+- New module: `brain-os/runtime/recovery-review.mjs`; tests: `recovery-review.test.mjs`.
+- `createRecoveryReviewBinding` computes SHA-256 digests for normalized task, pending recovery proposal and exact versioned plan.
+- `reviewRecoveryProposal` accepts approve/reject/request_revision and emits approved_for_replanning/rejected/needs_revision/stale.
+- Approval authorizes replanning only. `executionAuthorized` is always false. No executor, memory mutation or external calls are invoked.
+- Reviewer identity is trusted as a host-supplied value; authentication and durable audit-ledger persistence are not implemented in this increment.
+- CI run #48478956540 passed on exact head f571db7c9792b64566c9b4cbc90686c593d89699; artifact #16369595650 retained. Do not merge without explicit approval.
