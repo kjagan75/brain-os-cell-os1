@@ -126,7 +126,10 @@ test("runs an approved local action, independently observes it, reconciles and p
   const persisted = f.traceStore.get("local-execution-001");
   assert.equal(persisted.reconciliation.completion.verified, true);
   assert.equal(persisted.observations.length, 1);
+  assert.equal(persisted.approvalLedgerRecord.state, "completed");
+  assert.equal(persisted.approval.reviewerId, "test-reviewer");
   assert.equal(f.traceStore.listByTask(f.common.taskId).length, 1);
+  assert.throws(() => f.traceStore.append(persisted), /UNIQUE constraint/);
 });
 
 test("does not execute when the approval is bound to a different plan", async t => {
