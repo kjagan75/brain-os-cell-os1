@@ -1,3 +1,58 @@
+# AUTHORITATIVE STATUS UPDATE — 2026-12-10
+
+This current status supersedes older active-sprint snapshots below. The canonical E001–E008 sequence remains unchanged; V0.x is the integrated BRAIN-OS product-delivery track, not a replacement experiment numbering system.
+
+## Product and architecture status
+
+BRAIN-OS remains the unified, model-independent cognitive OS. CELL-OS remains its intended distributed cellular substrate. Preserve the existing persistent storage, graph/activation, classification, task engine, task/capability selection, planning, evaluation, execution, recovery and learning components. Do not reduce the project to a reasoning-only engine.
+
+## Existing core status
+
+- **E001:** historical baseline completed.
+- **E002.1–E002.18:** intelligent/adaptive cell and collective experiments completed as historical evidence.
+- **E003.1–E003.5:** accepted within documented synthetic limits.
+- **E004.1 / E004.1P:** persistent knowledge store and shared SQLite persistence implemented; SQLite remains authoritative embedded reference.
+- **E004.1G:** graph/abstraction-summary/cache evaluation retained; Neo4j is an evaluated alternative, not a mandatory runtime dependency.
+- **E004.2A:** deterministic activation engine merged; bounded synchronous activation waves, neuron/synapse state, excitation/inhibition and decay.
+- **E004.2B:** knowledge classification, provenance, confidence, semantic relations and associative retrieval merged.
+- **CIV-001:** integrated cognitive validation foundation retained.
+- **Task engine:** existing task envelope/goal validation, cognitive engine/cycle, deterministic planner, evaluator, recovery-to-replanning, bounded executor, execution authorization and durable approval/reconciliation are foundational and must remain in the architecture.
+- **Task/capability selection:** the current planner selects explicitly registered capabilities through declared criterion mappings, prerequisite evidence and dependency constraints. This is not yet a general autonomous candidate-generation/selection engine; audit the earlier E001 design before declaring that capability complete or rebuilding it.
+- **E005:** active scientific knowledge-improvement workstream; E005.1 remains routine regression baseline. E005.3 experiments, seed allocation and held-out-data access remain prohibited without explicit approval of the frozen protocol and a genuinely fresh development range.
+- **E006:** planned collective intelligence.
+- **E007:** planned broader autonomous Agent OS; builds on the existing task engine rather than starting from zero.
+- **E008:** planned real-world problem solving and cross-domain transfer.
+- **CELL-OS:** original 100-cell concept retained as a research topology (40 compute, 25 memory, 20 communication, 10 control, 5 reserve); not yet a validated distributed cognitive substrate.
+
+## V0.x integrated product status
+
+| Increment | Component | PR / status |
+|---|---|---|
+| V0.2-9.1 | Booking execution approval integration | #94 draft, unmerged |
+| V0.2-9.2 | Booking crash recovery | #95 draft, unmerged |
+| V0.3.1 | General cognitive engine | #96 draft, exact-head CI passed |
+| V0.3.2 | Cognitive result contract | #97 draft |
+| V0.3.3 | Connected memory | #98 draft, exact-head CI passed |
+| V0.3.4 | Memory consolidation and relevance | #99 draft, exact-head CI passed |
+| V0.3.5 | Memory-guided reasoning | #100 draft, final exact-head push and PR CI passed |
+| V0.3.6 | General reasoning end-to-end demonstration | #101 draft, final exact-head push and PR CI passed |
+
+V0.3.6 head: `f8ad84bdb21429a40fadc69aafe345c8faf80ce2`; push CI [#48600062694](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48600062694); PR CI [#48600076018](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48600076018). All listed V0.3 PRs remain draft/unmerged. Do not merge without explicit user approval.
+
+## Next integrated sequence
+
+1. **Task-engine continuity audit:** map task intake, decomposition, candidate generation, capability selection, deterministic planning, evaluation, approval, execution, observation, recovery and learning to existing modules. Reuse what exists; identify only genuine gaps.
+2. **V0.3 reasoning:** structured multi-hop inference, derivation trace, premise/assumption separation, contradiction and uncertainty handling, then causal reasoning. This is a task-engine capability, not a replacement for the engine.
+3. **Memory and storage:** deepen working/episodic/semantic/procedural memory on the existing E004.1P SQLite and E004.2B graph/relations.
+4. **Learning:** proceed through E005 under existing approval and held-out-data rules.
+5. **Collective and agent integration:** E006 then E007, building on task engine and shared memory.
+6. **Real-world transfer:** E008 with independent evaluation and safe execution.
+7. **CELL-OS:** in parallel as a coordinated substrate research track, starting with cell state, local compute/memory, communication, control and small-cluster integration; later test adaptive topology and fault tolerance.
+
+Each increment must preserve and test the complete vertical path and update this roadmap, the master plan and handover. Historical experiment suites must not be rerun as routine CI. The three-workflow policy remains BRAIN-OS CI, Release Validation and Monitor.
+
+---
+
 ## Current delivery status — V0.2-9.1 (2026-12-10)
 
 - **Scope implemented:** the synthetic booking workflow now requires an explicit host-provided human approval provider and host reviewer-attestation verifier before execution. Approval is bound to the exact task digest, plan digest, approved step IDs and allowed action IDs.
