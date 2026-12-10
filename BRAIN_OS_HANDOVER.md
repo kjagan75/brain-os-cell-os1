@@ -191,3 +191,14 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - JSON trace adds elapsed time and start/end process-memory snapshots. These are not peak memory or isolated task resource measurements.
 - The bounded executor is process-local, not a hard OS/container sandbox.
 - Canonical PR #77 remains draft/open/unmerged; latest CI run #48476338088 passed on head 29bf52db1ab9ae5c4eaefa7846baec965c7e31c0. Duplicate PR #78 is closed.
+
+
+
+## V0.2-1 handover update — 2026-12-10
+
+- Branch: `brain-os-v0.2-1-deterministic-planner`; draft PR #79 targets the V0.1-6 integration branch from PR #77.
+- Added `brain-os/runtime/deterministic-planner.mjs` and dedicated tests. The planner maps each success criterion to exactly one explicit registered capability, verifies required validated knowledge is present in the cognitive-cycle output, includes declared dependencies and uses deterministic topological ordering.
+- The booking demo now builds its plan from task criteria and the retrieved validated booking policy, then passes that plan to the bounded executor. No LLM or natural-language capability discovery is used.
+- Tests cover exact coverage, ambiguity/missing coverage, dependencies/order/cycles, task identity, evidence prerequisites, registry/risk mismatch, invalid input builders and bounds.
+- CI workflow includes a dedicated deterministic-planner test step. CI status is pending; do not mark V0.2-1 complete until its exact PR-head run passes.
+- Planner does not execute actions or prove completion. Post-action verification and evidence-gated evaluation remain mandatory.
