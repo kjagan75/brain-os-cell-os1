@@ -141,6 +141,7 @@ export async function runApprovedObservedTask({
     const executionResult = executionResults.get(step.stepId);
     if (!executionResult) continue;
 
+    const observedAt = utc(clock(), "clock()");
     let observed;
     try {
       const candidate = await observeStep({
@@ -149,7 +150,8 @@ export async function runApprovedObservedTask({
         step: safeClone(step, "step"),
         executionResult: safeClone(executionResult, "executionResult"),
         executionId,
-        attemptId
+        attemptId,
+        observedAt
       });
       if (!candidate || typeof candidate !== "object" || Array.isArray(candidate) ||
           !OBSERVATION_STATUSES.has(candidate.status) ||
@@ -169,19 +171,21 @@ export async function runApprovedObservedTask({
           planId,
           step: safeClone(step, "step"),
           executionId,
-          attemptId
+          attemptId,
+          observedAt
         });
         if (!verified || typeof verified !== "object" || Array.isArray(verified) ||
             verified.verified !== true || verified.evidenceRecordId !== evidenceRecordId ||
             verified.taskId !== task.id || verified.planId !== planId ||
             verified.status !== "validated" ||
             !verified.provenance || typeof verified.provenance.sourceRef !== "string" ||
-            !verified.provenance.sourceRef.trim()) {
+            !verified.provenance.sourceRef.trim() || typeof verified.capturedAt !== "string") {
           throw new Error("independent evidence verifier did not validate the scoped evidence record");
         }
         normalizedEvidence.push({
           ...safeClone(verified, "verified evidence record"),
-          evidenceRecordId
+          evidenceRecordId,
+          capturedAt: utc(verified.capturedAt, "verifiedEvidence.capturedAt")
         });
       }
       observed = { ...candidate, evidenceRecords: normalizedEvidence };
@@ -194,7 +198,6 @@ export async function runApprovedObservedTask({
       };
     }
 
-    const observedAt = utc(clock(), "clock()");
     const stepEvidenceIds = [];
     const candidateEvidenceIds = observed.evidenceRecords.map(item => item.evidenceRecordId);
     if (new Set(candidateEvidenceIds).size !== candidateEvidenceIds.length ||
@@ -214,7 +217,7 @@ export async function runApprovedObservedTask({
           evidenceRecordId,
           taskId: task.id,
           planId,
-          capturedAt: observedAt
+          capturedAt: utc(record.capturedAt, "verifiedEvidence.capturedAt")
         });
         stepEvidenceIds.push(evidenceRecordId);
       }
