@@ -36,7 +36,10 @@ function canonicalJson(value, seen = new Set()) {
   seen.add(value);
   let result;
   if (Array.isArray(value)) {
-    result = "[" + value.map(item => canonicalJson(item, seen)).join(",") + "]";
+    result = "[" + Array.from({ length: value.length }, (_, index) => {
+      if (!(index in value)) throw new TypeError("plan contains a sparse array");
+      return canonicalJson(value[index], seen);
+    }).join(",") + "]";
   } else {
     const keys = Object.keys(value).sort();
     result = "{" + keys.map(key => {
@@ -178,7 +181,7 @@ export function reconcilePlanObservations({
         !nonEmpty(observation.observationId) || !nonEmpty(observation.taskId) ||
         !nonEmpty(observation.planId) || !nonEmpty(observation.stepId) ||
         !nonEmpty(observation.actionId) || !nonEmpty(observation.attemptId) ||
-        !nonEmpty(observation.observer) || !OBSERVATION_STATUSES.has(observation.status) ||
+        !nonEmpty(observation.observer) || observation.schemaVersion !== 1 || !OBSERVATION_STATUSES.has(observation.status) ||
         !observation.provenance || !nonEmpty(observation.provenance.sourceRef)) {
       throw new TypeError("observation record is malformed");
     }
@@ -310,7 +313,7 @@ export function reconcilePlanObservations({
         !nonEmpty(assessment.assessmentId) || !nonEmpty(assessment.criterionId) ||
         !nonEmpty(assessment.taskId) || !nonEmpty(assessment.planId) ||
         !ASSESSMENT_STATUSES.has(assessment.status) || !assessment.assessor ||
-        !nonEmpty(assessment.assessor.identity) || !nonEmpty(assessment.assessor.method)) {
+        !nonEmpty(assessment.assessor.identity) || !nonEmpty(assessment.assessor.method) || !nonEmpty(assessment.assessedAt)) {
       throw new TypeError("criterion assessment is malformed");
     }
     if (assessmentIds.has(assessment.assessmentId)) {
@@ -337,6 +340,11 @@ export function reconcilePlanObservations({
       return { criterionId, criterion, status: "unknown", observationIds: [], evidenceRecordIds: [] };
     }
     const assessment = items[0];
+    const assessmentFreshness = freshness(assessment.assessedAt, timePolicy, "assessment.assessedAt");
+    if (assessmentFreshness !== "fresh") {
+      unresolved.push({ recordId: assessment.assessmentId, reason: "assessment_" + assessmentFreshness });
+      return { criterionId, criterion, status: "unknown", observationIds: [], evidenceRecordIds: [] };
+    }
     const observationRefs = uniqueStringArray(assessment.observationIds, "assessment.observationIds");
     const evidenceRefs = uniqueStringArray(assessment.evidenceRecordIds, "assessment.evidenceRecordIds");
     const obsById = new Map(selectedObservations.map(item => [item.observationId, item]));
@@ -367,11 +375,12 @@ export function reconcilePlanObservations({
 
   const allStepsComplete = stepResults.every(item => item.status === "completed");
   const allCriteriaSatisfied = criterionResults.every(item => item.status === "satisfied");
-  const hasBlocked = stepResults.some(item => ["blocked", "blocked_by_dependency", "failed", "timed_out"].includes(item.status));
+  const hasBlocked = stepResults.some(item => ["blocked", "blocked_by_dependency"].includes(item.status));
+  const hasFailure = stepResults.some(item => ["failed", "timed_out"].includes(item.status)) ||
+    criterionResults.some(item => item.status === "not_satisfied");
   const verified = Boolean(selectedAttemptId && allStepsComplete && allCriteriaSatisfied && rejected.length === 0 && unresolved.length === 0);
   const completionStatus = verified ? "verified" : hasBlocked ? "blocked" :
-    stepResults.some(item => item.status === "failed") || criterionResults.some(item => item.status === "not_satisfied")
-      ? "incomplete" : "needs_evidence";
+    hasFailure ? "incomplete" : "needs_evidence";
 
   return Object.freeze({
     schemaVersion: 1,
