@@ -17,13 +17,13 @@ const capabilities = [
   },
   {
     actionId: "language.translate-with-qwen",
-    risk: "low",
+    risk: "consequential",
     satisfiesCriteria: [criteria[1]],
     buildInput: () => ({ operation: "invoke Qwen-MT Tamil-to-English adapter" })
   },
   {
     actionId: "language.explain-with-qwen",
-    risk: "low",
+    risk: "consequential",
     satisfiesCriteria: [criteria[2]],
     dependsOn: ["language.translate-with-qwen"],
     buildInput: () => ({ operation: "invoke Qwen explanation adapter after translation" })
@@ -43,9 +43,13 @@ const registry = new Map(capabilities.map(item => [
 export async function runQwenThirukkuralTask({
   tamil = DEFAULT_KURAL,
   adapter = createQwenLanguageAdapter(),
+  allowExternalProviderCalls = false,
   createdAt = "2026-12-10T12:00:00.000Z"
 } = {}) {
   if (typeof tamil !== "string" || !tamil.trim()) throw new TypeError("Tamil input is required");
+  if (allowExternalProviderCalls !== true) {
+    throw new Error("external Qwen calls require explicit allowExternalProviderCalls: true");
+  }
   if (!adapter || typeof adapter.translateTamilToEnglish !== "function" ||
       typeof adapter.explainTamilKural !== "function") {
     throw new TypeError("a Qwen-compatible language adapter is required");
@@ -118,7 +122,7 @@ export { DEFAULT_KURAL };
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1])) {
   const tamil = process.argv.slice(2).join(" ").trim() || DEFAULT_KURAL;
   try {
-    const result = await runQwenThirukkuralTask({ tamil });
+    const result = await runQwenThirukkuralTask({ tamil, allowExternalProviderCalls: true });
     process.stdout.write(JSON.stringify(result, null, 2) + "\n");
   } catch (error) {
     process.stderr.write(`BRAIN-OS Qwen Thirukkural task failed: ${error.message}\n`);
