@@ -423,3 +423,14 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - **Second CI feedback / correction:** PR CI #1153 found the worker test incorrectly expected each process to observe the peer's writes before exiting. The assertion now permits each process to observe its own 60 writes or both workers' 120 writes; the authoritative parent-process check still requires all 120 unique records and revision 120 after both workers finish. Corrective test commit: `70a8cb65ac35ee3b291969f8c1671461d0d3bb3c`. The five-trial test remains unvalidated until a fresh exact-head CI run passes.
 
 - **Validation passed:** exact-head PR CI #1158 ([run 48537942086](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48537942086)) completed successfully on the tracker head immediately before this evidence note. The dedicated `Run E004.1P concurrent WAL startup regression` step is green, as are the shared-core/active-milestone suite and interrupted-execution reconciliation contract job. The dedicated regression executed five independent fresh-database trials; each trial completed two concurrent writer processes and verified the combined 120 records, revision 120 and 120 unique IDs. The tracker evidence note itself changes PR #90's head, so re-run CI on the resulting final documentation head before closing this task.
+
+
+## V0.2-9.2 handover — synthetic booking crash recovery (2026-12-10)
+
+- Start from branch `brain-os-v0.2-9-2-booking-crash-recovery`, based on V0.2-9.1 draft PR #94 exact head `a946ee65c3a1e52263123e9a2ec8f2ac9172e08d`.
+- New `brain-os/demo/booking-recovery.mjs` observes durable booking and confirmation records, locates the matching consumed approval, and asks a host-supplied recovery provider for an independently reviewed decision.
+- Recovery records through `SqliteExecutionReconciliationJournal` in the same approval-ledger SQLite file. It does not execute or retry actions and cannot reuse the consumed approval.
+- Both booking and confirmation must exist before completion can be confirmed. Partial state must remain unknown. Failure is rejected if either durable side effect exists. Confirmed outcomes still require host-verified evidence and a recovery reviewer distinct from the original approver.
+- Tests and dedicated CI step added for recovery outcomes; exact-head CI is pending. Recheck all workflow jobs after final tracker updates.
+- PR #94 remains draft/unmerged. The new V0.2-9.2 PR is intended to target PR #94's branch so the dependency chain remains explicit.
+- No E005.3 experiment, seed allocation, held-out-data access, external service action, PR approval or merge.
