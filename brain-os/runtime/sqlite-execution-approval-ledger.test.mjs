@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
+import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 const require = createRequire(new URL("../../e0041p/package.json", import.meta.url));
 const Database = require("better-sqlite3");
@@ -197,7 +198,7 @@ test("consumed approval remains non-replayable after process restart", async t =
   const approvalId = approved.approvalRecord.approvalId;
   ledger.consume({ approvalId, task, plan, executionId: "execution-restart", now: "2026-12-10T10:02:00.000Z" });
   ledger.close();
-  const reopened = await new SqliteExecutionApprovalLedger({ filePath: path }).open();
+  const reopened = await new SqliteExecutionApprovalLedger({ filePath: path, verifyReviewerAttestation }).open();
   assert.equal(reopened.get(approvalId).state, "consumed");
   assert.throws(() => reopened.consume({
     approvalId, task, plan, executionId: "execution-after-restart", now: "2026-12-10T10:03:00.000Z"
@@ -207,7 +208,7 @@ test("consumed approval remains non-replayable after process restart", async t =
 
 test("rejects rejected approvals, duplicate IDs and invalid execution IDs", async t => {
   const path = await fixture(t);
-  const ledger = await new SqliteExecutionApprovalLedger({ filePath: path }).open();
+  const ledger = await new SqliteExecutionApprovalLedger({ filePath: path, verifyReviewerAttestation }).open();
   const rejected = reviewPlanExecution({
     task, plan, review: {
       decision: "reject", reviewerId: "reviewer-1", reviewedAt, expiresAt, binding,
@@ -215,8 +216,8 @@ test("rejects rejected approvals, duplicate IDs and invalid execution IDs", asyn
     }
   });
   assert.throws(() => ledger.create({ approvalRecord: rejected.approvalRecord, reviewerAttestation: attestation, createdAt: reviewedAt }), /approved_for_execution/);
-  ledger.create({ approvalRecord: approved.approvalRecord, reviewerIdentity: identity, createdAt: reviewedAt });
-  assert.throws(() => ledger.create({ approvalRecord: approved.approvalRecord, reviewerIdentity: identity, createdAt: reviewedAt }), /UNIQUE constraint/);
+  ledger.create({ approvalRecord: approved.approvalRecord, reviewerAttestation: attestation, createdAt: reviewedAt });
+  assert.throws(() => ledger.create({ approvalRecord: approved.approvalRecord, reviewerAttestation: attestation, createdAt: reviewedAt }), /UNIQUE constraint/);
   assert.throws(() => ledger.consume({
     approvalId: approved.approvalRecord.approvalId, task, plan, executionId: " ",
     now: "2026-12-10T10:02:00.000Z"
@@ -227,8 +228,8 @@ test("rejects rejected approvals, duplicate IDs and invalid execution IDs", asyn
 
 test("durable handoff consumes before executing and records the matching outcome", async t => {
   const path = await fixture(t);
-  const ledger = await new SqliteExecutionApprovalLedger({ filePath: path }).open();
-  ledger.create({ approvalRecord: approved.approvalRecord, reviewerIdentity: identity, createdAt: reviewedAt });
+  const ledger = await new SqliteExecutionApprovalLedger({ filePath: path, verifyReviewerAttestation }).open();
+  ledger.create({ approvalRecord: approved.approvalRecord, reviewerAttestation: attestation, createdAt: reviewedAt });
   const calls = [];
   const registry = createActionRegistry([{
     actionId: "synthetic.prepare", risk: "low",
@@ -256,7 +257,7 @@ test("durable handoff consumes before executing and records the matching outcome
 
 test("durable handoff records executor failure and never releases the approval", async t => {
   const ledger = await new SqliteExecutionApprovalLedger({ filePath: await fixture(t), verifyReviewerAttestation }).open();
-  ledger.create({ approvalRecord: approved.approvalRecord, reviewerIdentity: identity, createdAt: reviewedAt });
+  ledger.create({ approvalRecord: approved.approvalRecord, reviewerAttestation: attestation, createdAt: reviewedAt });
   const registry = createActionRegistry([{
     actionId: "synthetic.prepare", risk: "low",
     execute: async () => { throw new Error("synthetic adapter failure"); }
