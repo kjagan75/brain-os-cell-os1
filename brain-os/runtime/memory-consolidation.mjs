@@ -4,11 +4,12 @@ import {
 } from "../../e0042b/src/knowledge-classification.mjs";
 
 const TOKEN_PATTERN = /[\p{L}\p{M}\p{N}]+/gu;
+const STOP_WORDS = new Set(["a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "with", "by", "from", "is", "are", "was", "were", "be", "this", "that", "as", "at", "into"]);
 const MAX_RECORDS = 2000;
 const VALID_RELATION_STATUSES = new Set(["proposed", "validated"]);
 
 function tokens(value) {
-  return [...new Set(String(value).normalize("NFKC").toLocaleLowerCase().match(TOKEN_PATTERN) ?? [])];
+  return [...new Set((String(value).normalize("NFKC").toLocaleLowerCase().match(TOKEN_PATTERN) ?? []).filter(token => !STOP_WORDS.has(token)))];
 }
 
 function parseTime(value, label) {
