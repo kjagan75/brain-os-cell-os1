@@ -73,7 +73,7 @@ test("end-to-end task uses shared cognitive plan before invoking translation the
       return { text: "A separate model explanation.", provider: "mock-qwen", model: "qwen-plus", epistemicStatus: "model_generated_unverified" };
     }
   };
-  const result = await runQwenThirukkuralTask({ adapter });
+  const result = await runQwenThirukkuralTask({ adapter, allowExternalProviderCalls: true });
   assert.equal(result.input.text, DEFAULT_KURAL);
   assert.equal(result.output.translation.text, "A real model translation.");
   assert.equal(result.output.explanation.text, "A separate model explanation.");
@@ -89,6 +89,14 @@ test("end-to-end task uses shared cognitive plan before invoking translation the
   assert.equal(result.execution.externallyExecuted, true);
   assert.equal(result.validation.status, "not_independently_verified");
   assert.equal(result.validation.humanReviewRequired, true);
+});
+
+test("external provider calls require explicit caller consent", async () => {
+  const adapter = {
+    async translateTamilToEnglish() { throw new Error("must not be called"); },
+    async explainTamilKural() { throw new Error("must not be called"); }
+  };
+  await assert.rejects(() => runQwenThirukkuralTask({ adapter }), /explicit allowExternalProviderCalls/);
 });
 
 test("CLI input default is the Kural 391 text", () => {
