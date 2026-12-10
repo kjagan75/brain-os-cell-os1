@@ -213,3 +213,14 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - Recovery output identifies related action IDs and remains advisory; no automatic retry or memory mutation.
 - Booking demo passes the exact generated plan to evaluation.
 - Dedicated evaluator tests cover complete/failed/partial/out-of-order execution, missing coverage and malformed traces. CI run #48477636366 passed on exact head 87ab0384184978b26e2369c239227833836ca1a3; artifact #16369210925 retained.
+
+
+
+## V0.2-3 handover update — 2026-12-10
+
+- Branch: `brain-os-v0.2-3-structured-recovery`; draft PR #81 targets V0.2-2 branch `brain-os-v0.2-2-execution-reconciliation`.
+- Evaluation recovery now emits typed proposals: `repair_execution`, `collect_evidence`, or `revise_plan`.
+- Each proposal includes cause, criterion/action lineage, stable ID, recommendation, human-approval requirement and `autoExecutable=false`.
+- Completed tasks have no proposals; recovery status and auto-execution policy are explicit.
+- No automatic retry, action execution, memory mutation or belief revision is permitted.
+- Dedicated tests cover action failure, missing evidence, counter-evidence and unassociated helper failures. CI pending.
