@@ -15,8 +15,8 @@ test("demonstrates a general reasoning task through retrieval, evidence, reasoni
   assert.equal(result.cognition.reasoning.contradictions[0].reviewRequired, true);
   assert.deepEqual(result.cognition.reasoning.knowledgeGaps, []);
   assert.deepEqual(result.planning.plan.actions.map(item => item.actionId), [
-    "reasoning.identify-resistive-forces",
     "reasoning.explain-inertia",
+    "reasoning.identify-resistive-forces",
     "reasoning.trace-energy-transfer"
   ]);
   assert.deepEqual(result.planning.plan.actions[2].dependsOn, [result.planning.plan.actions[0].stepId]);
