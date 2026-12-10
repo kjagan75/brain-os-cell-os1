@@ -634,3 +634,24 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 
 
 - **V0.3.6 implementation validation passed:** final implementation head `667411c40b7d69f1bd6c40ba734ecd039d69482a` passed push CI [48599865432](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48599865432) and PR CI [48599880530](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48599880530). The shared-core suite and focused general-reasoning demo tests passed. The first demo test run caught two incorrect test expectations about stable lexical action ordering and the dependency step index; the test assertions were corrected to match the planner's deterministic topological ordering. No implementation gate was relaxed. This tracker-only follow-up is pending exact-head CI.
+
+
+## V0.3.15 handover — Thirukkural knowledge task through the shared cognitive engine
+
+- **Branch:** `brain-os-v0.3-15-thirukkural-knowledge-task`, stacked on V0.3.14 branch `brain-os-v0.3-14-multi-task-end-to-end`. Draft PR targets V0.3.14 to preserve the dependency chain.
+- **Goal:** demonstrate Thirukkural 391: retain the Tamil couplet, provide a separately labelled illustrative English rendering, and explain its meaning.
+- **Shared path:** explicit goal and criteria → host-supplied local knowledge retrieval → relevance/evidence classification → deterministic capability coverage and dependency plan. No translation-specific engine or parallel cognitive path.
+- **Epistemic boundary:** the Tamil text, illustrative English rendering and interpretation are separate records. The English rendering is not claimed as a canonical published translation; the small local fixture is not claimed as externally verified.
+- **Execution boundary:** plan-only demonstration. No LLM, network retrieval, external side effects or execution. Completion remains `not_evaluated`.
+- **Commands:** `npm run brain-os:thirukkural`; `npm run test:brain-os-thirukkural`.
+- **Validation:** pending exact-head push and PR CI, including the dedicated test and shared-core regression suite.
+- **V0.3.14 review note:** exact-head push and PR CI passed on `d4f5eec3e653e108e68c645fbda561f42c383a22` (runs #48656787564 and #48656791881). The structured-data test demonstrates lifecycle reuse but uses a synthetic state fixture; it is not evidence of an independent real-world source of truth.
+- **Governance:** no E005.3 experiment, seed allocation or held-out-data access. PR #109 remains draft/unmerged; no approval or merge.
+
+
+### V0.3.15 evidence-label review correction
+
+- Initial focused CI passed, but independent review found a semantic mismatch: locally supplied, unverified fixture records had been marked `validated` solely because they carried fixture evidence references.
+- Corrected the Tamil input to `observed`; the illustrative English rendering and explanation are `inferred`. Tests now assert zero validated records and the exact provisional classifications.
+- Removed `requiresValidatedKnowledge` from these presentation-only plan capabilities. The demo remains a plan-only example and does not claim that the fixture content is externally verified.
+- Re-run exact-head push and PR CI after this correction before considering V0.3.15 accepted. Latest correction commits: `e5bf8c9` (demo), `f344599` (tests), `e3e1bd7` (handover); CI status to be confirmed on the final branch head.
