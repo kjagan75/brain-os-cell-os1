@@ -376,3 +376,6 @@ Evaluation recovery is now represented as one of three explicit proposal types: 
 ### V0.2-4 — Recovery review and approval gate
 
 **Status:** next increment specified on the V0.2-3 branch; implementation not started. It will add a deterministic review-decision contract bound to the exact task, proposal and plan revision. Approval will authorize only a separately validated replanning step—not execution. Rejected, stale, mismatched or unreviewed proposals remain non-actionable. No automatic retry, memory mutation or external action is in scope.
+
+
+**Implementation update:** draft PR #82 adds a digest-bound review contract and dedicated tests. The review decision is bound to the task, proposal and exact plan; approval authorizes replanning only, never execution. Rejected, needs-revision and stale decisions fail closed. CI pending.
