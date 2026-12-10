@@ -157,12 +157,12 @@ test("recovers from a separate Node process after the original process has exite
     process.stdout.write(JSON.stringify({decision:result.event.decision,state:result.approvalState.state,actionReplayed:result.actionReplayed}));
   `;
   const child = await new Promise((resolve,reject) => {
-    const process = spawn(process.execPath, ["--input-type=module","-e",source,args], {stdio:["ignore","pipe","pipe"]});
+    const childProcess = spawn(process.execPath, ["--input-type=module","-e",source,args], {stdio:["ignore","pipe","pipe"]});
     let stdout="",stderr="";
-    process.stdout.on("data",chunk=>stdout+=chunk);
-    process.stderr.on("data",chunk=>stderr+=chunk);
-    process.on("error",reject);
-    process.on("exit",code=>code===0?resolve(stdout):reject(new Error("recovery child failed: "+stderr)));
+    childProcess.stdout.on("data",chunk=>stdout+=chunk);
+    childProcess.stderr.on("data",chunk=>stderr+=chunk);
+    childProcess.on("error",reject);
+    childProcess.on("exit",code=>code===0?resolve(stdout):reject(new Error("recovery child failed: "+stderr)));
   });
   assert.deepEqual(JSON.parse(child), {
     decision:"confirmed_completed",state:"completed",actionReplayed:false
