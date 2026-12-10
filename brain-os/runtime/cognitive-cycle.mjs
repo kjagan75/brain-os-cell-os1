@@ -20,10 +20,19 @@ function rankKnowledge(records) {
   );
 }
 
+function retrievalTraceOf(record) {
+  const trace = record?.retrievalTrace;
+  if (!trace || typeof trace !== "object" || Array.isArray(trace)) return null;
+  if (!["direct", "associated"].includes(trace.source)) {
+    throw new Error("retrieved knowledge has an unsupported retrieval trace");
+  }
+  if (!Array.isArray(trace.path)) throw new Error("retrieval trace path must be an array");
+  return structuredClone(trace);
+}
+
 /**
- * Run a deliberately small, inspectable cognitive cycle.
- * Retrieval is an injected adapter; no language model or hidden knowledge source is used.
- * This stage assesses evidence quality and exposes open criteria; it does not claim task completion.
+ * Run an inspectable cognitive cycle. Retrieval is injected; no LLM or hidden
+ * knowledge source is used. Associated records are context, not proof.
  */
 export async function runCognitiveCycle({ task, retrieveKnowledge, maxResults = 20 } = {}) {
   const normalizedTask = validateTask(task);
@@ -38,12 +47,23 @@ export async function runCognitiveCycle({ task, retrieveKnowledge, maxResults = 
 
   const records = rawRecords.map(record => {
     if (!VALID_STATUSES.has(record?.status)) throw new Error("retrieved knowledge has an unsupported status");
-    return normalizeKnowledgeRecord(record);
+    return { knowledge: normalizeKnowledgeRecord(record), retrievalTrace: retrievalTraceOf(record) };
   });
-  const ranked = rankKnowledge(records).slice(0, maxResults);
+  const ranked = rankKnowledge(records.map(item => item.knowledge)).slice(0, maxResults);
+  const traceById = new Map(records.map(item => [item.knowledge.id, item.retrievalTrace]));
   const validatedEvidence = ranked.filter(record => record.status === "validated");
   const provisionalKnowledge = ranked.filter(record => ["observed", "inferred", "hypothesis"].includes(record.status));
   const excludedKnowledge = ranked.filter(record => ["refuted", "superseded"].includes(record.status));
+  const associations = ranked.flatMap(record => {
+    const trace = traceById.get(record.id);
+    return trace?.source === "associated" ? [{
+      recordId: record.id,
+      hop: trace.hop,
+      path: trace.path
+    }] : [];
+  });
+  const memoryKinds = Object.fromEntries([...new Set(ranked.map(record => record.kind))]
+    .sort().map(kind => [kind, ranked.filter(record => record.kind === kind).length]));
 
   return Object.freeze({
     schemaVersion: 1,
@@ -59,7 +79,13 @@ export async function runCognitiveCycle({ task, retrieveKnowledge, maxResults = 
       selectedRecordIds: Object.freeze(ranked.map(record => record.id)),
       validatedEvidenceCount: validatedEvidence.length,
       provisionalKnowledgeCount: provisionalKnowledge.length,
-      excludedKnowledgeCount: excludedKnowledge.length
+      excludedKnowledgeCount: excludedKnowledge.length,
+      associatedRecordCount: associations.length
+    }),
+    memory: Object.freeze({
+      retrievedRecordCount: ranked.length,
+      kinds: Object.freeze(memoryKinds),
+      associations: Object.freeze(associations)
     }),
     knowledge: Object.freeze({
       validatedEvidence: Object.freeze(validatedEvidence),
@@ -74,7 +100,7 @@ export async function runCognitiveCycle({ task, retrieveKnowledge, maxResults = 
     }))),
     completion: Object.freeze({
       status: "not_evaluated",
-      reason: "This increment retrieves and classifies evidence; it does not execute or verify success criteria."
+      reason: "Retrieval and evidence classification do not execute actions or verify success criteria."
     })
   });
 }

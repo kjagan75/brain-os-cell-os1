@@ -458,3 +458,17 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - No execution adapter, external side effect, E005.3 experiment, seed allocation, held-out-data access, approval or merge.
 - Exact-head CI pending; do not mark V0.3.2 validated until all required checks pass.
 - Next: V0.3.3 memory integration and relationship retrieval, domain-neutral.
+
+
+## V0.3.3 handover — connected memory integration (2026-12-10)
+
+- Active branch: `brain-os-v0.3-3-connected-memory`, based on V0.3.2 PR #97 head `08437dba8aa575503075c27b96919946e6b31678`.
+- Reuses E004.1P SQLite records/relations and E004.2B associative retrieval. No second memory database or duplicate relationship engine is introduced.
+- New `brain-os/runtime/connected-memory-retriever.mjs` maps shared SQLite records into the existing associative retriever and returns direct plus relation-connected records with inspectable retrieval traces.
+- Default traversal follows validated relations only; proposed edges can be included explicitly and remain visibly proposed. Relation traversal is bounded to five hops maximum.
+- Cognitive cycle exposes `memory.kinds` and `memory.associations`; associated context does not itself become proof of a success criterion.
+- Dedicated tests cover direct and connected retrieval, episodic/semantic/procedural record kinds, restart persistence and relation-status controls.
+- No execution or completion claim: execution remains `not_started`; completion remains `not_evaluated`. No E005.3 experiment, seed allocation, held-out-data access, approval or merge.
+- Exact-head CI passed on corrected head `aa18d56fda129db8e44e1e599c177d060b12784f`: push [48580776348](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48580776348) and PR [48580786705](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48580786705). Shared-core, dedicated connected-memory, cognitive-engine/result, persistent-memory, WAL startup and E005.1 baseline checks passed. This is CI validation only; E005.1 is not a new E005.3 experiment.
+
+- **V0.3.3 first CI feedback:** CI correctly returned four fixture records because the original test query matched them directly; this was a fixture expectation defect, not a retrieval failure. The test query is narrowed to the episode's unique terms to isolate the direct-to-associated path. Corrected exact-head CI is pending.
