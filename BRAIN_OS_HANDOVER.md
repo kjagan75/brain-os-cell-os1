@@ -1,3 +1,16 @@
+# CURRENT AUTHORITATIVE HANDOVER — V0.3.14 (2026-12-10)
+
+- **Active increment:** V0.3.14 — reuse the verified task loop for a second problem type.
+- **PR:** [#109](https://github.com/kjagan75/brain-os-cell-os1/pull/109), draft/open/unmerged; stacked on V0.3.13 PR #108.
+- **Branch:** `brain-os-v0.3-14-multi-task-end-to-end`.
+- **Implementation:** adds a structured contact-normalization task through the existing cognitive engine, deterministic capability planner, exact-plan approval, durable one-use SQLite ledger, bounded local executor, independent observation, independent evidence verification, criterion assessment, reconciliation and append-only trace persistence.
+- **Acceptance example:** `"  Ada Lovelace "` and `" ADA@EXAMPLE.COM "` must independently verify as `Ada Lovelace` and `ada@example.com`.
+- **Safety:** synthetic local state only; no external side effects. No duplicate planner, memory store or approval mechanism. No E005.3 experiment, seed allocation or held-out-data access.
+- **Validation:** exact-head BRAIN-OS CI run [#48656094469](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48656094469) was in progress at the time of this tracker update; validate the final PR head before acceptance.
+- **Next:** inspect exact-head CI and test outcome. If green, independently review the new task scenario and compare the V0.3.12–V0.3.14 stack for a single coherent integration. Keep PRs draft; no approval or merge.
+
+---
+
 ## Current continuation — V0.3.7 task-engine continuity audit (2026-12-10)
 
 - Audit report: `brain-os/runtime/V0.3.7-TASK-ENGINE-CONTINUITY-AUDIT.md`.

@@ -330,3 +330,104 @@ test("does not refresh stale evidence using the runtime observation timestamp", 
   assert.equal(result.taskCompletion.verified, false);
   assert.equal(result.tracePersistence.persisted, true);
 });
+
+
+test("runs a second structured-data task through the same approved, observed and persisted loop", async t => {
+  const f = await fixture(t);
+  const criterion = "The contact record is normalized and independently verified";
+  const goal = "Normalize a contact record and verify the resulting local state";
+  const taskId = "structured-data-task-002";
+  const actionId = "data.normalize-contact";
+  const registry = createActionRegistry([{
+    actionId,
+    risk: "low",
+    execute: async ({ input }) => {
+      f.state.value = {
+        name: input.record.name.trim(),
+        email: input.record.email.trim().toLowerCase()
+      };
+      return { accepted: true };
+    }
+  }]);
+  const capabilities = [{
+    actionId,
+    risk: "low",
+    satisfiesCriteria: [criterion],
+    buildInput: () => ({
+      record: { name: "  Ada Lovelace  ", email: " ADA@EXAMPLE.COM " }
+    })
+  }];
+  const task = {
+    ...f.common,
+    taskId,
+    goal,
+    successCriteria: [criterion],
+    capabilities,
+    registry
+  };
+  const cognitive = await runCognitiveEngine(task);
+  const binding = createExecutionApprovalBinding({
+    task: cognitive.task,
+    plan: cognitive.planning.plan
+  });
+  const review = {
+    decision: "approve",
+    reviewerId: "test-reviewer",
+    reviewerIssuer: "brain-os-test",
+    reviewedAt: "2026-12-10T12:00:30.000Z",
+    expiresAt: "2026-12-10T12:10:30.000Z",
+    binding,
+    approvedStepIds: cognitive.planning.plan.actions.map(step => step.stepId),
+    allowedActionIds: [...new Set(cognitive.planning.plan.actions.map(step => step.actionId))]
+  };
+
+  const result = await runApprovedObservedTask({
+    ...task,
+    review,
+    reviewerAttestation: { fixture: "approved-by-test" },
+    ledger: f.ledger,
+    executionId: "structured-data-execution-002",
+    attemptId: "structured-data-attempt-002",
+    observerId: "structured-data-observer@1",
+    observeStep: async () => ({
+      status: "completed",
+      provenance: { sourceRef: "fixture:normalized-contact-readback" },
+      evidenceRecords: [{
+        evidenceRecordId: "normalized-contact-evidence-002",
+        content: JSON.stringify(f.state.value)
+      }]
+    }),
+    verifyEvidenceRecord: async (record, context) => {
+      const expected = { name: "Ada Lovelace", email: "ada@example.com" };
+      const verified = JSON.stringify(f.state.value) === JSON.stringify(expected) &&
+        record.content === JSON.stringify(expected);
+      return {
+        verified,
+        evidenceRecordId: record.evidenceRecordId,
+        taskId: context.task.id,
+        planId: context.planId,
+        status: verified ? "validated" : "observed",
+        capturedAt: context.observedAt,
+        provenance: { sourceRef: "fixture:independent-normalization-check" }
+      };
+    },
+    assessCriterion: async ({ observations, evidenceRecords }) => ({
+      status: observations.some(item => item.status === "completed") &&
+        evidenceRecords.some(item => item.status === "validated")
+        ? "satisfied" : "not_satisfied",
+      observationIds: observations.map(item => item.observationId),
+      evidenceRecordIds: evidenceRecords.map(item => item.evidenceRecordId),
+      assessor: { identity: "test-contact-assessor", method: "exact-normalized-record-comparison" }
+    }),
+    traceStore: f.traceStore,
+    freshnessPolicy,
+    clock
+  });
+
+  assert.deepEqual(f.state.value, { name: "Ada Lovelace", email: "ada@example.com" });
+  assert.equal(result.execution.status, "execution_completed");
+  assert.equal(result.reconciliation.completion.verified, true);
+  assert.equal(result.taskCompletion.verified, true);
+  assert.equal(result.tracePersistence.persisted, true);
+  assert.equal(f.traceStore.get("structured-data-execution-002").task.id, taskId);
+});
