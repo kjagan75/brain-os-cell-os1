@@ -1,5 +1,19 @@
 # BRAIN-OS / CELL-OS experiment roadmap
 
+## Current delivery overlay — 2026-12-10
+
+This delivery overlay is authoritative for the active BRAIN-OS Agent OS vertical slice; older dated snapshots below are retained for audit.
+
+- **Delivery method:** Agile increments with deep engineering, deterministic tests and review inside each increment. No speculative multi-month phase; each small increment has a defined contract, tests, CI evidence and a tracker update.
+- **Active application:** a local, synthetic Node.js booking workflow used only as a repeatable task environment. It creates a synthetic booking record in local SQLite, verifies persistence and ordering, and emits a synthetic confirmation only after persistence. It does not contact a booking provider, reserve real inventory, take payment or send a real message.
+- **Current slice:** V0.2-5 — Recovery-to-replanning integration. V0.2-4 review gate is implemented and CI passed; PR #82 remains draft/open/unmerged. The V0.2-4 CI target list was corrected on its branch before this increment.
+- **V0.2-5 contract:** accept only an approved_for_replanning review bound to the exact current task, proposal and original plan; revalidate the binding; build a deterministic revised plan from current cognitive evidence and registered capabilities; produce an explicit original-versus-revised action comparison; never execute actions, retry, mutate knowledge or call external systems. Replanning approval is not execution approval.
+- **Current PR:** [#83](https://github.com/kjagan75/brain-os-cell-os1/pull/83), draft/open/unmerged. CI run [#48480608776](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48480608776) passed on exact PR head `61c0b2c478285f4d334af107897a4ac42875a5c5`; all workflow steps passed and artifact #16370287783 was retained to 2027-03-10. PR creation and validation are complete; review/merge remain separate.
+- **No merge authorization:** PRs remain draft/unmerged unless the user explicitly approves a merge.
+- **E005 boundary:** E005 detector candidate remains unaccepted; use the previously confirmed detector as the safe fallback. E005.3.12 design/benchmark and any held-out evaluation remain blocked pending explicit design approval and a genuinely fresh development seed range.
+- **Deferred:** Thirukkural/language application, coding application, web research integration, and other application-specific work remain deferred until the shared core vertical slice is complete.
+
+
 > **Canonical long-range plan:** [BRAIN-OS Master Plan](BRAIN_OS_MASTER_PLAN.md). This file records experiment sequencing, verified status and evidence. Historical snapshots below are retained for audit; the latest dated status block is authoritative.
 
 ## Operating rules

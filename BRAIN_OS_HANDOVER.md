@@ -1,5 +1,28 @@
 # BRAIN-OS / CELL-OS — Continuity Handover
 
+## Current handover — 2026-12-10
+
+**Repository source of truth:** https://github.com/kjagan75/brain-os-cell-os1
+
+### Active delivery
+- Method: Agile increments with deeper engineering inside each increment; tests, CI, review and tracker updates are part of every increment.
+- Active branch: `brain-os-v0.2-5-recovery-to-replanning`, based on the V0.2-4 recovery-review branch after its CI trigger list was fixed.
+- Active scope: consume only a current human-approved recovery review; verify its exact task/proposal/plan digest binding; produce a deterministic revised plan and explicit diff; do not execute actions, retry, mutate knowledge or call external systems.
+- V0.2-4 PR #82 remains draft/open/unmerged. Latest run #48479054887 passed on head `536b9d11f3cbca6fc12f66ef2db847198ec3cbe3`.
+- [PR #83](https://github.com/kjagan75/brain-os-cell-os1/pull/83) is draft/open/unmerged. CI run [#48480608776](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48480608776) passed on exact PR head `61c0b2c478285f4d334af107897a4ac42875a5c5`; all workflow steps passed. Artifact #16370287783 (`e005.1-baseline-report`) was retained to 2027-03-10.
+- Next increment after review/approval of this PR: V0.2-6 — separate execution authorization and controlled execution handoff; do not combine it with replanning approval.
+
+### Booking workflow clarification
+The current task is a synthetic local Node.js booking workflow: retrieve a synthetic booking policy, plan registered local capabilities, persist a synthetic booking record in SQLite, verify persistence and dependency order, then emit a synthetic confirmation. It is not connected to a booking provider and does not reserve real inventory, take payment or send real messages.
+
+### Non-negotiable controls
+- No merge without explicit user approval.
+- CI success is engineering validation, not scientific acceptance.
+- E005 candidate detector is not accepted; use the previously confirmed detector as fallback.
+- Do not run E005.3.12 or access held-out data without explicit design approval and a genuinely fresh development seed range approved by the user.
+- Thirukkural/language, coding application and web research application work remain deferred until the shared-core vertical slice is complete.
+
+
 Last maintained: 2026-12-06
 
 ## Purpose
