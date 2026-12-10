@@ -90,6 +90,21 @@ function observer(state) {
   });
 }
 
+function evidenceVerifier(state) {
+  return async (record, context) => {
+    const verified = state.value === "brain-os-local-slice" &&
+      record.evidenceRecordId === "local-state-readback-001";
+    return {
+      verified,
+      evidenceRecordId: record.evidenceRecordId,
+      taskId: context.task.id,
+      planId: context.planId,
+      status: verified ? "validated" : "observed",
+      provenance: { sourceRef: "fixture:independent-evidence-verifier" }
+    };
+  };
+}
+
 function assessor() {
   return async ({ observations, evidenceRecords }) => ({
     status: observations.some(item => item.status === "completed") ? "satisfied" : "not_satisfied",
@@ -111,6 +126,7 @@ test("runs an approved local action, independently observes it, reconciles and p
     attemptId: "local-attempt-001",
     observerId: "local-state-observer@1",
     observeStep: observer(f.state),
+    verifyEvidenceRecord: evidenceVerifier(f.state),
     assessCriterion: assessor(),
     traceStore: f.traceStore,
     freshnessPolicy,
@@ -143,6 +159,7 @@ test("does not execute when the approval is bound to a different plan", async t 
     attemptId: "local-attempt-stale-001",
     observerId: "local-state-observer@1",
     observeStep: observer(f.state),
+    verifyEvidenceRecord: evidenceVerifier(f.state),
     assessCriterion: assessor(),
     traceStore: f.traceStore,
     freshnessPolicy,
@@ -168,6 +185,7 @@ test("persists an unverified outcome when independent evidence is missing", asyn
       provenance: { sourceRef: "fixture:observer-without-proof" },
       evidenceRecords: []
     }),
+    verifyEvidenceRecord: evidenceVerifier(f.state),
     assessCriterion: async ({ observations }) => ({
       status: "satisfied",
       observationIds: observations.map(item => item.observationId),
@@ -196,6 +214,7 @@ test("observer and assessor failures are retained as unknown and never become ve
     attemptId: "local-attempt-observer-failure-001",
     observerId: "local-state-observer@1",
     observeStep: async () => { throw new Error("independent state readback unavailable"); },
+    verifyEvidenceRecord: evidenceVerifier(f.state),
     assessCriterion: async () => ({
       status: "invalid",
       observationIds: [],
@@ -209,5 +228,44 @@ test("observer and assessor failures are retained as unknown and never become ve
   assert.equal(result.taskCompletion.verified, false);
   assert.equal(result.observations[0].status, "unknown");
   assert.equal(result.criterionAssessments[0].status, "unknown");
+  assert.equal(result.tracePersistence.persisted, true);
+});
+
+test("rejects observer evidence that the independent verifier cannot validate", async t => {
+  const f = await fixture(t);
+  const result = await runApprovedObservedTask({
+    ...f.common,
+    review: f.review,
+    reviewerAttestation: { fixture: "approved-by-test" },
+    ledger: f.ledger,
+    executionId: "local-execution-unverified-evidence-001",
+    attemptId: "local-attempt-unverified-evidence-001",
+    observerId: "local-state-observer@1",
+    observeStep: async () => ({
+      status: "completed",
+      provenance: { sourceRef: "fixture:observer-claim-only" },
+      evidenceRecords: [{ evidenceRecordId: "forged-evidence-001" }]
+    }),
+    verifyEvidenceRecord: async (record, context) => ({
+      verified: false,
+      evidenceRecordId: record.evidenceRecordId,
+      taskId: context.task.id,
+      planId: context.planId,
+      status: "observed",
+      provenance: { sourceRef: "fixture:verification-rejected" }
+    }),
+    assessCriterion: async ({ observations }) => ({
+      status: "satisfied",
+      observationIds: observations.map(item => item.observationId),
+      evidenceRecordIds: ["forged-evidence-001"],
+      assessor: { identity: "test-state-assessor", method: "forged-claim" }
+    }),
+    traceStore: f.traceStore,
+    freshnessPolicy,
+    clock
+  });
+  assert.equal(result.taskCompletion.verified, false);
+  assert.equal(result.observations[0].status, "unknown");
+  assert.equal(result.evidenceRecords.length, 0);
   assert.equal(result.tracePersistence.persisted, true);
 });
