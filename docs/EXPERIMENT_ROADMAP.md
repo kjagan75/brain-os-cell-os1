@@ -553,3 +553,6 @@ The dependency chain is not cleared for a sequential merge that leaves PR #89's 
 - Commits: regression test `a1541fccfc4f1331c183de18583424f11e473694`; workflow `d988c18aeadc25d19dda504b8ad5aee405bc775b`.
 - **Validation status:** awaiting exact-head PR #90 CI. Do not claim the new dedicated test has passed until its named step is green on the latest PR head.
 - Governance: PRs #85–#90 remain open/draft/unmerged; no merge or PR approval was performed. No E005.3 experiment, seed allocation, held-out data access or external side effect was authorized.
+
+
+- **First CI feedback / correction:** PR CI #1148 ([run 48537585110](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48537585110)) discovered a path-resolution defect in the new worker-process test: package-level test execution changes the working directory to `e0041p`. The test now resolves its worker module relative to `import.meta.url`, so it is independent of the caller's working directory. The dedicated workflow step was skipped in #1148 because the shared-core suite failed first; #1148 is not a passing validation. Corrective test commit: `42ed07e7f9e90e652a3e19512fbb43e673d38e8f`. A fresh exact-head CI run is required.
