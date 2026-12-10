@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
+import { runBookingWorkflowDemo } from "./booking-workflow.mjs";
+
+test("integrates goal, cognition, persistent memory, bounded actions and evidence-gated evaluation", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-v01-demo-"));
+  const databasePath = join(directory, "brain.sqlite");
+  const reportPath = join(directory, "run-report.json");
+  try {
+    const result = await runBookingWorkflowDemo({ databasePath, reportPath, bookingId: "B-1001" });
+    assert.equal(result.cognitive.stages.retrievalCompleted, true);
+    assert.equal(result.planning.strategy, "deterministic_demo_fixture");
+    assert.equal(result.planning.derivedFromCognitiveOutput, false);
+    assert.equal(result.uncertainty.unknownCriteria, 0);
+    assert.equal(result.uncertainty.unresolvedCriteria, 0);
+    assert.ok(result.elapsedMs >= 0);
+    assert.ok(result.resourceUsage.start.rssBytes > 0);
+    assert.ok(Number.isFinite(result.resourceUsage.deltaBytes.heapUsedBytes));
+    assert.deepEqual(result.execution.results.map(item => item.status), ["completed", "completed"]);
+    assert.deepEqual(result.verification.checks, { bookingPersisted: true, confirmationEmitted: true });
+    assert.equal(result.evaluation.completion.status, "completed");
+    assert.equal(result.evaluation.completion.verified, true);
+    const report = JSON.parse(await readFile(reportPath, "utf8"));
+    assert.equal(report.bookingId, "B-1001");
+    assert.equal(report.evaluation.completion.status, "completed");
+    assert.equal(report.planning.derivedFromCognitiveOutput, false);
+    assert.equal(report.uncertainty.unresolvedCriteria, 0);
+    assert.equal(report.resourceUsage.measurement.startsWith("process.memoryUsage snapshots"), true);
+    assert.ok(JSON.parse(await readFile(reportPath + ".verification.json", "utf8")).checks.bookingPersisted);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("restarts from the same SQLite database and remains idempotent", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "brain-os-v01-restart-"));
+  const databasePath = join(directory, "brain.sqlite");
+  const reportPath = join(directory, "run-report.json");
+  try {
+    const first = await runBookingWorkflowDemo({ databasePath, reportPath, bookingId: "B-2002" });
+    let store = await new SqliteKnowledgeStore({ filePath: databasePath }).open();
+    const firstCount = store.count;
+    assert.ok(store.get("booking:B-2002"));
+    assert.ok(store.get("booking-confirmation:B-2002"));
+    await store.close();
+
+    const second = await runBookingWorkflowDemo({ databasePath, reportPath, bookingId: "B-2002" });
+    store = await new SqliteKnowledgeStore({ filePath: databasePath }).open();
+    assert.equal(store.count, firstCount);
+    assert.equal(second.evaluation.completion.status, "completed");
+    assert.equal(first.evaluation.completion.status, second.evaluation.completion.status);
+    await store.close();
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
