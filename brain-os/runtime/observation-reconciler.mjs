@@ -348,7 +348,7 @@ export function reconcilePlanObservations({
     const obsById = new Map(selectedObservations.map(item => [item.observationId, item]));
     const linkedObservations = observationRefs.map(id => obsById.get(id));
     const validLinks = linkedObservations.length > 0 && linkedObservations.every(Boolean);
-    const linkedEvidence = evidenceRefs.length > 0 && evidenceRefs.every(id =>
+    const linkedEvidence = validLinks && evidenceRefs.length > 0 && evidenceRefs.every(id =>
       linkedObservations.some(item => item.evidenceRecordIds.includes(id)) && checkEvidence(id) === "valid");
     const requiredSteps = validatedPlan.orderedIds.filter(id =>
       validatedPlan.steps.get(id).satisfiesCriteria.includes(criterion));
