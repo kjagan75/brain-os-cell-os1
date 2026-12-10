@@ -212,4 +212,4 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - Unexpected/duplicate/mismatched results are rejected. Failed, blocked, timed-out, approval-required or unexecuted steps prevent task completion and force affected criteria to unknown.
 - Recovery output identifies related action IDs and remains advisory; no automatic retry or memory mutation.
 - Booking demo passes the exact generated plan to evaluation.
-- Dedicated evaluator tests cover complete/failed/partial/out-of-order execution, missing coverage and malformed traces. CI status pending.
+- Dedicated evaluator tests cover complete/failed/partial/out-of-order execution, missing coverage and malformed traces. CI run #48477290717 passed on exact head 6eb4cfc912858d00fd590e6d8aee56e17ff06392; artifact #16369515884 retained.
