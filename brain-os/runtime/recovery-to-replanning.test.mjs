@@ -37,6 +37,7 @@ const capabilities = [
   {
     actionId: "booking.persist", risk: "low",
     satisfiesCriteria: ["Booking persists"],
+    requiresValidatedKnowledge: ["booking-policy"],
     buildInput: () => ({ bookingId: "BOOKING-1" })
   },
   {
