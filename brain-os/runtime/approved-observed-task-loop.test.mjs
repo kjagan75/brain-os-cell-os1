@@ -147,6 +147,16 @@ test("runs an approved local action, independently observes it, reconciles and p
   assert.equal(persisted.approval.reviewerId, "test-reviewer");
   assert.equal(f.traceStore.listByTask(f.common.taskId).length, 1);
   assert.throws(() => f.traceStore.append(persisted), /UNIQUE constraint/);
+  const inconsistentLedger = structuredClone(persisted);
+  inconsistentLedger.executionId = "forged-ledger-outcome-001";
+  inconsistentLedger.approvalLedgerRecord.executionId = "forged-ledger-outcome-001";
+  inconsistentLedger.approvalLedgerRecord.state = "failed";
+  assert.throws(() => f.traceStore.append(inconsistentLedger), /approval, execution and reconciliation outcomes do not match/);
+  const inconsistentExecution = structuredClone(persisted);
+  inconsistentExecution.executionId = "forged-execution-outcome-001";
+  inconsistentExecution.approvalLedgerRecord.executionId = "forged-execution-outcome-001";
+  inconsistentExecution.execution.status = "execution_stopped";
+  assert.throws(() => f.traceStore.append(inconsistentExecution), /approval, execution and reconciliation outcomes do not match/);
 });
 
 test("does not execute when the approval is bound to a different plan", async t => {
