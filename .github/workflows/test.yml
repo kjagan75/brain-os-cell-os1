@@ -44,6 +44,8 @@ jobs:
         run: node --test brain-os/demo/general-reasoning.test.mjs
       - name: Run BRAIN-OS V0.3.9 safe task-loop dry-run contract tests
         run: node --test brain-os/runtime/safe-task-loop.test.mjs
+      - name: Run BRAIN-OS V0.3.12–14 approved observed task-loop contract tests
+        run: node --test brain-os/runtime/approved-observed-task-loop.test.mjs
       - name: Run BRAIN-OS V0.3.3 connected-memory contract tests
         run: node --test brain-os/runtime/connected-memory-retriever.test.mjs
       - name: Run BRAIN-OS deterministic-planner contract tests
