@@ -5,8 +5,9 @@ test("runs a Tamil-to-English knowledge task through the shared cognitive engine
  const r=await runThirukkuralKnowledgeDemo();
  assert.equal(r.engine,"brain-os-general-cognitive-engine");
  assert.equal(r.task.id,"general-language-thirukkural-391");
- assert.deepEqual(r.cognition.knowledge.validatedEvidence.map(x=>x.id).sort(),["kural-391-english-rendering","kural-391-explanation","kural-391-tamil"]);
- assert.deepEqual(r.cognition.knowledge.provisional,[]);
+ assert.deepEqual(r.cognition.knowledge.validatedEvidence,[]);
+ assert.deepEqual(r.cognition.knowledge.provisional.map(x=>[x.id,x.status]).sort((a,b)=>a[0].localeCompare(b[0])),[["kural-391-english-rendering","inferred"],["kural-391-explanation","inferred"],["kural-391-tamil","observed"]]);
+ 
  assert.deepEqual(r.cognition.knowledge.excluded,[]);
  assert.deepEqual(r.planning.plan.actions.map(x=>x.actionId),["language.identify-tamil-source","language.render-english","language.explain-meaning"]);
  assert.equal(r.planning.plan.actions[2].dependsOn.length,1);
@@ -20,7 +21,7 @@ test("is deterministic and separates translation from interpretation",async()=>{
  assert.deepEqual(a.cognition.attention,b.cognition.attention);
  assert.deepEqual(a.cognition.reasoning,b.cognition.reasoning);
  assert.deepEqual(a.planning,b.planning);
- const records=a.cognition.knowledge.validatedEvidence;
+ const records=a.cognition.knowledge.provisional;
  assert.match(records.find(x=>x.id==="kural-391-english-rendering").content,/^Illustrative English rendering:/);
  assert.match(records.find(x=>x.id==="kural-391-explanation").content,/^Interpretive explanation:/);
 });
