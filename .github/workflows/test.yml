@@ -2,9 +2,9 @@ name: BRAIN-OS CI
 # Canonical automated CI for the single shared cognitive core and the active E005 milestone.
 on:
   push:
-    branches: [main, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, brain-os-v0.2-9-1-booking-approval-integration, brain-os-v0.2-9-2-booking-crash-recovery, brain-os-v0.3-general-cognitive-engine, brain-os-v0.3-2-cognitive-result-contract, brain-os-v0.3-3-connected-memory]
+    branches: [main, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, brain-os-v0.2-9-1-booking-approval-integration, brain-os-v0.2-9-2-booking-crash-recovery, brain-os-v0.3-general-cognitive-engine, brain-os-v0.3-2-cognitive-result-contract, brain-os-v0.3-3-connected-memory, brain-os-v0.3-4-memory-consolidation]
   pull_request:
-    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, brain-os-v0.2-9-2-booking-crash-recovery, brain-os-v0.3-general-cognitive-engine, brain-os-v0.3-2-cognitive-result-contract]
+    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, brain-os-v0.2-9-2-booking-crash-recovery, brain-os-v0.3-general-cognitive-engine, brain-os-v0.3-2-cognitive-result-contract, brain-os-v0.3-3-connected-memory, brain-os-v0.3-4-memory-consolidation]
   workflow_dispatch:
 
 permissions:
@@ -36,6 +36,8 @@ jobs:
         run: node --test brain-os/runtime/cognitive-engine.test.mjs
       - name: Run BRAIN-OS V0.3.2 cognitive result contract tests
         run: node --test brain-os/runtime/cognitive-result.test.mjs
+      - name: Run BRAIN-OS V0.3.4 memory-consolidation contract tests
+        run: node --test brain-os/runtime/memory-consolidation.test.mjs
       - name: Run BRAIN-OS V0.3.3 connected-memory contract tests
         run: node --test brain-os/runtime/connected-memory-retriever.test.mjs
       - name: Run BRAIN-OS deterministic-planner contract tests

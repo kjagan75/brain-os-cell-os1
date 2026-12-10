@@ -629,3 +629,20 @@ The dependency chain is not cleared for a sequential merge that leaves PR #89's 
 - Execution remains `not_started`; completion remains `not_evaluated`. No LLM, external side effect, E005.3 experiment, seed allocation or held-out-data access.
 
 - **Initial CI feedback / fixture correction:** the first V0.3.3 run exposed that the fixture query matched unrelated memory records directly, so the tests incorrectly assumed the episode would rank first and unrelated kinds would be absent. Narrowed the test query to the episode's unique terms so the test specifically proves one direct match followed by validated relationship traversal. No production retrieval behavior or acceptance threshold was weakened. Corrected exact-head CI is pending.
+
+
+## V0.3.4 — read-only memory consolidation and relevance management (2026-12-10)
+
+- Branch: `brain-os-v0.3-4-memory-consolidation`, stacked on V0.3.3 PR #98 head `171b5046fb30e16beb76066abeeddb4c1c7aabc2`. Draft PR and exact-head CI pending.
+- Adds `analyzeMemoryConsolidation` and a SQLite adapter over the existing E004.1P store.
+- Produces review candidates for near-duplicate same-kind records, recurring event/observation tag patterns, explicit proposed/validated contradictions and old records that may need freshness review.
+- Adds transparent deterministic relevance ranking with matched tokens, status bonus, confidence contribution and recency contribution. Refuted/superseded records are not silently hidden or promoted.
+- Strictly read-only: no record merges, relation writes, status changes or evidence upgrades. Every candidate requires review. Uses a bounded snapshot of at most 2,000 records.
+- Tests cover duplicate detection, repeated patterns, contradiction surfacing, age review, relevance ranking, SQLite snapshot revision and no-write invariant.
+- Execution remains not_started; completion remains not_evaluated. No E005.3 experiment, seed allocation or held-out-data access.
+
+- **Initial CI feedback / test correction:** the first shared-core run passed 110/111 tests; the remaining failure was a test expecting the adapter's error text to mention `listRelations`. The adapter validation was correct; its error message is made more explicit. No acceptance behavior was relaxed. Corrected exact-head CI pending.
+
+- **CI trigger correction:** the first PR #99 did not receive a pull-request run because the workflow's `pull_request.branches` filter omitted its base branch V0.3.3. Added V0.3.3/V0.3.4 to that filter. Exact-head push and PR checks are pending on the corrected workflow head.
+
+- **Implementation/test validation passed:** corrected code/test head `d767914fe972325ddddb63bdaa2d23812c353f9a` passed the dedicated memory-consolidation tests and shared-core suite after the adapter diagnostic correction. The subsequent workflow-filter/tracker head is documentation/CI configuration only and is being revalidated on its exact head.

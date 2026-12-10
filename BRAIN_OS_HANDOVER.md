@@ -472,3 +472,18 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - Exact-head CI passed on corrected head `aa18d56fda129db8e44e1e599c177d060b12784f`: push [48580776348](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48580776348) and PR [48580786705](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48580786705). Shared-core, dedicated connected-memory, cognitive-engine/result, persistent-memory, WAL startup and E005.1 baseline checks passed. This is CI validation only; E005.1 is not a new E005.3 experiment.
 
 - **V0.3.3 first CI feedback:** CI correctly returned four fixture records because the original test query matched them directly; this was a fixture expectation defect, not a retrieval failure. The test query is narrowed to the episode's unique terms to isolate the direct-to-associated path. Corrected exact-head CI is pending.
+
+
+## V0.3.4 handover — read-only memory consolidation and relevance
+
+- Active branch: `brain-os-v0.3-4-memory-consolidation`, based on V0.3.3 PR #98 head `171b5046fb30e16beb76066abeeddb4c1c7aabc2`.
+- New `brain-os/runtime/memory-consolidation.mjs` uses existing E004.2B record/relation validation and E004.1P SQLite persistence.
+- `analyzeMemoryConsolidation` returns review candidates only: same-kind near duplicates, recurring event/observation groups sharing tags, explicit contradictions, and age-based freshness-review candidates.
+- `rankRelevantMemory` returns deterministic, explainable lexical relevance with status/confidence/recency components. It does not claim semantic understanding; refuted and superseded knowledge remain visible with no positive status bonus.
+- SQLite adapter takes a bounded snapshot (maximum 2,000 records) and reports store revision. It does not mutate the store. No automatic merge, relation creation, status transition or evidence upgrade.
+- Dedicated tests cover candidate detection, conflict preservation, stale review, ranking and SQLite no-write behavior.
+- Corrected implementation/test head `d767914fe972325ddddb63bdaa2d23812c353f9a` passed the V0.3.4 focused tests and shared-core suite. The final workflow-filter/tracker commit is being revalidated on its exact head. No execution, completion claim, E005.3 experiment, seed allocation or held-out-data access.
+
+- **Initial CI feedback:** V0.3.4 focused tests passed, but the shared-core run caught one assertion-message mismatch (110/111 passed). The adapter correctly rejected a store missing relation APIs; its diagnostic now explicitly names `listRelations`. Re-run all exact-head checks before marking validated.
+
+- **CI trigger correction:** the first V0.3.4 PR did not receive a PR workflow because the `pull_request.branches` filter omitted its V0.3.3 base. The workflow now includes both V0.3.3 and V0.3.4 as PR target branches. Revalidate exact head on push and pull_request before considering this increment complete.
