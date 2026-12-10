@@ -3,7 +3,7 @@ const require = createRequire(new URL("../../e0041p/package.json", import.meta.u
 const Database = require("better-sqlite3");
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
-import { createExecutionApprovalBinding } from "./execution-authorization.mjs";
+import { createExecutionApprovalBinding, executeApprovedPlan } from "./execution-authorization.mjs";
 
 const MAX_APPROVAL_WINDOW_MS = 15 * 60 * 1000;
 const STATES = new Set(["pending", "consumed", "completed", "failed"]);
@@ -220,5 +220,47 @@ export class SqliteExecutionApprovalLedger {
 
   #assertOpen() {
     if (this.#closed || !this.#db) throw new Error("execution approval ledger is not open");
+  }
+}
+
+
+/**
+ * Mandatory durable handoff: consume first, then execute, then persist the outcome.
+ * Callers should use this instead of invoking executeApprovedPlan directly for ledger-backed approvals.
+ */
+export async function executeDurablyApprovedPlan({
+  ledger, approvalId, executionId, task, plan, registry, policy = {},
+  now = new Date().toISOString()
+} = {}) {
+  if (!(ledger instanceof SqliteExecutionApprovalLedger)) {
+    throw new TypeError("an open SqliteExecutionApprovalLedger is required");
+  }
+  const consumed = ledger.consume({ approvalId, executionId, task, plan, now });
+  const approvalResult = {
+    status: "approved_for_execution",
+    executionAuthorized: true,
+    replanningAuthorized: false,
+    approvalRecord: consumed.approvalRecord
+  };
+  try {
+    const execution = await executeApprovedPlan({
+      task, plan, approvalResult, registry, policy, now
+    });
+    const finalized = ledger.complete({
+      approvalId, executionId, result: execution, completedAt: now
+    });
+    return Object.freeze({ ...execution, durableApprovalState: finalized.state });
+  } catch (error) {
+    try {
+      ledger.fail({
+        approvalId, executionId,
+        failure: { name: error?.name ?? "Error", message: error?.message ?? String(error) },
+        failedAt: now
+      });
+    } catch (finalizationError) {
+      throw new AggregateError([error, finalizationError],
+        "execution failed and the durable approval failure record could not be finalized");
+    }
+    throw error;
   }
 }
