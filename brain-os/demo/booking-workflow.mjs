@@ -218,6 +218,7 @@ export async function runBookingWorkflowDemo({
 
     const evaluation = await evaluateTaskAndPlanRecovery({
       task,
+      plan: executionPlan,
       retrieveKnowledge,
       execution,
       assessCriterion: async ({ criterion, availableEvidence }) => {
