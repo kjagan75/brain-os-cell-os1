@@ -303,10 +303,10 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - PR remains draft/unmerged; integration approval and merge are not authorized. Check exact-head CI and independent review before requesting approval.
 
 
-## V0.2-8.1.1 — independent review-gap closure
-- Branch: `brain-os-v0.2-8-1-1-review-hardening`, stacked on V0.2-8.1 PR #87; no upstream branch is modified.
-- Add true overlapping worker-thread recovery writers against one SQLite database; assert exactly one terminal decision commits and one is rejected. This tests local multi-connection writer serialization, not distributed leases or exactly-once external effects.
-- Add a trigger-injected ledger-finalization failure and close/reopen assertions proving the preceding reconciliation journal insert rolls back atomically.
-- Enforce separation of duties by comparing the host-verified recovery principal with the original approval reviewer stored in the durable ledger; self-review is rejected.
-- Require the host evidence verifier to return a structured binding for the exact reference, approval ID, execution ID and terminal decision; mismatched binding is rejected.
-- Synthetic SQLite fixtures and worker threads only; no external actions, E005.3 experiment or held-out data access. Standard CI also ran the existing E005.1 deterministic baseline check. Exact-head BRAIN-OS CI run #1046 passed on `7ac0a7c556472fcca9a3b0a03f3f8371e217fdf1`; independent review remains pending. No merge or integration approval is requested.
+## V0.2-8.1.2 handover — deterministic contention and reviewer identity namespace
+- Branch: `brain-os-v0.2-8-1-2-deterministic-review-hardening`, based on PR #88 head `eec73fa5e42ad50277b9caa7430337431d0fed9f`; intended PR #89 targets PR #88 branch.
+- Concurrency regression now holds a third connection's SQLite `BEGIN IMMEDIATE` write lock until both independent worker threads announce they have reached the recovery call site. It then releases the lock and asserts exactly one terminal outcome commits, the other is rejected by canonical ledger state (not `SQLITE_BUSY`), and only one journal event exists.
+- Separation of duties compares `(issuer, principalId)`; principal IDs are not assumed globally unique. Missing/malformed issuer or principal in the original durable approval identity fails closed. Tests cover same-issuer self-review rejection, cross-issuer same-ID distinction, and malformed stored identity.
+- Workflow explicitly runs the durable approval/replay suite and reconciliation suite for this head; PR target trigger includes the V0.2-8.1.1 branch.
+- Review baseline: PR #88 exact head `eec73fa5e42ad50277b9caa7430337431d0fed9f`; CI #1051 passed: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48514140110. This supersedes stale #1046 / `7ac0a7c` references.
+- **Validation:** BRAIN-OS CI run #1056 passed on implementation head `d317161b088174ba7b8a8af447fd053e8b2ab702`: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48521436982. Both durable approval/replay suites passed; shared-core and active-milestone validation passed. Independent review found no remaining issue in the three remediation areas. Synthetic tests only; no external booking/payment/messaging/inventory actions, no E005.3 experiment, and no held-out data access. The existing E005.1 deterministic baseline remains part of shared CI. No merge or integration approval is requested.

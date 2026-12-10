@@ -429,9 +429,14 @@ The journal is append-only, shares the existing E004.1P SQLite dependency, and p
 
 
 ## V0.2-8.1.1 — independent review-gap closure
-- Branch: `brain-os-v0.2-8-1-1-review-hardening`, stacked on V0.2-8.1 PR #87; no upstream branch is modified.
-- Add true overlapping worker-thread recovery writers against one SQLite database; assert exactly one terminal decision commits and one is rejected. This tests local multi-connection writer serialization, not distributed leases or exactly-once external effects.
-- Add a trigger-injected ledger-finalization failure and close/reopen assertions proving the preceding reconciliation journal insert rolls back atomically.
-- Enforce separation of duties by comparing the host-verified recovery principal with the original approval reviewer stored in the durable ledger; self-review is rejected.
-- Require the host evidence verifier to return a structured binding for the exact reference, approval ID, execution ID and terminal decision; mismatched binding is rejected.
-- Synthetic SQLite fixtures and worker threads only; no external actions, E005.3 experiment or held-out data access. Standard CI also ran the existing E005.1 deterministic baseline check. Exact-head BRAIN-OS CI run #1046 passed on `7ac0a7c556472fcca9a3b0a03f3f8371e217fdf1`; independent review remains pending. No merge or integration approval is requested.
+- Branch: `brain-os-v0.2-8-1-1-review-hardening`, stacked on V0.2-8.1 PR #87.
+- Added worker-thread multi-connection contention coverage, trigger-injected rollback/reopen coverage, host-verified reviewer separation, and exact evidence binding.
+- Independent review found the worker test did not force lock contention, reviewer identity comparison omitted issuer namespace, and the tracker cited stale CI evidence. Follow-up is implemented in V0.2-8.1.2 below.
+
+## V0.2-8.1.2 — independent review findings remediation
+- Branch: `brain-os-v0.2-8-1-2-deterministic-review-hardening`, based on PR #88 head `eec73fa5e42ad50277b9caa7430337431d0fed9f`; proposed stacked PR targets PR #88 branch. No merge.
+- Deterministic contention test holds `BEGIN IMMEDIATE` on a third SQLite connection, waits until both worker threads announce they are attempting reconciliation, then releases the lock. Assertions require one commit, one state-based rejection, no `SQLITE_BUSY`, and exactly one journal event.
+- Separation of duties now compares the verified `(issuer, principalId)` tuple because principal identifiers are issuer-scoped. Missing/malformed original issuer or principal identity fails closed. Tests cover same principal/same issuer rejection, same principal/different issuer acceptance, and malformed stored identity rejection.
+- Workflow triggers both durable approval/replay and reconciliation tests on this branch and PRs stacked on V0.2-8.1.1.
+- Review baseline: PR #88 exact head `eec73fa5e42ad50277b9caa7430337431d0fed9f`; BRAIN-OS CI run #1051 passed: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48514140110. The earlier #1046 / `7ac0a7c` reference is superseded.
+- **Validation:** BRAIN-OS CI run #1056 passed on implementation head `d317161b088174ba7b8a8af447fd053e8b2ab702`: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48521436982. Both durable approval/replay and reconciliation test steps passed; shared-core and active-milestone validation also passed. Independent review found no remaining issue in the three remediation areas. Synthetic SQLite fixtures only; no external actions, no E005.3 experiment, and no held-out data access. The shared CI retains its existing E005.1 deterministic baseline check. No merge or integration approval is requested.
