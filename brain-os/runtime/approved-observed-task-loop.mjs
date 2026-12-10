@@ -323,7 +323,10 @@ export async function runApprovedObservedTask({
 
   const verified = execution.status === "execution_completed" &&
     reconciliation.completion.verified === true && tracePersistence.persisted;
-  const completionStatus = verified ? "verified" : reconciliation.completion.status;
+  const completionStatus = verified ? "verified" :
+    execution.status !== "execution_completed" ? "incomplete" :
+    !reconciliation.completion.verified ? reconciliation.completion.status :
+    "trace_not_persisted";
   return Object.freeze({
     status: verified ? "task_completed_and_trace_persisted" : "task_not_verified",
     task,
