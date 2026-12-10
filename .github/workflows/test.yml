@@ -2,7 +2,7 @@ name: BRAIN-OS CI
 # Canonical automated CI for the single shared cognitive core and the active E005 milestone.
 on:
   push:
-    branches: [main]
+    branches: [main, brain-os-v0.2-8-1-atomic-reconciliation]
   pull_request:
     branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation]
   workflow_dispatch:
@@ -93,7 +93,7 @@ jobs:
 
   execution-reconciliation-contract:
     name: Interrupted execution reconciliation contract validation
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-v0.2-8-crash-reconciliation'
+    if: (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'brain-os-v0.2-8-crash-reconciliation' || github.event.pull_request.head.ref == 'brain-os-v0.2-8-1-atomic-reconciliation')) || (github.event_name == 'push' && github.ref_name == 'brain-os-v0.2-8-1-atomic-reconciliation')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -105,5 +105,7 @@ jobs:
           node-version: 20
       - name: Install shared SQLite dependency
         run: npm install --prefix e0041p --no-audit --no-fund
-      - name: Run BRAIN-OS execution-reconciliation contract tests
+      - name: Run V0.2-7 durable approval and replay-protection regression tests
+        run: node --test brain-os/runtime/sqlite-execution-approval-ledger.test.mjs
+      - name: Run V0.2-8.1 atomic reconciliation contract tests
         run: node --test brain-os/runtime/sqlite-execution-reconciliation.test.mjs

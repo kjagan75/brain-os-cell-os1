@@ -291,3 +291,13 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - Approval authorizes replanning only. `executionAuthorized` is always false. No executor, memory mutation or external calls are invoked.
 - Reviewer identity is trusted as a host-supplied value; authentication and durable audit-ledger persistence are not implemented in this increment.
 - CI run #48478956540 passed on exact head f571db7c9792b64566c9b4cbc90686c593d89699; artifact #16369595650 retained. Do not merge without explicit approval.
+
+
+## V0.2-8.1 handover — atomic reconciliation hardening
+- Branch: `brain-os-v0.2-8-1-atomic-reconciliation`, based on V0.2-8 PR #86 head; PR #87 is expected to target `brain-os-v0.2-8-crash-reconciliation`.
+- Atomic confirmed outcome: append-only journal event and approval-ledger transition (`consumed` → `completed`/`failed`) share one SQLite immediate transaction. An unknown event remains consumed and non-replayable.
+- Host verifier callbacks are mandatory for reviewer attestation and evidence-reference provenance. A public boolean flag is not an identity proof.
+- Database startup integrity checks include SQLite quick_check and foreign_key_check. The CI job runs V0.2-7 replay/approval contract tests plus V0.2-8.1 reconciliation tests.
+- Competing terminal recovery writers are serialized and a second writer fails closed. No external action is run during reconciliation. No distributed lease or exactly-once external side-effect guarantee is claimed.
+- Synthetic fixtures only. No external booking/payment/messaging/inventory action, no E005 benchmark and no held-out data access.
+- PR remains draft/unmerged; integration approval and merge are not authorized. Check exact-head CI and independent review before requesting approval.

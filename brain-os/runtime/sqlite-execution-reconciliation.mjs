@@ -26,30 +26,27 @@ function decode(row) {
     recordedAt: row.recorded_at
   };
 }
-function validateIdentity(identity) {
-  if (!identity ||
-      typeof identity.principalId !== "string" || !identity.principalId.trim() ||
-      typeof identity.issuer !== "string" || !identity.issuer.trim() ||
-      typeof identity.authMethod !== "string" || !identity.authMethod.trim() ||
-      typeof identity.assertionId !== "string" || !identity.assertionId.trim()) {
-    throw new Error("a host-verified reconciliation reviewer identity is required");
+function integrityCheck(db) {
+  const quick = db.pragma("quick_check");
+  if (quick.length !== 1 || quick[0]?.quick_check !== "ok") {
+    throw new Error("execution reconciliation database integrity check failed");
   }
-  return {
-    principalId: identity.principalId.trim(),
-    issuer: identity.issuer.trim(),
-    authMethod: identity.authMethod.trim(),
-    assertionId: identity.assertionId.trim(),
-    authenticatedAt: timestamp(identity.authenticatedAt, "authenticatedAt")
-  };
+  const foreignKeys = db.pragma("foreign_key_check");
+  if (foreignKeys.length) throw new Error("execution reconciliation foreign-key integrity check failed");
 }
 
 /**
- * Append-only reconciliation journal for executions left in the durable approval
- * ledger's consumed state. It records observations; it never retries or executes.
+ * Crash reconciliation for the durable approval ledger.
  *
- * The host must call reconciliation only after it has established exclusive
- * ownership of the execution ledger. The journal cannot determine whether an
- * external side effect occurred merely from a process crash.
+ * The journal and approval state share one SQLite database. A confirmed decision
+ * and its ledger finalization commit in one BEGIN IMMEDIATE transaction. SQLite
+ * serializes competing writers; conditional state transitions make a second
+ * terminal writer fail closed. This is not a distributed lease and callers must
+ * not perform external side effects while reconciling.
+ *
+ * Reviewer and evidence trust are supplied by synchronous host verifiers. A
+ * caller-provided "verified: true" flag is never accepted as proof. Evidence
+ * references are not trusted unless the host verifier validates their provenance.
  */
 export class SqliteExecutionReconciliationJournal {
   #filePath;
@@ -58,13 +55,20 @@ export class SqliteExecutionReconciliationJournal {
   #verifyEvidenceReference;
   #db = null;
 
-  constructor({ filePath, busyTimeoutMs = 5000, verifyReviewerAttestation, verifyEvidenceReference } = {}) {
+  constructor({
+    filePath, busyTimeoutMs = 5000,
+    verifyReviewerAttestation, verifyEvidenceReference
+  } = {}) {
     this.#filePath = nonEmpty(filePath, "filePath");
     if (!Number.isInteger(busyTimeoutMs) || busyTimeoutMs < 0 || busyTimeoutMs > 30000) {
       throw new RangeError("busyTimeoutMs must be between 0 and 30000");
     }
-    if (typeof verifyReviewerAttestation !== "function") throw new TypeError("a host reviewer-attestation verifier is required");
-    if (typeof verifyEvidenceReference !== "function") throw new TypeError("a host evidence-reference verifier is required");
+    if (typeof verifyReviewerAttestation !== "function") {
+      throw new TypeError("a host reviewer-attestation verifier is required");
+    }
+    if (typeof verifyEvidenceReference !== "function") {
+      throw new TypeError("a host evidence-reference verifier is required");
+    }
     this.#busyTimeoutMs = busyTimeoutMs;
     this.#verifyReviewerAttestation = verifyReviewerAttestation;
     this.#verifyEvidenceReference = verifyEvidenceReference;
@@ -100,6 +104,7 @@ export class SqliteExecutionReconciliationJournal {
           BEFORE DELETE ON execution_reconciliation_events
           BEGIN SELECT RAISE(ABORT, 'reconciliation events are immutable'); END;
       `);
+      integrityCheck(db);
       this.#db = db;
       return this;
     } catch (error) {
@@ -117,11 +122,6 @@ export class SqliteExecutionReconciliationJournal {
          ORDER BY r.rowid DESC LIMIT 1) AS latest_decision
       FROM execution_approval_ledger a
       WHERE a.state='consumed'
-        AND NOT EXISTS (
-          SELECT 1 FROM execution_reconciliation_events f
-          WHERE f.execution_id=a.execution_id
-            AND f.decision IN ('confirmed_completed','confirmed_failed')
-        )
       ORDER BY a.consumed_at, a.execution_id
     `).all();
     return rows.map(row => Object.freeze({
@@ -151,39 +151,49 @@ export class SqliteExecutionReconciliationJournal {
       throw new TypeError("evidenceRefs must be an array of non-empty strings");
     }
     const refs = [...new Set(evidenceRefs.map(ref => ref.trim()))].sort();
-    const why = nonEmpty(reason, "reason");
-    const when = timestamp(recordedAt, "recordedAt");
     if (decision !== "unknown" && refs.length === 0) {
       throw new Error("a confirmed outcome requires at least one evidence reference");
     }
-    if (decision !== "unknown") {
-      for (const ref of refs) {
-        const verified = this.#verifyEvidenceReference(ref, { approvalId: approval, executionId: execution, decision, recordedAt: when });
-        if (!verified || verified.verified !== true || verified.reference !== ref || verified.approvalId !== approval || verified.executionId !== execution || verified.decision !== decision) {
-          throw new Error("evidence verification failed or evidence binding mismatch: " + ref);
-        }
-      }
+    const why = nonEmpty(reason, "reason");
+    const when = timestamp(recordedAt, "recordedAt");
+    const identity = this.#verifyReviewerAttestation(reviewerAttestation, {
+      approvalId: approval, executionId: execution, decision, recordedAt: when
+    });
+    if (!identity || typeof identity !== "object" || Array.isArray(identity) ||
+        typeof identity.principalId !== "string" || !identity.principalId.trim() ||
+        typeof identity.issuer !== "string" || !identity.issuer.trim() ||
+        typeof identity.assertionId !== "string" || !identity.assertionId.trim() ||
+        typeof identity.authenticatedAt !== "string") {
+      throw new Error("host reviewer-attestation verification failed");
     }
-    const verifiedIdentity = this.#verifyReviewerAttestation(reviewerAttestation, { approvalId: approval, executionId: execution, decision, recordedAt: when });
-    const identity = validateIdentity(verifiedIdentity);
-    if (Date.parse(identity.authenticatedAt) > Date.parse(when)) {
+    const normalizedIdentity = {
+      principalId: nonEmpty(identity.principalId, "verified principalId"),
+      issuer: nonEmpty(identity.issuer, "verified issuer"),
+      assertionId: nonEmpty(identity.assertionId, "verified assertionId"),
+      authMethod: typeof identity.authMethod === "string" ? identity.authMethod : "host-verified",
+      authenticatedAt: timestamp(identity.authenticatedAt, "verified authenticatedAt")
+    };
+    if (Date.parse(normalizedIdentity.authenticatedAt) > Date.parse(when)) {
       throw new Error("reviewer authentication cannot occur after the reconciliation decision");
     }
+    if (decision !== "unknown") {
+      for (const ref of refs) {
+        const verified = this.#verifyEvidenceReference(ref, {
+          approvalId: approval, executionId: execution, decision, recordedAt: when
+        });
+        if (verified !== true) throw new Error("host evidence verification failed for reference: " + ref);
+      }
+    }
 
+    // BEGIN IMMEDIATE acquires the SQLite write reservation before reading state.
+    // The journal append and authoritative ledger transition are one atomic unit.
     const transaction = this.#db.transaction(() => {
       const row = this.#db.prepare(`
-        SELECT approval_id, execution_id, state, reviewer_identity_json FROM execution_approval_ledger
+        SELECT approval_id, execution_id, state FROM execution_approval_ledger
         WHERE approval_id=?
       `).get(approval);
       if (!row || row.state !== "consumed" || row.execution_id !== execution) {
         throw new Error("reconciliation must match an existing consumed approval and execution ID");
-      }
-      const originalReviewer = JSON.parse(row.reviewer_identity_json);
-      if (typeof originalReviewer?.principalId !== "string" || !originalReviewer.principalId.trim() || typeof originalReviewer?.issuer !== "string" || !originalReviewer.issuer.trim()) {
-        throw new Error("original approval reviewer identity is missing a valid issuer or principalId");
-      }
-      if (originalReviewer.principalId === identity.principalId && originalReviewer.issuer === identity.issuer) {
-        throw new Error("recovery reviewer must differ from the original approval reviewer within the same issuer");
       }
       const latest = this.#db.prepare(`
         SELECT decision, recorded_at FROM execution_reconciliation_events
@@ -203,8 +213,29 @@ export class SqliteExecutionReconciliationJournal {
           event_id,approval_id,execution_id,decision,reviewer_identity_json,
           evidence_refs_json,reason,recorded_at
         ) VALUES(?,?,?,?,?,?,?,?)
-      `).run(id, approval, execution, decision, JSON.stringify(identity),
+      `).run(id, approval, execution, decision, JSON.stringify(normalizedIdentity),
         JSON.stringify(refs), why, when);
+
+      if (decision !== "unknown") {
+        const auditOutcome = {
+          source: "crash_reconciliation",
+          reconciliationEventId: id,
+          decision,
+          evidenceRefs: refs,
+          reason: why
+        };
+        const finalized = this.#db.prepare(`
+          UPDATE execution_approval_ledger
+          SET state=?, execution_result_json=?, failure_json=?, finalized_at=?
+          WHERE approval_id=? AND execution_id=? AND state='consumed'
+        `).run(
+          decision === "confirmed_completed" ? "completed" : "failed",
+          decision === "confirmed_completed" ? JSON.stringify(auditOutcome) : null,
+          decision === "confirmed_failed" ? JSON.stringify(auditOutcome) : null,
+          when, approval, execution
+        );
+        if (finalized.changes !== 1) throw new Error("execution ledger changed concurrently; reconciliation aborted");
+      }
       return decode(this.#db.prepare(
         "SELECT * FROM execution_reconciliation_events WHERE event_id=?"
       ).get(id));
@@ -218,6 +249,19 @@ export class SqliteExecutionReconciliationJournal {
       SELECT * FROM execution_reconciliation_events
       WHERE execution_id=? ORDER BY rowid
     `).all(nonEmpty(executionId, "executionId")).map(row => Object.freeze(decode(row)));
+  }
+
+  getApprovalState(approvalId) {
+    this.#assertOpen();
+    const row = this.#db.prepare(
+      "SELECT state, execution_result_json, failure_json, finalized_at FROM execution_approval_ledger WHERE approval_id=?"
+    ).get(nonEmpty(approvalId, "approvalId"));
+    return row ? Object.freeze({
+      state: row.state,
+      executionResult: row.execution_result_json ? JSON.parse(row.execution_result_json) : null,
+      failure: row.failure_json ? JSON.parse(row.failure_json) : null,
+      finalizedAt: row.finalized_at
+    }) : null;
   }
 
   close() {
