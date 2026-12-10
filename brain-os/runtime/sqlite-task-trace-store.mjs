@@ -4,6 +4,7 @@ const Database = require("better-sqlite3");
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { enableWalMode } from "./sqlite-wal.mjs";
+import { derivePlanId } from "./observation-reconciler.mjs";
 
 function nonEmpty(value, label) {
   if (typeof value !== "string" || !value.trim()) throw new TypeError(label + " must be a non-empty string");
@@ -74,10 +75,15 @@ export class SqliteTaskTraceStore {
     this.#assertOpen();
     if (!trace || typeof trace !== "object" || Array.isArray(trace) ||
         trace.schemaVersion !== 1 || !trace.task || !trace.plan ||
-        trace.plan.taskId !== trace.task.id || trace.planId !== trace.reconciliation?.planId ||
+        trace.plan.taskId !== trace.task.id || trace.planId !== derivePlanId(trace.plan) ||
+        trace.planId !== trace.reconciliation?.planId ||
         trace.reconciliation?.taskId !== trace.task.id ||
+        trace.execution?.taskId !== trace.task.id ||
+        trace.approval?.approvalId !== trace.approvalLedgerRecord?.approvalId ||
+        trace.approvalLedgerRecord?.executionId !== trace.executionId ||
+        !["completed", "failed"].includes(trace.approvalLedgerRecord?.state) ||
         !trace.reconciliation?.completion || typeof trace.reconciliation.completion.status !== "string") {
-      throw new Error("a complete version 1 reconciled task trace is required");
+      throw new Error("a complete version 1 reconciled task trace with matching approval and execution lineage is required");
     }
     const executionId = nonEmpty(trace.executionId, "executionId");
     const taskId = nonEmpty(trace.task.id, "task.id");
