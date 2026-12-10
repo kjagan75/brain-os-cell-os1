@@ -48,6 +48,10 @@ jobs:
       - name: Run BRAIN-OS execution-authorization contract tests
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-v0.2-6-execution-authorization-v2'
         run: node --test brain-os/runtime/execution-authorization.test.mjs
+      - name: Install E004.1P SQLite dependency for focused startup regression
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run dedicated E004.1P concurrent WAL startup regression
+        run: node --test e0041p/test/concurrent-wal-startup.test.mjs
       - name: Run E005.1 deterministic baseline benchmark
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
