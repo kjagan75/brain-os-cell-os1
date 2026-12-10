@@ -542,3 +542,14 @@ Both approval-ledger and reconciliation-journal independent-process WAL startup 
 ### Integration gate / next action
 
 The dependency chain is not cleared for a sequential merge that leaves PR #89's known E004.1P startup race in the integrated branch. Any future integration plan must ensure the #90 startup fix is included before the affected E004.1P path is relied upon, then run CI against the resulting combined integration head. This review does not authorize a merge, an approval, or a change from draft status. No E005.3 experiment, seed allocation, held-out-data access or external side effect was performed.
+
+
+## PR #90 CI hardening — dedicated E004.1P WAL startup regression (2026-12-10)
+
+- User-approved scope: add an explicit BRAIN-OS CI step for the E004.1P concurrent first-open WAL regression, update this tracker and handover, and keep PRs #85–#90 unmerged.
+- Audit correction: the previous tracker described a five-trial, two-process regression, but the inspected E004.1P test tree did not contain that test and the canonical CI workflow had no dedicated step. The shared-core suite alone was not sufficiently explicit evidence for this gate.
+- Added `e0041p/test/concurrent-wal-startup.test.mjs`: two independent Node processes open the same fresh SQLite database concurrently, each writes 60 uniquely prefixed records, and the parent reopens the database to verify 120 records, revision 120 and 120 unique IDs. The scenario repeats across five fresh databases.
+- Added a dedicated BRAIN-OS CI step in `.github/workflows/test.yml` to install the E004.1P SQLite dependency and run this regression directly with Node's test runner. This is separate from the shared-core suite.
+- Commits: regression test `a1541fccfc4f1331c183de18583424f11e473694`; workflow `d988c18aeadc25d19dda504b8ad5aee405bc775b`.
+- **Validation status:** awaiting exact-head PR #90 CI. Do not claim the new dedicated test has passed until its named step is green on the latest PR head.
+- Governance: PRs #85–#90 remain open/draft/unmerged; no merge or PR approval was performed. No E005.3 experiment, seed allocation, held-out data access or external side effect was authorized.
