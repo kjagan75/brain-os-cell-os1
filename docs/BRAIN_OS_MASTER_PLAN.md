@@ -113,6 +113,21 @@ The following are goals or work in unmerged branches/documents, not completed ma
 
 Open or draft pull requests do not change this status until their code is reviewed, validated and merged. In particular, the V0.3 task-engine proposals, A0/A1 application proposals, E005.3 experiment proposals and later Tamil acquisition work must be assessed on their own code and evidence; their titles or roadmap claims are not acceptance evidence.
 
+## 6. Branch review — 2026-12-10
+
+Branches were compared with `main` and assessed by their actual changed code, tests and available exact-head CI. A branch being ahead or marked mergeable is not, by itself, merge approval.
+
+| Branch / PR | Evidence found | Decision |
+|---|---|---|
+| V0.3.1–V0.3.9 stack, ending at PR [#103](https://github.com/kjagan75/brain-os-cell-os1/pull/103) | The head is 42 commits ahead of `main`, with `main` as its ancestor. It connects the cognitive engine, result contract, connected memory, consolidation, memory-guided reasoning, general reasoning demo and `runSafeTaskLoop`. Exact-head BRAIN-OS CI run [48632660076](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48632660076) passed. | **Best integration candidate. Not yet a complete working task loop:** V0.3.9 deliberately runs dry-run only; it does not invoke action adapters, obtain execution approval, observe a real outcome or verify task completion. Keep draft until the complete vertical slice and independent review are ready. |
+| V0.3.10 contract PR [#104](https://github.com/kjagan75/brain-os-cell-os1/pull/104) and V0.3.11 reconciler PR [#105](https://github.com/kjagan75/brain-os-cell-os1/pull/105) | #104 documents observation/outcome contracts. #105 adds a deterministic read-only reconciler and synthetic tests for plan identity, attempts, evidence scope/freshness and criterion assessment. No exact-head CI run was found for #105. | **Useful next building block, not merge-ready yet.** Run exact-head CI and independent review; then connect it to actual execution observations and the existing evaluator/recovery path. |
+| V0.2-9.1 / V0.2-9.2 booking stack, ending at PR [#95](https://github.com/kjagan75/brain-os-cell-os1/pull/95) | 15 commits ahead of `main`; adds synthetic booking approval and crash-recovery integration. This code is included in the later V0.3 stack. | Do not merge it separately on top of the V0.3 stack. Retain booking as a regression example, not the product's only task. |
+| A0.1–A1.0 branch family, including `a0-9-actual-runtime-demo` and `a1-0-controlled-learning-feedback` | Comparisons show these branches have diverged substantially from current `main` (roughly 168–187 commits ahead and 253 behind in the sampled heads). They contain a separate Qwen/chat/application/Thirukkural-oriented implementation family. | **Do not merge wholesale.** Revisit individual useful components only after rebasing against the shared core and proving they fit the common contracts and end-to-end tests. |
+| E005.3 detector branches / PRs #63–#72 | The recorded independent review found detector configuration and boundary-robustness issues; later proposals do not establish acceptance. | Keep separate from the task-loop integration. No experiment, seed allocation or held-out-data access without the required explicit approval. |
+| Master-plan PR [#106](https://github.com/kjagan75/brain-os-cell-os1/pull/106) | Documentation-only rewrite based on `main`; open and draft. | Update this plan with the branch findings and delivery direction. Do not merge without explicit approval. |
+
+**Integration conclusion:** use the V0.3 stack as the base for the next thin vertical slice, but do not call #103 a finished end-to-end system. Treat #105 as a candidate observation/reconciliation component after exact-head validation. Avoid wholesale integration of the diverged A0/A1 branch family.
+
 ## 6. The target system — one simple view
 
 ```text
@@ -150,105 +165,68 @@ All applications use the same core through adapters. The LLM, if present, is an 
 
 CELL-OS may later provide a distributed cellular substrate for parts of this architecture. First prove the cognitive loop on one ordinary CPU machine. Scale only when measurements show a real benefit.
 
-## 7. The delivery plan
+## 8. The delivery plan — agile, end-to-end first
 
-Build one small complete end-to-end system first. Then deepen each layer. Keep each increment small enough to test and review.
+**Owner direction:** work in short agile increments, but make every increment move the same working end-to-end system forward. First get one thin, useful path working from input to verified outcome. Once that path works, expand the number of tasks and deepen each layer. Do not spend a long sequence perfecting isolated layers before they connect.
 
-### Phase 0 — Stabilise the existing foundation
+### Increment 1 — Finish one thin, end-to-end task
 
-1. Audit and fix the SQLite WAL startup path across the knowledge, ingestion, revision and execution repositories.
-2. Add failure/restart tests for ingestion and revision persistence, including partial-write and retry behavior.
-3. Make the evidence boundary explicit: provenance, source identity, scope, freshness, independence and conflicts.
-4. Consolidate automation into three canonical workflows:
-   - **BRAIN-OS CI:** shared-core and active-milestone regression;
-   - **BRAIN-OS Release Validation:** complete release gate and retained evidence;
-   - **BRAIN-OS Monitor:** read-only health and failed-run notifications.
-5. Keep historical experiment workflows manual or archived; do not run old experiments as routine CI.
-6. Verify branch protection, required checks and independent review before changing merge policy.
+Build on the V0.3.1–V0.3.9 stack and reuse the existing V0.2 task, approval, execution and persistence foundations. Use the V0.3.10/V0.3.11 observation contracts as candidate building blocks after validation.
 
-**Exit:** stable persistence, deterministic recovery, clear automation and reliable evidence for the existing foundations.
+The first complete path should be:
 
-### Phase 1 — Complete the single-machine task loop
+1. Accept one structured goal, constraints and success criteria.
+2. Retrieve relevant shared knowledge and show its provenance and uncertainty.
+3. Produce a small, explainable plan using the existing planner and registered capabilities.
+4. Obtain explicit approval bound to the exact plan and action scope.
+5. Execute one bounded, local synthetic action through the existing execution controls.
+6. Capture an observation through a trusted host/adapter boundary; do not treat an action adapter's own success string as proof.
+7. Reconcile the observation with task, plan, step, attempt and evidence identities.
+8. Verify each success criterion and report success, failure or unknown honestly.
+9. Persist the task trace and outcome in the shared store. Only promote learning after the evidence policy accepts it.
 
-Build the following connected path using synthetic tasks first:
+Start with a local-only task that produces a verifiable artifact or state change. No real booking, payment, messaging, production system or other external side effect is needed for this first demonstration.
 
-1. **Goal understanding:** structured goal, constraints, success criteria and clarification when information is missing.
-2. **Knowledge retrieval:** shared memory retrieval with provenance and explicit uncertainty.
-3. **Candidate generation:** produce multiple feasible approaches from registered capabilities and available knowledge.
-4. **Candidate selection:** compare success likelihood, evidence, cost, risk, time, resource use and reversibility.
-5. **Planning:** create a dependency-checked plan with stable task, plan, step and attempt identities.
-6. **Approval:** bind human approval to the exact plan and action scope; preserve one-use durable controls.
-7. **Execution:** bounded, isolated capability adapters; consequential actions require explicit approval.
-8. **Observation:** capture trusted outcomes independently of adapter claims.
-9. **Verification:** link observations to scoped, fresh, provenance-bearing evidence and task criteria.
-10. **Recovery:** classify failure/unknown/conflict, propose a revised plan, require review and never silently retry consequential actions.
-11. **Learning:** update shared knowledge only after validation; retain the prior version and full lineage.
+**First-slice acceptance:** one command runs the complete task; the result shows goal, retrieved knowledge, selected plan, approval, action, observation, evidence, verified outcome and persisted trace. Tests cover success, failure, timeout, missing/stale/conflicting evidence, interruption/restart and approval replay. The system must never claim completion from a dry-run or untrusted adapter response.
 
-Demonstrate the complete loop on several deterministic synthetic tasks, not only booking. Include successful, failed, timed-out, ambiguous, stale-evidence and interrupted-execution cases.
+### Increment 2 — Prove the same loop on a few different tasks
 
-**Exit:** a reproducible end-to-end run can show what it planned, why it selected the plan, what was approved, what actually happened, what evidence supports the outcome, what remains unknown and what was learned. No step may claim completion without verification.
+Keep the same architecture and contracts. Add two or three small tasks from different problem types (for example, structured data transformation, evidence-based question answering and a simple software change in a temporary workspace). Reuse the same goal, memory, planning, approval, execution, observation and verification path.
 
-### Phase 2 — Complete E005 knowledge improvement
+**Acceptance:** the system can run the same lifecycle without task-specific orchestration engines or private memories. Record what generalises and what still requires a registered capability.
 
-1. Connect the E005.1 benchmark to the actual shared cognitive learning policy.
-2. Implement prediction-before-observation, prediction-error detection and competing explanations.
-3. Select verification actions based on expected information value and cost.
-4. Distinguish genuine change from transient noise, dependent/misleading evidence and context/definition mismatch.
-5. Use the E005.2 append-only revision store for validated revisions only.
-6. Freeze protocol, baselines, thresholds and fresh development/held-out ranges before evaluation.
-7. Run independent evaluation only after explicit approval of the experiment design and seed range.
+### Increment 3 — Deepen the layers based on real end-to-end failures
 
-**Exit:** the candidate measurably improves held-out prediction/decision quality over controls, avoids unjustified revisions, preserves lineage and reports calibration and failure cases. A benchmark harness or persistence layer alone does not complete E005.
+Only after the thin loop works, improve the layers one at a time while keeping the end-to-end regression suite green:
 
-### Phase 3 — E006 collective intelligence
+- Goal understanding and clarification; progressively handle less structured goals.
+- Candidate generation and comparison; add alternatives and evaluate evidence, expected success, cost, risk, time, resources and reversibility.
+- Planning; improve decomposition, dependencies, replanning and resource budgets.
+- Memory; deepen working, episodic, semantic and procedural memory while retaining one authoritative knowledge lifecycle.
+- Retrieval and reasoning; move beyond lexical overlap where tests demonstrate a need, and add analogy, multi-step inference and uncertainty handling.
+- Observation and verification; support independent evidence, freshness, source identity, conflicts and multiple attempts.
+- Execution and recovery; strengthen isolation, cancellation, crash handling, replay protection and safe human handoff.
+- Learning; connect prediction, outcome evaluation and evidence-gated knowledge revision.
 
-1. Compare independent agents, unverified sharing and evidence-gated sharing.
-2. Give each agent local evidence and a clear scope of authority.
-3. Share compact, provenance-bearing knowledge rather than unverified conclusions.
-4. Detect duplicate/dependent sources and conflicting claims.
-5. Measure whether collaboration improves accuracy, sample efficiency or cost over the best single-agent baseline.
+Each improvement must be tested through the same complete task loop, not only isolated unit tests.
 
-**Exit:** collaboration produces a repeatable, statistically supported benefit without increasing unsupported knowledge promotion.
+### Increment 4 — E005 knowledge improvement
 
-### Phase 4 — E007 general Agent OS
+Connect the E005 benchmark and revision persistence to actual predictions and trusted task outcomes. Implement prediction-before-observation, prediction-error detection, competing explanations, verification selection and evidence-gated revision. Preserve append-only history and lineage.
 
-1. Generalise task understanding, candidate generation, planning and evaluation beyond fixed demonstrations.
-2. Add working context, episodic experience, semantic knowledge and procedural skills with explicit lifecycle contracts.
-3. Add task scheduling, resource budgets, cancellation, progress monitoring and safe delegation.
-4. Support replaceable tools and models without making any provider authoritative.
-5. Validate unfamiliar multi-step tasks and cross-domain transfer.
+Freeze protocols, baselines, thresholds and data ranges before evaluation. Any E005.3 experiment, seed allocation or held-out-data access requires explicit user approval of the design and a genuinely fresh range.
 
-**Exit:** the system solves a defined suite of unfamiliar tasks with traceable evidence, bounded authority and measurable performance against baselines.
+**Acceptance:** held-out quality improves over controls, unjustified revisions are avoided, calibration and failure cases are reported, and every revision links to the evidence and prior state.
 
-### Phase 5 — E008 real-world problem solving
+### Increment 5 — Broaden to real-world problem solving and collective intelligence
 
-Start with a sandboxed software-engineering task, such as a small behavior-preserving migration from a legacy service to a modern runtime.
+After the single-machine loop is reliable, validate a sandboxed software-engineering task such as a behavior-preserving migration. Then evaluate evidence-gated multi-agent collaboration (E006) against the strongest single-agent baseline, followed by broader Agent OS and cross-domain transfer (E007–E008).
 
-The system must:
-- inspect and map the existing code;
-- identify behavior and dependencies;
-- propose alternative migration plans;
-- select a plan using risk and cost;
-- make changes in an isolated workspace;
-- run existing and newly derived tests;
-- detect regressions and recover safely;
-- produce a reviewable diff and evidence report;
-- adapt to a changed requirement without losing prior validated behavior.
+Keep CELL-OS, Quick BRAIN/mobile, distributed clusters, causal world models, multimodal perception and robotics as later research directions. First demonstrate that the shared cognitive loop works on an ordinary CPU machine.
 
-Only after this succeeds should the same core be applied to larger software migrations, research, language tasks or robotics.
+### Continuous engineering hygiene — do only when it blocks or improves the slice
 
-**Exit:** independently reviewed, behavior-preserving results on real but sandboxed tasks, including changed requirements and failure recovery.
-
-### After E008 — research directions, not current commitments
-
-- predictive and causal world models;
-- cross-domain transfer and continual learning;
-- multimodal perception and grounded generation;
-- Quick BRAIN for constrained local/mobile devices;
-- distributed BRAIN-OS nodes and CELL-OS/Intelligence Grid;
-- robotics and embodied intelligence.
-
-These remain future research. Do not bypass E005–E008 to pursue them.
+Standardise SQLite WAL startup/retry across adapters; test ingestion/revision failure recovery and concurrent first-open; distinguish proposed from validated relations in decision-critical retrieval; consolidate workflows into CI, Release Validation and Monitor; verify branch protection and required checks. Do these incrementally when they block the current slice or create material reliability risk. Do not let a broad cleanup programme postpone the first working end-to-end result.
 
 ## 8. How we work
 
@@ -261,11 +239,11 @@ These remain future research. Do not bypass E005–E008 to pursue them.
 - Never merge or approve a PR on the user's behalf without explicit authorisation.
 - Update this master plan when the actual architecture or accepted evidence changes. Do not maintain competing status spreadsheets or duplicate trackers.
 
-## 9. Immediate next increment
+## 10. Immediate next increment
 
-**Complete Phase 0's focused persistence/evidence audit, then build the missing trusted observation-to-learning path as the next end-to-end slice.**
+**Build the first complete, local-only task path from the V0.3 stack.** First independently review the V0.3.1–V0.3.9 dependency stack and its exact-head CI evidence. Then validate #105's observation reconciler on its exact head and integrate only the sound contracts into a single path that uses the existing approval, bounded-execution, observation, verification and SQLite persistence modules.
 
-Before extending the V0.3 proposal branches, review their actual code against `main`, retain only sound changes, and validate the resulting combined head. Do not assume a stacked open PR is complete or safe merely because a downstream branch exists.
+Keep the first task deliberately small and synthetic, but make it genuinely end to end: execute a bounded local action, independently observe it, verify the result and persist the trace. Do not stop at another plan-only or dry-run demo. Keep the A0/A1 branches out of the integration path until their useful components are rebased and independently validated.
 
 ## 10. Honest completion statement
 
