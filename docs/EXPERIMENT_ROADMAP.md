@@ -590,3 +590,16 @@ The dependency chain is not cleared for a sequential merge that leaves PR #89's 
 - **Branch:** `brain-os-v0.2-9-2-booking-crash-recovery`, based on V0.2-9.1 PR #94 head `a946ee65c3a1e52263123e9a2ec8f2ac9172e08d`. Proposed PR targets PR #94's branch; no merge or approval.
 - **Validation:** pending exact-head CI. Do not mark this increment complete until the dedicated recovery tests and full BRAIN-OS CI pass.
 - **Boundary:** synthetic local SQLite only; no external booking, inventory, payment or messaging. No E005.3 experiment, seed allocation or held-out-data access.
+
+
+## V0.3.1 — general-purpose cognitive engine foundation (2026-12-10)
+
+- **Direction change:** general-purpose cognitive architecture is now the primary BRAIN-OS development direction. Booking-specific feature development is retired as the main roadmap. Booking remains a regression fixture for bounded execution, human approval, durable replay protection and crash reconciliation.
+- **Increment:** compose the existing versioned goal-task envelope, evidence-aware cognitive retrieval and deterministic capability planner into one reusable engine entry point: `brain-os/runtime/cognitive-engine.mjs`.
+- **Pipeline:** explicit user goal and success criteria → host-injected knowledge retrieval → evidence classification/attention → exact capability coverage and deterministic dependency plan.
+- **Boundaries:** no LLM required; no domain-specific booking assumptions; no action execution, external side effects or automatic success claim. Missing criteria, retrieval adapter, capability declarations or required validated evidence fail closed.
+- **Demonstration:** non-booking science explanation task using a small validated water-cycle evidence fixture. Tests check deterministic output, evidence requirements, dependency ordering and fail-closed input contracts.
+- **Branch:** `brain-os-v0.3-general-cognitive-engine`, based on V0.2-9.2 draft PR #95 head `b5db143b05f0210b3efd5bd8d0145120d7640168`. PR will target the V0.2-9.2 branch to retain the current dependency chain; no merge or approval.
+- **Validation passed:** exact-head CI on corrected source commit `9993864e5b96d7422540063fc5e432bd771758b6` passed on both push [run 48572261986](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48572261986) and PR [run 48572279474](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48572279474). The dedicated V0.3 cognitive-engine contract tests, full shared-core suite, all runtime contract tests, booking regression suite, E004.1P concurrent WAL regression and existing E005.1 CI baseline passed. The first run exposed an unsupported fixture provenance type (`corpus`); the fixture was corrected to the supported `experiment` source type and the exact corrected head passed. The tracker update itself requires a fresh exact-head CI run.
+- **Next:** V0.3.2 should add a domain-neutral cognitive result/evaluation contract and an inspectable end-to-end example; only then consider a governed, optional execution stage.
+- **Governance:** no E005.3 experiment, seed allocation, held-out-data access, external service action, PR approval or merge.
