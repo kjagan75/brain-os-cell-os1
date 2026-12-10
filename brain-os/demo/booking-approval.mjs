@@ -17,7 +17,7 @@ export async function executeBookingPlanWithApproval({
   verifyReviewerAttestation,
   ledgerPath,
   executionId,
-  now = new Date().toISOString()
+  now
 } = {}) {
   if (typeof approvalProvider !== "function") {
     throw new TypeError("a host approvalProvider is required; booking execution fails closed without human review");
@@ -50,6 +50,7 @@ export async function executeBookingPlanWithApproval({
     throw new Error("task or execution plan changed while human approval was being obtained");
   }
 
+  const executionNow = now ?? new Date().toISOString();
   const approvalResult = reviewPlanExecution({
     task,
     plan,
@@ -69,7 +70,7 @@ export async function executeBookingPlanWithApproval({
     const durable = ledger.create({
       approvalRecord: approvalResult.approvalRecord,
       reviewerAttestation: supplied.reviewerAttestation,
-      createdAt: now
+      createdAt: executionNow
     });
     const execution = await executeDurablyApprovedPlan({
       ledger,
@@ -79,7 +80,7 @@ export async function executeBookingPlanWithApproval({
       plan,
       registry,
       policy: { maxActions: plan.actions.length, timeoutMs: 2_000 },
-      now
+      now: executionNow
     });
     return Object.freeze({
       execution,
