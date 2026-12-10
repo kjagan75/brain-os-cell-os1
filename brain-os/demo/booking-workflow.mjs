@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { performance } from "node:perf_hooks";
 import { SqliteKnowledgeStore } from "../../e0041p/src/sqlite-knowledge-store.mjs";
 import { normalizeKnowledgeRecord } from "../../e0042b/src/knowledge-classification.mjs";
 import { runCognitiveCycle } from "../runtime/cognitive-cycle.mjs";
@@ -54,6 +55,17 @@ function observedRecord({ id, content, kind, bookingId, runId, recordedAt }) {
   };
 }
 
+function memorySnapshot() {
+  const usage = process.memoryUsage();
+  return {
+    rssBytes: usage.rss,
+    heapUsedBytes: usage.heapUsed,
+    heapTotalBytes: usage.heapTotal,
+    externalBytes: usage.external,
+    arrayBuffersBytes: usage.arrayBuffers
+  };
+}
+
 function verifiedRecord({ id, content, kind, bookingId, runId, recordedAt, evidenceRef }) {
   return {
     id, content, kind, status: "validated", confidence: 1,
@@ -77,6 +89,9 @@ export async function runBookingWorkflowDemo({
   if (typeof bookingId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(bookingId)) {
     throw new TypeError("bookingId must be 1-64 safe identifier characters");
   }
+  const startedAt = new Date().toISOString();
+  const started = performance.now();
+  const memoryStart = memorySnapshot();
   const database = resolve(databasePath);
   const report = resolve(reportPath ?? database + ".report.json");
   const verificationReport = report + ".verification.json";
@@ -130,14 +145,15 @@ export async function runBookingWorkflowDemo({
       }
     ]);
 
+    const executionPlan = {
+      schemaVersion: 1, taskId: task.id,
+      actions: [
+        { stepId: "persist-booking", actionId: "booking.persist", input: { bookingId } },
+        { stepId: "emit-confirmation", actionId: "booking.emit_confirmation", input: { bookingId } }
+      ]
+    };
     const execution = await runBoundedExecution({
-      plan: {
-        schemaVersion: 1, taskId: task.id,
-        actions: [
-          { stepId: "persist-booking", actionId: "booking.persist", input: { bookingId } },
-          { stepId: "emit-confirmation", actionId: "booking.emit_confirmation", input: { bookingId } }
-        ]
-      },
+      plan: executionPlan,
       registry,
       policy: {
         mode: "execute",
@@ -192,8 +208,34 @@ export async function runBookingWorkflowDemo({
       }
     });
 
+    const memoryEnd = memorySnapshot();
+    const uncertainty = {
+      validatedEvidenceCount: cognitive.attention.validatedEvidenceCount,
+      provisionalKnowledgeCount: cognitive.attention.provisionalKnowledgeCount,
+      excludedKnowledgeCount: cognitive.attention.excludedKnowledgeCount,
+      criteriaAssessed: evaluation.summary.totalCriteria,
+      unknownCriteria: evaluation.summary.unknown,
+      notSatisfiedCriteria: evaluation.summary.notSatisfied,
+      unresolvedCriteria: evaluation.summary.unknown + evaluation.summary.notSatisfied,
+      interpretation: "Counts describe retrieved knowledge and criterion outcomes; they are not a calibrated probability of correctness."
+    };
     const result = {
       schemaVersion: 1,
+      startedAt,
+      elapsedMs: Number((performance.now() - started).toFixed(3)),
+      resourceUsage: {
+        measurement: "process.memoryUsage snapshots; not peak or isolated per-task measurements",
+        start: memoryStart,
+        end: memoryEnd,
+        deltaBytes: Object.fromEntries(Object.keys(memoryStart).map(key => [key, memoryEnd[key] - memoryStart[key]]))
+      },
+      planning: {
+        strategy: "deterministic_demo_fixture",
+        derivedFromCognitiveOutput: false,
+        actionIds: executionPlan.actions.map(action => action.actionId),
+        note: "The cognitive cycle retrieves and classifies evidence; this first demo uses a fixed, inspectable sample plan."
+      },
+      uncertainty,
       runId,
       bookingId,
       databasePath: database,
@@ -218,6 +260,10 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
   }).then(result => {
     process.stdout.write(JSON.stringify({
       bookingId: result.bookingId,
+      elapsedMs: result.elapsedMs,
+      resourceUsage: result.resourceUsage,
+      planning: result.planning,
+      uncertainty: result.uncertainty,
       cognitiveStages: result.cognitive.stages,
       execution: result.execution.results,
       verification: result.verification.checks,
