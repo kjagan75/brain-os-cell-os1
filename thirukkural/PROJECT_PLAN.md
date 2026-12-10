@@ -142,3 +142,14 @@ This is a prototype rendering, not an authoritative or expert-approved translati
 ## Definition of done
 
 The engine is not “full” merely because it can translate one Kural or a few memorised examples. General readiness requires broad held-out evaluation, native-speaker review, documented coverage and honest error rates. AGI is a separate, much larger research objective.
+
+
+### V0.3.16 — Explicit Qwen-backed Thirukkural translation task
+- Reuse the shared BRAIN-OS cognitive engine for goal, evidence and deterministic capability planning.
+- Add an optional Qwen-MT adapter for Tamil → English translation and a separate Qwen language-model call for explanation.
+- Preserve Tamil source, translation and interpretation as separate outputs with provider/model/request provenance.
+- Label both model outputs `model_generated_unverified`; successful API responses are not independent validation.
+- No credentials or network calls in CI. Adapter and orchestration tests use injected mock responses.
+- Live execution requires a user-configured `DASHSCOPE_API_KEY` (or `QWEN_API_KEY`) and `QWEN_BASE_URL`; invoke explicitly with `npm run brain-os:thirukkural-qwen`.
+- External API calls are user-invoked host actions; they are not autonomous background execution and do not alter the deterministic core.
+- Independently review Tamil source and model output before promoting any record to validated knowledge.

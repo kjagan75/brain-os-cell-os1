@@ -1,4 +1,4 @@
-# CURRENT AUTHORITATIVE HANDOVER — V0.3.14 (2026-12-10)
+# CURRENT AUTHORITATIVE HANDOVER — V0.3.16 (2026-12-10)
 
 - **Active increment:** V0.3.14 — reuse the verified task loop for a second problem type.
 - **PR:** [#109](https://github.com/kjagan75/brain-os-cell-os1/pull/109), draft/open/unmerged; stacked on V0.3.13 PR #108.
@@ -655,3 +655,17 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - Corrected the Tamil input to `observed`; the illustrative English rendering and explanation are `inferred`. Tests now assert zero validated records and the exact provisional classifications.
 - Removed `requiresValidatedKnowledge` from these presentation-only plan capabilities. The demo remains a plan-only example and does not claim that the fixture content is externally verified.
 - Re-run exact-head push and PR CI after this correction before considering V0.3.15 accepted. Latest correction commits: `e5bf8c9` (demo), `f344599` (tests), `e3e1bd7` (handover); CI status to be confirmed on the final branch head.
+
+
+## V0.3.16 handover — Qwen-backed Thirukkural translation task
+
+- **Branch:** `brain-os-v0-3-16-qwen-thirukkural-execution`, stacked on V0.3.15 branch `brain-os-v0.3-15-thirukkural-knowledge-task`. Draft PR should target V0.3.15.
+- **Goal:** replace the V0.3.15 illustrative fixture response with a real, explicitly invoked model-backed Tamil → English translation and a separately generated explanation.
+- **Shared path:** V0.3 general cognitive engine creates the task, classifies the supplied Tamil input as observed, and deterministically plans source preservation → Qwen translation → Qwen explanation. The host then invokes only the planned, explicitly supplied language adapter capabilities.
+- **Provider:** Qwen-MT (`qwen-mt-plus` by default) for translation; Qwen (`qwen-plus` by default) for a separate explanation call. The adapter uses the OpenAI-compatible Chat Completions endpoint with native Node fetch; no new runtime package is required.
+- **Configuration:** set `DASHSCOPE_API_KEY` (or `QWEN_API_KEY`) and the regional/workspace `QWEN_BASE_URL` ending in `/compatible-mode/v1`. Optional overrides: `QWEN_MT_MODEL`, `QWEN_EXPLANATION_MODEL`. Never commit credentials.
+- **Commands:** `npm run brain-os:thirukkural-qwen`; `npm run test:brain-os-thirukkural-qwen`.
+- **Epistemic boundary:** translation and explanation are `model_generated_unverified`; retain model name, request ID and token usage when returned. A successful provider response is not proof of correctness. Require independent source comparison/native review before validated classification.
+- **Execution boundary:** no provider calls during CI; tests inject mock fetch/adapter implementations. Live calls require the explicit `allowExternalProviderCalls: true` gate; the CLI sets it only when the user explicitly invokes the command. Qwen capabilities are marked consequential. The core cognitive engine remains plan-only; the demo wrapper reports its host-side API execution separately and transparently.
+- **Validation:** exact-head push and PR CI required. Do not mark the live Qwen integration exercised until a configured API call is actually run and its provider metadata is observed.
+- **Governance:** no E005.3 experiment, seed allocation or held-out-data access. PR #110 remains unmerged; do not approve or merge automatically.
