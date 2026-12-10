@@ -2,6 +2,7 @@ import { validateGoalTask } from "./goal-task.mjs";
 import { normalizeKnowledgeRecord } from "../../e0042b/src/knowledge-classification.mjs";
 
 const MAX_CRITERIA = 20;
+const MAX_ACTIONS = 20;
 const ASSESSMENT_STATUSES = new Set(["satisfied", "not_satisfied", "unknown"]);
 
 function validateTask(task) {
@@ -15,18 +16,116 @@ function validateTask(task) {
   return normalized;
 }
 
-function evidenceRecords(raw, criterion) {
+function evidenceRecords(raw) {
   if (!Array.isArray(raw)) throw new TypeError("retrieveKnowledge must return an array");
   return raw.map(record => normalizeKnowledgeRecord(record));
 }
 
+function reconcilePlanExecution(task, plan, execution) {
+  if (!plan || typeof plan !== "object" || Array.isArray(plan) ||
+      plan.schemaVersion !== 1 || plan.taskId !== task.id || !Array.isArray(plan.actions)) {
+    throw new Error("execution plan must be a version 1 plan for the evaluation task");
+  }
+  if (plan.actions.length === 0 || plan.actions.length > MAX_ACTIONS) {
+    throw new RangeError("execution plan must contain 1 to 20 actions");
+  }
+  if (!execution || typeof execution !== "object" || execution.taskId !== task.id) {
+    throw new Error("a matching execution trace is required when a plan is supplied");
+  }
+  const criteria = new Set(task.successCriteria);
+  const steps = new Map();
+  const criteriaToSteps = new Map(task.successCriteria.map(criterion => [criterion, []]));
+
+  for (const step of plan.actions) {
+    if (!step || typeof step !== "object" || Array.isArray(step) ||
+        typeof step.stepId !== "string" || !step.stepId.trim() ||
+        typeof step.actionId !== "string" || !step.actionId.trim()) {
+      throw new Error("each planned action requires stepId and actionId");
+    }
+    if (steps.has(step.stepId)) throw new Error("execution plan contains duplicate stepId: " + step.stepId);
+    if (!Array.isArray(step.satisfiesCriteria) ||
+        step.satisfiesCriteria.some(criterion => !criteria.has(criterion))) {
+      throw new Error("planned action has invalid criterion coverage: " + step.stepId);
+    }
+    const dependencies = step.dependsOn ?? [];
+    if (!Array.isArray(dependencies) || dependencies.some(id => typeof id !== "string" || !id.trim()) ||
+        new Set(dependencies).size !== dependencies.length || dependencies.includes(step.stepId)) {
+      throw new Error("planned action has invalid dependencies: " + step.stepId);
+    }
+    steps.set(step.stepId, { ...step, dependsOn: [...dependencies] });
+    for (const criterion of step.satisfiesCriteria) criteriaToSteps.get(criterion).push(step.stepId);
+  }
+  for (const step of steps.values()) {
+    for (const dependency of step.dependsOn) {
+      if (!steps.has(dependency)) throw new Error("planned dependency does not exist: " + dependency);
+    }
+  }
+
+  const results = Array.isArray(execution.results) ? execution.results : [];
+  const resultByStep = new Map();
+  const resultIndex = new Map();
+  results.forEach((result, index) => {
+    if (!result || typeof result !== "object" || typeof result.stepId !== "string" ||
+        typeof result.actionId !== "string" || typeof result.status !== "string") {
+      throw new Error("execution result is malformed");
+    }
+    if (resultByStep.has(result.stepId)) throw new Error("execution trace contains duplicate step result: " + result.stepId);
+    const planned = steps.get(result.stepId);
+    if (!planned) throw new Error("execution trace contains an unplanned step: " + result.stepId);
+    if (planned.actionId !== result.actionId) throw new Error("execution action does not match planned action: " + result.stepId);
+    resultByStep.set(result.stepId, result);
+    resultIndex.set(result.stepId, index);
+  });
+
+  const stepComplete = new Map();
+  const dependencyIssues = [];
+  for (const step of steps.values()) {
+    const result = resultByStep.get(step.stepId);
+    let complete = result?.status === "completed";
+    for (const dependency of step.dependsOn) {
+      const dependencyResult = resultByStep.get(dependency);
+      const dependencyBeforeStep = resultIndex.has(dependency) && resultIndex.has(step.stepId) &&
+        resultIndex.get(dependency) < resultIndex.get(step.stepId);
+      if (dependencyResult?.status !== "completed" || !dependencyBeforeStep) {
+        complete = false;
+        dependencyIssues.push({ stepId: step.stepId, dependencyStepId: dependency });
+      }
+    }
+    stepComplete.set(step.stepId, complete);
+  }
+
+  const unexecutedStepIds = [...steps.keys()].filter(id => !resultByStep.has(id));
+  const failedStepIds = [...steps.keys()].filter(id => resultByStep.has(id) && resultByStep.get(id).status !== "completed");
+  const incompleteCriteria = task.successCriteria.filter(criterion => {
+    const mappedSteps = criteriaToSteps.get(criterion);
+    return mappedSteps.length === 0 || mappedSteps.some(stepId => stepComplete.get(stepId) !== true);
+  });
+  const allStepsComplete = [...steps.keys()].every(id => stepComplete.get(id) === true);
+  const complete = execution.stopReason === "completed" &&
+    resultByStep.size === steps.size && allStepsComplete;
+
+  return {
+    status: complete ? "complete" : "incomplete",
+    complete,
+    plannedActions: steps.size,
+    reportedActions: resultByStep.size,
+    completedActions: [...stepComplete.values()].filter(Boolean).length,
+    failedActions: failedStepIds.length,
+    unexecutedStepIds,
+    failedStepIds,
+    dependencyIssues,
+    incompleteCriteria
+  };
+}
+
 /**
- * Evaluate task criteria using an injected domain assessor and evidence from shared memory.
- * Only existing validated E004 records with source evidence can support a satisfied criterion.
- * Recovery output is a proposal; this module never changes knowledge or executes actions.
+ * Evaluate task criteria using validated shared-memory evidence and, when supplied,
+ * reconcile the plan against the exact execution trace. A criterion cannot be satisfied
+ * if its plan is missing coverage or the execution did not complete every planned action.
+ * Recovery output is advisory; this module never changes knowledge or executes actions.
  */
 export async function evaluateTaskAndPlanRecovery({
-  task, retrieveKnowledge, assessCriterion, execution
+  task, retrieveKnowledge, assessCriterion, execution, plan
 } = {}) {
   const normalizedTask = validateTask(task);
   if (typeof retrieveKnowledge !== "function") throw new TypeError("retrieveKnowledge adapter is required");
@@ -35,6 +134,7 @@ export async function evaluateTaskAndPlanRecovery({
       (!execution || typeof execution !== "object" || execution.taskId !== normalizedTask.id)) {
     throw new Error("execution trace taskId must match evaluation task");
   }
+  const executionAssessment = plan ? reconcilePlanExecution(normalizedTask, plan, execution) : null;
 
   const assessments = [];
   for (let index = 0; index < normalizedTask.successCriteria.length; index += 1) {
@@ -42,14 +142,19 @@ export async function evaluateTaskAndPlanRecovery({
     const raw = await retrieveKnowledge({
       taskId: normalizedTask.id, goal: criterion, successCriteria: [criterion]
     });
-    const records = evidenceRecords(raw, criterion);
+    const records = evidenceRecords(raw);
     const byId = new Map(records.map(record => [record.id, record]));
     if (byId.size !== records.length) throw new Error("retrieval returned duplicate knowledge IDs");
 
+    const plannedSteps = plan ? plan.actions.filter(step =>
+      Array.isArray(step.satisfiesCriteria) && step.satisfiesCriteria.includes(criterion)
+    ) : [];
     const proposed = await assessCriterion({
       task: structuredClone(normalizedTask),
       criterion,
       execution: execution ? structuredClone(execution) : null,
+      plannedSteps: structuredClone(plannedSteps),
+      executionAssessment: executionAssessment ? structuredClone(executionAssessment) : null,
       availableEvidence: structuredClone(records)
     });
     if (!proposed || typeof proposed !== "object" || Array.isArray(proposed) ||
@@ -76,13 +181,22 @@ export async function evaluateTaskAndPlanRecovery({
       status = "unknown";
       reason = "No validated evidence records were supplied for this assessment.";
     }
+    if (plan && (!executionAssessment.complete ||
+        plannedSteps.length === 0 ||
+        plannedSteps.some(step => !executionAssessment.incompleteCriteria.includes(criterion) &&
+          executionAssessment.status !== "complete") ||
+        executionAssessment.incompleteCriteria.includes(criterion))) {
+      status = "unknown";
+      reason = "The plan/execution trace does not show all required actions completed in dependency order.";
+    }
 
     assessments.push({
       criterionId: normalizedTask.id + ":criterion:" + (index + 1),
       criterion,
       status,
       reason,
-      evidenceRecordIds: status === "unknown" && (missingIds.length || nonValidated.length) ? [] : ids
+      evidenceRecordIds: status === "unknown" && (missingIds.length || nonValidated.length) ? [] : ids,
+      plannedActionIds: plannedSteps.map(step => step.actionId)
     });
   }
 
@@ -92,14 +206,20 @@ export async function evaluateTaskAndPlanRecovery({
   const completionStatus = satisfied === assessments.length ? "completed" :
     notSatisfied > 0 ? "incomplete" : "needs_evidence";
 
-  const recoveryActions = assessments.filter(item => item.status !== "satisfied").map(item => ({
-    actionId: item.criterionId + ":recovery",
-    criterion: item.criterion,
-    action: item.status === "not_satisfied" ?
-      "Revise the task plan to address the validated counter-evidence." :
-      "Collect or validate additional evidence before reassessing this criterion.",
-    status: "proposed"
-  }));
+  const recoveryActions = assessments.filter(item => item.status !== "satisfied").map(item => {
+    const executionIncomplete = Boolean(plan && executionAssessment && !executionAssessment.complete);
+    return {
+      actionId: item.criterionId + ":recovery",
+      criterion: item.criterion,
+      relatedActionIds: item.plannedActionIds,
+      action: executionIncomplete ?
+        "Review the planned action results and dependency order; repair or obtain approval for the incomplete capability before reassessment." :
+        item.status === "not_satisfied" ?
+          "Revise the task plan to address the validated counter-evidence." :
+          "Collect or validate additional evidence before reassessing this criterion.",
+      status: "proposed"
+    };
+  });
 
   return Object.freeze({
     schemaVersion: 1,
@@ -112,8 +232,8 @@ export async function evaluateTaskAndPlanRecovery({
       status: completionStatus,
       verified: completionStatus === "completed",
       reason: completionStatus === "completed" ?
-        "Every success criterion has validated, evidence-backed support." :
-        "One or more criteria remain unsatisfied or lack acceptable evidence."
+        "Every success criterion has validated, evidence-backed support and its planned actions completed." :
+        "One or more criteria remain unsatisfied, lack acceptable evidence, or have incomplete execution."
     }),
     recovery: Object.freeze({
       required: recoveryActions.length > 0,
@@ -123,7 +243,8 @@ export async function evaluateTaskAndPlanRecovery({
       mode: execution.mode ?? "unknown",
       stopReason: execution.stopReason ?? "unknown",
       completedActions: Array.isArray(execution.results) ?
-        execution.results.filter(item => item.status === "completed").length : 0
+        execution.results.filter(item => item.status === "completed").length : 0,
+      planReconciliation: executionAssessment ? Object.freeze(executionAssessment) : null
     }) : null
   });
 }
