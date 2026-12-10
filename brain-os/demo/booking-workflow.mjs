@@ -187,7 +187,7 @@ export async function runBookingWorkflowDemo({
       ledgerPath: approvalLedgerPath ?? database + ".approvals.sqlite",
       executionId: "booking-execution:" + bookingId + ":" + startedAt
     });
-    const execution = authorized.execution;
+    const execution = authorized.execution.execution;
 
     const booking = store.get(bookingRecordId);
     const confirmation = store.get(confirmationRecordId);
@@ -268,6 +268,7 @@ export async function runBookingWorkflowDemo({
       task,
       cognitive,
       execution,
+      durableExecution: authorized.execution,
       authorization: authorized.approval,
       verification,
       evaluation
