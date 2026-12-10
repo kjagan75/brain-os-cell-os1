@@ -246,6 +246,18 @@ export async function executeDurablyApprovedPlan({
     const execution = await executeApprovedPlan({
       task, plan, approvalResult, registry, policy, now
     });
+    if (execution.status !== "execution_completed") {
+      const finalized = ledger.fail({
+        approvalId, executionId,
+        failure: {
+          name: "ExecutionStopped",
+          message: "bounded executor did not complete the approved plan",
+          execution
+        },
+        failedAt: now
+      });
+      return Object.freeze({ ...execution, durableApprovalState: finalized.state });
+    }
     const finalized = ledger.complete({
       approvalId, executionId, result: execution, completedAt: now
     });
