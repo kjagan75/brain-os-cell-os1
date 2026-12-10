@@ -86,3 +86,110 @@ test("rejects missing adapters and malformed retrieved evidence", async () => {
     task, retrieveKnowledge: async () => [null], assessCriterion: async () => ({ status: "unknown" })
   }), /knowledge record is required/);
 });
+
+
+const reconciledPlan = {
+  schemaVersion: 1, taskId: task.id,
+  actions: [
+    { stepId: "persist", actionId: "booking.persist", satisfiesCriteria: [task.successCriteria[0]], dependsOn: [] },
+    { stepId: "confirm", actionId: "booking.confirm", satisfiesCriteria: [task.successCriteria[1]], dependsOn: ["persist"] }
+  ]
+};
+const completeExecution = {
+  taskId: task.id, mode: "execute", stopReason: "completed",
+  results: [
+    { stepId: "persist", actionId: "booking.persist", status: "completed" },
+    { stepId: "confirm", actionId: "booking.confirm", status: "completed" }
+  ]
+};
+const saysSatisfied = async ({ criterion }) => ({
+  status: "satisfied",
+  evidenceRecordIds: [criterion.includes("persisted") ? "persisted" : "confirmation"]
+});
+
+test("reconciles every planned action and dependency before accepting completion", async () => {
+  const result = await evaluateTaskAndPlanRecovery({
+    task, plan: reconciledPlan, execution: completeExecution,
+    retrieveKnowledge, assessCriterion: saysSatisfied
+  });
+  assert.equal(result.completion.status, "completed");
+  assert.equal(result.executionTrace.planReconciliation.status, "complete");
+  assert.equal(result.executionTrace.planReconciliation.plannedActions, 2);
+  assert.equal(result.executionTrace.planReconciliation.completedActions, 2);
+});
+
+test("does not accept satisfied claims when a planned action failed", async () => {
+  const failed = {
+    ...completeExecution, stopReason: "action-failed",
+    results: [
+      completeExecution.results[0],
+      { ...completeExecution.results[1], status: "failed" }
+    ]
+  };
+  const result = await evaluateTaskAndPlanRecovery({
+    task, plan: reconciledPlan, execution: failed,
+    retrieveKnowledge, assessCriterion: saysSatisfied
+  });
+  assert.equal(result.completion.verified, false);
+  assert.equal(result.executionTrace.planReconciliation.status, "incomplete");
+  assert.equal(result.assessments.every(item => item.status === "unknown"), true);
+  assert.match(result.recovery.actions[0].action, /planned action results/);
+});
+
+test("does not accept completion when planned steps were never executed", async () => {
+  const partial = {
+    ...completeExecution, stopReason: "human-approval-required",
+    results: [completeExecution.results[0]]
+  };
+  const result = await evaluateTaskAndPlanRecovery({
+    task, plan: reconciledPlan, execution: partial,
+    retrieveKnowledge, assessCriterion: saysSatisfied
+  });
+  assert.equal(result.executionTrace.planReconciliation.unexecutedStepIds[0], "confirm");
+  assert.equal(result.completion.verified, false);
+});
+
+test("detects dependency-order violations and missing criterion coverage", async () => {
+  const reversed = {
+    ...completeExecution,
+    results: [completeExecution.results[1], completeExecution.results[0]]
+  };
+  const result = await evaluateTaskAndPlanRecovery({
+    task, plan: reconciledPlan, execution: reversed,
+    retrieveKnowledge, assessCriterion: saysSatisfied
+  });
+  assert.equal(result.executionTrace.planReconciliation.dependencyIssues.length, 1);
+  assert.equal(result.completion.verified, false);
+
+  const uncoveredPlan = {
+    schemaVersion: 1, taskId: task.id,
+    actions: [{ stepId: "persist", actionId: "booking.persist", satisfiesCriteria: [task.successCriteria[0]], dependsOn: [] }]
+  };
+  const onlyPersist = {
+    ...completeExecution,
+    results: [completeExecution.results[0]]
+  };
+  const uncovered = await evaluateTaskAndPlanRecovery({
+    task, plan: uncoveredPlan, execution: onlyPersist,
+    retrieveKnowledge, assessCriterion: saysSatisfied
+  });
+  assert.equal(uncovered.assessments[1].status, "unknown");
+});
+
+test("rejects unexpected, duplicate and mismatched execution results", async () => {
+  await assert.rejects(() => evaluateTaskAndPlanRecovery({
+    task, plan: reconciledPlan,
+    execution: { ...completeExecution, results: [...completeExecution.results, { stepId: "rogue", actionId: "rogue", status: "completed" }] },
+    retrieveKnowledge, assessCriterion: saysSatisfied
+  }), /unplanned step/);
+  await assert.rejects(() => evaluateTaskAndPlanRecovery({
+    task, plan: reconciledPlan,
+    execution: { ...completeExecution, results: [...completeExecution.results, completeExecution.results[0]] },
+    retrieveKnowledge, assessCriterion: saysSatisfied
+  }), /duplicate step result/);
+  await assert.rejects(() => evaluateTaskAndPlanRecovery({
+    task, plan: reconciledPlan,
+    execution: { ...completeExecution, results: [{ ...completeExecution.results[0], actionId: "other" }, completeExecution.results[1]] },
+    retrieveKnowledge, assessCriterion: saysSatisfied
+  }), /does not match planned action/);
+});
