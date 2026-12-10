@@ -224,3 +224,11 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - Completed tasks have no proposals; recovery status and auto-execution policy are explicit.
 - No automatic retry, action execution, memory mutation or belief revision is permitted.
 - Dedicated tests cover action failure, missing evidence, counter-evidence and unassociated helper failures. CI run #48477985205 passed on exact head 8df864c9015ea669a7378228a8f24617e2338ed6; artifact #16368873913 retained.
+
+
+## V0.2-3 / V0.2-4 tracker update — 2026-12-10
+
+- V0.2-3 PR #81 remains draft/open/unmerged. Latest CI run #48478075440 passed on exact PR head `be83d262733e296f5d6e19fcbeb599c91425fbe2`; artifact #16369462419 retained.
+- V0.2-4 is the next increment: recovery review/approval gate bound to exact task, proposal and plan revision. Approval permits only a separate replanning step, never direct execution. Rejected/stale/mismatched proposals remain non-actionable.
+- CI workflow is being extended to trigger for PRs targeting the V0.2-3 branch and to run the integrated-demo suite there, preventing the next stacked PR from silently missing CI.
+- No PR merge, E005 efficacy benchmark or held-out-data access is authorized by this update.

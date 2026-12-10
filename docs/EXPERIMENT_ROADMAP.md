@@ -368,6 +368,11 @@ The evaluator now accepts the exact plan passed to the bounded executor and reco
 
 ### V0.2-3 — Structured, approval-gated recovery
 
-**Status:** typed recovery proposals and regression tests added to draft PR #81; CI run #48477985205 passed on exact head 8df864c9015ea669a7378228a8f24617e2338ed6, including evaluator and integrated-demo tests. Artifact #16368873913 retained.
+**Status:** typed recovery proposals and regression tests added to draft PR #81; latest CI run #48478075440 passed on exact head be83d262733e296f5d6e19fcbeb599c91425fbe2, including evaluator, integrated-demo and E005.1 baseline checks. Artifact #16369462419 retained.
 
 Evaluation recovery is now represented as one of three explicit proposal types: `repair_execution`, `collect_evidence` or `revise_plan`. Each proposal includes a cause, affected criteria, related action IDs, recommendation, stable ID and explicit human-approval requirement. All proposals are marked non-auto-executable; the evaluator never retries, changes memory or executes a recovery action. Overall task completion remains blocked by any incomplete planned action.
+
+
+### V0.2-4 — Recovery review and approval gate
+
+**Status:** next increment specified on the V0.2-3 branch; implementation not started. It will add a deterministic review-decision contract bound to the exact task, proposal and plan revision. Approval will authorize only a separately validated replanning step—not execution. Rejected, stale, mismatched or unreviewed proposals remain non-actionable. No automatic retry, memory mutation or external action is in scope.

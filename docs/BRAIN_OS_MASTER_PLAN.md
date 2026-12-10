@@ -212,4 +212,9 @@ Implementation is on draft PR #80; CI run #48477636366 passed on exact head 87ab
 
 ## 16. BRAIN-OS V0.2-3 — structured, approval-gated recovery (2026-12-10)
 
-Implementation is on draft PR #81; CI run #48477985205 passed on exact head 8df864c9015ea669a7378228a8f24617e2338ed6, including evaluator and integrated-demo tests. Artifact #16368873913 retained. Evaluation now emits typed recovery proposals: repair execution, collect evidence, or revise the plan. Each proposal identifies its cause and affected criteria/actions, requires human approval and is explicitly non-auto-executable. The evaluator does not retry, mutate knowledge or run recovery actions. This makes the failure-to-recovery handoff machine-readable while preserving the human safety boundary.
+Implementation is on draft PR #81; latest CI run #48478075440 passed on exact head be83d262733e296f5d6e19fcbeb599c91425fbe2, including evaluator, integrated-demo and E005.1 baseline checks. Artifact #16369462419 retained. Evaluation now emits typed recovery proposals: repair execution, collect evidence, or revise the plan. Each proposal identifies its cause and affected criteria/actions, requires human approval and is explicitly non-auto-executable. The evaluator does not retry, mutate knowledge or run recovery actions. This makes the failure-to-recovery handoff machine-readable while preserving the human safety boundary.
+
+
+## 17. BRAIN-OS V0.2-4 — recovery review and approval gate
+
+Next increment: add an explicit, deterministic human-review decision contract for V0.2-3 recovery proposals. A review must bind to the exact task, proposal and plan revision and identify the reviewer and review time. Approved proposals may proceed only to a separately validated replanning step; approval is not execution permission. Rejected, stale, mismatched or unreviewed proposals cannot change the plan or run actions. The review decision is auditable, and no automatic retry, memory mutation or external action is introduced. Implementation will be a separate draft PR with focused tests and full BRAIN-OS CI.
