@@ -317,7 +317,7 @@ The active product-development strategy is to establish a complete, inspectable 
 | V0.1-3 | Shared SQLite persistent memory + deterministic lexical retrieval | Implemented; CI passed | PR #74; run #48412421840 passed, including restart/retrieval tests. |
 | V0.1-4 | Bounded execution | Implemented; CI passed | PR #75; run #48413353664 passed. Await review before V0.1-5. |
 | V0.1-5 | Evaluation and recovery | Implemented; CI passed | PR #76; run #48413979932 passed. Domain assessor still requires application-level validation. |
-| V0.1-6 | Integrated booking-workflow demonstration | Not started | End-to-end inspectable trace, durable evidence, sandboxed actions and resource reporting. |
+| V0.1-6 | Integrated booking-workflow demonstration | Implemented; prior CI passed, telemetry update pending CI | PR #77; run #48418686982 passed all vertical-slice/core tests. Current commit adds explicit plan provenance and uncertainty/resource reporting; new CI pending. |
 
 **V0.1-3 boundary:** reuses E004.1P SQLite knowledge storage and E004.2B normalization; does not create a second graph or automatically promote knowledge. Retrieval is token-overlap lexical ranking, not semantic understanding. It is bounded to 10,000 records and has no relation-aware spreading activation or multi-writer coordination yet.
 
@@ -340,6 +340,6 @@ The evaluator checks each criterion using an injected domain assessor and shared
 
 ### V0.1-6 — Integrated booking-workflow demonstration (2026-12-09)
 
-**Status:** implementation and integration tests added to draft PR #77; CI run #48415616672 passed, including the dedicated integrated-demo test step after correcting the policy evidence path.
+**Status:** implementation and integration tests added to draft PR #77. CI run #48418686982 passed all shared-core, goal/task, cognitive, memory, bounded-execution, evaluation, integrated-demo and E005.1 baseline steps on commit 069821ddc6384aa47817c2131a9d5e25db7751ba. A follow-up telemetry/provenance improvement is now on the PR branch and awaits its matching CI run.
 
-The local CPU-first demo composes V0.1-1 through V0.1-5: goal, retrieval, persistent SQLite memory, allowlisted synthetic actions, independent persisted-state verification, evidence-backed evaluation and a JSON trace. It stores a booking before emitting its confirmation, writes a verification artifact, then creates validated evidence records referencing that artifact. It is local-only, synthetic, and designed to be idempotent on repeated runs. No external booking provider or real messaging is used.
+The local CPU-first demo composes V0.1-1 through V0.1-5: goal, retrieval, persistent SQLite memory, allowlisted synthetic actions, independent persisted-state verification, evidence-backed evaluation and a JSON trace. It stores a booking before emitting its confirmation, writes a verification artifact, then creates validated evidence records referencing that artifact. It is local-only, synthetic, and designed to be idempotent on repeated runs. No external booking provider or real messaging is used. The current follow-up explicitly labels the action plan as a fixed fixture (not cognitive-cycle generated), adds unresolved-criterion counts, elapsed time and process-memory snapshots; these are descriptive, not calibrated confidence or peak-memory claims. The executor is process-local, not a hard OS/container sandbox.
