@@ -506,3 +506,16 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 
 
 - **V0.3.5 implementation validation passed:** corrected implementation head `f60b4d27150fc1e02841a1a947088a0d8ebe4020` passed exact-head push CI [48597825127](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48597825127) and PR CI [48597845512](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48597845512). The full shared-core suite, cognitive-cycle and V0.3.5 reasoning tests, cognitive engine/result, memory consolidation, connected-memory, planner, persistent memory, bounded execution, evaluation/recovery, SQLite WAL regression and routine E005.1 baseline all passed. E005.1 is normal regression CI, not a new E005.3 experiment. The initial failing run was corrected for stop-word noise and associated-context retention; no evidence or completion gate was weakened. This tracker follow-up also passed exact-head push CI [48598031653](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48598031653) and PR CI [48598042338](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48598042338) on commit `1c3d7967f0cd24c4a188ad90e0114d308693c5e1`.
+
+
+## V0.3.6 handover — general-purpose end-to-end reasoning demonstration (2026-12-10)
+
+- **Purpose:** demonstrate the same general-purpose engine on a non-booking, non-translation reasoning task: explain why a bicycle slows when the rider stops pedalling.
+- **Path exercised:** explicit goal and success criteria → supplied memory retrieval → deterministic relevance ranking → validated/provisional/refuted evidence separation → contradiction trace → knowledge-gap check → deterministic capability coverage and dependency plan.
+- **Demo fixture:** controlled imported-knowledge records cover inertia, air drag, rolling resistance and energy transfer, plus a refuted immediate-stop claim linked by a contradiction relation. The fixture is transparent and local; it is not represented as a live external knowledge source or an independently verified physics corpus.
+- **Plan:** three low-risk analytical capabilities identify resistive forces, explain inertia, and trace energy transfer. One dependency demonstrates deterministic ordering. These are inspectable plan descriptions only, not invoked actions.
+- **Boundaries:** no LLM, no network retrieval, no external side effects, no execution, and no completion claim. Evidence refs are fixture identifiers. The demonstration does not claim semantic understanding beyond its explicit lexical/relationship retrieval and deterministic contracts.
+- **Run:** `npm run brain-os:general-reasoning`; focused tests: `node --test brain-os/demo/general-reasoning.test.mjs`.
+- **Validation:** pending exact-head push and PR CI. CI now runs the focused demonstration test in addition to the complete shared-core suite.
+- **Dependency:** stacked on V0.3.5 PR #100 at `eb09a16ebd1e50672c8b93182da54875ec1a892d`. PR remains draft/unmerged; no approval or merge.
+- **Governance:** no E005.3 experiment, seed allocation or held-out-data access.
