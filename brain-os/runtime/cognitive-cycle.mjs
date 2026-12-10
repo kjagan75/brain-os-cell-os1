@@ -117,10 +117,32 @@ export async function runCognitiveCycle({ task, retrieveKnowledge, maxResults = 
   });
   const traceById = new Map(records.map(item => [item.knowledge.id, item.retrievalTrace]));
   const retrieved = records.map(item => item.knowledge);
-  const ranked = rankRelevantMemory(retrieved,
+  const lexicalRanked = rankRelevantMemory(retrieved,
     [normalizedTask.goal, ...normalizedTask.successCriteria].join(" "),
     { asOf: normalizedTask.createdAt, limit: 100 }
-  ).slice(0, maxResults);
+  );
+  const lexicalIds = new Set(lexicalRanked.map(item => item.record.id));
+  const associatedContext = retrieved
+    .filter(record => !lexicalIds.has(record.id) && traceById.get(record.id)?.source === "associated")
+    .map(record => ({
+      record,
+      score: 0,
+      components: {
+        lexicalScore: 0,
+        statusBonus: 0,
+        confidenceContribution: 0,
+        recencyBonus: 0,
+        ageDays: Math.max(0, Math.floor((Date.parse(normalizedTask.createdAt) - Date.parse(record.provenance.recordedAt)) / 86400000)),
+        matchedContentTokens: [],
+        matchedTagTokens: [],
+        associationContext: true
+      }
+    }))
+    .sort((a, b) =>
+      (traceById.get(a.record.id)?.hop ?? 0) - (traceById.get(b.record.id)?.hop ?? 0) ||
+      a.record.id.localeCompare(b.record.id)
+    );
+  const ranked = [...lexicalRanked, ...associatedContext].slice(0, maxResults);
   const selected = ranked.map(item => item.record);
   const validatedEvidence = selected.filter(record => record.status === "validated");
   const provisionalKnowledge = selected.filter(record =>

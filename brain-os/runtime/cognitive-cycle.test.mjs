@@ -5,7 +5,7 @@ const provenance={sourceType:"experiment",sourceRef:"fixture:test",recordedAt:"2
 const records=[
 {id:"h1",content:"A possible booking entry point",kind:"hypothesis",status:"hypothesis",confidence:0.9,tags:[],provenance,evidenceRefs:[]},
 {id:"v1",content:"The booking route is registered in the router",kind:"observation",status:"validated",confidence:0.8,tags:[],provenance,evidenceRefs:["src/router.test.mjs"]},
-{id:"r1",content:"An outdated route claim",kind:"observation",status:"superseded",confidence:1,tags:[],provenance,evidenceRefs:[]}
+{id:"r1",content:"An outdated booking route claim",kind:"observation",status:"superseded",confidence:1,tags:[],provenance,evidenceRefs:[]}
 ];
 test("retrieves, relevance-ranks and separates validated evidence from provisional knowledge",async()=>{
 let received;const result=await runCognitiveCycle({task,retrieveKnowledge:async query=>{received=query;return records;}});
