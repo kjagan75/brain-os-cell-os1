@@ -190,4 +190,4 @@ PR #73 and PR #74 are unmerged; do not merge without explicit user approval. No 
 - JSON trace adds counts for validated/provisional/excluded retrieval and unknown/not-satisfied criteria. These are descriptive counts, not calibrated probabilities.
 - JSON trace adds elapsed time and start/end process-memory snapshots. These are not peak memory or isolated task resource measurements.
 - The bounded executor is process-local, not a hard OS/container sandbox.
-- Canonical PR #77 remains draft/open/unmerged; latest CI run #48476200331 passed on head 5cdf00f92f240cefa9a13ea7d26d1f9d9ee8ebd1. Duplicate PR #78 is closed.
+- Canonical PR #77 remains draft/open/unmerged; latest CI run #48476338088 passed on head 29bf52db1ab9ae5c4eaefa7846baec965c7e31c0. Duplicate PR #78 is closed.
