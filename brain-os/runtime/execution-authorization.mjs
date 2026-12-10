@@ -104,7 +104,7 @@ export function reviewPlanExecution({
     review.decision === "approve" ? "approved_for_execution" : "rejected";
   const approvalId = "execution-approval:" + digest({
     binding: review.binding, decision: review.decision,
-    reviewerId: review.reviewerId.trim(), reviewedAt: new Date(reviewedAt).toISOString(),
+    reviewerId: review.reviewerId.trim(), reviewerIssuer: typeof review.reviewerIssuer === "string" && review.reviewerIssuer.trim() ? review.reviewerIssuer.trim() : null, reviewedAt: new Date(reviewedAt).toISOString(),
     expiresAt: new Date(expiresAt).toISOString(),
     approvedStepIds: review.approvedStepIds ?? [],
     allowedActionIds: review.allowedActionIds ?? []
@@ -116,6 +116,7 @@ export function reviewPlanExecution({
     approvalId,
     taskId: binding.taskId,
     reviewerId: review.reviewerId.trim(),
+    reviewerIssuer: typeof review.reviewerIssuer === "string" && review.reviewerIssuer.trim() ? review.reviewerIssuer.trim() : null,
     reviewedAt: new Date(reviewedAt).toISOString(),
     expiresAt: new Date(expiresAt).toISOString(),
     decision: review.decision,
