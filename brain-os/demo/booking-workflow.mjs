@@ -8,7 +8,8 @@ import { normalizeKnowledgeRecord } from "../../e0042b/src/knowledge-classificat
 import { runCognitiveCycle } from "../runtime/cognitive-cycle.mjs";
 import { buildDeterministicPlan } from "../runtime/deterministic-planner.mjs";
 import { createSqliteKnowledgeRetriever } from "../runtime/sqlite-knowledge-retriever.mjs";
-import { createActionRegistry, runBoundedExecution } from "../runtime/bounded-executor.mjs";
+import { createActionRegistry } from "../runtime/bounded-executor.mjs";
+import { executeBookingPlanWithApproval } from "./booking-approval.mjs";
 import { evaluateTaskAndPlanRecovery } from "../runtime/task-evaluator.mjs";
 
 const taskFor = bookingId => createGoalTask({
@@ -85,7 +86,10 @@ function verifiedRecord({ id, content, kind, bookingId, runId, recordedAt, evide
 export async function runBookingWorkflowDemo({
   databasePath = ".brain-os-demo/booking-workflow.sqlite",
   reportPath,
-  bookingId = "BOOKING-DEMO-001"
+  bookingId = "BOOKING-DEMO-001",
+  approvalProvider,
+  verifyReviewerAttestation,
+  approvalLedgerPath
 } = {}) {
   if (typeof databasePath !== "string" || !databasePath.trim()) throw new TypeError("databasePath is required");
   if (typeof bookingId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(bookingId)) {
@@ -174,16 +178,16 @@ export async function runBookingWorkflowDemo({
       ]
     });
     const executionPlan = planned.plan;
-    const execution = await runBoundedExecution({
+    const authorized = await executeBookingPlanWithApproval({
+      task,
       plan: executionPlan,
       registry,
-      policy: {
-        mode: "execute",
-        allowedActionIds: ["booking.persist", "booking.emit_confirmation"],
-        maxActions: 2,
-        timeoutMs: 2_000
-      }
+      approvalProvider,
+      verifyReviewerAttestation,
+      ledgerPath: approvalLedgerPath ?? database + ".approvals.sqlite",
+      executionId: "booking-execution:" + bookingId + ":" + startedAt
     });
+    const execution = authorized.execution.execution;
 
     const booking = store.get(bookingRecordId);
     const confirmation = store.get(confirmationRecordId);
@@ -264,6 +268,8 @@ export async function runBookingWorkflowDemo({
       task,
       cognitive,
       execution,
+      durableExecution: authorized.execution,
+      authorization: authorized.approval,
       verification,
       evaluation
     };
