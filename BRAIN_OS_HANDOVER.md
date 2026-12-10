@@ -647,3 +647,11 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - **Validation:** pending exact-head push and PR CI, including the dedicated test and shared-core regression suite.
 - **V0.3.14 review note:** exact-head push and PR CI passed on `d4f5eec3e653e108e68c645fbda561f42c383a22` (runs #48656787564 and #48656791881). The structured-data test demonstrates lifecycle reuse but uses a synthetic state fixture; it is not evidence of an independent real-world source of truth.
 - **Governance:** no E005.3 experiment, seed allocation or held-out-data access. PR #109 remains draft/unmerged; no approval or merge.
+
+
+### V0.3.15 evidence-label review correction
+
+- Initial focused CI passed, but independent review found a semantic mismatch: locally supplied, unverified fixture records had been marked `validated` solely because they carried fixture evidence references.
+- Corrected the Tamil input to `observed`; the illustrative English rendering and explanation are `inferred`. Tests now assert zero validated records and the exact provisional classifications.
+- Removed `requiresValidatedKnowledge` from these presentation-only plan capabilities. The demo remains a plan-only example and does not claim that the fixture content is externally verified.
+- Re-run exact-head push and PR CI after this correction before considering V0.3.15 accepted.
