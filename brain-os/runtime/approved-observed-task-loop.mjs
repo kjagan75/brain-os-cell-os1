@@ -78,9 +78,9 @@ export async function runApprovedObservedTask({
     throw new TypeError("a durable task trace store is required");
   }
   if (typeof clock !== "function") throw new TypeError("clock must be a host-supplied function");
-  nonEmpty(executionId, "executionId");
-  nonEmpty(attemptId, "attemptId");
-  nonEmpty(observerId, "observerId");
+  executionId = nonEmpty(executionId, "executionId");
+  attemptId = nonEmpty(attemptId, "attemptId");
+  observerId = nonEmpty(observerId, "observerId");
   if (!freshnessPolicy || !Number.isInteger(freshnessPolicy.maxAgeMs) ||
       freshnessPolicy.maxAgeMs < 0 || !Number.isInteger(freshnessPolicy.allowedFutureSkewMs) ||
       freshnessPolicy.allowedFutureSkewMs < 0) {
