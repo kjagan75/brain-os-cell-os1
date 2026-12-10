@@ -207,3 +207,9 @@ Implementation is on draft PR #79; CI run #48476900777 passed on exact head b160
 ## 15. BRAIN-OS V0.2-2 — plan/execution reconciliation (2026-12-10)
 
 Implementation is on draft PR #80; CI run #48477636366 passed on exact head 87ab0384184978b26e2369c239227833836ca1a3, including evaluator and integrated-demo tests. Artifact #16369210925 retained. The evaluator receives the exact plan used by the bounded executor and reconciles planned steps, action IDs, completion statuses and dependency order. Missing, duplicate, unexpected or mismatched results fail closed. A criterion cannot be marked satisfied when it has no plan coverage or its mapped actions/dependencies did not complete. Unrelated criteria can retain their own supported status, but any incomplete planned action blocks overall task completion. Recovery proposals identify related capabilities but do not automatically retry, mutate memory or execute actions. This closes the gap between a successful-looking evidence record and the actual action trace.
+
+
+
+## 16. BRAIN-OS V0.2-3 — structured, approval-gated recovery (2026-12-10)
+
+Implementation is on draft PR #81; CI pending. Evaluation now emits typed recovery proposals: repair execution, collect evidence, or revise the plan. Each proposal identifies its cause and affected criteria/actions, requires human approval and is explicitly non-auto-executable. The evaluator does not retry, mutate knowledge or run recovery actions. This makes the failure-to-recovery handoff machine-readable while preserving the human safety boundary.
