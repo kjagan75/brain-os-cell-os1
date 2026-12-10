@@ -446,3 +446,15 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - Dedicated CI step `node --test brain-os/runtime/cognitive-engine.test.mjs` passed on exact source commit `9993864e5b96d7422540063fc5e432bd771758b6`; both push [48572261986](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48572261986) and PR [48572279474](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48572279474) CI passed. The full shared-core, runtime contracts, booking regression, E004.1P WAL startup regression and existing E005.1 baseline jobs were green. Initial fixture provenance was corrected after first CI feedback; tracker update needs its own final CI.
 - Proposed PR targets `brain-os-v0.2-9-2-booking-crash-recovery` to preserve the existing chain. PR #94 and #95 remain draft/unmerged unless separately approved.
 - No E005.3 experiment, seed allocation, held-out-data access, external action, approval or merge.
+
+
+## V0.3.2 handover — cognitive result and evaluation contract (2026-12-10)
+
+- Active increment branch: `brain-os-v0.3-2-cognitive-result-contract`, based on V0.3.1 branch `brain-os-v0.3-general-cognitive-engine` at `9d09fdd51093d0e3d8185f56d47083f15e03654a`.
+- Adds `brain-os/runtime/cognitive-result.mjs`, wrapping existing evidence-backed task evaluation with a domain-neutral state contract.
+- Readiness states: `ready_for_execution`, `needs_evidence`, `blocked`. Plan status: `ready` or `held`. Execution: `not_started`. Task completion: `not_verified` for all V0.3.2 outcomes.
+- The result evaluator refuses malformed, mismatched or already-executed cognitive envelopes. Evidence absence/invalidity prevents readiness; counter-evidence blocks readiness. Recovery proposals remain human-gated and non-auto-executable.
+- New tests: `node --test brain-os/runtime/cognitive-result.test.mjs`.
+- No execution adapter, external side effect, E005.3 experiment, seed allocation, held-out-data access, approval or merge.
+- Exact-head CI pending; do not mark V0.3.2 validated until all required checks pass.
+- Next: V0.3.3 memory integration and relationship retrieval, domain-neutral.

@@ -603,3 +603,16 @@ The dependency chain is not cleared for a sequential merge that leaves PR #89's 
 - **Validation passed:** exact-head CI on corrected source commit `9993864e5b96d7422540063fc5e432bd771758b6` passed on both push [run 48572261986](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48572261986) and PR [run 48572279474](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48572279474). The dedicated V0.3 cognitive-engine contract tests, full shared-core suite, all runtime contract tests, booking regression suite, E004.1P concurrent WAL regression and existing E005.1 CI baseline passed. The first run exposed an unsupported fixture provenance type (`corpus`); the fixture was corrected to the supported `experiment` source type and the exact corrected head passed. The tracker update itself requires a fresh exact-head CI run.
 - **Next:** V0.3.2 should add a domain-neutral cognitive result/evaluation contract and an inspectable end-to-end example; only then consider a governed, optional execution stage.
 - **Governance:** no E005.3 experiment, seed allocation, held-out-data access, external service action, PR approval or merge.
+
+
+## V0.3.2 — domain-neutral cognitive result and evaluation contract (2026-12-10)
+
+- **Purpose:** distinguish evidence readiness, plan readiness, execution and verified task completion. A plan or evidence assessment must never be reported as completed execution.
+- **Implementation:** add `brain-os/runtime/cognitive-result.mjs`, composing the existing evidence-backed `evaluateTaskAndPlanRecovery` with the V0.3 cognitive-engine envelope.
+- **Contract states:** `ready_for_execution`, `needs_evidence`, or `blocked`; plan is `ready` or `held`; execution remains `not_started`; task completion remains `not_verified` in this increment.
+- **Safety:** missing/unvalidated evidence cannot unlock plan readiness; counter-evidence blocks readiness; recovery remains advisory and non-auto-executable. This increment accepts only an unexecuted V0.3 cognitive result and has no execution adapter or external side effects.
+- **Tests:** validated evidence readiness; missing evidence; counter-evidence; malformed/mismatched/already-executed envelopes; missing adapters.
+- **Branch:** `brain-os-v0.3-2-cognitive-result-contract`, stacked on V0.3.1 branch `brain-os-v0.3-general-cognitive-engine` at `9d09fdd51093d0e3d8185f56d47083f15e03654a`. PR targets that branch; no merge or approval.
+- **Validation:** pending exact-head CI. Do not mark complete until dedicated result-contract tests and shared-core CI pass.
+- **Next:** V0.3.3 — connect episodic/semantic/procedural memory and relationship retrieval to the same general cognitive cycle, without introducing domain-specific orchestration.
+- **Governance:** no E005.3 experiment, seed allocation, held-out-data access, external action, approval or merge.
