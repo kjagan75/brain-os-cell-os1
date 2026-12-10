@@ -434,3 +434,15 @@ Before any merge, decide how to integrate PR #89 and PR #90 without exposing an 
 - Tests and dedicated CI step added for recovery outcomes; exact-head CI is pending. Recheck all workflow jobs after final tracker updates.
 - PR #94 remains draft/unmerged. The new V0.2-9.2 PR is intended to target PR #94's branch so the dependency chain remains explicit.
 - No E005.3 experiment, seed allocation, held-out-data access, external service action, PR approval or merge.
+
+
+## V0.3 handover — general-purpose cognitive engine (2026-12-10)
+
+- Primary direction has changed to a general-purpose cognitive engine. Booking-specific development is no longer the main roadmap; booking stays as a regression example for approval, bounded execution, replay protection and recovery.
+- Active branch: `brain-os-v0.3-general-cognitive-engine`, based on V0.2-9.2 PR #95 head `b5db143b05f0210b3efd5bd8d0145120d7640168`.
+- New `brain-os/runtime/cognitive-engine.mjs` composes goal-task creation, the existing cognitive retrieval/evidence cycle and deterministic capability planning.
+- Current V0.3.1 contract: requires explicit success criteria, injected retrieval, registered capability catalogue, and validated evidence where a capability declares it. Produces a plan and trace only. It does not execute actions, claim completion, call an LLM or perform external side effects.
+- New non-booking fixture: explain evaporation and condensation from a validated water-cycle source record.
+- Dedicated CI step: `node --test brain-os/runtime/cognitive-engine.test.mjs`; full exact-head CI pending.
+- Proposed PR targets `brain-os-v0.2-9-2-booking-crash-recovery` to preserve the existing chain. PR #94 and #95 remain draft/unmerged unless separately approved.
+- No E005.3 experiment, seed allocation, held-out-data access, external action, approval or merge.
