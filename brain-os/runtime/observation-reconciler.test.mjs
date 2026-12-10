@@ -31,7 +31,7 @@ const observations = [
 ];
 const assessments = [
   { schemaVersion: 1, assessmentId: "assessment-1", taskId: task.id, planId, criterionId: task.id + ":criterion:1", status: "satisfied", observationIds: ["obs-1"], evidenceRecordIds: ["ev-1"], assessor: { identity: "fixture-assessor@1", method: "synthetic-rule" }, assessedAt: "2026-12-10T10:59:55.000Z" },
-  { schemaVersion: 1, assessmentId: "assessment-2", taskId: task.id, planId, criterionId: task.id + ":criterion:2", status: "satisfied", observationIds: ["obs-2"], evidenceRecordIds: ["ev-2"], assessor: { identity: "fixture-assessor@1", method: "synthetic-rule" } }
+  { schemaVersion: 1, assessmentId: "assessment-2", taskId: task.id, planId, criterionId: task.id + ":criterion:2", status: "satisfied", observationIds: ["obs-2"], evidenceRecordIds: ["ev-2"], assessor: { identity: "fixture-assessor@1", method: "synthetic-rule" }, assessedAt: "2026-12-10T10:59:55.000Z" }
 ];
 const run = (overrides = {}) => reconcilePlanObservations({
   task, plan, observations, criterionAssessments: assessments, evidenceRecords,
@@ -147,5 +147,19 @@ test("criterion evidence must link to the selected attempt's completed observati
       ? { ...item, evidenceRecordIds: ["ev-2"] } : item)
   });
   assert.equal(result.criteria[0].status, "unknown");
+  assert.equal(result.completion.verified, false);
+});
+
+test("validated counter-evidence is retained as incomplete rather than discarded", () => {
+  const result = run({
+    observations: [
+      { ...observations[0], status: "failed" },
+      observations[1]
+    ],
+    criterionAssessments: assessments.map(item => item.criterionId.endsWith(":1")
+      ? { ...item, status: "not_satisfied" } : item)
+  });
+  assert.equal(result.criteria[0].status, "not_satisfied");
+  assert.equal(result.completion.status, "incomplete");
   assert.equal(result.completion.verified, false);
 });
