@@ -1,0 +1,115 @@
+# CELL-OS Software Adaptive Reservoir — Agile Research Plan
+
+**Status:** Proposed research track; not implemented or validated yet.  
+**Parent plan:** [BRAIN-OS Master Plan](BRAIN_OS_MASTER_PLAN.md).  
+**Scope:** software-only experiments on an ordinary CPU. No physical devices, memristors, spin waves, quantum hardware, or specialist equipment.
+
+## 1. Decision and relationship to BRAIN-OS
+
+Adopt reservoir computing as a **candidate computational mechanism inside the original software CELL-OS concept**. Do not replace BRAIN-OS, create a second intelligence architecture, or restart the existing repository.
+
+- **BRAIN-OS** remains the shared cognitive architecture: goals, knowledge, reasoning, planning, action, verification and learning.
+- **CELL-OS** remains a network of computational cells, initially simulated in software.
+- **Reservoir dynamics** provide a way to transform input sequences into rich, time-dependent network states. A readout learns to interpret those states.
+- **Adaptive internal connections** are a later experimental variant, not an assumption. Conventional reservoir computing often keeps recurrent connections fixed and trains only the readout; adaptation must be tested against that baseline.
+- **SQLite** remains the authoritative persistent knowledge store where integration is justified. Do not create a second general memory system for the reservoir.
+- **Qwen/LLM use is not required** for the first experiments. Keep the experiment deterministic and CPU-first.
+
+The MAID (Multiscale Adaptive Information Dynamics) framing remains a working research hypothesis, not an established theory or claim of scientific novelty. Software reservoir experiments can test computational properties; they cannot establish physical-computing advantages, AGI, consciousness or universal intelligence.
+
+## 2. Preserve the original CELL-OS concept
+
+Retain the original 100-cell allocation as a starting hypothesis, not an optimal design:
+
+| Cell role | Initial count | Reservoir interpretation |
+|---|---:|---|
+| Compute | 40 | Nonlinear state transformations |
+| Memory | 25 | Persistent knowledge interface and temporal-state support |
+| Communication | 20 | Signal routing and recurrent coupling |
+| Control | 10 | Input scaling, state regulation and run control |
+| Reserve | 5 | Inactive capacity / later experiments |
+| **Total** | **100** | |
+
+For the first experiment, keep the 100-cell network simple and reproducible. The roles describe responsibilities, not five isolated subsystems. The recurrent reservoir may use the compute and communication capacity while the other roles support input, state capture and control. Avoid inventing complex cell APIs before the first result.
+
+## 3. Research questions
+
+1. Can a fixed 100-cell nonlinear recurrent network retain useful traces of sequential inputs?
+2. Can a simple trained readout extract those traces for a measurable task?
+3. Does the reservoir outperform simple baselines, not merely produce interesting-looking activation patterns?
+4. Does changing internal connections improve generalisation, memory, robustness or cost over the fixed-reservoir baseline?
+5. Can useful representations transfer to a second task without rebuilding the entire network?
+
+## 4. Agile sequence
+
+### R001 — Fixed software reservoir baseline (first increment)
+
+**Goal:** one small, runnable, deterministic experiment that proves the end-to-end reservoir mechanism on the existing development machine.
+
+**Build only:**
+1. Inspect the existing CELL-OS/E001/E002 code and tests first. Reuse a suitable cell/state representation if it is genuinely simpler; otherwise create a small isolated experiment module. Do not rewrite existing code.
+2. Instantiate 100 software cells with deterministic initial states and a reproducible sparse recurrent connection matrix.
+3. Feed short, generated input sequences through a nonlinear state update. Record the reservoir state at each time step.
+4. Train a small readout on a simple temporal task (for example, predict an earlier input bit after a delay). Use a deterministic train/test split and a fixed seed.
+5. Compare against at least a simple persistence/majority baseline. Do not claim reservoir value if it does not beat the baseline.
+6. Run from one documented command and print concise metrics. Save configuration, seed, metrics and summary as a small experiment artifact; do not persist every activation to the general knowledge store.
+7. Add focused tests for determinism, dimensions, finite state values, input sensitivity, sequence order sensitivity and train/test separation.
+
+**Keep it deliberately small:** one task, one fixed reservoir, one readout, one baseline, one command. No adaptive weights, Qwen, web access, agents, physical hardware, new database schema or held-out project data.
+
+**R001 acceptance gates:**
+- A fresh checkout can run the experiment with the repository's existing supported runtime and no new heavyweight dependency.
+- The 100-cell topology and all experiment parameters are reproducible from the recorded configuration and seed.
+- The readout is trained only on training sequences; reported test metrics use separate generated sequences.
+- The result is compared to the declared baseline and includes per-delay performance or an equivalent temporal-memory measure.
+- Repeated runs with the same configuration/seed produce identical results within the defined numerical tolerance.
+- Failure to beat the baseline is a valid result: document it and diagnose; do not tune against the test set or weaken the gate.
+- The existing BRAIN-OS test suite remains green.
+
+**Definition of done:** one command runs the complete experiment, prints baseline-versus-reservoir results, writes a compact result artifact, and exits non-zero on invalid configuration or failed software invariants. Scientific performance acceptance is reported separately from CI.
+
+### R002 — Adaptive-connection comparison
+
+Only after R001 is reproducible, add one clearly specified local adaptation rule as a separate variant. Keep the fixed reservoir unchanged as the control. Compare both on identical train/test sequences and seeds.
+
+Measure task score, temporal memory, stability, noise robustness, parameter drift, CPU time and memory. Add adaptation only if it produces a repeatable improvement on predeclared metrics without unacceptable stability or generalisation regressions. Preserve a no-adaptation fallback.
+
+### R003 — Second task and reusable representations
+
+Add one different temporal or sequence task. Test whether the same reservoir state features/readout approach can be reused or cheaply retrained. Distinguish shared representation reuse from simply training a new task-specific readout.
+
+### R004 — Integrate into BRAIN-OS only if useful
+
+Expose the best-performing reservoir as a bounded, registered capability/representation adapter. BRAIN-OS remains responsible for task goals, evidence, planning, evaluation and durable knowledge. Do not let raw reservoir activations become validated knowledge automatically.
+
+### R005 — Later research, only when justified
+
+Consider larger networks, alternative topologies, multiple timescales, online adaptation, continual learning and physical reservoirs only after a measured bottleneck or capability gap justifies them. Physical memristor, spin-wave, photonic, atomic or molecular devices are optional independent research directions, not dependencies of this software plan.
+
+## 5. Measurement and scientific discipline
+
+Record:
+- task score and baseline score;
+- performance by delay / temporal-memory horizon;
+- train/test separation and random seed;
+- robustness under controlled input noise;
+- state stability (finite values, saturation and sensitivity);
+- CPU time, peak memory and model/network size;
+- configuration and code revision.
+
+Predeclare the primary metric and comparison before evaluating. Use multiple seeds for a later confirmation run, but keep R001 small. Do not access E005.3 held-out data or reuse its seed ranges. No special experiment approval is implied by this plan; any protected benchmark, held-out data or seed allocation remains subject to the existing explicit approval rules.
+
+A useful reservoir result is evidence of a particular computational advantage on a measured task. It is not evidence of general reasoning, semantic understanding, AGI, ASI, consciousness or UI.
+
+## 6. First-step execution checklist
+
+- [ ] Inspect existing cell implementations, experiment conventions, package scripts and CI.
+- [ ] Identify the smallest safe location for the isolated R001 experiment.
+- [ ] Write the one-task input/output contract and baseline metric.
+- [ ] Implement fixed 100-cell recurrent state updates and readout.
+- [ ] Add deterministic unit tests and train/test separation checks.
+- [ ] Run the experiment and existing relevant tests.
+- [ ] Record exact commit, command, seed, metrics, limitations and CI result.
+- [ ] Review the evidence before authorising R002.
+
+**Agile rule:** deliver R001 as one small end-to-end increment. Do not split it into a long sequence of architecture-only steps. Do not start R002 until R001 has a reproducible result and review.
