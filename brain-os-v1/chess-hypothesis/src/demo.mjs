@@ -11,7 +11,8 @@ const heldOutFen = '4k2q/8/8/8/8/8/8/4K2R w - - 0 1';
 
 try {
   const brain = new ChessExperienceBrain({ dbPath, restore: false });
-  const untrained = brain.evaluatePosition(trainingFen);
+  // Baseline is measured on the exact held-out position before any learning.
+  const untrainedHeldOut = brain.evaluatePosition(heldOutFen, { random: () => 0 });
   const games = brain.playGames({ games: 20, maxPlies: 48, epsilon: 0.35, seed: 20261211 });
 
   // Controlled experience: explore legal actions, then reward the material
@@ -23,31 +24,41 @@ try {
     const trial = new Chess(trainingFen);
     const before = material(trial, 'w');
     trial.move({ from: candidate.move.from, to: candidate.move.to, promotion: candidate.move.promotion });
+    if (!trial.isGameOver()) {
+      const replies = trial.moves({ verbose: true });
+      const reply = replies[(i * 13) % replies.length];
+      if (reply) trial.move({ from: reply.from, to: reply.to, promotion: reply.promotion });
+    }
     const after = material(trial, 'w');
     brain.learn(trainingFen, candidate.move.from + candidate.move.to, candidate.features, Math.max(-2, Math.min(2, (after - before) / 3)));
   }
 
-  const trained = brain.evaluatePosition(heldOutFen);
+  const trainedHeldOut = brain.evaluatePosition(heldOutFen, { random: () => 0.5 });
   const summary = brain.summary();
   brain.close();
 
   const restored = new ChessExperienceBrain({ dbPath, restore: true });
-  const afterReload = restored.evaluatePosition(heldOutFen);
+  const afterReload = restored.evaluatePosition(heldOutFen, { random: () => 0.5 });
+  const heldOutCaptureSelected = trainedHeldOut?.features.includes('capture:q') ?? false;
+  const persistenceMatches = trainedHeldOut?.uci === afterReload?.uci;
   const report = {
     experiment: 'BRAIN-OS chess experience-learning hypothesis',
     architecture: 'legal chess environment + hybrid feature neurons + reward-modulated associations + SQLite memory',
-    untrainedProbe: untrained,
+    untrainedHeldOutProbe: untrainedHeldOut,
     selfPlayGames: games.length,
     selfPlayPlies: games.reduce((n,g) => n + g.plies, 0),
     controlledTrainingEpisodes: 80,
-    heldOutProbe: trained,
+    trainedHeldOutProbe: trainedHeldOut,
     restoredHeldOutProbe: afterReload,
+    heldOutCaptureSelected,
     memory: summary,
-    persistenceMatches: trained?.uci === afterReload?.uci,
+    persistenceMatches,
+    pass: heldOutCaptureSelected && persistenceMatches,
     limitation: 'This is a small reward-learning benchmark with hand-specified board/action features, not autonomous chess understanding or AGI.'
   };
   console.log(JSON.stringify(report, null, 2));
   restored.close();
+  if (!report.pass) process.exitCode = 1;
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
