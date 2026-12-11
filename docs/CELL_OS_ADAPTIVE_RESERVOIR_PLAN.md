@@ -1,6 +1,6 @@
 # CELL-OS Software Adaptive Reservoir — Agile Research Plan
 
-**Status:** R001, R001.1 and R001.2 passed exact-head BRAIN-OS CI. R001.2 seeds 53–62 beat the stateless paired control at all five delays (10/10 seeds per delay); mean paired advantage at the predeclared five-step delay was +22.9405 percentage points. Independent review is complete. R002 adaptive-vs-fixed protocol is drafted in [R002_ADAPTIVE_RESERVOIR_PROTOCOL.md](R002_ADAPTIVE_RESERVOIR_PROTOCOL.md); it is pending user review/approval. No R002 code or experiment has been run.  
+**Status:** R001, R001.1 and R001.2 passed exact-head BRAIN-OS CI. R002 protocol and seeds 63–72 were explicitly approved by the user on 2026-12-11; implementation is in progress on PR #113. No R002 experiment result is yet validated.  
 **Parent plan:** [BRAIN-OS Master Plan](BRAIN_OS_MASTER_PLAN.md).  
 **Scope:** software-only experiments on an ordinary CPU. No physical devices, memristors, spin waves, quantum hardware, or specialist equipment.
 
@@ -132,7 +132,7 @@ A useful reservoir result is evidence of a particular computational advantage on
 | R001.1 multi-seed confirmation | [BRAIN-OS CI #48734659638](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48734659638); artifact `r001.1-confirmation`; seeds 43–52 | Passed: 10/10 seeds beat baseline; mean improvement +28.7204 pp |
 | Independent review | [R001_INDEPENDENT_REVIEW.md](R001_INDEPENDENT_REVIEW.md); independently checked actual matrix eigenvalues for seeds 42–52 | Complete; scaling method needs correction/renaming |
 | R001.2 controls and delay profile | [Independent review](R001_2_INDEPENDENT_REVIEW.md); [BRAIN-OS CI #48739851605](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48739851605); seeds 53–62; five delays; symmetric Jacobi-scaled reservoir vs stateless control | Passed exact-head CI; 10/10 paired wins at every delay |
-| R002 adaptive reservoir | [Proposed protocol](R002_ADAPTIVE_RESERVOIR_PROTOCOL.md): symmetric Oja-style local update, eta 0.001, train-only adaptation, paired fixed R001.2 control, delays 1/2/5/10/20, proposed fresh seeds 63–72 | Protocol drafted; awaiting explicit user approval; no code or execution |
+| R002 adaptive reservoir | [Approved protocol](R002_ADAPTIVE_RESERVOIR_PROTOCOL.md): symmetric Oja-style local update, eta 0.001, train-only adaptation, paired fixed R001.2 control, delays 1/2/5/10/20, approved fresh seeds 63–72; implementation `r001/r002.mjs` and tests | Implemented on PR #113; exact-head CI and scientific result pending |
 
 The measured result is limited to this synthetic task and one fixed seed. The 1,860 test samples come from 12 generated sequences and are temporally correlated; they are not 1,860 independent trials. This result is evidence of delayed-input information being recoverable from this reservoir on this setup, not evidence of general reasoning or intelligence.
 
@@ -150,9 +150,11 @@ The implementation is intentionally isolated: it does not change E001/E002, add 
 - [x] Freeze and approve R001.2 control/delay protocol and fresh seed allocation 53–62 (user approval, 2026-12-11).
 - [x] Complete R001.2 exact-head tests, ten-seed experiment, artifact inspection and independent technical review.
 - [x] Draft R002 adaptive-vs-fixed protocol while preserving the R001.2 fixed control.
-- [ ] Obtain explicit user approval of the R002 update rule, training-only adaptation schedule, and proposed fresh seed range 63–72 before implementation or execution.
+- [x] Obtain explicit user approval of the R002 Oja update (eta 0.001), train-only adaptation/rescaling, paired five-delay protocol and fresh seeds 63–72 (2026-12-11).
+- [x] Implement R002 adaptive-vs-fixed experiment and deterministic invariants on the existing R001 branch.
+- [ ] Run exact-head BRAIN-OS CI, inspect the ten-seed artifact and independently review R002 results.
 
-**Agile rule:** deliver R001 as one small end-to-end increment. Do not split it into a long sequence of architecture-only steps. Do not start R002 until R001 has a reproducible result and review.
+**Agile rule:** deliver R001 as one small end-to-end increment. Do not split it into a long sequence of architecture-only steps. Do not proceed to R003 or BRAIN-OS integration until R002 has a reproducible result and independent review.
 
 
 ### R001.2 — paired recurrent control and temporal-memory profile (approved; completed)
@@ -194,8 +196,8 @@ All seeds measured spectral radius 0.9. No activation reached the saturation thr
 
 Independent review: [docs/R001_2_INDEPENDENT_REVIEW.md](R001_2_INDEPENDENT_REVIEW.md). Artifact: `r001.2-control-profile`. No E005.3 held-out data was accessed.
 
-### R002 — adaptive versus fixed protocol proposal
+### R002 — adaptive versus fixed reservoir (approved; implementation in progress)
 
 The proposed protocol is documented in [R002_ADAPTIVE_RESERVOIR_PROTOCOL.md](R002_ADAPTIVE_RESERVOIR_PROTOCOL.md). It preserves the R001.2 fixed reservoir as the paired control and changes only the recurrent-weight learning rule in the adaptive arm. The candidate uses one symmetric local Oja-style update (eta 0.001) during training inputs only; adapted weights are rescaled to spectral radius 0.9 and frozen before readout fitting and test evaluation. The primary endpoint is paired adaptive-minus-fixed accuracy at delay 5; other delays are secondary. Proposed fresh seeds are 63–72.
 
-**Status: proposal only.** No R002 code, pilot, seed allocation or experiment has been run. Explicit approval of the update rule, schedule, paired protocol and fresh seed range is required before execution.
+**Approval:** user explicitly approved the Oja-style update (eta 0.001), train-only adaptation and post-adaptation rescaling, paired R001.2 fixed control, five-delay protocol, and fresh seeds 63–72 on 2026-12-11. Implementation is committed on the R001 research branch. The ten-seed run has not yet been validated.
