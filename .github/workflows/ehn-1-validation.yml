@@ -59,6 +59,9 @@ jobs:
       - name: Run EHN-2 matched STDP candidate comparison
         working-directory: brain-os-v1/ehn-2
         run: npm run stdp:candidates
+      - name: Run EHN-2 held-out STDP event-distribution validation
+        working-directory: brain-os-v1/ehn-2
+        run: npm run stdp:heldout
       - name: Install chess experiment dependency
         working-directory: brain-os-v1/chess-hypothesis
         run: npm install
