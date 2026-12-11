@@ -14,9 +14,14 @@ From this directory:
 
 ```bash
 npm test
+npm run sensitivity
 ```
 
 The tests import EHN-1 as a read-only reference. They do not write to its source files or data.
+
+## Parameter sensitivity
+
+The deterministic first sweep changes one control at a time across low, nominal and high values: leak, threshold, adaptation decay/increment, refractory steps, STDP rates, trace decay, event interval and input amplitude. It records firing, membrane/adaptation extrema, weight range/saturation, trace state, and descriptive runtime/heap observations for 10/100/500 neuron-synapse pairs. The declared stimulus is a nonnegative pulse train bounded by 2.0; the sweep does not claim stability outside that envelope. The runner prints a Markdown report; use `npm run sensitivity -- --write` to write `docs/SENSITIVITY-RESULTS.md` locally.
 
 ## Current decision
 
