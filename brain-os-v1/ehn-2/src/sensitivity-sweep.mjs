@@ -38,7 +38,7 @@ function runNeuronCase(parameter, value) {
   });
   let spikes = 0, potentialSum = 0, adaptationSum = 0;
   let maxAbsPotential = 0, maxAdaptation = 0;
-  let saturated = 0, traceSum = 0, maxTrace = 0;
+  let saturated = 0, traceSum = 0, maxTrace = 0, weightSum = 0, maxWeight = -Infinity, minWeight = Infinity;
 
   for (let t = 0; t < STEPS; t += 1) {
     // Deterministic bounded pulse train; no hidden state or random seed.
@@ -55,6 +55,9 @@ function runNeuronCase(parameter, value) {
     const post = (t + Math.max(1, Math.floor(eventInterval / 2))) % eventInterval === 0;
     synapse.update(pre, post);
     if (synapse.weight === synapse.minWeight || synapse.weight === synapse.maxWeight) saturated += 1;
+    weightSum += synapse.weight;
+    maxWeight = Math.max(maxWeight, synapse.weight);
+    minWeight = Math.min(minWeight, synapse.weight);
     traceSum += synapse.preTrace + synapse.postTrace;
     maxTrace = Math.max(maxTrace, synapse.preTrace, synapse.postTrace);
   }
@@ -63,7 +66,7 @@ function runNeuronCase(parameter, value) {
     parameter, value, spikeRate: spikes / STEPS, spikes,
     meanPotential: potentialSum / STEPS, maxAbsPotential,
     meanAdaptation: adaptationSum / STEPS, maxAdaptation,
-    finalWeight: synapse.weight, saturationFraction: saturated / STEPS,
+    meanWeight: weightSum / STEPS, minWeight, maxWeight, finalWeight: synapse.weight, saturationFraction: saturated / STEPS,
     meanTraceMass: traceSum / STEPS, maxTrace
   };
 }
@@ -125,11 +128,11 @@ export function renderSensitivityReport(result) {
     '',
     '## Parameter results',
     '',
-    '| Parameter | Value | Spike rate | Mean |V| | Max |V| | Mean adaptation | Max adaptation | Final weight | Saturation fraction | Mean trace mass | Max trace |',
-    '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|'
+    '| Parameter | Value | Spike rate | Mean absolute V | Max absolute V | Mean adaptation | Max adaptation | Mean weight | Min weight | Max weight | Final weight | Saturation fraction | Mean trace mass | Max trace |',
+    '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|'
   ];
   for (const r of result.rows) {
-    lines.push(`| ${r.parameter} | ${r.value} | ${r.spikeRate.toFixed(4)} | ${r.meanPotential.toFixed(4)} | ${r.maxAbsPotential.toFixed(4)} | ${r.meanAdaptation.toFixed(4)} | ${r.maxAdaptation.toFixed(4)} | ${r.finalWeight.toFixed(4)} | ${r.saturationFraction.toFixed(4)} | ${r.meanTraceMass.toFixed(4)} | ${r.maxTrace.toFixed(4)} |`);
+    lines.push(`| ${r.parameter} | ${r.value} | ${r.spikeRate.toFixed(4)} | ${r.meanPotential.toFixed(4)} | ${r.maxAbsPotential.toFixed(4)} | ${r.meanAdaptation.toFixed(4)} | ${r.maxAdaptation.toFixed(4)} | ${r.meanWeight.toFixed(4)} | ${r.minWeight.toFixed(4)} | ${r.maxWeight.toFixed(4)} | ${r.finalWeight.toFixed(4)} | ${r.saturationFraction.toFixed(4)} | ${r.meanTraceMass.toFixed(4)} | ${r.maxTrace.toFixed(4)} |`);
   }
   lines.push('', '## Resource probe', '', '| Units (neurons + synapses) | Ticks | Elapsed ms | Heap delta bytes |', '|---:|---:|---:|---:|');
   for (const r of result.resources) lines.push(`| ${r.units} | ${r.ticks} | ${r.elapsedMs} | ${r.heapDeltaBytes} |`);
