@@ -129,7 +129,10 @@ A useful reservoir result is evidence of a particular computational advantage on
 | Experiment | Fixed 100-cell sparse recurrent network, nonlinear state update, ridge readout, delayed-bit recall, separate generated train/test sequences and persistence baseline | Implemented |
 | Automated validation | Exact-head BRAIN-OS CI [#48733393387](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48733393387) passed on commit `6fda1a6f9463263fd60497cdabbe3182918c3a8d`; core regression, R001 tests, experiment and artifact upload succeeded | Passed |
 | Scientific result | Seed 42; 5-step delayed-bit recall; 3,720 training samples and 1,860 test samples; reservoir accuracy 80.0538% vs persistence baseline 49.3011% (+30.7527 percentage points) | Initial positive result; confirmation pending |
-| R001.1 multi-seed confirmation | Fixed ten-seed runner and tests added; BRAIN-OS CI execution pending | Implemented; metrics pending |\n| R002 adaptive reservoir | Must wait for R001.1 results and independent review | Not started |
+| R001.1 multi-seed confirmation | [BRAIN-OS CI #48734659638](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48734659638); artifact `r001.1-confirmation`; seeds 43–52 | Passed: 10/10 seeds beat baseline; mean improvement +28.7204 pp |
+| Independent review | [R001_INDEPENDENT_REVIEW.md](R001_INDEPENDENT_REVIEW.md); independently checked actual matrix eigenvalues for seeds 42–52 | Complete; scaling method needs correction/renaming |
+| R001.2 controls and delay profile | Recurrence-disabled control, multi-delay profile and defensible matrix scaling; protocol/seed allocation to be approved before execution | Next; not started |
+| R002 adaptive reservoir | Blocked until R001.2 establishes the recurrent-memory advantage | Not started |
 
 The measured result is limited to this synthetic task and one fixed seed. The 1,860 test samples come from 12 generated sequences and are temporally correlated; they are not 1,860 independent trials. This result is evidence of delayed-input information being recoverable from this reservoir on this setup, not evidence of general reasoning or intelligence.
 
@@ -142,7 +145,10 @@ The implementation is intentionally isolated: it does not change E001/E002, add 
 - [x] Add deterministic tests for PRNG, repeatability, output bounds, invalid configuration, finite states, input/order sensitivity and disjoint train/test seed schedules.
 - [x] Run R001 and the existing relevant tests through exact-head BRAIN-OS CI.
 - [x] Record measured metrics, limitations, exact commit and CI result.
-- [ ] Complete R001.1 ten-seed confirmation and inspect per-seed variation.\n- [ ] Independently review the combined R001/R001.1 evidence before authorising R002.
+- [x] Complete R001.1 ten-seed confirmation and inspect per-seed variation.
+- [x] Independently review the combined R001/R001.1 evidence.
+- [ ] Freeze and approve R001.2 control/delay protocol and seed allocation.
+- [ ] Implement and validate R001.2 before considering R002.
 
 **Agile rule:** deliver R001 as one small end-to-end increment. Do not split it into a long sequence of architecture-only steps. Do not start R002 until R001 has a reproducible result and review.
 
