@@ -12,6 +12,7 @@ on:
       - 'brain-os-v1/chess-hypothesis/**'
       - 'brain-os-v1/world-model/**'
       - 'brain-os-v1/neural-language/**'
+      - 'brain-os-v1/ehn-2/**'
       - '.github/workflows/ehn-1-validation.yml'
   pull_request:
     paths:
@@ -45,6 +46,9 @@ jobs:
       - name: Run EHN-1 end-to-end learning sample
         working-directory: brain-os-v1/ehn-1
         run: npm run demo
+      - name: Run EHN-2 mathematical contract validation against frozen EHN-1
+        working-directory: brain-os-v1/ehn-2
+        run: npm test
       - name: Install chess experiment dependency
         working-directory: brain-os-v1/chess-hypothesis
         run: npm install
