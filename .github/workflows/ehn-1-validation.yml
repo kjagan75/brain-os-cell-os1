@@ -1,0 +1,32 @@
+name: EHN-1 Hybrid Neuron Validation
+
+on:
+  push:
+    branches:
+      - ehn-1-hybrid-neuron-prototype
+    paths:
+      - 'brain-os-v1/ehn-1/**'
+      - '.github/workflows/ehn-1-validation.yml'
+  pull_request:
+    paths:
+      - 'brain-os-v1/ehn-1/**'
+      - '.github/workflows/ehn-1-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ehn-1:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run EHN-1 tests
+        working-directory: brain-os-v1/ehn-1
+        run: npm test
+      - name: Run end-to-end learning sample
+        working-directory: brain-os-v1/ehn-1
+        run: npm run demo
