@@ -14,7 +14,7 @@ test('learned representation reconstructs better than matched random projection'
  assert.ok(reconstructionMse(pca,rows)<reconstructionMse(random,rows)*.25);
 });
 test('readout learns from sensory experience and produces finite predictions',()=>{
- const rows=generateRepresentationWorld({seed:90,steps:500}),pca=fitUnsupervisedPca(rows),model=new MultiOutputLinear(pca.componentCount+1,SENSOR_COUNT).fit(rows,x=>pca.transform(x));
+ const rows=generateRepresentationWorld({seed:90,steps:500}),pca=fitUnsupervisedPca(rows),model=new MultiOutputLinear(pca.componentCount+3,SENSOR_COUNT).fit(rows,x=>pca.transform(x));
  const pred=model.predictRow(rows[10].x,rows[10].u,x=>pca.transform(x));
  assert.equal(pred.length,SENSOR_COUNT);assert.ok(pred.every(Number.isFinite));
 });
