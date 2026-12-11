@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {BrainAgent,runEndToEnd} from '../src/agent-runtime.mjs';
+import {worldTransition,generateExploration} from '../src/agent-world.mjs';
+import {OnlineWorldModel} from '../src/agent-model.mjs';
+test('online model learns hidden nonlinear transition from state/action/outcome only',()=>{const model=new OnlineWorldModel(),rows=generateExploration({steps:240});let error=0;for(const row of rows){const p=model.predict(row.state,row.action);error+=Math.abs(row.next-p);model.learn(row);}assert.equal(model.updates,240);assert.ok(error/rows.length<0.08,`mean prequential MAE ${error/rows.length}`);});
+test('SQLite restart restores model parameters and accumulated experience',()=>{const dir=mkdtempSync(join(tmpdir(),'brain-os-restart-')),db=join(dir,'memory.sqlite');try{const a=new BrainAgent(db);for(const row of generateExploration({steps:180}))a.observe(row.state,row.action,row.next);const expected=a.model.predict(0.23,1),updates=a.model.updates,count=a.memory.experienceCount;a.memory.saveKnowledge('learned-rule',{kind:'transition-model',source:'experience'});a.close();const b=new BrainAgent(db);assert.equal(b.model.updates,updates);assert.equal(b.memory.experienceCount,count);assert.equal(b.model.predict(0.23,1),expected);assert.deepEqual(b.memory.loadKnowledge('learned-rule'),{kind:'transition-model',source:'experience'});b.close();}finally{rmSync(dir,{recursive:true,force:true});}});
+test('end-to-end agent predicts, chooses actions toward goal and improves goal distance',()=>{const dir=mkdtempSync(join(tmpdir(),'brain-os-agent-')),db=join(dir,'brain.sqlite');try{const result=runEndToEnd({databasePath:db,explorationSteps:240,actingSteps:12,goal:0.65});assert.equal(result.modelUpdates,252);assert.equal(result.persistedExperiences,252);assert.equal(result.parameterCount,7);assert.ok(result.finalGoalDistance<result.initialGoalDistance);assert.ok(result.actionTrace.some(row=>row.action===1));assert.ok(result.actionTrace.every(row=>Number.isFinite(row.predictionError)));}finally{rmSync(dir,{recursive:true,force:true});}});
+test('untrained model cannot masquerade as learned knowledge',()=>{const dir=mkdtempSync(join(tmpdir(),'brain-os-empty-')),db=join(dir,'empty.sqlite');try{const a=new BrainAgent(db);assert.equal(a.model.updates,0);assert.equal(a.memory.experienceCount,0);a.close();}finally{rmSync(dir,{recursive:true,force:true});}});
