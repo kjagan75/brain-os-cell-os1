@@ -13,8 +13,9 @@ Status: initial review, 10 mathematical contract tests, 30-case sensitivity swee
 | EHN2-4c | Correct signed membrane-potential bound and report labels | Passed; full combined workflow | [CI run #320](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48898078174) |
 | EHN2-5a | Implement matched correlated/anti-correlated/independent STDP experiment (20 seeds; delays 1/2/4/8/16) | Passed; full combined workflow | [CI run #333](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48898322577) |
 | EHN2-5b | Execute experiment and assess saturation versus timing discrimination | Completed; independent streams drifted near upper bound (mean final weight 1.8913); findings recorded | [STDP results](STDP-DISCRIMINATION-RESULTS.md) |
-| EHN2-6a | Compare balanced STDP rates and neutral coincident-event handling against baseline | Next; hypothesis test only | Phase 4a |
-| EHN2-6b | Retain a candidate only if matched discrimination improves | Blocked on EHN2-6a evidence | Phase 4b |
+| EHN2-6a | Compare balanced STDP rates and neutral coincident-event handling against baseline | Implemented; awaiting CI | `src/stdp-candidate-comparison.mjs`, `test/stdp-candidate-comparison.test.mjs` |
+| EHN2-6b | Execute 660 matched candidate runs and assess independent drift versus timing discrimination | Awaiting CI | `npm run stdp:candidates` |
+| EHN2-6c | Confirm any winning candidate on a second held-out task | Blocked on EHN2-6b evidence | Phase 4c |
 
 ## Preservation check
 
