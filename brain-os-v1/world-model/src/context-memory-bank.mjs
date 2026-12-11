@@ -22,7 +22,7 @@ export class ContextMemoryBank{
   const activeScore=scores.find(s=>s.id===active.id)?.error??score;
   if(activeScore>this.errorThreshold)this.highErrorRun++;else this.highErrorRun=Math.max(0,this.highErrorRun-1);
   let created=false;
-  if(this.highErrorRun>=this.createAfter&&this.contexts.length<this.maxContexts){const id=this.contexts.length,source=this.contexts[0];const context=this.makeContext(id,{mean:source.mean,components:source.components});context.errorEma=activeScore;this.contexts.push(context);this.activeContextId=id;this.createdContexts++;this.highErrorRun=0;created=true}
+  if(this.highErrorRun>=this.createAfter&&this.contexts.length<this.maxContexts){const id=this.contexts.length,source=this.contexts[0];const context=this.makeContext(id,{mean:source.mean,components:source.components});context.errorEma=this.contexts[0].errorEma;this.contexts.push(context);this.activeContextId=id;this.createdContexts++;this.highErrorRun=0;created=true}
   const selected=this.contexts.find(c=>c.id===this.activeContextId);
   const gateOpen=this.errorEma>this.errorThreshold;
   if(gateOpen&&selected.id!==0){this.updateContext(selected,row);selected.updates++}
