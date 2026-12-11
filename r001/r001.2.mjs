@@ -123,7 +123,10 @@ function collectArm(seed, reservoir, recurrent, config) {
             const row = reservoir.weights[i];
             for (let j = 0; j < config.cells; j++) activation += row[j] * state[j];
           }
-          const value = (1 - config.leak) * state[i] + config.leak * Math.tanh(activation);
+          // The control is stateless: disabling W also removes state carry-over.
+          // Otherwise the leak term itself would remain a recurrent memory path.
+          const candidate = Math.tanh(activation);
+          const value = recurrent ? (1 - config.leak) * state[i] + config.leak * candidate : candidate;
           if (!Number.isFinite(value)) throw new Error('Non-finite reservoir state');
           next[i] = value;
           maxAbsState = Math.max(maxAbsState, Math.abs(value));
@@ -290,7 +293,7 @@ export function runR0012(seeds = R001_2_SEEDS, config = R001_2_CONFIG) {
     status: 'completed',
     protocol: {
       seeds: [...seeds], delays: [...R001_2_DELAYS], config: { ...config },
-      cells: 100, arms: ['symmetric-recurrent-reservoir', 'same-input-projection-recurrence-disabled'],
+      cells: 100, arms: ['symmetric-recurrent-reservoir', 'same-input-projection-stateless-input-only-control'],
       samePairedSequences: true, trainSequences: config.trainSequences, testSequences: config.testSequences,
       washout: config.washout, commonUsableStepsPerSequence: config.sequenceLength - config.washout - Math.max(...R001_2_DELAYS),
       trainSamplesPerDelayPerSeed: (config.sequenceLength - config.washout - Math.max(...R001_2_DELAYS)) * config.trainSequences,
