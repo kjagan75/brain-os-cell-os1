@@ -41,3 +41,17 @@ R001.2 uses fresh seeds 53–62 and delays 1, 2, 5, 10 and 20. Each seed creates
 The symmetric matrix is scaled with a Jacobi eigenvalue calculation so its measured spectral radius is 0.9. The artifact reports per-seed paired accuracy, seed-level means and sample standard deviations, activation stability, and execution time. It writes `r001/results/r001.2-control-profile.json`.
 
 This is a synthetic temporal-memory control experiment, not a general intelligence test. No adaptation, Qwen/LLM, database changes, E005.3 held-out data or physical hardware are involved.
+
+
+## R002 — adaptive vs fixed comparison
+
+Run the approved ten-seed comparison:
+
+```sh
+npm --prefix r001 run r002
+npm --prefix r001 test
+```
+
+R002 compares the unchanged R001.2 fixed reservoir with an identically initialized copy adapted by the symmetric local Oja-style rule (eta 0.001) during training inputs only. The adapted matrix is rescaled to spectral radius 0.9 and frozen before readout replay and test evaluation. It uses approved fresh seeds 63–72, the same paired train/test sequences, delays 1/2/5/10/20, and a predeclared delay-5 primary endpoint. The JSON result is written to `r001/results/r002-adaptive-vs-fixed.json` and retained by BRAIN-OS CI as `r002-adaptive-vs-fixed`.
+
+CI success is not scientific success. Improvement is supported only if the mean paired adaptive-minus-fixed result at delay 5 is positive and its two-sided 95% Student-t interval across ten seed-level replications excludes zero. The result remains limited to synthetic delayed-bit recall.
