@@ -15,6 +15,7 @@ From this directory:
 ```bash
 npm test
 npm run sensitivity
+npm run stdp:discrimination
 ```
 
 The tests import EHN-1 as a read-only reference. They do not write to its source files or data.
@@ -22,6 +23,10 @@ The tests import EHN-1 as a read-only reference. They do not write to its source
 ## Parameter sensitivity
 
 The deterministic first sweep changes one control at a time across low, nominal and high values: leak, threshold, adaptation decay/increment, refractory steps, STDP rates, trace decay, event interval and input amplitude. It records firing, membrane/adaptation extrema, weight range/saturation, trace state, and descriptive runtime/heap observations for 10/100/500 neuron-synapse pairs. The declared stimulus is a nonnegative pulse train bounded by 2.0; the report includes a conservative signed-potential bound accounting for adaptation and does not claim stability outside that envelope. The runner prints a Markdown report; use `npm run sensitivity -- --write` to write `docs/SENSITIVITY-RESULTS.md` locally.
+
+## Next STDP experiment
+
+`src/stdp-discrimination.mjs` compares repeated correlated and anti-correlated event pairs at delays 1, 2, 4, 8 and 16, plus independent 5% spike trains. It uses 20 deterministic seeds and the unchanged EHN-1 `PlasticSynapse`. It reports mean/final weight and saturation; it does not change EHN-1 or introduce a new plasticity mechanism.
 
 ## Current decision
 
