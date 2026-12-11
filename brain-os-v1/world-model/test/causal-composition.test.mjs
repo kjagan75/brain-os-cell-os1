@@ -24,7 +24,7 @@ test('online dynamics learner updates from experience without retaining observat
   assert.equal(model.parameterCount,32);
   assert.equal(model.actionEffects.length,TRUE_ACTION_EFFECTS.length);
 });
-test('20-seed causal composition benchmark beats action-blind and shuffled controls',()=>{
+test('five-seed causal composition smoke benchmark beats action-blind and shuffled controls',()=>{
   const result=runCausalCompositionBenchmark(5);
   assert.equal(result.perSeed.length,5);
   assert.ok(result.summary.pair.additive.mean < result.summary.pair.actionBlind.mean);
