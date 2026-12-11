@@ -1,0 +1,30 @@
+# EHN-2 — Mathematical Model Review and Validation
+
+Status: review and baseline-validation stage  
+Reference implementation: EHN-1 (frozen; do not modify)  
+Runtime: Node.js 24, built-in test runner, no external dependencies
+
+## Purpose
+
+EHN-2 is a separate validation layer for the mathematical assumptions and behaviours of EHN-1. It does not replace, patch, or extend EHN-1. The first increment validates the existing equations against explicit recurrence relations and boundary conditions. Only after this evidence exists will candidate improvements be implemented in separate EHN-2 modules.
+
+## Run
+
+From this directory:
+
+```bash
+npm test
+```
+
+The tests import EHN-1 as a read-only reference. They do not write to its source files or data.
+
+## Current decision
+
+No new neuron types are approved yet. Candidate mechanisms (homeostasis, inhibition, dendritic compartments, reward modulation and recurrent sequence state) remain hypotheses. Each must earn inclusion through controlled ablation against simpler baselines.
+
+See:
+- [Mathematical review](docs/MATHEMATICAL-REVIEW.md)
+- [Validation plan](docs/VALIDATION-PLAN.md)
+- [Evidence tracker](docs/RESULTS.md)
+
+EHN-2 is a research prototype, not a claim of biological realism, autonomous intelligence or AGI.
