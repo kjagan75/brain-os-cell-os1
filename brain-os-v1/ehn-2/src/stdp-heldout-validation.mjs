@@ -1,4 +1,5 @@
 import { PlasticSynapse } from '../../ehn-1/src/engine.mjs';
+import { BalancedNeutralPlasticSynapse } from './candidates/balanced-neutral-stdp.mjs';
 
 const SEEDS = 20;
 const STEPS = 2000;
@@ -15,30 +16,11 @@ function seededRandom(seed) {
   };
 }
 
-function updateCandidate(synapse, pre, post) {
-  synapse.preTrace *= synapse.traceDecay;
-  synapse.postTrace *= synapse.traceDecay;
-  if (pre && post) {
-    synapse.preTrace += 1;
-    synapse.postTrace += 1;
-  } else {
-    if (pre) {
-      synapse.weight -= synapse.aMinus * synapse.postTrace;
-      synapse.preTrace += 1;
-    }
-    if (post) {
-      synapse.weight += synapse.aPlus * synapse.preTrace;
-      synapse.postTrace += 1;
-    }
-  }
-  synapse.weight = Math.min(synapse.maxWeight, Math.max(synapse.minWeight, synapse.weight));
-  return synapse.weight;
-}
 
 function simulate(variant, pattern, delay, rate, seed) {
   const synapse = variant === 'baseline'
     ? new PlasticSynapse('pre', 'post', BASE)
-    : { ...CANDIDATE, preTrace: 0, postTrace: 0 };
+    : new BalancedNeutralPlasticSynapse('pre', 'post', CANDIDATE);
   const random = seededRandom(seed + 7919);
   const period = 40;
   const offset = seed % period;
@@ -56,9 +38,7 @@ function simulate(variant, pattern, delay, rate, seed) {
       post = (t - offset) % period === 0;
       pre = (t - offset - delay) % period === 0;
     }
-    const weight = variant === 'baseline'
-      ? synapse.update(pre, post)
-      : updateCandidate(synapse, pre, post);
+    const weight = synapse.update(pre, post);
     weightSum += weight;
     if (weight === 0 || weight === 2) saturated += 1;
   }
