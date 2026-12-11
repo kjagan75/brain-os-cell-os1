@@ -80,9 +80,8 @@ A candidate is accepted only when it:
 1. Complete Phase 1 exact mathematical tests.
 2. Add Phase 2 parameter-sensitivity runner and compact Markdown results.
 3. Run a focused STDP discrimination experiment with matched correlated, anti-correlated and independent spike trains; quantify drift and saturation across event separations.
-4. Select one candidate only if the focused experiment shows a repeatable failure mode that a minimal mechanism can address.
-5. Implement one candidate in EHN-2 only.
-6. Run matched E2E and held-out comparisons.
-7. Decide whether the mechanism earns retention.
+4. If the current rule loses useful discrimination through saturation, test one minimal EHN-2-only stabilisation candidate against the unchanged rule. Otherwise retain the simpler rule.
+5. Run matched E2E and held-out comparisons.
+6. Decide whether the mechanism earns retention.
 
 The first useful end-to-end result is the Phase 1 test suite; do not wait for all candidate neuron types before producing evidence.
