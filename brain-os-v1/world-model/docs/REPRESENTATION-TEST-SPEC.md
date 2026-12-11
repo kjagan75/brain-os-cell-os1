@@ -4,7 +4,7 @@
 Can a small learner infer useful internal variables from raw sensory experience without being told the hidden state, sensor mixing matrix, or intrinsic dimension?
 
 ## Environment
-A deterministic seeded world has three latent dynamical variables. They are mixed into 16 noisy sensor channels through an unknown-to-the-learner fixed mixing matrix. The learner receives only 16 current sensor values, one action, and 16 next sensor values. Latent states and the mixing matrix are retained only by the simulator/evaluator; no learner or representation-fitting function receives them.
+A deterministic seeded world has three latent dynamical variables. They are mixed into 16 noisy sensor channels through an unknown-to-the-learner fixed mixing matrix. The learner receives only 16 current sensor values, a three-channel action vector, and 16 next sensor values. Latent states and the mixing matrix are retained only by the simulator/evaluator; no learner or representation-fitting function receives them.
 
 ## Learners
 1. Raw-sensor linear predictor: no compression or representation discovery.
