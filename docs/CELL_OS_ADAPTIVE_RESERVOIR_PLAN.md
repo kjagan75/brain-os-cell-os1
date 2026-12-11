@@ -1,6 +1,6 @@
 # CELL-OS Software Adaptive Reservoir — Agile Research Plan
 
-**Status:** R001 fixed-reservoir baseline is implemented and passed exact-head BRAIN-OS CI. The initial single-seed delayed-bit result beats the persistence baseline; independent review and multi-seed confirmation remain pending. R002 has not started.  
+**Status:** R001 fixed-reservoir baseline passed exact-head BRAIN-OS CI. R001.1 ten-seed confirmation implementation is now added to the same experiment and existing CI workflow; its measured results are pending. R002 has not started.  
 **Parent plan:** [BRAIN-OS Master Plan](BRAIN_OS_MASTER_PLAN.md).  
 **Scope:** software-only experiments on an ordinary CPU. No physical devices, memristors, spin waves, quantum hardware, or specialist equipment.
 
@@ -103,6 +103,22 @@ A useful reservoir result is evidence of a particular computational advantage on
 
 ## 6. First-step execution checklist
 
+### R001.1 — fixed-protocol multi-seed confirmation
+
+**Purpose:** test whether the initial R001 advantage persists across ten fresh deterministic seeds without changing the task or tuning against test data.
+
+- Seeds: 43–52 inclusive; seed 42 remains the original R001 reference run.
+- Fixed task: five-step delayed-bit recall.
+- Fixed configuration: unchanged R001 defaults (100 cells, same topology-generation method, 24 training sequences, 12 test sequences, sequence length 180, washout 20, ridge 0.01 and all other R001 parameters).
+- Per seed: report reservoir accuracy, persistence-baseline accuracy, their difference, and sample counts.
+- Across seeds: report arithmetic means and sample standard deviations for both accuracies and the difference, plus the number of seeds beating baseline.
+- Replication unit: seed-level result. Time steps within each generated sequence are correlated and are not independent replicates.
+- No hyperparameter search, task changes, test-set tuning, E005.3 held-out data or protected seed ranges.
+
+**Execution:** `npm --prefix r001 run confirm`. The output is `r001/results/r001.1-confirmation.json`; BRAIN-OS CI retains it as the `r001.1-confirmation` artifact.
+
+**Acceptance interpretation:** a positive mean improvement is encouraging; consistency across seeds is reported rather than hidden behind a single aggregate. Do not start R002 solely because the mean is positive. Review the per-seed spread and failures first.
+
 ### Current implementation status — 2026-12-11
 
 | Item | Evidence | Status |
@@ -113,7 +129,7 @@ A useful reservoir result is evidence of a particular computational advantage on
 | Experiment | Fixed 100-cell sparse recurrent network, nonlinear state update, ridge readout, delayed-bit recall, separate generated train/test sequences and persistence baseline | Implemented |
 | Automated validation | Exact-head BRAIN-OS CI [#48733393387](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48733393387) passed on commit `6fda1a6f9463263fd60497cdabbe3182918c3a8d`; core regression, R001 tests, experiment and artifact upload succeeded | Passed |
 | Scientific result | Seed 42; 5-step delayed-bit recall; 3,720 training samples and 1,860 test samples; reservoir accuracy 80.0538% vs persistence baseline 49.3011% (+30.7527 percentage points) | Initial positive result; confirmation pending |
-| R002 adaptive reservoir | Must wait for independent review and multi-seed confirmation | Not started |
+| R001.1 multi-seed confirmation | Fixed ten-seed runner and tests added; BRAIN-OS CI execution pending | Implemented; metrics pending |\n| R002 adaptive reservoir | Must wait for R001.1 results and independent review | Not started |
 
 The measured result is limited to this synthetic task and one fixed seed. The 1,860 test samples come from 12 generated sequences and are temporally correlated; they are not 1,860 independent trials. This result is evidence of delayed-input information being recoverable from this reservoir on this setup, not evidence of general reasoning or intelligence.
 
@@ -126,6 +142,6 @@ The implementation is intentionally isolated: it does not change E001/E002, add 
 - [x] Add deterministic tests for PRNG, repeatability, output bounds, invalid configuration, finite states, input/order sensitivity and disjoint train/test seed schedules.
 - [x] Run R001 and the existing relevant tests through exact-head BRAIN-OS CI.
 - [x] Record measured metrics, limitations, exact commit and CI result.
-- [ ] Independently review the evidence before authorising R002.
+- [ ] Complete R001.1 ten-seed confirmation and inspect per-seed variation.\n- [ ] Independently review the combined R001/R001.1 evidence before authorising R002.
 
 **Agile rule:** deliver R001 as one small end-to-end increment. Do not split it into a long sequence of architecture-only steps. Do not start R002 until R001 has a reproducible result and review.
