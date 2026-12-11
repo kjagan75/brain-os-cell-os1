@@ -77,3 +77,10 @@ A small four-state/three-action world exposes only current state, randomized act
 
 ## Next after causal-composition validation
 If the additive learner beats both controls, retain it as a baseline and test a harder world with nonlinear interactions or partial observability. If it fails, inspect the predeclared metrics and correct the implementation before increasing complexity. Do not expand the model size or claim general causal reasoning from this first test.
+
+
+## Validated causal-composition result
+Integrated CI run 48885039851 / run 215 passed all 21 workflow steps, including the 20-seed benchmark. The learner trained on 1,600 no-op/isolated-action transitions per seed and predicted held-out two-action combinations at MAE 0.01681 (95% CI 0.01626–0.01736) and three-action combinations at 0.02105 (0.02049–0.02162). Action-blind controls scored 0.16731 and 0.19491; shuffled-action controls scored 0.22400 and 0.28120. Mean action-effect coefficient error was 0.001872. The model used 32 parameters and retained zero observation rows. This validates composition in the deliberately additive world, not autonomous causal discovery. Full protocol and results: CAUSAL-COMPOSITION-TEST.md and RESULTS-CAUSAL-COMPOSITION.md.
+
+## Next increment
+Preserve the additive result as a fixed baseline. Add a controlled nonlinear interaction between selected simultaneous actions, with those combinations withheld from training. Test whether the learner detects additive-model failure and can learn the interaction from a small number of observed joint outcomes without degrading previously learned single-action effects. Keep the experiment small, prequential and held-out-safe.
