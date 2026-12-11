@@ -67,3 +67,7 @@ jobs:
       - name: Run sensor-remapping and dynamics-shift adaptation benchmark
         working-directory: brain-os-v1/world-model
         run: npm run representation:shift
+
+      - name: Run persistent representation adaptation tests and 20-seed comparison
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:persistent
