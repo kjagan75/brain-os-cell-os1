@@ -58,3 +58,6 @@ jobs:
       - name: Run 20-seed EHN world-model benchmark
         working-directory: brain-os-v1/world-model
         run: npm run benchmark
+      - name: Run representation discovery tests and benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run representation
