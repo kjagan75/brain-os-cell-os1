@@ -25,3 +25,7 @@ A second seeded world changes both the 16×3 sensor mixing matrix and latent tra
 
 ## Next
 After this shift benchmark passes, implement a single persistent learner that updates without resetting, then test second-task transfer and retention. Preserve all prior EHN negative findings. Keep PR draft and unmerged; do not modify main.
+
+
+## Persistent adaptation increment (implementation added; CI pending)
+A persistent learner is initialized once from regime A. It then processes regime-B transitions in order, updating its running sensory mean, a fixed-rank Oja subspace, and its multi-output normalized-LMS readout once per transition. The same representation and readout objects survive all checkpoints; there is no batch refit, replay, reset, or retained observation dataset. The benchmark compares frozen A, the existing checkpoint-refit baseline, and persistent adaptation at 50/100/200/400 observations, measuring held-out B accuracy and held-out A retention. This is an online-learning baseline, not evidence of AGI or autonomous concept formation. See PERSISTENT-ADAPTATION-TEST.md.
