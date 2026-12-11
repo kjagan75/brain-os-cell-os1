@@ -1,23 +1,21 @@
 # Representation Discovery — Agile Plan
 
 ## Status
-- [x] Define a raw sensory world with hidden low-dimensional dynamics, independent action channels and mixed noisy channels.
-- [x] Ensure the learner sees only sensory observations, actions and next observations.
-- [x] Implement unsupervised PCA with data-driven component-count selection.
-- [x] Add matched-dimension random-projection control.
-- [x] Add raw-sensor predictive baseline.
-- [x] Add tests for dimension discovery, reconstruction and end-to-end readout.
-- [x] Run 20 independent seeds and record confidence intervals.
-- [x] Confirm that the inferred dimension is 3/3 in all 20 seeds and that PCA preserves prediction with 65% fewer readout parameters.
-- [ ] Replace batch PCA with incremental/online representation learning.
-- [ ] Test representation stability under sensor remapping, changing dynamics and transfer to a second task.
+- [x] Define raw sensory world with hidden low-dimensional dynamics and mixed noisy channels.
+- [x] Ensure learners see only sensory observations, actions and next observations.
+- [x] Implement batch PCA, random-projection control and raw-sensor baseline.
+- [x] Add tests and 20-seed batch benchmark with confidence intervals.
+- [x] Confirm batch PCA infers 3 components in all 20 seeds and preserves prediction with 65% fewer readout parameters.
+- [x] Implement a single-pass incremental Oja subspace learner with an online mean and no batch covariance.
+- [ ] Validate incremental learner dimension discovery, reconstruction and end-to-end prediction in CI.
+- [ ] Compare online adaptation after sensor remapping and changed dynamics.
+- [ ] Test transfer to a second task and measure retention/forgetting.
 
-## Current conclusion
-A conventional unsupervised learner can recover the compact structure in this controlled world. PCA discovered three components from 16 noisy sensor channels, retained 98.737% of training variance, reconstructed held-out inputs about 89 times better than a matched random projection, and matched raw-input predictive accuracy with 112 rather than 320 readout parameters.
+## Existing conclusion
+Batch PCA discovered three components from 16 noisy sensor channels, retained 98.737% of training variance, reconstructed held-out inputs about 89 times better than a matched-dimension random projection, and matched raw-input predictive accuracy with 112 rather than 320 readout parameters. It remains a conventional baseline, not a novel BRAIN-OS algorithm.
 
-This is evidence that the experiment can detect self-discovered representations. It is not evidence that BRAIN-OS has a novel representation-learning algorithm. See RESULTS-REPRESENTATION.md.
+## Current increment
+Incremental Oja PCA now updates its mean and subspace one observation at a time. It uses no batch covariance, hidden state, mixing matrix, action, next-state label or held-out data during representation learning. Once the representation is frozen after one sequential pass, a linear readout is fitted from the training transitions. The integrated workflow now runs this benchmark beside batch PCA, raw input and matched random projection.
 
-## Next vertical slice
-Implement an incremental, CPU-only representation learner that updates from each sensory observation without batch access to the full dataset. Keep the 16-channel raw input, 3-channel action and held-out splits. Compare incremental PCA against batch PCA, raw input and random projection. Add sensor-remapping and changed-dynamics tests. No hidden latent labels or LLM assistance in the learning loop.
-
-Keep prior EHN/world-model experiments unchanged and unmerged.
+## Next
+Only after the online baseline passes, add explicit sensor remapping, changed dynamics, second-task transfer and retention measurements. Preserve all prior EHN negative findings. Keep PR draft and unmerged; do not modify main.
