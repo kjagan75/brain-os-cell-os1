@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { Chess } from 'chess.js';
 import { ChessExperienceBrain } from '../src/brain.mjs';
 
-const trainingFen = '4k3/8/8/8/8/8/8/R3K2q w - - 0 1';
-const heldOutFen = 'q3k3/8/8/8/8/8/8/4K2R w - - 0 1';
+const trainingFen = 'q3k3/8/8/8/8/8/8/R3K3 w - - 0 1';
+const heldOutFen = '4k2q/8/8/8/8/8/8/4K2R w - - 0 1';
 
 test('brain only selects legal moves', () => {
   const brain = new ChessExperienceBrain();
@@ -25,7 +25,7 @@ test('reward learning transfers a capture preference to a held-out board layout'
   const features = brain.features(chess, capture);
   for (let i = 0; i < 30; i++) brain.learn(trainingFen, capture.from + capture.to, features, 2);
   const selected = brain.evaluatePosition(heldOutFen, { random: () => 0.5 });
-  assert.equal(selected.uci, 'h1a1'.replace('h1a1','h1a8')); // queen is on a8 in the held-out position
+  assert.equal(selected.uci, 'h1h8');
   brain.close();
 });
 
@@ -43,7 +43,7 @@ test('SQLite reload preserves learned associations', () => {
   const path = join(dir, 'memory.sqlite');
   try {
     let brain = new ChessExperienceBrain({ dbPath: path, restore: false });
-    brain.learn(trainingFen, 'a1h1', ['capture:q', 'mover:r'], 2);
+    brain.learn(trainingFen, 'a1a8', ['capture:q', 'mover:r'], 2);
     const before = brain.evaluatePosition(heldOutFen)?.uci;
     brain.close();
     brain = new ChessExperienceBrain({ dbPath: path, restore: true });
