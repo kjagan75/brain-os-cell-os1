@@ -71,3 +71,7 @@ jobs:
       - name: Run persistent representation adaptation tests and 20-seed comparison
         working-directory: brain-os-v1/world-model
         run: npm run representation:persistent
+
+      - name: Run dual-timescale adaptation tests and 20-seed comparison
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:dual
