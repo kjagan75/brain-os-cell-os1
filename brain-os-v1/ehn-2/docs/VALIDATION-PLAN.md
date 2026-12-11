@@ -1,0 +1,87 @@
+# EHN-2 Validation Plan
+
+## Goal
+
+Establish a reproducible mathematical and behavioural contract for EHN-1, without modifying it, then use that contract to evaluate the smallest justified EHN-2 improvement.
+
+## Phase 1 — frozen reference validation
+
+| ID | Test | Required evidence |
+|---|---|---|
+| V1 | Neuron recurrence | Exact expected potential and adaptation after each step |
+| V2 | Threshold and reset | Below-threshold does not spike; threshold crossing resets |
+| V3 | Refractory timing | Exact number of suppressed updates |
+| V4 | Bounded-input behaviour | Finite bounded state under explicitly bounded current |
+| V5 | STDP timing | Exact causal, anti-causal and coincident update amounts |
+| V6 | Trace interval | Quantified decay with event separation |
+| V7 | Weight clipping | Lower and upper bounds under repeated updates |
+| V8 | Frozen inference | Weights and traces unchanged with learning disabled |
+| V9 | Transmission timing | Prior-step spikes drive current on the next step |
+| V10 | Persistence | State and predictions match after SQLite restore |
+
+## Phase 2 — sensitivity and operating envelope
+
+Run deterministic parameter grids and multiple seeded input sequences. Record:
+- spike rate and total spikes;
+- mean, maximum absolute membrane potential;
+- mean and maximum adaptation;
+- mean and maximum synaptic weight;
+- weight saturation fraction;
+- response latency and missed/extra spikes;
+- CPU time and memory for fixed network sizes.
+
+Parameters to sweep:
+- leak (\lambda);
+- threshold (\theta);
+- adaptation decay (\rho) and increment (\beta);
+- refractory steps;
+- potentiation/depression rates (A_+, A_-);
+- trace decay (\gamma);
+- event interval and input amplitude.
+
+Use a documented input envelope and include low, nominal and high regimes. Do not infer universal stability from one finite run.
+
+## Phase 3 — baseline comparison
+
+For each candidate task, compare under the same seeds and train/test splits:
+1. fixed weights / no plasticity;
+2. simple leaky integrate-and-fire without adaptation;
+3. EHN-1 full dynamics and STDP;
+4. candidate EHN-2 mechanism;
+5. shuffled timing or shuffled reward control where applicable.
+
+Match parameter counts where practical. Include held-out patterns and non-ceiling task difficulty. Report per-seed results, mean, standard deviation and confidence intervals; do not rely on a single best run.
+
+## Phase 4 — candidate selection
+
+Candidate mechanisms are tested one at a time:
+- homeostatic firing-rate control;
+- inhibitory competition;
+- delayed reward-modulated eligibility;
+- dendritic/nonlinear input compartments;
+- recurrent temporal state.
+
+A candidate is accepted only when it:
+- passes unit and persistence tests;
+- improves a predeclared held-out metric over EHN-1 and simpler baselines;
+- does not cause unacceptable regressions in retention, stability or resource use;
+- reproduces across independent seeds;
+- has an ablation showing the new mechanism is responsible for the improvement.
+
+## Stop conditions
+
+- If no candidate beats simpler baselines, keep EHN-1 as the baseline and do not add neuron complexity.
+- If a task reaches a performance ceiling, redesign the task before interpreting the result.
+- If a model is unstable only outside its declared input envelope, document that envelope rather than claiming universal stability.
+- Do not use training labels, hidden state, test outcomes or held-out examples to tune the model.
+
+## Agile delivery order
+
+1. Complete Phase 1 exact mathematical tests.
+2. Add Phase 2 parameter-sensitivity runner and compact Markdown results.
+3. Select one candidate based on observed failure mode.
+4. Implement one candidate in EHN-2 only.
+5. Run matched E2E and held-out comparisons.
+6. Decide whether the mechanism earns retention.
+
+The first useful end-to-end result is the Phase 1 test suite; do not wait for all candidate neuron types before producing evidence.
