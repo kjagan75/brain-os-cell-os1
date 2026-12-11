@@ -95,3 +95,11 @@ jobs:
       - name: Run nonlinear interaction tests and 20-seed benchmark
         working-directory: brain-os-v1/world-model
         run: npm run representation:nonlinear-interaction
+
+      - name: Run BRAIN-OS end-to-end agent tests
+        working-directory: brain-os-v1/world-model
+        run: npm test -- --test-name-pattern='online model learns|SQLite restart|end-to-end agent|untrained model'
+
+      - name: Run BRAIN-OS end-to-end local demo
+        working-directory: brain-os-v1/world-model
+        run: npm run agent:e2e
