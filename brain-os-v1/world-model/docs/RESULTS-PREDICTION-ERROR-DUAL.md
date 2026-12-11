@@ -3,7 +3,7 @@
 ## Validation
 - Initial integrated 20-seed CI run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48879473892
 - Run 157 completed successfully; all workflow steps, including world-model tests and the new 20-seed benchmark, passed.
-- A follow-up integrated run validates a small instrumentation correction that makes evaluation predictions side-effect-free: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48879551692 (in progress at time of this results update).
+- Follow-up integrated run validating the side-effect-free evaluation instrumentation: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48879551692 — completed successfully; all 19 workflow steps passed.
 - 20 seeds; 700 A training transitions; separate 300-row A error-calibration stream; 400 B adaptation transitions; 400 A switch-back transitions; 250 held-out transitions per regime.
 - Same sensor mapping in A and B; only transition dynamics change.
 
