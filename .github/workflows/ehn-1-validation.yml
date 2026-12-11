@@ -11,12 +11,14 @@ on:
       - 'brain-os-v1/ehn-1/**'
       - 'brain-os-v1/chess-hypothesis/**'
       - 'brain-os-v1/world-model/**'
+      - 'brain-os-v1/neural-language/**'
       - '.github/workflows/ehn-1-validation.yml'
   pull_request:
     paths:
       - 'brain-os-v1/ehn-1/**'
       - 'brain-os-v1/chess-hypothesis/**'
       - 'brain-os-v1/world-model/**'
+      - 'brain-os-v1/neural-language/**'
       - '.github/workflows/ehn-1-validation.yml'
   workflow_dispatch:
 
@@ -31,6 +33,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Run isolated EHN neural language tests
+        working-directory: brain-os-v1/neural-language
+        run: npm test
+      - name: Run held-out Thirukkural 1 neural probe
+        working-directory: brain-os-v1/neural-language
+        run: npm run demo
       - name: Run EHN-1 tests
         working-directory: brain-os-v1/ehn-1
         run: npm test
