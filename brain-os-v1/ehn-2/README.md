@@ -42,7 +42,7 @@ The deterministic first sweep changes one control at a time across low, nominal 
 
 ## Relevant-versus-distractor task
 
-`npm run stdp:association` tests whether a synapse can strengthen a periodically paired relevant input while suppressing an independent distractor. It compares a static control, unchanged EHN-1 and the balanced-neutral candidate across 20 seeds. The candidate passed this synthetic relevant-versus-distractor task across 20 seeds (see [task results](docs/ASSOCIATION-DISCRIMINATION-RESULTS.md)). It remains experimental pending reusable-module, persistence, resource and further-task checks.
+`npm run stdp:association` tests whether a synapse can strengthen a periodically paired relevant input while suppressing an independent distractor. It compares a static control, unchanged EHN-1 and the balanced-neutral candidate across 20 seeds. The candidate passed this synthetic relevant-versus-distractor task across 20 seeds (see [task results](docs/ASSOCIATION-DISCRIMINATION-RESULTS.md)). It remains experimental pending A→B→A retention validation; SQLite and runtime evidence is in [candidate persistence/resource results](docs/CANDIDATE-PERSISTENCE-RESOURCE-RESULTS.md).
 
 ## Candidate persistence and runtime
 
