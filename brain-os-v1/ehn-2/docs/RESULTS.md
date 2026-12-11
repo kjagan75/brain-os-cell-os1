@@ -11,8 +11,9 @@ Status: initial review, 10 mathematical contract tests, 30-case sensitivity swee
 | EHN2-4a | Add deterministic one-factor sweep (30 cases × 2,400 steps) and resource probes (10/100/500 pairs) | Passed in CI run #305 | `src/sensitivity-sweep.mjs`, `test/sensitivity-sweep.test.mjs` |
 | EHN2-4b | Execute sweep, inspect measured operating envelope and publish results | Passed; measurements and limits recorded | [Sensitivity results](SENSITIVITY-RESULTS.md), [CI run #305](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48897390547) |
 | EHN2-4c | Correct signed membrane-potential bound and report labels | Implemented; awaiting latest CI | `src/sensitivity-sweep.mjs`, `test/sensitivity-sweep.test.mjs` |
-| EHN2-5 | Test STDP discrimination and saturation under correlated, anti-correlated and independent timing | Next; scoped after sensitivity finding | Phase 3a |
-| EHN2-6 | Implement one justified EHN-2-only mechanism and matched comparison | Blocked on EHN2-5 evidence | Phase 4 |
+| EHN2-5a | Implement matched correlated/anti-correlated/independent STDP experiment (20 seeds; delays 1/2/4/8/16) | Implemented; awaiting CI | `src/stdp-discrimination.mjs`, `test/stdp-discrimination.test.mjs` |
+| EHN2-5b | Execute experiment and assess saturation versus timing discrimination | Awaiting CI | `npm run stdp:discrimination` |
+| EHN2-6 | Implement one justified EHN-2-only mechanism and matched comparison | Blocked on EHN2-5b evidence | Phase 4 |
 
 ## Preservation check
 
