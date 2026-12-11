@@ -15,7 +15,9 @@ Status: initial review, 10 mathematical contract tests, 30-case sensitivity swee
 | EHN2-5b | Execute experiment and assess saturation versus timing discrimination | Completed; independent streams drifted near upper bound (mean final weight 1.8913); findings recorded | [STDP results](STDP-DISCRIMINATION-RESULTS.md) |
 | EHN2-6a | Compare balanced STDP rates and neutral coincident-event handling against baseline | Passed; full combined workflow | [CI run #353](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48899015836) |
 | EHN2-6b | Execute 660 matched candidate runs and assess independent drift versus timing discrimination | Completed; balanced-neutral mean independent final weight 0.1831 vs baseline 1.8913; timing order preserved | [Candidate results](STDP-CANDIDATE-RESULTS.md) |
-| EHN2-6c | Confirm candidate on a second held-out event distribution (1/5/10/20% independent rates) | Next; candidate not yet approved | Phase 4c |
+| EHN2-6c | Confirm candidate on a second held-out event distribution (1/5/10/20% independent rates) | Implemented; awaiting CI | `src/stdp-heldout-validation.mjs`, `test/stdp-heldout-validation.test.mjs` |
+| EHN2-6d | Execute 400 matched held-out runs and inspect results | Awaiting CI | `npm run stdp:heldout` |
+| EHN2-6e | Validate on a task requiring useful-versus-irrelevant input discrimination | Blocked on EHN2-6d | Phase 4e |
 
 ## Preservation check
 
