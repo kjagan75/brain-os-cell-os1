@@ -44,6 +44,9 @@ test('R002 one-seed run is deterministic and reports all frozen-protocol invaria
   assert.equal(first.adaptiveDiagnostics.symmetryPreserved, true);
   assert.ok(Math.abs(first.adaptiveDiagnostics.postScaleSpectralRadius - 0.9) < 1e-8);
   assert.ok(first.adaptiveDiagnostics.changedEdges > 0);
+  assert.ok(first.adaptiveDiagnostics.adaptationSaturationFraction >= 0 && first.adaptiveDiagnostics.adaptationSaturationFraction <= 1);
+  assert.equal(first.adaptiveDiagnostics.adaptationNonFiniteStates, 0);
+  assert.ok(first.adaptiveDiagnostics.postScaleWeightDeltaFrobenius > 0);
   for (const delay of [1, 2, 5, 10, 20]) {
     const row = first.byDelay[delay];
     assert.equal(row.fixedTrainSamples, 3360);
