@@ -17,6 +17,7 @@ npm test
 npm run sensitivity
 npm run stdp:discrimination
 npm run stdp:candidates
+npm run stdp:heldout
 ```
 
 The tests import EHN-1 as a read-only reference. They do not write to its source files or data.
@@ -32,6 +33,10 @@ The deterministic first sweep changes one control at a time across low, nominal 
 ## Candidate comparison
 
 `npm run stdp:candidates` compares unchanged EHN-1 STDP with balanced potentiation/depression and a balanced rule that treats coincident pre/post events neutrally. All variants use matched deterministic seeds and schedules. The balanced-neutral candidate reduced independent-stream drift in the first experiment but is not approved pending a second held-out event distribution; see [candidate results](docs/STDP-CANDIDATE-RESULTS.md). These are EHN-2 experiments only; the EHN-1 reference remains frozen.
+
+## Held-out validation
+
+`npm run stdp:heldout` checks the balanced-neutral candidate against the unchanged baseline at independent event rates of 1%, 5%, 10% and 20%, and paired correlated/anti-correlated delays of 1, 4 and 8. The candidate remains experimental until this second event distribution passes and a further task demonstrates useful learning.
 
 ## Current decision
 
