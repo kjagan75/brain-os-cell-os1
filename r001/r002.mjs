@@ -64,6 +64,8 @@ export function adaptReservoir(initialWeights, input, trainSeeds, config = R001_
   }
   const started = performance.now();
   let maxAbsState = 0;
+  let saturatedStates = 0;
+  let nonFiniteStates = 0;
   let stateCount = 0;
   for (const sequenceSeed of trainSeeds) {
     const bits = sequence(sequenceSeed, config.sequenceLength);
@@ -77,9 +79,10 @@ export function adaptReservoir(initialWeights, input, trainSeeds, config = R001_
         for (let j = 0; j < config.cells; j++) activation += row[j] * state[j];
         const candidate = Math.tanh(activation);
         const value = (1 - config.leak) * state[i] + config.leak * candidate;
-        if (!Number.isFinite(value)) throw new Error('Non-finite state during adaptation');
+        if (!Number.isFinite(value)) { nonFiniteStates++; throw new Error('Non-finite state during adaptation'); }
         next[i] = value;
         maxAbsState = Math.max(maxAbsState, Math.abs(value));
+        if (Math.abs(value) >= 0.99) saturatedStates++;
         stateCount++;
       }
       state = next;
@@ -97,6 +100,12 @@ export function adaptReservoir(initialWeights, input, trainSeeds, config = R001_
   }
   const preScale = matrixRadius(weights);
   const scaling = scaleToRadius(weights, config.targetSpectralRadius);
+  let postScaleSquaredDelta = 0, postScaleMaxAbsDelta = 0;
+  for (const [i, j] of edges) {
+    const delta = weights[i][j] - initialWeights[i][j];
+    postScaleSquaredDelta += 2 * delta * delta;
+    postScaleMaxAbsDelta = Math.max(postScaleMaxAbsDelta, Math.abs(delta));
+  }
   let maskPreserved = true, symmetryPreserved = true;
   for (let i = 0; i < config.cells; i++) {
     for (let j = 0; j < config.cells; j++) {
@@ -112,11 +121,15 @@ export function adaptReservoir(initialWeights, input, trainSeeds, config = R001_
       edgeCount: edges.length, changedEdges,
       weightDeltaFrobenius: Math.sqrt(squaredDelta),
       maxAbsWeightDelta: maxAbsDelta,
+      postScaleWeightDeltaFrobenius: Math.sqrt(postScaleSquaredDelta),
+      postScaleMaxAbsWeightDelta: postScaleMaxAbsDelta,
       preScaleSpectralRadius: preScale,
       postScaleSpectralRadius: scaling.radiusAfter,
       scaleFactor: scaling.scaleFactor,
       maskPreserved, symmetryPreserved,
       maxAbsAdaptationState: maxAbsState,
+      adaptationSaturationFraction: stateCount ? saturatedStates / stateCount : 0,
+      adaptationNonFiniteStates: nonFiniteStates,
       adaptationStateCount: stateCount,
       adaptationMs
     }
