@@ -1,259 +1,300 @@
-## Current integration status — 2026-12-10 (authoritative)
+# BRAIN-OS / CELL-OS — Master Plan
 
-- **Merged to `main`:** PRs #85–#90 were integrated in dependency order into `brain-os-v0.2-6-execution-authorization-v2`; integration PR [#92](https://github.com/kjagan75/brain-os-cell-os1/pull/92) then merged that complete stack into `main`.
-- **Main commit:** `1c815265d9da6866d6eef485a93df53a26a64d42`.
-- **Validation:** integration PR CI [#1162](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48548253363) passed its shared-core and execution-authorization jobs. Main push CI [#1163](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48548394297) passed shared-core and active-milestone validation. The durable-ledger and reconciliation jobs were conditionally skipped on the integration/main events; their dedicated tests were covered by the exact-head component PR CI, including PR #90's concurrent WAL startup regression.
-- **Governance deferred by owner direction:** [Issue #91](https://github.com/kjagan75/brain-os-cell-os1/issues/91) tracks the missing independent-review process, branch protection/rulesets, required-check enforcement, stale-approval policy and merge-bypass permissions. At integration time, GitHub branch metadata reported `protected: false` for `main` and the integration branch. No independent approval is claimed.
-- **Release gate:** the separate [BRAIN-OS Release Validation workflow](https://github.com/kjagan75/brain-os-cell-os1/actions/workflows/release-validation.yml) has not yet been run. It is manually dispatched (or tag-triggered); run it and inspect its retained release evidence before declaring release readiness.
-- **Next development planning:** keep E005.3.12 scenario/gate redesign and any held-out evaluation behind explicit design/seed approval. No E005.3 experiment, seed allocation or held-out-data access was performed during this integration. Continue the lightweight end-to-end BRAIN-OS vertical slice; do not resume deferred application-specific work unless requested.
-- Older dated status blocks below are historical evidence. This current integration block supersedes statements that PRs #85–#90 remain open/draft/unmerged.
+**Last audited:** 2026-12-10  
+**Audited source:** `main` at `195fb97ab880325f8b32e6b0facb8f0b7fcbb60f`  
+**Current CI evidence:** [BRAIN-OS CI run 48549108881](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48549108881) — passed on that exact main commit.  
+**Purpose:** One simple, evidence-based plan for what exists, what is incomplete and what we build next.
 
-
-## Active delivery increment — V0.2-7 (2026-12-10)
-
-V0.2-7 adds a durable, one-use execution-approval ledger to the V0.1/V0.2 end-to-end agent slice. It uses the existing E004.1P SQLite dependency rather than introducing a second database. An approval is persisted with task/plan digests, exact step/action scope, expiry, decision and a host-verified reviewer identity attestation. SQLite transactionally changes pending to consumed before any executor invocation; only the matching execution can be finalized with a completion/failure record.
-
-The ledger is deliberately not an authentication system. The host must authenticate the reviewer and provide a verified identity attestation; the host also owns SQLite file protection. `executeDurablyApprovedPlan` consumes the approval before invoking the bounded executor and records the outcome. A consumed approval is never made pending again after restart. A crash after consumption can leave an execution outcome unknown; the approval remains non-replayable. Exactly-once external side effects and crash reconciliation are not claimed. Existing bounded execution remains a process-local capability boundary, not an OS/container sandbox.
-
-Tests use temporary SQLite files and synthetic actions only. No external booking, payment, messaging or inventory system is contacted. CI run [#48484081632](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48484081632) passed on implementation/test head `5581b48496287560da58f9b0755fd21266c11a93` (11/11 dedicated ledger tests plus full shared-core validation); artifact #16371926058 retained to 2027-03-10. PR #85 remains draft/open/unmerged. E005 detector efficacy work remains separately gated and is not run by this increment.
-
-# BRAIN-OS / CELL-OS — Canonical Master Plan
-
-**Version:** 1.1  
-**Last reviewed:** 2026-12-09  
-**Status:** BRAIN-OS V0.1 end-to-end vertical slice active; E005.3.12 scenario/gate redesign awaits explicit user approval; application-specific and historical experiment reruns deferred  
-**Canonical rule:** This document is the long-range product and architecture plan. `docs/EXPERIMENT_ROADMAP.md` tracks experiment evidence and current status; each milestone plan defines its detailed implementation and acceptance gates.
-
-## Current delivery overlay — 2026-12-10
-
-This overlay records the active implementation sequence without changing the E001–E008 experiment identifiers or the model-independent architecture defined below.
-
-- **Delivery approach:** Agile increments with deep engineering within each increment. Deliver a small end-to-end capability, define its contract, test failure cases, run CI, review evidence, and update the roadmap before moving on.
-- **V0.1–V0.2 purpose:** build a lightweight end-to-end BRAIN-OS task loop before expanding domain-specific intelligence. The shared core remains authoritative; optional LLM adapters do not own memory, planning truth or validation.
-- **Synthetic booking task:** the current demonstration is a local Node.js workflow with synthetic policy/evidence and a local SQLite booking record. The system plans registered capabilities, persists a synthetic booking, verifies persistence and action ordering, and emits a synthetic confirmation only after persistence. No real booking provider, inventory reservation, payment or external message is involved.
-- **V0.2-4:** digest-bound human review for structured recovery proposals. Approval authorizes replanning only; execution authorization remains false. PR #82 CI run #48479054887 passed on current head `536b9d11f3cbca6fc12f66ef2db847198ec3cbe3`; PR remains draft/open/unmerged.
-- **V0.2-5 complete:** [PR #83](https://github.com/kjagan75/brain-os-cell-os1/pull/83) remains draft/open/unmerged; follow-up CI run [#48480708625](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48480708625) passed on its tracker-updated head. The implementation rechecks exact task/proposal/plan binding, creates a revised plan from validated cognitive evidence and registered capabilities, compares original and revised plans, and never executes or mutates knowledge.
-- **V0.2-6 implemented; CI passed:** [PR #84](https://github.com/kjagan75/brain-os-cell-os1/pull/84) is draft/open/unmerged. CI [#48482899864](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48482899864) passed on exact head `d549aeaa9e560aa6bf8741ed3ee52129ce79fed4`, including the dedicated execution-authorization job and full shared-core regression. Artifact #16371337305 retained to 2027-03-10. The implementation binds an explicit human approve/reject decision to the exact task and revised plan; approves every step/action ID; enforces a maximum 15-minute approval window; rechecks binding, time, registry and risk before bounded sequential execution. Replanning approval never authorizes execution. Host authentication and durable one-time approval consumption remain host responsibilities; this module is not an OS/container sandbox.
-- **Safety invariant:** human approval to replan never authorizes action execution. Any later consequential execution requires its own separate approval gate.
-- **E005 remains separate:** the candidate detector is not accepted; use the prior confirmed detector as fallback. No E005 efficacy benchmark or held-out-data access without explicit design approval and approval of an unused development seed range.
-- **Deferred applications:** Thirukkural/language, coding, web research integration and other application-specific validations remain deferred until the shared core vertical slice is complete.
-
+---
 
 ## 1. Mission
 
-Build a general-purpose, adaptive, model-independent intelligence system that can learn from experience, preserve and revise knowledge, reason about unfamiliar problems, plan and act safely, and transfer capability across domains.
-
-BRAIN-OS is a research and engineering programme. No milestone or benchmark result alone establishes AGI, consciousness or human-equivalent understanding.
-
-## 2. Non-negotiable architecture
-
-1. **One shared intelligence core.** Language, coding, research, science, assistants and robotics are applications/capability interfaces over the same cognitive architecture. They must not create private reasoning engines, separate authoritative memories or duplicate knowledge graphs.
-2. **Model-independent core.** The system must remain useful with external LLM/foundation-model adapters disabled. Deterministic algorithms, explicit knowledge, evidence, memory, prediction and evaluation remain authoritative.
-3. **LLM as optional interface.** An LLM may assist with natural-language parsing, generation or explanation, but cannot invent internal state, claim evidence it did not retrieve, validate itself, or silently write knowledge.
-4. **Shared memory and provenance.** Knowledge, evidence, context, confidence, revision history and lineage must be traceable in the shared store.
-5. **Evidence before belief promotion.** Uncertain or conflicting information remains unresolved until it passes explicit validation. Independent sources must be distinguished from syndicated copies.
-6. **Incremental, falsifiable development.** Every milestone has a research question, controls, held-out tests, metrics, thresholds, raw evidence and documented limitations.
-7. **Safe autonomy.** Execution is bounded, permissioned, sandboxed and auditable. Consequential actions require human approval.
-8. **Resource-aware design.** Start CPU-first and compact; measure memory, latency, energy and scaling before requiring accelerators or clusters.
-
-## 3. Current architecture baseline
-
-The current repository contains the E001–E004 foundations: adaptive collective experiments; independent learning experiments E003.1–E003.5; persistent knowledge storage; SQLite-backed shared knowledge; graph/activation foundations; typed knowledge classification; integrated cognitive validation; and the Thirukkural application foundation.
-
-Verified current project state for this plan:
-- E001–E003 experiments are retained as historical baselines; E003.1–E003.5 are accepted within their documented synthetic limits.
-- E004.1 persistence and E004.1P SQLite shared persistence are implemented.
-- E004.1G graph adapter and summary/cache evaluation is closed with evidence; SQLite remains the embedded reference baseline, Neo4j remains an evaluated alternative rather than a mandatory runtime dependency.
-- E004.2A activation substrate and E004.2B knowledge classification are merged.
-- CIV-001 integrated cognitive validation and the Thirukkural application foundation are merged.
-- A1.3/A1.4 web research and claim-level evidence work are deferred; neither is an E005 prerequisite. Live Brave-provider verification is not part of the active sprint.
-- E005 design and append-only revision ADR are merged via plan-only PR #52. Sprint S1 implementation is open in draft PR #53. Earlier CI runs included legacy/application workflows and are superseded by the consolidated workflow configuration now being added to PR #53; the consolidated BRAIN-OS CI passed on commit `926371449c6ac4e91d0348d940edd7b9b09988ab` (run #48221315871). The latest E005.1 baseline artifact is #16244344611. Runtime E005 learning/revision implementation has not yet been accepted.
-- A1.3, A1.4 and A1.5 are deferred. Live web access is optional and is not an E005 prerequisite.
-- Thirukkural and other application-specific validations are deferred; their code remains in the repository but they are not current E005 gates.
-
-See [Experiment Roadmap](EXPERIMENT_ROADMAP.md) and [E005 plan](../e005/E005_PLAN.md) for the detailed evidence and current gates.
-
-## 4. Master milestone roadmap
-
-| Milestone | Objective | Core capabilities | Exit evidence | Status |
-|---|---|---|---|---|
-| E001 | Establish baseline collective | Identical cells, bounded execution, baseline measurement | Reproducible baseline | Complete |
-| E002 | Adaptive collective foundations | Local learning, communication, resilience, selective acquisition | E002.1–E002.18 experiment evidence | Complete as historical experiment series |
-| E003 | Independent learning | Hypotheses, experiments, prediction, evidence accumulation, adaptation | E003.1–E003.5 accepted benchmark reports | Accepted within bounded synthetic scope |
-| E004 | Knowledge retention and cognitive substrate | Persistent shared memory, graph/relations, activation, classification, provenance and retrieval | E004.1/E004.1P/E004.1G/E004.2A/E004.2B and CIV-001 evidence | Foundation integrated; revision lifecycle is E005 |
-| E005 | Knowledge improvement | Prediction-error detection, evidence-based contradiction handling, belief revision and calibration | Six-scenario held-out benchmark, append-only revision history, integration evidence | **Active** |
-| E006 | Collective intelligence | Selective knowledge sharing, local verification, complementary discovery, conflict reconciliation | Compare isolated, blind-sharing and evidence-gated collaboration | Planned |
-| E007 | Autonomous Agent OS | Goal interpretation, decomposition, planning, knowledge-gap analysis, action, observation and adaptation | End-to-end task completion with trace, recovery and human-approval boundaries | Planned |
-| E008 | Real-world problem solving | Apply the shared core to unfamiliar practical tasks, initially a sandboxed software migration | Behavior-preserving migration, independent tests, adaptation to changed requirements and transfer | Planned |
-| E009 | Predictive and causal world model | Temporal state, causal hypotheses, simulation, counterfactual prediction | Held-out interventions and causal-discrimination tests outperform correlational controls | Provisional post-E008 |
-| E010 | Transfer and continual learning | Cross-domain transfer, learning-to-learn, retention without catastrophic forgetting | New-domain sample efficiency and retention/forgetting benchmarks | Provisional post-E008 |
-| E011 | Advanced reasoning and planning | Hierarchical planning, decomposition, uncertainty and self-monitoring | Unfamiliar multi-step task suite with cost/risk controls | Provisional post-E008 |
-| E012 | Grounded language and multimodal understanding | Language, image, audio and structured perception grounded in shared knowledge | Cross-modal grounding, retrieval provenance and task-transfer tests | Provisional post-E008 |
-| E013 | Embodied intelligence | Simulation, perception-action loop and robotics application | Safe simulated tasks, then bounded physical tests with human supervision | Provisional post-E008 |
-| E014 | Distributed BRAIN / Intelligence Grid | Multiple autonomous nodes, orchestration, selective sync and failover | Multi-node improvement over single-node baseline under faults and resource costs | Provisional post-E008 |
-
-E009–E014 are strategic planning identifiers, not permission to bypass E005–E008. Their scope and numbering may be refined after real-world validation without renumbering accepted historical experiments.
-
-## 5. Cross-cutting capabilities
-
-These are continuous architectural requirements, not standalone app engines:
-
-- **Memory:** working, episodic, semantic and relational representations, with one shared authoritative knowledge lifecycle.
-- **Learning:** acquire, test, retain, revise, generalise and transfer knowledge.
-- **Reasoning:** inference, analogy, decomposition, competing hypotheses and counterfactual analysis.
-- **Prediction:** make explicit predictions before observations and measure errors/calibration.
-- **Research and verification:** discover external sources through replaceable providers; assess source identity, independence, freshness, integrity, relevance and contradiction; cite evidence.
-- **Language:** parse and generate language while grounding outputs in shared concepts and evidence.
-- **Coding and tool use:** understand code, plan changes, execute in sandbox, test, debug and learn from outcomes.
-- **Autonomy:** goal management, planning, action selection, monitoring, recovery and escalation.
-- **Safety and governance:** permissions, least privilege, sandboxing, audit, privacy, resource quotas and human approval.
-- **Efficiency:** compact CPU-first operation, optional accelerators, measurable energy/latency/RAM and distributed scaling only when justified.
-
-## 6. Applications — demonstrations of the same core
-
-| Application | Demonstration |
-|---|---|
-| Research assistant | Web discovery, claim-level evidence evaluation, citations and knowledge-gap identification |
-| Language intelligence | Tamil–English translation, Thirukkural meaning, layered explanation and context |
-| Coding intelligence | Repository understanding, software creation, debugging, refactoring and migration |
-| Scientific problem solving | Hypothesis generation, experiment selection, causal testing and evidence revision |
-| Personal assistant | Goal/context understanding, memory and permissioned task execution |
-| Robotics | Grounded perception, world state, planning and safe action |
+Build one general-purpose, application-neutral intelligence system that can:
+
+1. understand a goal and its constraints;
+2. retrieve and assess relevant knowledge;
+3. generate and compare possible solutions;
+4. plan and act within explicit authority;
+5. observe what happened and verify outcomes;
+6. learn from reliable evidence, correct its knowledge and retain the history;
+7. transfer what it learns to new tasks and domains.
 
-Applications may have adapters, task-specific interfaces and evaluation suites. They must use the shared core and must not own a competing authoritative intelligence or memory engine.
+**AGI is the long-term research ambition, not an achieved capability.** A passing test proves only the specific behavior tested.
 
-## 7. Long-term system shapes
+BRAIN-OS is the cognitive software architecture. CELL-OS is a possible distributed computational substrate for hosting or scaling it. The simulated cells in this repository are not physical cells, biological neurons or a proven hardware substrate.
+
+## 2. Architecture rules
+
+- **One shared core:** language, coding, research, science, assistants and robotics are applications of the same cognitive system, not separate authoritative brains.
+- **Model-independent first:** goals, memory, planning, evidence, validation and learning must work without an LLM. Models may be optional adapters for language or specialist tasks.
+- **Evidence before belief:** distinguish observation, inference, hypothesis and validated knowledge. Preserve source, provenance, uncertainty and revision history.
+- **Separate proposal, approval, execution and verification:** a plan is not permission; an action result is not proof of success.
+- **Small end-to-end increments:** finish and test a working slice, then deepen each layer.
+- **CPU-first and resource-aware:** measure memory, latency, CPU, storage and energy before adding GPU or cluster complexity.
+- **No unsupported completion claims:** architecture documents, open PRs, synthetic demonstrations and green unrelated CI are not proof that a capability is complete.
 
-### Quick BRAIN
-A compact local profile for mobile/edge devices: offline bounded reasoning, local memory controls, privacy-first operation, resource profiling and optional peer sync. It shares contracts and knowledge semantics with full BRAIN-OS; it need not run an identical binary or model.
+## 3. What is implemented
+
+The statuses below refer to code present on `main`, tests and retained validation evidence. “Complete” is always limited to the stated scope.
+
+| Area | Status | What the repository actually demonstrates |
+|---|---|---|
+| E001 baseline | **Complete — historical baseline** | A bounded 100-cell computational baseline with reproducible code/tests. It is a simulation, not hardware. |
+| E002 adaptive collective | **Implemented — evidence audit still needed** | A sequence of cell/agent experiments through E002.18 covers local learning, communication, resilience and selective information acquisition. Source and tests are present. Do not mark the entire series scientifically accepted from code presence alone: the current E002.18 results document still says benchmark results are pending. |
+| E003 independent learning | **Complete within synthetic scope** | E003.1–E003.5 contain bounded hypothesis, experiment-selection, revision, repeated-learning and held-out validation experiments. The documented results support those specific synthetic tasks, not open-ended discovery or general intelligence. |
+| E004.1 / E004.1P persistence | **Complete as an embedded persistence foundation** | Shared SQLite knowledge storage, typed records/relations, transactions, revisions, WAL mode, pagination, restart and persistence tests. SQLite is the embedded reference; this is not a distributed database. |
+| E004.1G graph evaluation | **Complete as an evaluation** | Graph adapters, abstraction summaries/cache and backend comparisons exist. Neo4j was evaluated; it is not a mandatory production runtime. A knowledge graph is not a causal world model. |
+| E004.2A activation | **Complete within bounded scope** | Deterministic, synchronous activation waves with excitatory/inhibitory connections, thresholds and decay. It is not a biological brain simulation or a complete reasoning engine. |
+| E004.2B classification and relations | **Complete within bounded scope** | Typed knowledge, epistemic status, confidence, provenance, evidence references, proposed/validated relations and deterministic associative retrieval. Retrieval is lexical plus explicit graph traversal, not human-like semantic understanding. |
+| CIV-001 integration | **Complete within bounded synthetic scope** | A tested path connecting persisted knowledge, classification, relations, activation and evidence-gated retrieval. It does not merge the E001–E003 algorithms into one learner or prove general cognition. |
+| Shared ingestion | **Implemented and tested** | Source registration, record validation/adaptation, resumable ingestion, quarantine, SQLite persistence and restoration into shared E004 knowledge. It is an ingestion pipeline, not autonomous knowledge discovery or evidence verification by itself. |
+| E005.1 benchmark | **Complete — measurement foundation** | Deterministic six-scenario benchmark structure, baselines, metrics and leakage controls. Current main CI runs the baseline. This is not a passing BRAIN-OS candidate result. |
+| E005.2 revision persistence | **Implemented and tested — learning policy incomplete** | Append-only revision events and current-belief heads in the shared SQLite database, with atomic record/event/head updates and restart/concurrency-oriented tests. The repository records decisions; it does not itself establish that a revision decision is scientifically correct. |
+| BRAIN-OS task runtime V0.1–V0.2 | **Foundation implemented and integrated** | Goal/task contracts, retrieval, deterministic capability planning, bounded execution, evaluation, recovery proposals/review, replanning, execution authorization, durable one-use approval ledger and crash reconciliation. These are reusable foundations, not a complete autonomous Agent OS. |
+| Synthetic booking vertical slice | **Complete as a local demonstration** | A local Node.js workflow uses synthetic policy/knowledge, SQLite persistence, registered capabilities and verification. It does not book real inventory, take payment or send external messages. |
+| Thirukkural/Tamil application | **Prototype implemented** | A bounded Tamil acquisition/translation path and Kural-focused examples use shared ingestion, classification and SQLite. Coverage and interpretation remain limited; this is not general Tamil understanding or translation. |
+
+### Current engineering validation
+
+The audited main commit passed BRAIN-OS CI run [48549108881](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48549108881). Its core job passed the shared-core suite, task/runtime contract tests, booking-demo tests, the dedicated E004.1P concurrent WAL startup regression and the E005.1 baseline benchmark.
+
+The workflow's conditional standalone execution-authorization, durable-ledger and reconciliation jobs were skipped for this main push. The shared core suite includes the runtime test suite; the dedicated component PR runs remain useful additional evidence. A passing CI run is engineering regression evidence, not scientific acceptance or release approval.
+
+## 4. Important gaps and limitations
+
+These are the actual gaps that determine the next work. They are not optional future polish.
+
+### Cognition and planning
+
+- The current planner maps each success criterion to an explicitly declared capability and topologically orders dependencies. It does **not** independently decompose arbitrary natural-language goals or generate and compare competing solution candidates.
+- There is no general candidate evaluator using expected benefit, cost, risk, confidence, resource limits and reversibility.
+- The cognitive cycle retrieves and classifies knowledge and exposes open criteria. It is deliberately small; it is not a complete reasoning loop.
+- SQLite retrieval is primarily token overlap. Associative retrieval follows explicit relations. General semantic retrieval, analogy and robust multi-step inference remain open.
+- Activation is a separate deterministic substrate. It is not yet a demonstrated attention/reasoning controller integrated across all cognitive stages.
+
+### Memory and learning
+
+- The shared knowledge store exists, but working, episodic, semantic and procedural memory are not yet four complete, independently evaluated subsystems.
+- E005 has a benchmark and revision-persistence foundation. The shared cognitive policy that detects prediction error, generates alternatives, chooses verification, decides when to revise and learns from outcomes is not yet accepted end to end.
+- Revision persistence accepts caller-provided decision/evidence metadata. It must not be mistaken for an independent evidence gate or a proven belief-revision algorithm.
+- No accepted general-purpose continual-learning, transfer-learning or causal world-model capability is demonstrated.
+
+### Execution and autonomy
+
+- The bounded executor is a process-local capability boundary, **not** an operating-system or container sandbox. An adapter that ignores AbortSignal cannot be forcibly terminated by the runner.
+- Durable approval depends on host-authenticated reviewer identity and injected verification. The ledger is not an identity provider.
+- Crash reconciliation records evidence-backed decisions but does not guarantee exactly-once external side effects or provide a distributed lease.
+- The synthetic booking demo is manually wired to two local capabilities. It does not demonstrate autonomous operation against real services.
+- The general loop still needs a first-class, trusted observation/outcome contract connected to execution, evidence verification, reconciliation, recovery and learning.
+
+### Engineering and product gaps
+
+- Several SQLite adapters still initialise WAL directly rather than using one shared bounded startup/retry path. Standardise this and add concurrent first-open tests for each adapter.
+- The ingestion orchestrator uses an in-memory classification view alongside durable writes. Its code documents the possibility of partial in-memory insertion if a later operation fails; make retry/rebuild behavior explicit and test failure recovery.
+- Knowledge retrieval must distinguish proposed from validated relations in decision-critical paths. A proposed relation is not proof.
+- The repository contains many legacy/experiment workflows. The workflow directory has grown well beyond the intended three canonical workflows. Consolidation is needed so routine CI, release validation and monitoring are clear and predictable.
+- Branch protection, required checks and independent review controls must be verified before relying on them. This audit could not re-read branch-protection settings with the connected GitHub permission.
+- The Release Validation workflow is separate from ordinary CI and must be run deliberately before a release.
+
+## 5. Not implemented on main
+
+The following are goals or work in unmerged branches/documents, not completed main-branch capabilities:
+
+- general autonomous solution generation and selection;
+- a complete observe → verify → reconcile → recover → learn task loop;
+- an accepted E005 cognitive knowledge-improvement policy and independent held-out candidate evaluation;
+- E006 multi-agent collective intelligence and evidence-gated knowledge sharing;
+- a general Agent OS that handles unfamiliar tasks rather than fixed registered workflows;
+- E008 real-world problem solving, including a behavior-preserving software migration;
+- a general coding intelligence and autonomous repository engineering product;
+- live web research with independent claim-level source validation;
+- general-purpose language understanding/translation beyond the current bounded Tamil prototype;
+- multimodal perception, a predictive/causal world model, physical robotics control, Quick BRAIN/mobile deployment or a distributed intelligence cluster.
+
+Open or draft pull requests do not change this status until their code is reviewed, validated and merged. In particular, the V0.3 task-engine proposals, A0/A1 application proposals, E005.3 experiment proposals and later Tamil acquisition work must be assessed on their own code and evidence; their titles or roadmap claims are not acceptance evidence.
+
+## 6. Branch review — 2026-12-10
+
+Branches were compared with `main` and assessed by their actual changed code, tests and available exact-head CI. A branch being ahead or marked mergeable is not, by itself, merge approval.
 
-### Full BRAIN-OS
-A single-machine general-purpose cognitive system with shared memory, learning, reasoning, research and bounded tool execution.
+| Branch / PR | Evidence found | Decision |
+|---|---|---|
+| V0.3.1–V0.3.9 stack, ending at PR [#103](https://github.com/kjagan75/brain-os-cell-os1/pull/103) | The head is 42 commits ahead of `main`, with `main` as its ancestor. It connects the cognitive engine, result contract, connected memory, consolidation, memory-guided reasoning, general reasoning demo and `runSafeTaskLoop`. Exact-head BRAIN-OS CI run [48632660076](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48632660076) passed. | **Best integration candidate. Not yet a complete working task loop:** V0.3.9 deliberately runs dry-run only; it does not invoke action adapters, obtain execution approval, observe a real outcome or verify task completion. Keep draft until the complete vertical slice and independent review are ready. |
+| V0.3.10 contract PR [#104](https://github.com/kjagan75/brain-os-cell-os1/pull/104) and V0.3.11 reconciler PR [#105](https://github.com/kjagan75/brain-os-cell-os1/pull/105) | #104 documents observation/outcome contracts. #105 adds a deterministic read-only reconciler and synthetic tests for plan identity, attempts, evidence scope/freshness and criterion assessment. No exact-head CI run was found for #105. | **Useful next building block, not merge-ready yet.** Run exact-head CI and independent review; then connect it to actual execution observations and the existing evaluator/recovery path. |
+| V0.3.12 consolidated end-to-end slice, PR [#107](https://github.com/kjagan75/brain-os-cell-os1/pull/107) | Adds an approved task runner, append-only SQLite task trace store and synthetic tests. It composes cognitive planning, exact-plan approval, durable one-use approval, bounded local execution, independent observation, independently verified evidence, reconciliation and trace persistence. Source capture timestamps come from the evidence verifier, so stale evidence is not refreshed by runtime time. The synthetic action changes in-memory state only. PR targets `main` and includes the V0.3.1–V0.3.11 dependency history. Exact-head BRAIN-OS CI run [48651845969](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48651845969) passed on `20eeb4a8024276f5d99715c4567086f14a7e58d3`; all 139 runtime tests passed. | **Best current integration candidate; engineering CI passed, independent review pending.** Keep draft. Do not separately merge stacked #101–#105 if #107 is chosen as the consolidated integration. |
+| V0.2-9.1 / V0.2-9.2 booking stack, ending at PR [#95](https://github.com/kjagan75/brain-os-cell-os1/pull/95) | 15 commits ahead of `main`; adds synthetic booking approval and crash-recovery integration. This code is included in the later V0.3 stack. | Do not merge it separately on top of the V0.3 stack. Retain booking as a regression example, not the product's only task. |
+| A0.1–A1.0 branch family, including `a0-9-actual-runtime-demo` and `a1-0-controlled-learning-feedback` | Comparisons show these branches have diverged substantially from current `main` (roughly 168–187 commits ahead and 253 behind in the sampled heads). They contain a separate Qwen/chat/application/Thirukkural-oriented implementation family. | **Do not merge wholesale.** Revisit individual useful components only after rebasing against the shared core and proving they fit the common contracts and end-to-end tests. |
+| E005.3 detector branches / PRs #63–#72 | The recorded independent review found detector configuration and boundary-robustness issues; later proposals do not establish acceptance. | Keep separate from the task-loop integration. No experiment, seed allocation or held-out-data access without the required explicit approval. |
+| Master-plan PR [#106](https://github.com/kjagan75/brain-os-cell-os1/pull/106) | Documentation-only rewrite based on `main`; open and draft. | Update this plan with the branch findings and delivery direction. Do not merge without explicit approval. |
+
+**Integration conclusion:** #103 is a dry-run composition, not a finished task loop. #105 supplies the read-only observation reconciler. PR #107 combines the V0.3.1–V0.3.11 dependency stack with the first execution/observation/persistence slice as one review surface against `main`. Its latest exact-head BRAIN-OS CI passed (run #48651845969; 139/139 runtime tests passed), including independent evidence verification, source-capture freshness and fail-closed trace-persistence handling. Independent review remains outstanding. If #107 is selected, do not separately merge its stacked ancestors #101–#105. Avoid wholesale integration of the diverged A0/A1 branch family.
+
+## 6. The target system — one simple view
+
+```text
+User / Application / Environment
+              |
+       Goal + Constraints
+              |
+      Cognitive Controller
+              |
+   +----------+-----------+
+   |                      |
+Shared Memory         Candidate Solutions
+   |                  Generate / Compare
+Evidence +             Cost / Risk / Value
+Knowledge                    |
+   |                     Select Plan
+   +----------+--------------+
+              |
+       Approval / Policy
+              |
+       Bounded Execution
+              |
+       Trusted Observation
+              |
+    Outcome + Evidence Check
+              |
+      Reconcile / Recover
+              |
+       Validated Learning
+              |
+       Shared Memory
+```
+
+All applications use the same core through adapters. The LLM, if present, is an optional language or specialist adapter; it is not the source of truth, durable memory, approval or validation.
+
+CELL-OS may later provide a distributed cellular substrate for parts of this architecture. First prove the cognitive loop on one ordinary CPU machine. Scale only when measurements show a real benefit.
+
+## 8. The delivery plan — agile, end-to-end first
+
+**Owner direction:** work in short agile increments, but make every increment move the same working end-to-end system forward. First get one thin, useful path working from input to verified outcome. Once that path works, expand the number of tasks and deepen each layer. Do not spend a long sequence perfecting isolated layers before they connect.
+
+### Increment 1 — Finish one thin, end-to-end task
+
+Build on the V0.3.1–V0.3.9 stack and reuse the existing V0.2 task, approval, execution and persistence foundations. Use the V0.3.10/V0.3.11 observation contracts as candidate building blocks after validation.
 
-### Cluster / Intelligence Grid
-Multiple autonomous BRAIN nodes with capability registry, task graph, scheduler, typed communication, selective knowledge synchronisation and coordinator failover. The master coordinates; it is not the only intelligence. Nodes retain local safety boundaries and may continue safe local work during disconnection. Distributed operation must demonstrate benefit over a single node after network, energy and coordination costs.
+The first complete path should be:
 
-## 8. E005 detailed delivery sequence
+1. Accept one structured goal, constraints and success criteria.
+2. Retrieve relevant shared knowledge and show its provenance and uncertainty.
+3. Produce a small, explainable plan using the existing planner and registered capabilities.
+4. Obtain explicit approval bound to the exact plan and action scope.
+5. Execute one bounded, local synthetic action through the existing execution controls.
+6. Capture an observation through a trusted host/adapter boundary; do not treat an action adapter's own success string as proof.
+7. Reconcile the observation with task, plan, step, attempt and evidence identities.
+8. Verify each success criterion and report success, failure or unknown honestly.
+9. Persist the task trace and outcome in the shared store. Only promote learning after the evidence policy accepts it.
 
-E005 is the only active experiment:
-- S0 design/contract: complete in plan-only PR #52.
-- S1 benchmark and baselines: deterministic scenario generator, held-out split, baseline runners, metrics, hand-calculated fixtures and benchmark report.
-- S2 revision persistence: same SQLite file, immutable E004 records, append-only events, current-head pointers and atomic transactions.
-- S3 shared cognitive loop: prediction error, alternatives, verification selection, shared evidence gate and revision decisions.
-- S4 independent held-out evaluation: frozen scenarios/seeds/thresholds, baselines, confidence intervals and error analysis.
-- S5 integration/release: restart/reload, ingestion compatibility, active shared-core regression, full CI and release review. Thirukkural and coding-application validation are deferred and are not E005 gates.
+Start with a local-only task that produces a verifiable artifact or state change. No real booking, payment, messaging, production system or other external side effect is needed for this first demonstration.
 
-E005 acceptance does not prove AGI. It demonstrates measurable, repeatable knowledge improvement in a bounded benchmark while preserving evidence integrity and revision history. See [E005 Plan](../e005/E005_PLAN.md) and [E005.1 Benchmark Plan](../e005/E005_1_BENCHMARK_PLAN.md).
+**First-slice acceptance:** one command runs the complete task; the result shows goal, retrieved knowledge, selected plan, approval, action, observation, evidence, verified outcome and persisted trace. Tests cover success, failure, timeout, missing/stale/conflicting evidence, interruption/restart and approval replay. The system must never claim completion from a dry-run or untrusted adapter response.
 
-## 9. Engineering and governance workflow
+### Increment 2 — Prove the same loop on a few different tasks
 
-- One active experiment at a time; dependencies are explicit.
-- One sprint normally produces one reviewable PR. Split only for a real dependency or review boundary.
-- Never merge an implementation PR merely because unit tests pass. Require integration, regression and milestone-specific evidence.
-- User approval is required before merging implementation PRs.
-- Preserve immutable source commit, config, seeds, raw outputs, environment and summary for every accepted experiment.
-- Failed tests are not hidden by changing thresholds after the fact. Freeze acceptance criteria before held-out evaluation.
-- Stop after three unsuccessful repair attempts or when a scientific/design decision is required; report the blocker.
-- Keep CI consolidated to three workflows: **BRAIN-OS CI**, **BRAIN-OS Release Validation**, and **BRAIN-OS Monitor**. Existing legacy workflow files may be consolidated in a separately reviewed engineering task; do not create a new workflow per experiment.
-- No employer-confidential code, production deployment or consequential autonomous action in experiments.
+Keep the same architecture and contracts. Add two or three small tasks from different problem types (for example, structured data transformation, evidence-based question answering and a simple software change in a temporary workspace). Reuse the same goal, memory, planning, approval, execution, observation and verification path.
 
-## 10. Definition of meaningful progress
+**Acceptance:** the system can run the same lifecycle without task-specific orchestration engines or private memories. Record what generalises and what still requires a registered capability.
 
-A capability is not considered intelligence merely because an API or feature exists. Progress must show, against a suitable baseline, that BRAIN-OS:
-1. learns from new evidence rather than replaying stored answers;
-2. predicts outcomes before seeing them;
-3. distinguishes signal, noise, contradiction and context;
-4. corrects errors without destabilising correct knowledge;
-5. transfers useful structure to unfamiliar tasks;
-6. plans and acts within explicit safety limits;
-7. reports uncertainty and provenance honestly; and
-8. improves task quality, sample efficiency or decision utility at measured resource cost.
+### Increment 3 — Deepen the layers based on real end-to-end failures
 
-## 11. Chat-to-repository continuity
+Only after the thin loop works, improve the layers one at a time while keeping the end-to-end regression suite green:
 
-The repository is the durable source of truth. At each session boundary, update:
-- this master plan only when scope, dependency or strategic sequencing changes;
-- `docs/EXPERIMENT_ROADMAP.md` with verified milestone/PR/CI status;
-- the active milestone plan and sprint tracker with current branch, PR, commit, tests, blockers and next action;
-- evidence reports with immutable run identifiers and artifacts.
+- Goal understanding and clarification; progressively handle less structured goals.
+- Candidate generation and comparison; add alternatives and evaluate evidence, expected success, cost, risk, time, resources and reversibility.
+- Planning; improve decomposition, dependencies, replanning and resource budgets.
+- Memory; deepen working, episodic, semantic and procedural memory while retaining one authoritative knowledge lifecycle.
+- Retrieval and reasoning; move beyond lexical overlap where tests demonstrate a need, and add analogy, multi-step inference and uncertainty handling.
+- Observation and verification; support independent evidence, freshness, source identity, conflicts and multiple attempts.
+- Execution and recovery; strengthen isolation, cancellation, crash handling, replay protection and safe human handoff.
+- Learning; connect prediction, outcome evaluation and evidence-gated knowledge revision.
 
-In chat, status responses should show the same active milestone, last verified result, open PRs, blockers, and one next action. Never claim that a task is complete, merged or tested without repository evidence.
+Each improvement must be tested through the same complete task loop, not only isolated unit tests.
 
-## 12. Current execution policy (2026-12-09)
+### Increment 3A — Add adaptive cognitive strategies to the shared reasoning core
 
-- **Active product-development track:** BRAIN-OS V0.1 lightweight end-to-end vertical slice (PRs #73–#77, all draft/open/unmerged unless noted). Continue the approved V0.1 sequence independently of the E005 detector candidate.
-- **E005 scientific track:** E005.3.12 scenario/gate redesign is a proposal awaiting explicit user approval; do not execute a new efficacy benchmark, access held-out data or allocate seeds without approval of the frozen protocol and exact fresh development range.
-- **Deferred applications:** Thirukkural and coding-application execution/validation are deferred. Their source remains available, but no application workflow is an E005 acceptance gate.
-- **Deferred historical work:** standalone E001–E003 and completed E004 experiment workflows are historical evidence. Do not rerun them as part of routine E005 pull-request validation.
-- **Deferred optional capabilities:** A1.3, A1.4 and A1.5 remain deferred; no live Brave access or web research dependency in E005.
-- **Exactly three automated GitHub Actions workflows:** BRAIN-OS CI, BRAIN-OS Release Validation and BRAIN-OS Monitor. All legacy workflow definitions are retained as manual-only workflows for deliberate historical reruns.
-- **BRAIN-OS CI scope:** E005 tests and benchmark plus the shared E004 persistence, activation, classification, CIV and ingestion tests required by the active core. It excludes Thirukkural, coding applications and old standalone experiment suites.
-- **Release Validation:** repeat the active shared-core suite and deterministic E005 benchmark, retaining an immutable evidence artifact.
-- **Monitor:** read-only hourly status of the latest BRAIN-OS CI and Release Validation runs; it does not edit, rerun, merge or change thresholds.
-- A green CI run is necessary but not sufficient for scientific acceptance. S1 still requires artifact review and all pre-registered benchmark-contract checks.
+**Purpose:** improve how the existing BRAIN-OS cognitive core reasons, not create separate personality agents, specialist brains or another memory system.
 
+Introduce a **Cognitive Strategy Engine** inside the existing reasoning capability. It selects and composes reusable reasoning operations according to the task, evidence, uncertainty, expected value and resource cost. The historical thinkers below are design inspirations, not claims that BRAIN-OS reproduces their brains.
 
-## 13. BRAIN-OS V0.1 — end-to-end vertical slice (2026-12-09)
+| Strategy inspiration | Reusable cognitive operation | Required behavior |
+|---|---|---|
+| Einstein — conceptual imagination | First-principles and conceptual modelling | Surface assumptions, construct alternative models and use thought experiments. |
+| Newton — mathematical unification | Formal and quantitative reasoning | Derive relationships, constraints and equations where the domain supports them. |
+| Leonardo da Vinci — multidisciplinary observation | Cross-domain association and visual/structural reasoning | Find potentially useful connections across domains; label analogies as candidates, not evidence. |
+| Ramanujan — intuitive pattern discovery | Candidate pattern and conjecture generation | Generate possible patterns for later testing; intuition never promotes a claim to fact. |
+| Feynman — mechanistic explanation | Decomposition and causal/mechanistic reasoning | Break a problem into components, dependencies and causal hypotheses. |
+| Darwin — evidence-driven discovery | Hypothesis generation and comparison | Build competing explanations from observations and revise them against evidence. |
+| Curie — experimental discipline | Experiment and measurement design | Propose discriminating, bounded tests and assess measured outcomes. |
+| Synthesis | Reconciliation and model composition | Combine compatible results, expose disagreements and preserve unresolved uncertainty. |
 
-**Current delivery strategy:** build a lightweight end-to-end, CPU-first vertical slice before deepening individual capabilities. This is the active product-development track and does not renumber or replace E001–E008. The E005 detector candidate remains isolated; use the previously confirmed detector only as a safe fallback behind an interface where needed. Detector-only evaluation must not trigger learning or knowledge revision. No new E005 efficacy benchmark or held-out access without explicit approval of the frozen protocol and exact fresh development range.
+**Architecture and reuse constraints**
+- Reuse the current cognitive engine, deterministic planner, evaluator, evidence contracts, metacognition, shared SQLite knowledge store and existing provenance/revision lifecycle.
+- Do not create seven LLM agents, a separate translation/reasoning engine, a second graph, a second memory store or a parallel orchestration framework.
+- Strategies are callable operations under one controller. The controller may invoke one or several, or none beyond the baseline, based on task suitability and resource budget.
+- Model use remains optional. Local Qwen may assist language-facing tasks through the existing adapter boundary; it is not the authoritative reasoner, evidence verifier or memory.
+- Keep observations, retrieved facts, analogies, hypotheses, predictions, experiments and validated conclusions epistemically distinct. Store provenance, confidence, evidence links and revision history in the existing SQLite-backed knowledge lifecycle.
+- Independent evaluation must challenge assumptions, check evidence and freshness, compare predictions with observations, detect contradictions and fail closed when support is missing. A strategy's own output is not independent validation.
+- Strategy selection should eventually learn from measured outcomes which combinations help which task classes, including when not to invoke an expensive strategy. Do not treat more strategies or longer deliberation as inherently better.
 
-**V0.1 increments:**
-1. V0.1-1 Goal/task contract — implemented on PR #73; CI passed. Structured goal, constraints, success criteria and provenance.
-2. V0.1-2 Cognitive cycle — implemented on PR #74; latest CI passed at run #48411871474. Validates a ready task, retrieves through an injected adapter, separates validated evidence from provisional and excluded knowledge, and leaves completion explicitly unevaluated.
-3. V0.1-3 Persistent memory — implemented on PR #74; CI run #48412421840 passed, including restart/retrieval tests. Connects the cognitive cycle to the existing shared E004.1P SQLite store using deterministic lexical retrieval and validates restart persistence. This is not semantic retrieval or a new private memory graph.
-4. V0.1-4 Bounded execution — implemented on PR #75; CI run #48413353664 passed. Process-local capability boundary, not a hard OS/container sandbox.
-5. V0.1-5 Evaluation and recovery — implemented on PR #76; CI run #48413979932 passed. The domain assessor still requires application-specific validation.
-6. V0.1-6 Integrated demonstration — implemented on PR #77; CI run #48476338088 passed. Purpose-built Node.js booking-workflow sample with inspectable trace, evidence-backed persistent knowledge, bounded local actions, verification, uncertainty counts and resource snapshots. The action plan is a deterministic demo fixture, not generated by the cognitive cycle.
+**Agile implementation sequence**
+1. **C1 — Strategy contract:** define a small versioned interface for strategy input/output, applicability, evidence references, assumptions, hypotheses, confidence, resource cost and trace metadata. No new persistence subsystem.
+2. **C2 — Three initial strategies:** implement conceptual/first-principles modelling, mechanistic decomposition and evidence/hypothesis comparison. Reuse existing reasoning and evidence components wherever possible.
+3. **C3 — End-to-end composition:** route one existing general task through strategy selection, execution, synthesis and independent evaluation. Keep the current task lifecycle, approval, observation, verification and trace persistence intact.
+4. **C4 — Evidence-linked learning:** persist accepted strategy traces, useful/failed hypotheses and corrections through the existing SQLite knowledge/revision path. Unverified model or intuition output remains a candidate.
+5. **C5 — Extend strategy coverage:** add mathematical derivation, cross-domain association, pattern/conjecture generation and experimental design only when an end-to-end task demonstrates need.
+6. **C6 — Adaptive selection:** learn strategy/task suitability from validated outcomes and measured cost; retain a deterministic baseline and safe fallback.
+7. **C7 — Independent evaluation:** test generalisation, calibration, contradiction handling, restart persistence, model-off behavior and resource use on held-out tasks under the existing experiment approval rules.
 
-**Architecture constraints:** shared model-independent core; optional LLM only as an interface/interpretation adapter; one authoritative E004 knowledge store; explicit evidence/provenance and epistemic status; task/action limits and human approval for consequential actions. No language translation, Thirukkural, coding-app work or humanoid-specific workflow is pulled into the initial vertical slice unless separately re-prioritised.
+**Acceptance and experiments**
+- Compare the existing baseline against individual strategies and selected combinations on the same task set.
+- Measure task accuracy, evidence quality, useful-hypothesis yield, unsupported-claim rate, contradiction detection, prediction accuracy, confidence calibration, generalisation and latency/CPU/memory cost.
+- Include negative and adversarial cases: plausible but false patterns, misleading analogies, incomplete/stale evidence, conflicting sources and tasks where a strategy should not run.
+- Require an observed improvement over the baseline on predeclared measures without unacceptable regressions or resource cost. Report per-task results; do not infer general intelligence from a small demonstration.
+- Keep held-out data isolated. Any E005.3 experiment, seed allocation or held-out-data access still requires explicit approval of a frozen protocol and a genuinely fresh range.
+- Add the strategy engine only after the current end-to-end task path remains stable; preserve its full regression suite at every increment.
 
-**Review state:** PR #73 and PR #74 are draft/open/unmerged. Passing CI does not authorize merge. The V0.1-3 adapter is deliberately lexical and bounded (maximum 10,000 rows scanned); semantic matching, relation-aware retrieval, indexing, consolidation and concurrent access hardening remain future increments.
+### Increment 4 — E005 knowledge improvement
 
+Connect the E005 benchmark and revision persistence to actual predictions and trusted task outcomes. Implement prediction-before-observation, prediction-error detection, competing explanations, verification selection and evidence-gated revision. Preserve append-only history and lineage.
 
-### V0.1-4 update — bounded execution
+Freeze protocols, baselines, thresholds and data ranges before evaluation. Any E005.3 experiment, seed allocation or held-out-data access requires explicit user approval of the design and a genuinely fresh range.
 
-V0.1-4 is implemented on PR #75 (draft/open; CI run #48413353664 passed). It dispatches only to explicitly registered capability adapters, defaults to dry-run, requires an explicit allowlist for execution, binds consequential-action approval to an exact step ID, executes sequentially, caps plans at 20 actions, caps adapter timeout at 30 seconds, and limits JSON inputs/outputs to 64 KiB. It stops on the first failure or policy denial and never treats execution as proof of goal completion. This is a process-local capability boundary, not an OS/container sandbox; adapters must honour AbortSignal and remain trusted code. Initial demo actions must be local, synthetic and reversible.
+**Acceptance:** held-out quality improves over controls, unjustified revisions are avoided, calibration and failure cases are reported, and every revision links to the evidence and prior state.
 
+### Increment 5 — Broaden to real-world problem solving and collective intelligence
 
-### V0.1-5 update — evaluation and recovery
+After the single-machine loop is reliable, validate a sandboxed software-engineering task such as a behavior-preserving migration. Then evaluate evidence-gated multi-agent collaboration (E006) against the strongest single-agent baseline, followed by broader Agent OS and cross-domain transfer (E007–E008).
 
-V0.1-5 implementation added to draft PR #76; CI run #48413979932 passed. It evaluates each explicit success criterion through an injected domain assessor, but accepts satisfied/not-satisfied only when the assessor cites existing validated E004 records with source evidence. Missing, provisional or non-existent evidence forces unknown. The task is completed only when every criterion is satisfied; otherwise it emits proposed evidence-collection or plan-revision actions. Recovery is advisory and does not mutate memory or execute actions. The assessor's semantic judgement remains an application-specific capability requiring validation.
+Keep CELL-OS, Quick BRAIN/mobile, distributed clusters, causal world models, multimodal perception and robotics as later research directions. First demonstrate that the shared cognitive loop works on an ordinary CPU machine.
 
+### Continuous engineering hygiene — do only when it blocks or improves the slice
 
-### V0.1-6 update — integrated booking demonstration
+Standardise SQLite WAL startup/retry across adapters; test ingestion/revision failure recovery and concurrent first-open; distinguish proposed from validated relations in decision-critical retrieval; consolidate workflows into CI, Release Validation and Monitor; verify branch protection and required checks. Do these incrementally when they block the current slice or create material reliability risk. Do not let a broad cleanup programme postpone the first working end-to-end result.
 
-Implementation is on draft PR #77. CI run #48418686982 passed all shared-core, vertical-slice and E005.1 baseline steps on commit 069821ddc6384aa47817c2131a9d5e25db7751ba. A follow-up commit adds explicit action-plan provenance, unresolved-criterion counts, elapsed time and process-memory snapshots; its CI is pending. The demo composes the cognitive cycle, shared SQLite memory, bounded local action adapters, deterministic post-action verification and evidence-gated task evaluation. It persists a synthetic booking and then a confirmation event, verifies ordering and persistence, writes a verification artifact, and only then adds validated evidence records referencing that artifact. Repeated runs with the same database/booking ID are designed to be idempotent. No real booking provider or external messaging is connected. The plan is a deterministic demo fixture, not generated by the cognitive cycle. Uncertainty counts are not calibrated probabilities; memory snapshots are not peak or isolated per-task measurements. The executor is a process-local capability boundary, not a hard OS/container sandbox. The plan is a deterministic demo fixture, not generated by the cognitive cycle. Uncertainty counts are not calibrated probabilities; memory snapshots are not peak or isolated per-task measurements. The executor is a process-local capability boundary, not a hard OS/container sandbox.
+## 8. How we work
 
+- One active implementation increment at a time; split PRs only for real dependencies.
+- Every increment includes code, tests, exact-head CI, limitations and a short review.
+- Keep the main branch as the accepted implementation baseline. Unmerged branches are proposals.
+- Never mark an experiment accepted from ordinary software CI alone.
+- Never weaken acceptance gates to make a run pass.
+- E005.3 experiments, seed allocation and held-out-data access require explicit user approval of a frozen protocol and a genuinely fresh range.
+- Never merge or approve a PR on the user's behalf without explicit authorisation.
+- Update this master plan when the actual architecture or accepted evidence changes. Do not maintain competing status spreadsheets or duplicate trackers.
 
+## 10. Immediate next increment
 
-## 14. BRAIN-OS V0.2 — deepen the vertical slice (2026-12-10)
+**Complete the independent review of V0.3.12 PR #107.** Exact-head BRAIN-OS CI run #48651845969 passed on commit `20eeb4a8024276f5d99715c4567086f14a7e58d3`; all 139 runtime tests passed. The synthetic path demonstrates exact-plan approval, bounded local execution, independent readback, separate host verification of evidence, source-capture freshness, reconciliation and persisted trace. It also fails closed when evidence is rejected or trace persistence fails. Review the implementation and trust assumptions before accepting the increment.
 
-After completing the V0.1 end-to-end demonstration, deepen the core capabilities without creating a separate domain-specific intelligence engine.
+After review, add a small runnable local demo and a second task type through the same contracts. Keep the end-to-end regression path green. Do not add real external side effects or broaden the execution boundary yet. Keep A0/A1 out of the integration path until individual components are rebased and validated.
 
-### V0.2-1 — Deterministic evidence-grounded planning
+After review, add a small runnable local demo and a second task type through the same contracts. Keep the end-to-end regression path green. Do not add real external side effects or broaden the execution boundary yet. Keep A0/A1 out of the integration path until individual components are rebased and validated.
 
-Implementation is on draft PR #79; CI run #48476900777 passed on exact head b16065a886828c7c98247d7a6affb2bbec2f89ea, including planner and integrated-demo tests. Artifact #16368252738 retained. The planner consumes a validated task, its cognitive-cycle result, a registered action map and explicit capability declarations. It requires exact one-to-one coverage for every success criterion, checks declared validated-knowledge prerequisites, includes dependencies and orders them with a stable topological sort. Missing/ambiguous mappings, unavailable evidence, unregistered actions, risk mismatch, dependency cycles and bounds fail closed. The booking demo now derives its plan from retrieved evidence and explicit capabilities rather than a hard-coded action list. No LLM is used; capability discovery, learning and autonomous repair remain future work. The planner does not execute actions or claim completion.
+## 10. Honest completion statement
 
-**Next after V0.2-1:** independently review plan quality and failure handling, then improve evaluation/recovery to compare planned outcomes with observed outcomes. Keep semantic retrieval, web research, coding applications and language tasks deferred until the shared planning/evaluation loop is stronger.
+BRAIN-OS currently has useful, tested foundations for adaptive collectives, synthetic independent learning, persistent shared knowledge, deterministic activation, knowledge classification, bounded planning/execution, approval and crash reconciliation.
 
+It does **not yet** demonstrate general autonomous reasoning, robust semantic understanding, a complete knowledge-improvement loop, general-purpose Agent OS behavior, real-world transfer, consciousness or AGI.
 
-
-## 15. BRAIN-OS V0.2-2 — plan/execution reconciliation (2026-12-10)
-
-Implementation is on draft PR #80; CI run #48477636366 passed on exact head 87ab0384184978b26e2369c239227833836ca1a3, including evaluator and integrated-demo tests. Artifact #16369210925 retained. The evaluator receives the exact plan used by the bounded executor and reconciles planned steps, action IDs, completion statuses and dependency order. Missing, duplicate, unexpected or mismatched results fail closed. A criterion cannot be marked satisfied when it has no plan coverage or its mapped actions/dependencies did not complete. Unrelated criteria can retain their own supported status, but any incomplete planned action blocks overall task completion. Recovery proposals identify related capabilities but do not automatically retry, mutate memory or execute actions. This closes the gap between a successful-looking evidence record and the actual action trace.
-
-
-
-## 16. BRAIN-OS V0.2-3 — structured, approval-gated recovery (2026-12-10)
-
-Implementation is on draft PR #81; latest CI run #48478075440 passed on exact head be83d262733e296f5d6e19fcbeb599c91425fbe2, including evaluator, integrated-demo and E005.1 baseline checks. Artifact #16369462419 retained. Evaluation now emits typed recovery proposals: repair execution, collect evidence, or revise the plan. Each proposal identifies its cause and affected criteria/actions, requires human approval and is explicitly non-auto-executable. The evaluator does not retry, mutate knowledge or run recovery actions. This makes the failure-to-recovery handoff machine-readable while preserving the human safety boundary.
-
-
-## 17. BRAIN-OS V0.2-4 — recovery review and approval gate
-
-Next increment: add an explicit, deterministic human-review decision contract for V0.2-3 recovery proposals. A review must bind to the exact task, proposal and plan revision and identify the reviewer and review time. Approved proposals may proceed only to a separately validated replanning step; approval is not execution permission. Rejected, stale, mismatched or unreviewed proposals cannot change the plan or run actions. The review decision is auditable, and no automatic retry, memory mutation or external action is introduced. Implementation will be a separate draft PR with focused tests and full BRAIN-OS CI.
-
-
-### V0.2-4 implementation update
-
-Draft PR #82 adds `createRecoveryReviewBinding` and `reviewRecoveryProposal`. SHA-256 digests bind the review to the normalized task, pending proposal and exact versioned plan. Decisions are `approve`, `reject` or `request_revision`; results distinguish approved-for-replanning, rejected, needs-revision and stale. The output explicitly sets `executionAuthorized=false`. Reviewer identity is supplied by the host application; this module does not authenticate users or persist the review ledger. Tests cover valid approval, rejection, revision, stale task/plan/proposal changes, malformed bindings, duplicate review IDs and immutability. PR #82 is draft; CI run #48478956540 passed on exact head f571db7c9792b64566c9b4cbc90686c593d89699. Artifact #16369595650 retained.
+The next goal is not to add more architecture layers. It is to connect the existing foundations into one small system that can independently plan, act safely, observe, verify, recover and learn — and prove each part with reproducible evidence.
