@@ -21,13 +21,13 @@ Establish a reproducible mathematical and behavioural contract for EHN-1, withou
 
 ## Phase 2 — sensitivity and operating envelope
 
-Run deterministic parameter grids and multiple seeded input sequences. Record:
+Run a deterministic one-factor parameter grid first; later baseline comparisons use multiple independent seeds. Record:
 - spike rate and total spikes;
 - mean, maximum absolute membrane potential;
 - mean and maximum adaptation;
-- mean and maximum synaptic weight;
+- mean, minimum and maximum synaptic weight;
 - weight saturation fraction;
-- response latency and missed/extra spikes;
+- stimulus-to-spike response and missed/extra spikes where a task defines an expected response;
 - CPU time and memory for fixed network sizes.
 
 Parameters to sweep:
@@ -39,7 +39,7 @@ Parameters to sweep:
 - trace decay (\gamma);
 - event interval and input amplitude.
 
-Use a documented input envelope and include low, nominal and high regimes. Do not infer universal stability from one finite run.
+First sweep: 30 deterministic cases (three levels for each of ten controls), 2,400 steps per case. Neuron input is a nonnegative pulse train in [0, 2], with initial potential/adaptation 0 and reset potential 0. The conservative subthreshold potential bound for the maximum leak 0.95 is 2/(1−0.95)=40. Synaptic pre/post events use a deterministic phase-offset pulse train. Resource probes cover 10, 100 and 500 neuron-synapse pairs; elapsed time and heap delta are descriptive only. Do not infer universal stability from one finite run or from this envelope.
 
 ## Phase 3 — baseline comparison
 
