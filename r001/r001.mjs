@@ -16,7 +16,7 @@ export function makeRandom(seed) {
   };
 }
 
-function buildReservoir(config) {
+export function buildReservoir(config) {
   const random = makeRandom(config.seed);
   const input = Array.from({ length: config.cells }, () => (random() * 2 - 1) * config.inputScale);
   const weights = Array.from({ length: config.cells }, () =>
@@ -43,6 +43,19 @@ function nextState(previous, bit, reservoir, config) {
     const candidate = Math.tanh(activation);
     return (1 - config.leak) * old + config.leak * candidate;
   });
+}
+
+export function runSequence(bits, reservoir, config = DEFAULT_CONFIG) {
+  let state = Array(config.cells).fill(0);
+  for (const bit of bits) state = nextState(state, bit, reservoir, config);
+  return state;
+}
+
+export function makeDatasetSeeds(config = DEFAULT_CONFIG) {
+  return {
+    train: Array.from({ length: config.trainSequences }, (_, i) => config.seed + 1009 * (i + 1)),
+    test: Array.from({ length: config.testSequences }, (_, i) => config.seed + 1000003 + 9176 * (i + 1))
+  };
 }
 
 function sequence(seed, length) {
@@ -106,15 +119,16 @@ export function runExperiment(overrides = {}) {
     throw new Error('Invalid R001 configuration');
   const reservoir = buildReservoir(config);
   const acc = makeAccumulators(config.cells + 1);
-  for (let i = 0; i < config.trainSequences; i++) {
-    const bits = sequence(config.seed + 1009 * (i + 1), config.sequenceLength);
+  const datasetSeeds = makeDatasetSeeds(config);
+  for (const seed of datasetSeeds.train) {
+    const bits = sequence(seed, config.sequenceLength);
     collect(bits, reservoir, config, acc);
   }
   for (let i = 0; i < acc.xx.length; i++) acc.xx[i][i] += config.ridge;
   const weights = solve(acc.xx, acc.xy);
   let correct = 0, baselineCorrect = 0, total = 0;
-  for (let i = 0; i < config.testSequences; i++) {
-    const bits = sequence(config.seed + 1000003 + 9176 * (i + 1), config.sequenceLength);
+  for (const seed of datasetSeeds.test) {
+    const bits = sequence(seed, config.sequenceLength);
     const samples = collect(bits, reservoir, config);
     for (const sample of samples) {
       const prediction = sample.features.reduce((sum, x, j) => sum + x * weights[j], 0) >= 0.5 ? 1 : 0;
