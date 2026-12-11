@@ -1,0 +1,30 @@
+name: BRAIN-OS Chess Hypothesis
+on:
+  push:
+    paths:
+      - 'brain-os-v1/chess-hypothesis/**'
+      - 'brain-os-v1/ehn-1/src/engine.mjs'
+  pull_request:
+    paths:
+      - 'brain-os-v1/chess-hypothesis/**'
+      - 'brain-os-v1/ehn-1/src/engine.mjs'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: brain-os-v1/chess-hypothesis/package-lock.json
+      - name: Install dependencies
+        working-directory: brain-os-v1/chess-hypothesis
+        run: npm install
+      - name: Test
+        working-directory: brain-os-v1/chess-hypothesis
+        run: npm test
+      - name: Run end-to-end sample
+        working-directory: brain-os-v1/chess-hypothesis
+        run: npm run demo

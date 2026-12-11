@@ -1,15 +1,18 @@
-name: EHN-1 Hybrid Neuron Validation
+name: EHN-1 and Chess Hypothesis Validation
 
 on:
   push:
     branches:
       - ehn-1-hybrid-neuron-prototype
+      - brain-os-chess-hypothesis-e2e
     paths:
       - 'brain-os-v1/ehn-1/**'
+      - 'brain-os-v1/chess-hypothesis/**'
       - '.github/workflows/ehn-1-validation.yml'
   pull_request:
     paths:
       - 'brain-os-v1/ehn-1/**'
+      - 'brain-os-v1/chess-hypothesis/**'
       - '.github/workflows/ehn-1-validation.yml'
   workflow_dispatch:
 
@@ -27,6 +30,15 @@ jobs:
       - name: Run EHN-1 tests
         working-directory: brain-os-v1/ehn-1
         run: npm test
-      - name: Run end-to-end learning sample
+      - name: Run EHN-1 end-to-end learning sample
         working-directory: brain-os-v1/ehn-1
+        run: npm run demo
+      - name: Install chess experiment dependency
+        working-directory: brain-os-v1/chess-hypothesis
+        run: npm install
+      - name: Run chess hypothesis tests
+        working-directory: brain-os-v1/chess-hypothesis
+        run: npm test
+      - name: Run chess end-to-end sample
+        working-directory: brain-os-v1/chess-hypothesis
         run: npm run demo
