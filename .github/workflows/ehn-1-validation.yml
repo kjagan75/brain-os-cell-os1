@@ -79,3 +79,7 @@ jobs:
       - name: Run dynamics-only adaptation tests and 20-seed comparison
         working-directory: brain-os-v1/world-model
         run: npm run representation:dynamics-only
+
+      - name: Run prediction-error dual-timescale tests and 20-seed comparison
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:error-dual
