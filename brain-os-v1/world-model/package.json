@@ -3,7 +3,9 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "test": "node --test",
     "demo": "node src/demo.mjs",
@@ -13,6 +15,7 @@
     "representation:shift": "node src/shifted-representation-benchmark.mjs",
     "representation:persistent": "node src/persistent-shift-benchmark.mjs",
     "representation:dual": "node src/dual-timescale-benchmark.mjs",
-    "representation:dynamics-only": "node src/dynamics-only-benchmark.mjs"
+    "representation:dynamics-only": "node src/dynamics-only-benchmark.mjs",
+    "representation:error-dual": "node src/prediction-error-dual-benchmark.mjs"
   }
 }
