@@ -10,6 +10,7 @@
     "test": "node --test",
     "sensitivity": "node src/sensitivity-sweep.mjs",
     "stdp:discrimination": "node src/run-stdp-discrimination.mjs",
-    "stdp:candidates": "node src/run-stdp-candidate-comparison.mjs"
+    "stdp:candidates": "node src/run-stdp-candidate-comparison.mjs",
+    "stdp:heldout": "node src/run-stdp-heldout-validation.mjs"
   }
 }
