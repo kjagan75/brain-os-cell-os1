@@ -126,7 +126,8 @@ export class HybridNeuronNetwork {
       CREATE TABLE IF NOT EXISTS experience_events (
         tick INTEGER PRIMARY KEY,
         inputs_json TEXT NOT NULL,
-        spikes_json TEXT NOT NULL
+        spikes_json TEXT NOT NULL,
+        learning_enabled INTEGER NOT NULL
       );
       CREATE TABLE IF NOT EXISTS model_snapshots (
         id INTEGER PRIMARY KEY CHECK(id = 1),
@@ -156,7 +157,7 @@ export class HybridNeuronNetwork {
     return synapse;
   }
 
-  step(externalInputs = {}) {
+  step(externalInputs = {}, { learn = true } = {}) {
     for (const [id, value] of Object.entries(externalInputs)) {
       if (!this.neurons.has(id)) throw new Error(`unknown input neuron: ${id}`);
       finite(value, `input for ${id}`);
@@ -171,13 +172,15 @@ export class HybridNeuronNetwork {
       spikes[id] = neuron.step(current);
     }
 
-    for (const synapse of this.synapses) {
-      synapse.update(spikes[synapse.preId], spikes[synapse.postId]);
+    if (learn) {
+      for (const synapse of this.synapses) {
+        synapse.update(spikes[synapse.preId], spikes[synapse.postId]);
+      }
     }
 
     this.db.prepare(
-      'INSERT INTO experience_events(tick, inputs_json, spikes_json) VALUES(?, ?, ?)'
-    ).run(this.tickCount, JSON.stringify(externalInputs), JSON.stringify(spikes));
+      'INSERT INTO experience_events(tick, inputs_json, spikes_json, learning_enabled) VALUES(?, ?, ?, ?)'
+    ).run(this.tickCount, JSON.stringify(externalInputs), JSON.stringify(spikes), learn ? 1 : 0);
 
     const result = { tick: this.tickCount, spikes, potentials: Object.fromEntries([...this.neurons].map(([id, n]) => [id, n.potential])) };
     this.lastSpikes = spikes;
