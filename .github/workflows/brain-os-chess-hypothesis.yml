@@ -2,10 +2,12 @@ name: BRAIN-OS Chess Hypothesis
 on:
   push:
     paths:
+      - '.github/workflows/brain-os-chess-hypothesis.yml'
       - 'brain-os-v1/chess-hypothesis/**'
       - 'brain-os-v1/ehn-1/src/engine.mjs'
   pull_request:
     paths:
+      - '.github/workflows/brain-os-chess-hypothesis.yml'
       - 'brain-os-v1/chess-hypothesis/**'
       - 'brain-os-v1/ehn-1/src/engine.mjs'
   workflow_dispatch:
