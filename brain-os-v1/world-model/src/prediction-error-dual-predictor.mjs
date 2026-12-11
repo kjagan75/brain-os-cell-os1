@@ -14,12 +14,12 @@ export class PredictionErrorDualPredictor{
  }
  project(x,mean,components){const d=x.map((v,i)=>v-mean[i]);return components.map(c=>dot(c,d))}
  slowPrediction(x,u){const a=Array.isArray(u)?u:[u];return this.slowReadout.predict([...this.project(x,this.slowMean,this.slowComponents),...a])}
- predictRow(x,u){this.predictions++;const base=this.slowPrediction(x,u);if(!this.gateOpen)return base;const z=this.project(x,this.fastMean,this.fastComponents),a=Array.isArray(u)?u:[u],f=[...z,...a,1];return base.map((v,i)=>v+dot(this.fastWeights[i],f))}
+ predictRow(x,u){const base=this.slowPrediction(x,u);if(!this.gateOpen)return base;const z=this.project(x,this.fastMean,this.fastComponents),a=Array.isArray(u)?u:[u],f=[...z,...a,1];return base.map((v,i)=>v+dot(this.fastWeights[i],f))}
  errorScore(prediction,target){let sum=0,scale=0;for(let i=0;i<target.length;i++){sum+=(prediction[i]-target[i])**2;scale+=target[i]**2}return Math.sqrt(sum/target.length)/Math.max(Math.sqrt(scale/target.length),1e-6)}
  observe(row){
   if(row.x.length!==this.inputSize||row.y.length!==this.inputSize)throw new Error('sensor dimension mismatch');
   const prediction=this.predictRow(row.x,row.u),score=this.errorScore(prediction,row.y);
-  this.errorEma=this.predictions===1?score:this.emaRate*score+(1-this.emaRate)*this.errorEma;
+  this.errorEma=this.predictions===0?score:this.emaRate*score+(1-this.emaRate)*this.errorEma;this.predictions++;
   this.lastError=score;this.gateOpen=this.errorEma>this.errorThreshold;
   if(this.gateOpen){this.updateFast(row);this.gatedUpdates++}
   this.updates++;return {prediction,error:score,errorEma:this.errorEma,gateOpen:this.gateOpen};
