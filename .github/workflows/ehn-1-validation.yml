@@ -91,3 +91,7 @@ jobs:
       - name: Run causal composition tests and 20-seed benchmark
         working-directory: brain-os-v1/world-model
         run: npm run representation:causal-composition
+
+      - name: Run nonlinear interaction tests and 20-seed benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:nonlinear-interaction
