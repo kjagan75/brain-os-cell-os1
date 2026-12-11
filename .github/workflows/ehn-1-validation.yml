@@ -83,3 +83,7 @@ jobs:
       - name: Run prediction-error dual-timescale tests and 20-seed comparison
         working-directory: brain-os-v1/world-model
         run: npm run representation:error-dual
+
+      - name: Run context-memory recurrence tests and 20-seed benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:context-memory
