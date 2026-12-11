@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   R001_2_CONFIG, R001_2_DELAYS, R001_2_SEEDS,
-  buildR0012Reservoir, makeR0012DatasetSeeds, runR0012Seed,
+  buildR0012Reservoir, makeR0012DatasetSeeds, runR0012, runR0012Seed,
   symmetricEigenvalues
 } from './r001.2.mjs';
 
@@ -44,6 +44,10 @@ test('paired data schedules are deterministic and train/test disjoint', () => {
 
 test('one paired seed returns complete finite metrics for all delays', () => {
   const result = runR0012Seed(53);
+  const repeated = runR0012Seed(53);
+  assert.deepEqual(result.byDelay, repeated.byDelay);
+  assert.deepEqual(result.stability, repeated.stability);
+  assert.equal(result.measuredSpectralRadius, repeated.measuredSpectralRadius);
   assert.deepEqual(Object.keys(result.byDelay).map(Number), R001_2_DELAYS);
   for (const delay of R001_2_DELAYS) {
     const metric = result.byDelay[delay];
@@ -61,4 +65,9 @@ test('one paired seed returns complete finite metrics for all delays', () => {
 test('R001.2 rejects seed allocations outside the approved range', () => {
   assert.throws(() => runR0012Seed(52), /approved range/);
   assert.throws(() => runR0012Seed(63), /approved range/);
+});
+
+test('R001.2 rejects any seed allocation other than the approved ten-seed range', () => {
+  assert.throws(() => runR0012([52, 53, 54, 55, 56, 57, 58, 59, 60, 61]), /approved fresh seeds/);
+  assert.throws(() => runR0012([53, 53, 54, 55, 56, 57, 58, 59, 60, 61]), /approved fresh seeds/);
 });
