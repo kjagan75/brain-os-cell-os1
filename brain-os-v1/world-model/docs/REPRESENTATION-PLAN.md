@@ -7,7 +7,7 @@
 - [x] Add tests and 20-seed batch benchmark with confidence intervals.
 - [x] Confirm batch PCA infers 3 components in all 20 seeds and preserves prediction with 65% fewer readout parameters.
 - [x] Implement single-pass incremental covariance PCA using online mean/covariance sufficient statistics; no observation dataset is retained.
-- [ ] Validate incremental learner dimension discovery, reconstruction and end-to-end prediction in CI.
+- [x] Validate incremental learner dimension discovery, reconstruction and end-to-end prediction in the integrated 20-seed CI run.
 - [ ] Compare online adaptation after sensor remapping and changed dynamics.
 - [ ] Test transfer to a second task and measure retention/forgetting.
 
@@ -17,5 +17,8 @@ Batch PCA discovered three components from 16 noisy sensor channels, retained 98
 ## Current increment
 Incremental covariance PCA now updates its mean and covariance sufficient statistics one observation at a time. It retains only fixed-size statistics, not the observation dataset, and receives no hidden state, mixing matrix, action, next-state label or held-out data during representation learning. A small eigensolver derives the basis after the stream ends. Once frozen, a linear readout is fitted from the training transitions. The integrated workflow runs this benchmark beside batch PCA, raw input and matched random projection.
 
+## Validated incremental result
+The 20-seed streaming-covariance PCA benchmark passed in CI (run 48873618769). It selected 3 components in all 20 seeds, retained 98.7373% variance and matched batch PCA/raw-input prediction, with 112 versus 320 readout parameters. See RESULTS-INCREMENTAL-REPRESENTATION.md. The basis is materialized at stream end; per-observation basis updates and adaptation under sensor remapping remain untested.
+
 ## Next
-Only after the online baseline passes, add explicit sensor remapping, changed dynamics, second-task transfer and retention measurements. Preserve all prior EHN negative findings. Keep PR draft and unmerged; do not modify main.
+Add explicit sensor remapping, changed dynamics, second-task transfer and retention measurements. Preserve all prior EHN negative findings. Keep PR draft and unmerged; do not modify main.
