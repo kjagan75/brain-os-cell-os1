@@ -106,3 +106,7 @@ Once nonlinear adaptation passes, connect the existing capabilities into one tin
 - Persist model parameters and compact learned knowledge to SQLite; restart and verify retained knowledge.
 - Evaluate on a held-out sequence and a changed rule, without labels or external pretrained model.
 Keep this as a small end-to-end vertical slice rather than adding more isolated benchmark families.
+
+
+## End-to-end local learning agent (implementation added; validation pending)
+A local Node.js agent now combines online learning, model-based action choice, evaluation and SQLite persistence in one loop. The environment is separate from the learner; the learner receives only state/action/outcome. The agent learns a seven-parameter polynomial transition predictor from exploratory experience, predicts each candidate action, chooses the predicted next state closest to a goal, acts, records prediction error and updates. SQLite stores model parameters, update count, compact experience records and key/value knowledge. A restart test reopens the same database and checks exact prediction and knowledge restoration. No LLM/Qwen or network service is used. Protocol: END-TO-END-AGENT-TEST.md. Results pending integrated Node 24 CI.
