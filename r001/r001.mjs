@@ -137,7 +137,7 @@ export function runExperiment(overrides = {}) {
 }
 
 async function main() {
-  const output = resolve(process.argv[2] ?? 'r001/results/r001-result.json');
+  const output = process.argv[2] ? resolve(process.argv[2]) : resolve(dirname(fileURLToPath(import.meta.url)), 'results/r001-result.json');
   const result = runExperiment();
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, JSON.stringify(result, null, 2) + '\n');
