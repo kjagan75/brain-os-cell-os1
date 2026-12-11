@@ -19,6 +19,7 @@ npm run stdp:discrimination
 npm run stdp:candidates
 npm run stdp:heldout
 npm run stdp:association
+npm run stdp:resources
 ```
 
 The tests import EHN-1 as a read-only reference. They do not write to its source files or data.
@@ -42,6 +43,10 @@ The deterministic first sweep changes one control at a time across low, nominal 
 ## Relevant-versus-distractor task
 
 `npm run stdp:association` tests whether a synapse can strengthen a periodically paired relevant input while suppressing an independent distractor. It compares a static control, unchanged EHN-1 and the balanced-neutral candidate across 20 seeds. The candidate passed this synthetic relevant-versus-distractor task across 20 seeds (see [task results](docs/ASSOCIATION-DISCRIMINATION-RESULTS.md)). It remains experimental pending reusable-module, persistence, resource and further-task checks.
+
+## Candidate persistence and runtime
+
+The candidate can be saved/restored through `BalancedNeutralSynapseStore` in SQLite. `npm run stdp:resources` compares its update-loop runtime with the frozen EHN-1 synapse at 10/100/500 synapses. This is a microbenchmark, not a whole-network or memory-sizing claim.
 
 ## Current decision
 
