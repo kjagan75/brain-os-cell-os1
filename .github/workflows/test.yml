@@ -79,6 +79,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Run R001.1 ten-seed confirmation
+        if: (github.event_name == 'push' && github.ref_name == 'experiment/r001-fixed-software-reservoir') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'experiment/r001-fixed-software-reservoir')
+        run: npm --prefix r001 run confirm
+      - name: Retain R001.1 confirmation artifact
+        if: (github.event_name == 'push' && github.ref_name == 'experiment/r001-fixed-software-reservoir') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'experiment/r001-fixed-software-reservoir')
+        uses: actions/upload-artifact@v4
+        with:
+          name: r001.1-confirmation
+          path: r001/results/r001.1-confirmation.json
+          if-no-files-found: error
+          retention-days: 30
+
   execution-authorization-contract:
     name: Execution authorization contract validation
     if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-v0.2-6-execution-authorization-v2'
