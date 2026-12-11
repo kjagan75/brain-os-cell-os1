@@ -1,5 +1,13 @@
 # Representation Discovery — Agile Plan
 
+## Current decision (2026-12-11)
+- Latest increment: causal-composition learning, validated by integrated CI run 48885039851 (20 seeds; 21 workflow steps passed).
+- Result: the 32-parameter online learner predicted unseen pair/triple action combinations far better than action-blind and shuffled-action controls, with zero retained observation rows.
+- Preserve the additive learner and its negative/control comparisons as a fixed baseline.
+- Next: introduce one controlled nonlinear interaction between selected simultaneous actions, with joint combinations withheld during training. Test detection and adaptation without losing learned single-action effects.
+- Governance: work remains on `brain-os-world-model-generalisation`; PR #117 remains draft/open; `main` is unchanged and no merge is authorised.
+
+
 ## Status
 - [x] Define raw sensory world with hidden low-dimensional dynamics and mixed noisy channels.
 - [x] Ensure learners see only sensory observations, actions and next observations.
