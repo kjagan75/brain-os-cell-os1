@@ -1,8 +1,8 @@
 # EHN-1 Delivery Plan and Evidence Tracker
 
-Status: implementation in progress  
+Status: first end-to-end prototype validated in GitHub Actions  
 Priority: learn from experience  
-Execution: CPU-first, local, no external npm dependencies
+Execution: CPU-first, no external npm dependencies
 
 ## Scope
 
@@ -15,28 +15,41 @@ Keep this work isolated under `brain-os-v1/ehn-1/`. Do not modify or replace the
 | ID | Deliverable | Status | Evidence |
 |---|---|---|---|
 | EHN-1.0 | Mathematical specification and stability safeguards | Complete | SPEC.md |
-| EHN-1.1 | Hybrid neuron and bounded STDP network | In progress | Source and unit tests |
-| EHN-1.2 | Causal versus anti-causal learning sample | Pending | Demo output and tests |
-| EHN-1.3 | SQLite snapshot and experience persistence | Pending | Restart test |
-| EHN-1.4 | End-to-end CI and reproducible sample | Pending | GitHub Actions run |
-| EHN-1.5 | Parameter sensitivity and baseline comparison | Future | Separate experiment report |
+| EHN-1.1 | Hybrid neuron and bounded STDP network | Complete | 8 automated tests |
+| EHN-1.2 | Causal versus anti-causal learning sample | Complete | STDP direction tests; E2E sample |
+| EHN-1.3 | SQLite snapshot and experience persistence | Complete | Fresh-instance restore test and demo |
+| EHN-1.4 | End-to-end CI and reproducible sample | Complete | Actions run 48852416403: success |
+| EHN-1.5 | Parameter sensitivity and baseline comparison | Next | Not started |
 | EHN-1.6 | Multi-neuron representation experiment | Future | Held-out evidence required |
 
-## Prototype acceptance
+## Prototype acceptance evidence
 
-- [ ] Neuron threshold, leak, reset, adaptation and refractory behaviour verified.
-- [ ] Causal pre-before-post pairing strengthens the synapse.
-- [ ] Anti-causal post-before-pre pairing weakens the synapse.
-- [ ] Source-only probe fails before training.
-- [ ] Source-only probe succeeds after training.
-- [ ] All weights and neuron states remain finite and bounded.
-- [ ] SQLite snapshot reload preserves learned weight and behaviour.
-- [ ] Automated tests pass on Node.js 22.13+.
-- [ ] Demo output and CI evidence retained.
+- [x] Neuron threshold, leak, reset, adaptation and refractory behaviour verified.
+- [x] Causal pre-before-post pairing strengthens the synapse.
+- [x] Anti-causal post-before-pre pairing weakens the synapse.
+- [x] Source-only probe does not activate target before training.
+- [x] Source-only probe activates target after training without a target teaching pulse.
+- [x] Evaluation probes freeze plasticity so the test does not teach the model.
+- [x] Weights and tested neuron states remain finite and bounded.
+- [x] SQLite snapshot reload preserves learned weight and reproduces the learned probe.
+- [x] Automated tests and demo pass on Node.js 24 in GitHub Actions.
+
+## Reproduced sample result
+
+- Initial synaptic weight: 0.1000
+- Training pairs: 12
+- Learned synaptic weight: 1.3083
+- Target response before training: false
+- Target response after training: true
+- Restored synaptic weight: 1.3083
+- Target response after reload: true
+- Automated tests: 8 passed, 0 failed
+
+See [RESULTS.md](RESULTS.md) for run identity and interpretation.
 
 ## Run locally
 
-From this directory:
+Requires Node.js 22.13+.
 
 ```bash
 npm test
@@ -49,4 +62,4 @@ Do not jump directly to 1,000 neurons. First run parameter sweeps for learning r
 
 ## Evidence policy
 
-A design document is not implementation evidence. A passing unit test is not proof of general intelligence. Mark a gate complete only when its executable test or experiment output is available.
+A design document is not implementation evidence. A passing unit test is not proof of general intelligence. The current result demonstrates a controlled, supervised temporal association in a two-neuron network only. It does not demonstrate autonomous concept discovery, semantic understanding, or generalisation.
