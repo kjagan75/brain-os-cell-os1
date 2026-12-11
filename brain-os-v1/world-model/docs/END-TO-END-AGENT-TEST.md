@@ -14,7 +14,7 @@ A deterministic scalar world has a hidden nonlinear transition: next = clamp(0.5
 - It executes the chosen action, measures prediction error, then learns from the result.
 
 ## Persistence
-SQLite stores model parameters/update count, each compact experience record and a key/value knowledge table. A new agent instance opens the same database and restores the model.
+SQLite stores model parameters/update count, each compact experience record and a key/value knowledge table. The local demo keeps brain-os.sqlite in the package directory by default (override with BRAIN_OS_DB). A new agent instance opens the same database and restores the model. Subsequent runs continue from the restored model and do not replay the bootstrap stream.
 
 ## Acceptance tests
 1. Online prediction error decreases to a useful level during exploration.
