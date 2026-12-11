@@ -18,6 +18,7 @@
     "representation:dynamics-only": "node src/dynamics-only-benchmark.mjs",
     "representation:error-dual": "node src/prediction-error-dual-benchmark.mjs",
     "representation:context-memory": "node src/context-memory-benchmark.mjs",
-    "representation:causal-composition": "node src/causal-composition-benchmark.mjs"
+    "representation:causal-composition": "node src/causal-composition-benchmark.mjs",
+    "representation:nonlinear-interaction": "node src/nonlinear-interaction-benchmark.mjs"
   }
 }
