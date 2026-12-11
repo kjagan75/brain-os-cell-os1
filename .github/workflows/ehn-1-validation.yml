@@ -65,6 +65,9 @@ jobs:
       - name: Run EHN-2 relevant-versus-distractor association task
         working-directory: brain-os-v1/ehn-2
         run: npm run stdp:association
+      - name: Run EHN-2 candidate synapse resource probe
+        working-directory: brain-os-v1/ehn-2
+        run: npm run stdp:resources
       - name: Install chess experiment dependency
         working-directory: brain-os-v1/chess-hypothesis
         run: npm install
