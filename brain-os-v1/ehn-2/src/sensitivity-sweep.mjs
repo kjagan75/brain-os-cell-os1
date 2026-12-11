@@ -22,6 +22,7 @@ const GRID = Object.freeze([
 ]);
 const STEPS = 2400;
 const INPUT_MAX = 2;
+const POTENTIAL_ABS_BOUND = Math.max(INPUT_MAX / (1 - 0.95), (0.2 / (1 - 0.98)) / (1 - 0.95));
 
 function runNeuronCase(parameter, value) {
   const options = { ...DEFAULTS };
@@ -98,12 +99,12 @@ export function runSensitivitySweep() {
     !Number.isFinite(r.spikeRate) || !Number.isFinite(r.maxAbsPotential) ||
     !Number.isFinite(r.maxAdaptation) || !Number.isFinite(r.finalWeight) ||
     r.finalWeight < 0 || r.finalWeight > 2 ||
-    r.maxAbsPotential > INPUT_MAX / (1 - 0.95) + 1e-9
+    r.maxAbsPotential > POTENTIAL_ABS_BOUND + 1e-9
   );
   return {
     metadata: {
       stepsPerCase: STEPS, cases: rows.length, inputEnvelope: [0, INPUT_MAX],
-      initialPotential: 0, initialAdaptation: 0,
+      initialPotential: 0, initialAdaptation: 0, potentialAbsBound: POTENTIAL_ABS_BOUND,
       defaultParameters: DEFAULTS,
       note: 'Positive bounded pulse inputs; reset potential 0; no universal stability claim.'
     },
@@ -128,7 +129,7 @@ export function renderSensitivityReport(result) {
     '',
     '## Parameter results',
     '',
-    '| Parameter | Value | Spike rate | Mean absolute V | Max absolute V | Mean adaptation | Max adaptation | Mean weight | Min weight | Max weight | Final weight | Saturation fraction | Mean trace mass | Max trace |',
+    '| Parameter | Value | Spike rate | Mean V | Max absolute V | Mean adaptation | Max adaptation | Mean weight | Min weight | Max weight | Final weight | Saturation fraction | Mean trace mass | Max trace |',
     '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|'
   ];
   for (const r of result.rows) {
@@ -138,7 +139,7 @@ export function renderSensitivityReport(result) {
   for (const r of result.resources) lines.push(`| ${r.units} | ${r.ticks} | ${r.elapsedMs} | ${r.heapDeltaBytes} |`);
   lines.push(
     '', '## Interpretation and limits', '',
-    '- The membrane bound for this sweep is conservative: with nonnegative adaptation, reset potential 0, nonnegative input no greater than 2, and leak no greater than 0.95, the subthreshold recurrence is bounded above by 2/(1−0.95) = 40. This is a bound for this declared envelope, not arbitrary inputs.',
+    '- For this sweep, the positive membrane bound is 2/(1−0.95)=40. Adaptation is nonnegative and bounded by 0.2/(1−0.98)=10 for the tested parameter maxima, giving a conservative negative bound of −10/(1−0.95)=−200. Therefore the tested absolute-potential envelope is bounded by 200 for the stated initial conditions and reset potential. These are bounds for this declared envelope, not arbitrary inputs.',
     '- Adaptation is expected to remain finite for the tested decay/increment values and finite run length. Reported maxima are empirical, not a proof for every initial state.',
     '- Weight clipping is an implementation invariant; saturation fraction indicates how often the synapse sat at either configured bound at the end of an update.',
     '- A low spike rate may mean the chosen stimulus is subthreshold; it is not automatically a defect. A high spike rate is not automatically useful coding.',
