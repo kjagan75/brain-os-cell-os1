@@ -13,7 +13,7 @@ function temporaryDatabase(t) {
 
 test('discovers unlabeled prototypes and learns recurring transitions', (t) => {
   const dbPath = temporaryDatabase(t);
-  const brain = new BrainOS({ dbPath, noveltyThreshold: 1.0 });
+  const brain = new BrainOS({ dbPath, noveltyThreshold: 0.8 });
 
   const states = [
     [0.0, 0.0],
@@ -47,7 +47,7 @@ test('discovers unlabeled prototypes and learns recurring transitions', (t) => {
 
 test('retains learned concepts and transitions after restart', (t) => {
   const dbPath = temporaryDatabase(t);
-  const first = new BrainOS({ dbPath, noveltyThreshold: 1.0 });
+  const first = new BrainOS({ dbPath, noveltyThreshold: 0.8 });
 
   try {
     const states = [[0, 0], [5, 0], [0, 5]];
@@ -62,7 +62,7 @@ test('retains learned concepts and transitions after restart', (t) => {
     first.close();
   }
 
-  const second = new BrainOS({ dbPath, noveltyThreshold: 1.0 });
+  const second = new BrainOS({ dbPath, noveltyThreshold: 0.8 });
   try {
     const result = second.summary();
     assert.equal(result.experiences, 9);
