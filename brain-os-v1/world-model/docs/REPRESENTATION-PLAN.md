@@ -1,10 +1,10 @@
 # Representation Discovery — Agile Plan
 
 ## Current decision (2026-12-11)
-- Latest increment: causal-composition learning, validated by integrated CI run 48885039851 (20 seeds; 21 workflow steps passed).
-- Result: the 32-parameter online learner predicted unseen pair/triple action combinations far better than action-blind and shuffled-action controls, with zero retained observation rows.
-- Preserve the additive learner and its negative/control comparisons as a fixed baseline.
-- Next: introduce one controlled nonlinear interaction between selected simultaneous actions, with joint combinations withheld during training. Test detection and adaptation without losing learned single-action effects.
+- Latest validated increments: nonlinear interaction learning (20 seeds; CI #236) and the local end-to-end Node.js learning agent with SQLite restart persistence (CI #268).
+- The local agent learns from 240 state/action/outcome observations, uses its model to choose 12 goal-directed actions, and reduced goal distance from 0.65 to 0.00391. SQLite restored 252 model updates and 252 experience records after restart.
+- No LLM/Qwen or pretrained model participates in learning, prediction or action selection.
+- Preserve the additive and nonlinear learners as validated compact baselines. The next increment is a slightly richer multi-variable environment, retaining the complete observe→learn→remember→predict→act→evaluate→persist loop.
 - Governance: work remains on `brain-os-world-model-generalisation`; PR #117 remains draft/open; `main` is unchanged and no merge is authorised.
 
 
