@@ -16,6 +16,7 @@ From this directory:
 npm test
 npm run sensitivity
 npm run stdp:discrimination
+npm run stdp:candidates
 ```
 
 The tests import EHN-1 as a read-only reference. They do not write to its source files or data.
@@ -27,6 +28,10 @@ The deterministic first sweep changes one control at a time across low, nominal 
 ## Next STDP experiment
 
 `src/stdp-discrimination.mjs` compares repeated correlated and anti-correlated event pairs at delays 1, 2, 4, 8 and 16, plus independent 5% spike trains. It uses 20 deterministic seeds and the unchanged EHN-1 `PlasticSynapse`. It reports mean/final weight and saturation; the current result shows strong independent-stream drift (see [STDP discrimination results](docs/STDP-DISCRIMINATION-RESULTS.md)). It does not change EHN-1 or introduce a new plasticity mechanism.
+
+## Candidate comparison
+
+`npm run stdp:candidates` compares unchanged EHN-1 STDP with balanced potentiation/depression and a balanced rule that treats coincident pre/post events neutrally. All variants use matched deterministic seeds and schedules. These are EHN-2 experiments only; the EHN-1 reference remains frozen.
 
 ## Current decision
 
