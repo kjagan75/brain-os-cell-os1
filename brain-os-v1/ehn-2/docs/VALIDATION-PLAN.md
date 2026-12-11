@@ -82,7 +82,7 @@ A candidate is accepted only when it:
 3. Run matched STDP discrimination with correlated, anti-correlated and independent spike trains.
 4. Compare the unchanged baseline with balanced A+/A− and balanced-plus-neutral-coincidence variants on identical seeds and schedules.
 5. Accept a candidate only if it reduces independent-stream drift while preserving correlated-versus-anti-correlated discrimination.
-6. Run matched E2E and held-out comparisons.
+6. Run a second held-out task before considering any candidate for integration.
 7. Decide whether the mechanism earns retention.
 
 The first useful end-to-end result is the Phase 1 test suite; do not wait for all candidate neuron types before producing evidence.
