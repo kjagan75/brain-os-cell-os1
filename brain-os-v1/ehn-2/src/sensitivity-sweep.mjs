@@ -129,7 +129,7 @@ export function renderSensitivityReport(result) {
     '## Parameter results',
     '',
     '| Parameter | Value | Spike rate | Mean absolute V | Max absolute V | Mean adaptation | Max adaptation | Mean weight | Min weight | Max weight | Final weight | Saturation fraction | Mean trace mass | Max trace |',
-    '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|'
+    '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|'
   ];
   for (const r of result.rows) {
     lines.push(`| ${r.parameter} | ${r.value} | ${r.spikeRate.toFixed(4)} | ${r.meanPotential.toFixed(4)} | ${r.maxAbsPotential.toFixed(4)} | ${r.meanAdaptation.toFixed(4)} | ${r.maxAdaptation.toFixed(4)} | ${r.meanWeight.toFixed(4)} | ${r.minWeight.toFixed(4)} | ${r.maxWeight.toFixed(4)} | ${r.finalWeight.toFixed(4)} | ${r.saturationFraction.toFixed(4)} | ${r.meanTraceMass.toFixed(4)} | ${r.maxTrace.toFixed(4)} |`);
