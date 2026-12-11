@@ -10,7 +10,7 @@ test('unsupervised learner infers a compact representation without latent labels
  assert.equal(rows[0].x.length,SENSOR_COUNT);
 });
 test('learned representation reconstructs better than matched random projection',()=>{
- const rows=generateRepresentationWorld({seed:89,steps:700}),pca=fitUnsupervisedPca(rows,{energy:.97,maxComponents:8}),random=makeRandomProjection(SENSOR_COUNT,pca.componentCount,89);
+ const rows=generateRepresentationWorld({seed:89,steps:700}),pca=fitUnsupervisedPca(rows,{energy:.97,maxComponents:8}),random=makeRandomProjection(SENSOR_COUNT,pca.componentCount,89,pca.mean);
  assert.ok(reconstructionMse(pca,rows)<reconstructionMse(random,rows)*.25);
 });
 test('readout learns from sensory experience and produces finite predictions',()=>{
