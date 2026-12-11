@@ -12,6 +12,7 @@
     "stdp:discrimination": "node src/run-stdp-discrimination.mjs",
     "stdp:candidates": "node src/run-stdp-candidate-comparison.mjs",
     "stdp:heldout": "node src/run-stdp-heldout-validation.mjs",
-    "stdp:association": "node src/run-association-discrimination.mjs"
+    "stdp:association": "node src/run-association-discrimination.mjs",
+    "stdp:resources": "node src/run-candidate-resource-probe.mjs"
   }
 }
