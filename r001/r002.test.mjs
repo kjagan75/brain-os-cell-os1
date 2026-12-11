@@ -33,7 +33,10 @@ test('R002 one-seed run is deterministic and reports all frozen-protocol invaria
   const first = runR002Seed(63);
   const second = runR002Seed(63);
   assert.deepEqual(first.byDelay, second.byDelay);
-  assert.deepEqual(first.adaptiveDiagnostics, second.adaptiveDiagnostics);
+  const { adaptationMs: firstAdaptationMs, ...firstDiagnostics } = first.adaptiveDiagnostics;
+  const { adaptationMs: secondAdaptationMs, ...secondDiagnostics } = second.adaptiveDiagnostics;
+  assert.deepEqual(firstDiagnostics, secondDiagnostics);
+  assert.ok(firstAdaptationMs >= 0 && secondAdaptationMs >= 0);
   assert.deepEqual(first.stability, second.stability);
   assert.equal(first.initialSpectralRadius, second.initialSpectralRadius);
   assert.equal(first.adaptiveDiagnostics.edgeCount > 0, true);
