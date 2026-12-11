@@ -6,7 +6,6 @@
     "experiment": "node r001.mjs",
     "confirm": "node r001.1.mjs",
     "r001.2": "node r001.2.mjs",
-    "r001.2:confirm": "node r001.2.mjs",
     "test": "node --test"
   }
 }
