@@ -35,8 +35,8 @@ export function makeRandomProjection(inputSize,outputSize,seed=123){
 export class MultiOutputLinear{
   constructor(inputSize,outputSize,rate=.035){this.inputSize=inputSize+1;this.outputSize=outputSize;this.rate=rate;this.weights=Array.from({length:outputSize},()=>Array(this.inputSize).fill(0))}
   predict(x){const f=[...x,1];return this.weights.map(w=>dot(w,f))}
-  fit(rows,featureFn,epochs=80){for(let epoch=0;epoch<epochs;epoch++)for(const row of rows){const f=[...featureFn(row.x,row.u),row.u,1],p=this.weights.map(w=>dot(w,f));for(let o=0;o<this.outputSize;o++){const e=row.y[o]-p[o],scale=this.rate*e/(1+dot(f,f));for(let j=0;j<f.length;j++)this.weights[o][j]+=scale*f[j]}}return this}
-  predictRow(x,u,featureFn){return this.predict([...featureFn(x),u])}
+  fit(rows,featureFn,epochs=80){for(let epoch=0;epoch<epochs;epoch++)for(const row of rows){const action=Array.isArray(row.u)?row.u:[row.u],f=[...featureFn(row.x,row.u),...action,1],p=this.weights.map(w=>dot(w,f));for(let o=0;o<this.outputSize;o++){const e=row.y[o]-p[o],scale=this.rate*e/(1+dot(f,f));for(let j=0;j<f.length;j++)this.weights[o][j]+=scale*f[j]}}return this}
+  predictRow(x,u,featureFn){return this.predict([...featureFn(x),...(Array.isArray(u)?u:[u])])}
   get parameterCount(){return this.outputSize*this.inputSize}
 }
 export function reconstructionMse(model,rows){let sum=0,count=0;for(const r of rows){const p=model.reconstruct(r.x);for(let i=0;i<p.length;i++){sum+=(p[i]-r.x[i])**2;count++}}return sum/count}
