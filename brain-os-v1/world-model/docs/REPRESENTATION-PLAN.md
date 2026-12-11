@@ -92,3 +92,17 @@ Integrated CI run 48885039851 / run 215 passed all 21 workflow steps, including 
 
 ## Next increment
 Preserve the additive result as a fixed baseline. Add a controlled nonlinear interaction between selected simultaneous actions, with those combinations withheld from training. Test whether the learner detects additive-model failure and can learn the interaction from a small number of observed joint outcomes without degrading previously learned single-action effects. Keep the experiment small, prequential and held-out-safe.
+
+
+## Nonlinear interaction increment (implementation added; validation pending)
+A frozen, previously validated additive learner is supplemented with a separate 12-parameter pairwise residual head. After 1,600 isolated/no-op training transitions, it receives 40 joint outcomes involving actions 0 and 1; only the residual head updates. Prequential checkpoints at 5/10/20/40 observations evaluate unseen pair/triple streams and retention on isolated actions. Protocol: NONLINEAR-INTERACTION-TEST.md. Results: RESULTS-NONLINEAR-INTERACTION.md. Full integrated 20-seed CI pending.
+
+## Following increment: small end-to-end learning environment
+Once nonlinear adaptation passes, connect the existing capabilities into one tiny persistent environment:
+- Observe a compact state and choose among a few actions.
+- Predict candidate outcomes using the learned model before acting.
+- Select an action using a simple goal/reward rule.
+- Observe the real outcome and update prediction errors/interaction memory.
+- Persist model parameters and compact learned knowledge to SQLite; restart and verify retained knowledge.
+- Evaluate on a held-out sequence and a changed rule, without labels or external pretrained model.
+Keep this as a small end-to-end vertical slice rather than adding more isolated benchmark families.
