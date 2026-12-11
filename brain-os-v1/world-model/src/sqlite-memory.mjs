@@ -16,7 +16,7 @@ export class SqliteMemory{
  loadModel(){const r=this.loadModelStatement.get();return r?{weights:JSON.parse(r.weights_json),updates:r.updates,rate:r.rate}:null;}
  recordExperience({state,action,predicted,actual,error}){this.insertExperienceStatement.run(state,action,predicted,actual,error);}
  saveKnowledge(key,value){this.saveKnowledgeStatement.run(key,JSON.stringify(value));}
- loadKnowledge(key){const r=this.loadKnowledgeStatement.get();return r?JSON.parse(r.value):null;}
+ loadKnowledge(key){const r=this.loadKnowledgeStatement.get(key);return r?JSON.parse(r.value):null;}
  get experienceCount(){return this.countStatement.get().count;}
  close(){this.db.close();}
 }
