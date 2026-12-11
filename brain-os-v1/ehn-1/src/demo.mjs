@@ -18,15 +18,15 @@ function createNetwork(path, restore = true) {
 }
 
 function sourceOnlyProbe(network) {
-  network.step({ source: 2 });
-  return network.step({}).spikes.target;
+  network.step({ source: 2 }, { learn: false });
+  return network.step({}, { learn: false }).spikes.target;
 }
 
 try {
   let network = createNetwork(dbPath, false);
   const initialWeight = network.synapses[0].weight;
   const beforeTraining = sourceOnlyProbe(network);
-  for (let i = 0; i < 8; i += 1) network.step({});
+  for (let i = 0; i < 8; i += 1) network.step({}, { learn: false });
 
   for (let pair = 0; pair < 12; pair += 1) {
     network.step({ source: 2 });
@@ -34,7 +34,7 @@ try {
     for (let idle = 0; idle < 7; idle += 1) network.step({});
   }
 
-  for (let idle = 0; idle < 5; idle += 1) network.step({});
+  for (let idle = 0; idle < 5; idle += 1) network.step({}, { learn: false });
   const learnedWeight = network.synapses[0].weight;
   const afterTraining = sourceOnlyProbe(network);
   network.save();
@@ -43,7 +43,7 @@ try {
 
   network = createNetwork(dbPath, true);
   const restoredWeight = network.synapses[0].weight;
-  for (let idle = 0; idle < 5; idle += 1) network.step({});
+  for (let idle = 0; idle < 5; idle += 1) network.step({}, { learn: false });
   const afterReload = sourceOnlyProbe(network);
   const finalSummary = network.summary();
 
@@ -59,7 +59,7 @@ try {
     sourceOnlyTargetAfterReload: afterReload,
     beforeTrainingEvents: summary.experienceEvents,
     totalEventsAfterReloadProbe: finalSummary.experienceEvents,
-    pass: !beforeTraining && afterTraining && afterReload && learnedWeight > initialWeight
+    pass: !beforeTraining && afterTraining && afterReload && learnedWeight > initialWeight && restoredWeight === learnedWeight
   };
   console.log(JSON.stringify(report, null, 2));
   network.close();
