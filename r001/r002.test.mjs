@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   R002_SEEDS, R002_LEARNING_RATE, applyOjaUpdate,
-  runR002Seed
+  runR002, runR002Seed
 } from './r002.mjs';
 
 test('R002 fixes the approved ten seeds and Oja learning rate', () => {
@@ -62,4 +62,7 @@ test('R002 one-seed run is deterministic and reports all frozen-protocol invaria
 test('R002 refuses unapproved or duplicate seed allocations', () => {
   assert.throws(() => runR002Seed(62), /approved range/);
   assert.throws(() => runR002Seed(73), /approved range/);
+  assert.throws(() => runR002([62, 63, 64, 65, 66, 67, 68, 69, 70, 71]), /approved fresh seeds/);
+  assert.throws(() => runR002([63, 63, 64, 65, 66, 67, 68, 69, 70, 71]), /approved fresh seeds/);
+  assert.throws(() => runR002(R002_SEEDS.slice(0, 9)), /approved fresh seeds/);
 });
