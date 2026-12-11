@@ -1,11 +1,11 @@
-import { generateWorld, evaluate, OnlineRegressor } from './world.mjs';
+import { generateWorld, transition, evaluate, OnlineRegressor } from './world.mjs';
 import { EhnWorldPredictor } from './ehn-predictor.mjs';
 
 function splits(seed){
   return {
     train:generateWorld({seed:seed*101+11,steps:500,regime:1}),
     heldOut:generateWorld({seed:seed*101+29,steps:200,regime:1}),
-    intervention:generateWorld({seed:seed*101+47,steps:200,regime:1,noise:0}).filter((_,i)=>i%2===0).map((r,i)=>({...r,u:i%2?1:-1,y:((.62*r.x+.24*(i%2?1:-1)+.18*r.x**3))})),
+    intervention:generateWorld({seed:seed*101+47,steps:200,regime:1,noise:0}).filter((_,i)=>i%2===0).map((r,i)=>({...r,u:i%2?1:-1,y:transition(r.x,i%2?1:-1,1,0)})),
     switched:generateWorld({seed:seed*101+71,steps:200,regime:2})
   };
 }
