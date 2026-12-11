@@ -62,6 +62,9 @@ jobs:
       - name: Run EHN-2 held-out STDP event-distribution validation
         working-directory: brain-os-v1/ehn-2
         run: npm run stdp:heldout
+      - name: Run EHN-2 relevant-versus-distractor association task
+        working-directory: brain-os-v1/ehn-2
+        run: npm run stdp:association
       - name: Install chess experiment dependency
         working-directory: brain-os-v1/chess-hypothesis
         run: npm install
