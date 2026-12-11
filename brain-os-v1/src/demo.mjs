@@ -1,7 +1,7 @@
 import { BrainOS } from './brain.mjs';
 
 const dbPath = process.argv[2] || 'brain-os-v1.sqlite';
-const brain = new BrainOS({ dbPath, noveltyThreshold: 1.0 });
+const brain = new BrainOS({ dbPath, noveltyThreshold: 0.8 });
 
 try {
   const states = [
