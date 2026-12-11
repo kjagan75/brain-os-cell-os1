@@ -15,7 +15,7 @@ export function runDynamicsOnlyBenchmark(seedCount=20){
  const perSeed=[];
  for(let seed=1;seed<=seedCount;seed++){
   const a=generateShiftedWorld({seed:seed*11+1,steps:700,mappingSeed:101,regime:1}),aTest=generateShiftedWorld({seed:seed*11+2,steps:250,mappingSeed:101,regime:1}),b=generateShiftedWorld({seed:seed*11+3,steps:400,mappingSeed:101,regime:2}),bTest=generateShiftedWorld({seed:seed*11+4,steps:250,mappingSeed:101,regime:2});
-  const original=fit(a),threshold=gateThreshold(original.pca,a),dual=new DualTimescalePredictor({slowPca:original.pca,slowReadout:original.model,noveltyThreshold:threshold}),persistent=new PersistentRepresentationPredictor(original.pca,original.model);
+  const original=fit(a),dualBase=fit(a),persistentBase=fit(a),threshold=gateThreshold(original.pca,a),dual=new DualTimescalePredictor({slowPca:dualBase.pca,slowReadout:dualBase.model,noveltyThreshold:threshold}),persistent=new PersistentRepresentationPredictor(persistentBase.pca,persistentBase.model);
   const record={seed,originalOnA:evalModel(original.model,original.feature,aTest),frozenOnB:evalModel(original.model,original.feature,bTest),checkpoints:{}};
   for(let i=0;i<b.length;i++){
    dual.update(b[i]);persistent.update(b[i]);const n=i+1;
