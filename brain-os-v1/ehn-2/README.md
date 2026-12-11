@@ -26,7 +26,7 @@ The deterministic first sweep changes one control at a time across low, nominal 
 
 ## Next STDP experiment
 
-`src/stdp-discrimination.mjs` compares repeated correlated and anti-correlated event pairs at delays 1, 2, 4, 8 and 16, plus independent 5% spike trains. It uses 20 deterministic seeds and the unchanged EHN-1 `PlasticSynapse`. It reports mean/final weight and saturation; it does not change EHN-1 or introduce a new plasticity mechanism.
+`src/stdp-discrimination.mjs` compares repeated correlated and anti-correlated event pairs at delays 1, 2, 4, 8 and 16, plus independent 5% spike trains. It uses 20 deterministic seeds and the unchanged EHN-1 `PlasticSynapse`. It reports mean/final weight and saturation; the current result shows strong independent-stream drift (see [STDP discrimination results](docs/STDP-DISCRIMINATION-RESULTS.md)). It does not change EHN-1 or introduce a new plasticity mechanism.
 
 ## Current decision
 
