@@ -163,6 +163,16 @@ The first implementation has automated unit tests, but local execution and targe
 5. Add a held-out synthetic evaluation with a declared baseline.
 6. Only then extend representation learning or add more architecture.
 
+## 9. Initial CI evidence
+
+- GitHub Actions run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48771947541
+- Exact tested commit: d35991218f0776a40abe2db0a85cc76f73dcd5f7
+- Environment: Ubuntu runner, Node.js 24, built-in SQLite.
+- V1 automated tests: passed.
+- V1 end-to-end demo: passed.
+- Existing shared-core validation in the same run: passed.
+- Target local-machine execution and restart check: still pending; CI success does not replace those checks.
+
 ## 8. Completion definition
 
 V1 is not complete when the architecture document is long or the code compiles. The minimum meaningful completion is a reproducible end-to-end system that learns a representation from unlabeled experience, uses it to predict, measures its errors, retains the result in SQLite, survives restart, and demonstrates transfer on held-out experience.
