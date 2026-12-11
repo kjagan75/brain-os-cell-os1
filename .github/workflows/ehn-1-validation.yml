@@ -55,3 +55,6 @@ jobs:
       - name: Run world-model baseline benchmark
         working-directory: brain-os-v1/world-model
         run: npm run demo
+      - name: Run 20-seed EHN world-model benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run benchmark
