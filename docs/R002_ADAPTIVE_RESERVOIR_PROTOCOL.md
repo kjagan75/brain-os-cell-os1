@@ -1,6 +1,6 @@
 # R002 — Adaptive vs Fixed Reservoir Protocol (Approved)
 
-**Status:** approved for implementation and execution by the user on 2026-12-11. R002 implementation is in progress; results remain pending.  
+**Status:** approved, implemented and executed. Exact-head BRAIN-OS CI passed; the predeclared primary result is evidence of harm. Independent review: [R002_INDEPENDENT_REVIEW.md](R002_INDEPENDENT_REVIEW.md).  
 **Parent experiment:** [R001.2 fixed recurrent-control and temporal-memory profile](R001_2_INDEPENDENT_REVIEW.md).  
 **Approved fresh seeds:** 63–72 inclusive (ten paired seed-level replications), explicitly approved by the user on 2026-12-11.  
 **Scope:** CPU-only, deterministic Node.js experiment. No E005.3 held-out data, Qwen/LLM, database changes, physical hardware or BRAIN-OS cognitive-core integration.
@@ -104,3 +104,11 @@ The user explicitly approved this complete protocol on 2026-12-11, including:
 4. The fresh seed range **63–72**.
 
 Execution is authorized only within this frozen protocol. Do not tune the update rule, learning rate, seeds, or test data under this R002 label. Keep R001.2 unchanged.
+
+## 7. Execution result (protocol unchanged)
+
+Exact-head BRAIN-OS CI [#48755686107](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48755686107) passed on `a8875c348cd357bcd76ade0e1ead138db56b5c86`. The ten-seed artifact is `r002-adaptive-vs-fixed`.
+
+At the primary five-step delay, fixed mean accuracy was 73.05%, adaptive mean accuracy was 70.29%, and the mean paired difference was −2.7619 percentage points. The two-sided 95% Student-t interval across ten seed-level differences was [−3.2158, −2.3081] pp; all ten differences were negative. The protocol decision is **evidence of harm** for this specific candidate. Adaptation-state saturation averaged 45.69%; the mean pre-rescaling spectral radius was 9.8839, followed by the required rescale to 0.9.
+
+See [R002_INDEPENDENT_REVIEW.md](R002_INDEPENDENT_REVIEW.md) for all delays, stability diagnostics and interpretation limits. R001.2 remains the fixed baseline. Do not retune or rerun this candidate under the R002 label.
