@@ -5,7 +5,7 @@ const decode = (id) => decodeURIComponent(id.slice(id.indexOf(':') + 1));
 
 export function tokenize(text) {
   return String(text).normalize('NFC')
-    .split(/[\\s\\p{P}\\p{S}]+/u)
+    .split(/[\s\p{P}\p{S}]+/u)
     .map((part) => part.trim())
     .filter(Boolean);
 }
