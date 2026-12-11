@@ -1,8 +1,8 @@
-# R002 — Adaptive vs Fixed Reservoir Protocol (Proposal)
+# R002 — Adaptive vs Fixed Reservoir Protocol (Approved)
 
-**Status:** protocol prepared for review; **not approved for execution**. No R002 code or experiment has been run.  
+**Status:** approved for implementation and execution by the user on 2026-12-11. R002 implementation is in progress; results remain pending.  
 **Parent experiment:** [R001.2 fixed recurrent-control and temporal-memory profile](R001_2_INDEPENDENT_REVIEW.md).  
-**Proposed fresh seeds:** 63–72 inclusive (ten paired seed-level replications), pending explicit user approval.  
+**Approved fresh seeds:** 63–72 inclusive (ten paired seed-level replications), explicitly approved by the user on 2026-12-11.  
 **Scope:** CPU-only, deterministic Node.js experiment. No E005.3 held-out data, Qwen/LLM, database changes, physical hardware or BRAIN-OS cognitive-core integration.
 
 ## 1. Research question
@@ -95,12 +95,12 @@ Implementation/CI acceptance is separate from scientific acceptance:
 - The delayed-bit task is synthetic and narrow. Even a positive result does not establish semantic learning, transfer, continual learning, general reasoning, AGI, ASI, consciousness or universal intelligence.
 - No general BRAIN-OS integration follows automatically from a positive R002 result. A distinct second task and independent review would still be needed.
 
-## 6. Explicit approval required before execution
+## 6. Approval record
 
-Nothing in this proposal authorizes execution. Before implementation/run, obtain explicit approval of:
+The user explicitly approved this complete protocol on 2026-12-11, including:
 1. The symmetric Oja-style update and fixed `eta = 0.001`.
 2. The train-only adaptation schedule and post-adaptation spectral-radius rescaling.
 3. The paired R001.2 fixed control and five-delay dataset protocol.
 4. The fresh seed range **63–72**.
 
-Until then, do not allocate these seeds, run a pilot on the test protocol, change R001.2, or start R002 code.
+Execution is authorized only within this frozen protocol. Do not tune the update rule, learning rate, seeds, or test data under this R002 label. Keep R001.2 unchanged.
