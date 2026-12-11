@@ -8,7 +8,7 @@
 - [x] Confirm batch PCA infers 3 components in all 20 seeds and preserves prediction with 65% fewer readout parameters.
 - [x] Implement single-pass incremental covariance PCA using online mean/covariance sufficient statistics; no observation dataset is retained.
 - [x] Validate incremental learner dimension discovery, reconstruction and end-to-end prediction in the integrated 20-seed CI run.
-- [ ] Compare online adaptation after sensor remapping and changed dynamics.
+- [ ] Validate the new 20-seed sensor-remapping + dynamics-shift adaptation benchmark in integrated CI.
 - [ ] Test transfer to a second task and measure retention/forgetting.
 
 ## Existing conclusion
@@ -20,5 +20,8 @@ Incremental covariance PCA now updates its mean and covariance sufficient statis
 ## Validated incremental result
 The 20-seed streaming-covariance PCA benchmark passed in CI (run 48873618769). It selected 3 components in all 20 seeds, retained 98.7373% variance and matched batch PCA/raw-input prediction, with 112 versus 320 readout parameters. See RESULTS-INCREMENTAL-REPRESENTATION.md. The basis is materialized at stream end; per-observation basis updates and adaptation under sensor remapping remain untested.
 
+## Current shift experiment (validation pending)
+A second seeded world changes both the 16×3 sensor mixing matrix and latent transition equations. The experiment evaluates the frozen regime-A model on regime B, then refits streaming covariance PCA and a readout from B prefixes of 50, 100, 200 and 400 observations. It measures held-out B adaptation and held-out A retention. This is a checkpoint re-fit baseline, not a persistent online learner: each checkpoint builds a fresh representation/readout. Protocol: SHIFT-ADAPTATION-TEST.md. Results are pending CI.
+
 ## Next
-Add explicit sensor remapping, changed dynamics, second-task transfer and retention measurements. Preserve all prior EHN negative findings. Keep PR draft and unmerged; do not modify main.
+After this shift benchmark passes, implement a single persistent learner that updates without resetting, then test second-task transfer and retention. Preserve all prior EHN negative findings. Keep PR draft and unmerged; do not modify main.
