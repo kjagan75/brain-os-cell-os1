@@ -8,6 +8,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "sensitivity": "node src/sensitivity-sweep.mjs"
+    "sensitivity": "node src/sensitivity-sweep.mjs",
+    "stdp:discrimination": "node src/run-stdp-discrimination.mjs"
   }
 }
