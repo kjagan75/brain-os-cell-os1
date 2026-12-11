@@ -1,6 +1,6 @@
 # CELL-OS Software Adaptive Reservoir — Agile Research Plan
 
-**Status:** R001, R001.1 and R001.2 passed exact-head BRAIN-OS CI. R002 protocol and seeds 63–72 were explicitly approved by the user on 2026-12-11; implementation is in progress on PR #113. No R002 experiment result is yet validated.  
+**Status:** R001, R001.1, R001.2 and R002 completed exact-head BRAIN-OS CI. R002's approved ten-seed comparison found evidence of harm from the tested Oja adaptation relative to the fixed reservoir; independent review is complete. Keep the R001.2 fixed reservoir as the current baseline.  
 **Parent plan:** [BRAIN-OS Master Plan](BRAIN_OS_MASTER_PLAN.md).  
 **Scope:** software-only experiments on an ordinary CPU. No physical devices, memristors, spin waves, quantum hardware, or specialist equipment.
 
@@ -132,7 +132,7 @@ A useful reservoir result is evidence of a particular computational advantage on
 | R001.1 multi-seed confirmation | [BRAIN-OS CI #48734659638](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48734659638); artifact `r001.1-confirmation`; seeds 43–52 | Passed: 10/10 seeds beat baseline; mean improvement +28.7204 pp |
 | Independent review | [R001_INDEPENDENT_REVIEW.md](R001_INDEPENDENT_REVIEW.md); independently checked actual matrix eigenvalues for seeds 42–52 | Complete; scaling method needs correction/renaming |
 | R001.2 controls and delay profile | [Independent review](R001_2_INDEPENDENT_REVIEW.md); [BRAIN-OS CI #48739851605](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48739851605); seeds 53–62; five delays; symmetric Jacobi-scaled reservoir vs stateless control | Passed exact-head CI; 10/10 paired wins at every delay |
-| R002 adaptive reservoir | [Approved protocol](R002_ADAPTIVE_RESERVOIR_PROTOCOL.md): symmetric Oja-style local update, eta 0.001, train-only adaptation, paired fixed R001.2 control, delays 1/2/5/10/20, approved fresh seeds 63–72; implementation `r001/r002.mjs` and tests | Implemented on PR #113; exact-head CI and scientific result pending |
+| R002 adaptive reservoir | [Approved protocol](R002_ADAPTIVE_RESERVOIR_PROTOCOL.md), implementation `r001/r002.mjs`, artifact `r002-adaptive-vs-fixed`, seeds 63–72 | Exact-head CI passed; primary result is evidence of harm; independent review complete; candidate not promoted |
 
 The measured result is limited to this synthetic task and one fixed seed. The 1,860 test samples come from 12 generated sequences and are temporally correlated; they are not 1,860 independent trials. This result is evidence of delayed-input information being recoverable from this reservoir on this setup, not evidence of general reasoning or intelligence.
 
@@ -152,7 +152,7 @@ The implementation is intentionally isolated: it does not change E001/E002, add 
 - [x] Draft R002 adaptive-vs-fixed protocol while preserving the R001.2 fixed control.
 - [x] Obtain explicit user approval of the R002 Oja update (eta 0.001), train-only adaptation/rescaling, paired five-delay protocol and fresh seeds 63–72 (2026-12-11).
 - [x] Implement R002 adaptive-vs-fixed experiment and deterministic invariants on the existing R001 branch.
-- [ ] Run exact-head BRAIN-OS CI, inspect the ten-seed artifact and independently review R002 results.
+- [x] Run exact-head BRAIN-OS CI, inspect the ten-seed artifact and independently review R002 results (CI #48755686107; review `R002_INDEPENDENT_REVIEW.md`).
 
 **Agile rule:** deliver R001 as one small end-to-end increment. Do not split it into a long sequence of architecture-only steps. Do not proceed to R003 or BRAIN-OS integration until R002 has a reproducible result and independent review.
 
@@ -196,8 +196,22 @@ All seeds measured spectral radius 0.9. No activation reached the saturation thr
 
 Independent review: [docs/R001_2_INDEPENDENT_REVIEW.md](R001_2_INDEPENDENT_REVIEW.md). Artifact: `r001.2-control-profile`. No E005.3 held-out data was accessed.
 
-### R002 — adaptive versus fixed reservoir (approved; implementation in progress)
+### R002 — adaptive versus fixed reservoir (approved; completed; candidate rejected)
 
-The proposed protocol is documented in [R002_ADAPTIVE_RESERVOIR_PROTOCOL.md](R002_ADAPTIVE_RESERVOIR_PROTOCOL.md). It preserves the R001.2 fixed reservoir as the paired control and changes only the recurrent-weight learning rule in the adaptive arm. The candidate uses one symmetric local Oja-style update (eta 0.001) during training inputs only; adapted weights are rescaled to spectral radius 0.9 and frozen before readout fitting and test evaluation. The primary endpoint is paired adaptive-minus-fixed accuracy at delay 5; other delays are secondary. Proposed fresh seeds are 63–72.
+The frozen and user-approved protocol is documented in [R002_ADAPTIVE_RESERVOIR_PROTOCOL.md](R002_ADAPTIVE_RESERVOIR_PROTOCOL.md). It compared the unchanged R001.2 fixed reservoir with an identically initialized copy adapted by the symmetric local Oja-style update (eta 0.001) during training inputs only. The adapted matrix was rescaled once to spectral radius 0.9 and frozen before readout replay and test evaluation. Ten fresh paired seeds 63–72 were used; delay 5 was the predeclared primary endpoint.
 
-**Approval:** user explicitly approved the Oja-style update (eta 0.001), train-only adaptation and post-adaptation rescaling, paired R001.2 fixed control, five-delay protocol, and fresh seeds 63–72 on 2026-12-11. Implementation is committed on the R001 research branch. The ten-seed run has not yet been validated.
+Exact-head BRAIN-OS CI [#48755686107](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48755686107) passed on `a8875c348cd357bcd76ade0e1ead138db56b5c86`, including shared-core regression, R001/R001.1/R001.2 validation, R002 tests, the ten-seed experiment and artifact upload. Artifact: `r002-adaptive-vs-fixed`.
+
+| Delay | Fixed mean | Adaptive mean | Adaptive − fixed | Seeds adaptive beats fixed |
+|---:|---:|---:|---:|---:|
+| 1 | 100.00% | 100.00% | 0.00 pp | 0/10 |
+| 2 | 98.16% | 80.11% | −18.05 pp | 0/10 |
+| 5 (primary) | 73.05% | 70.29% | **−2.76 pp** | **0/10** |
+| 10 | 65.23% | 62.89% | −2.34 pp | 0/10 |
+| 20 | 60.63% | 59.01% | −1.62 pp | 1/10 |
+
+At delay 5, mean paired difference was −2.7619 pp, seed-level SD 0.6344 pp, and the independently recalculated two-sided 95% Student-t interval was [−3.2158, −2.3081] pp. All ten seed-level differences were negative.
+
+Adaptation diagnostics: mean pre-rescaling spectral radius 9.8839, mean rescaling factor 0.09136, and mean adaptation-state saturation fraction 45.69% (range 31.65%–56.87%). The final matrices preserved symmetry and sparsity, measured spectral radius 0.9, and produced finite, non-saturated frozen replay states.
+
+**Decision:** the exact Oja rule/rate/schedule/rescaling combination shows evidence of harm on this synthetic task and is not promoted. This does not disprove all adaptive-reservoir approaches. Do not tune or rerun under the same R002 label. Independent review: [R002_INDEPENDENT_REVIEW.md](R002_INDEPENDENT_REVIEW.md).
