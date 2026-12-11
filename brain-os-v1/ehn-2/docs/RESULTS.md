@@ -16,9 +16,9 @@ Status: initial review, 10 mathematical contract tests, 30-case sensitivity swee
 | EHN2-6a | Compare balanced STDP rates and neutral coincident-event handling against baseline | Passed; full combined workflow | [CI run #353](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48899015836) |
 | EHN2-6b | Execute 660 matched candidate runs and assess independent drift versus timing discrimination | Completed; balanced-neutral mean independent final weight 0.1831 vs baseline 1.8913; timing order preserved | [Candidate results](STDP-CANDIDATE-RESULTS.md) |
 | EHN2-6c | Confirm candidate on a second held-out event distribution (1/5/10/20% independent rates) | Implemented; awaiting CI | `src/stdp-heldout-validation.mjs`, `test/stdp-heldout-validation.test.mjs` |
-| EHN2-6d | Execute 400 matched held-out runs and inspect results | Awaiting CI | `npm run stdp:heldout` |
-| EHN2-6e | Validate on a task requiring useful-versus-irrelevant input discrimination | Implemented; awaiting CI | `src/association-discrimination.mjs`, `test/association-discrimination.test.mjs` |
-| EHN2-6f | Execute 60 matched task runs and assess relevant/distractor separation | Awaiting CI | `npm run stdp:association` |
+| EHN2-6d | Execute 400 matched held-out runs and inspect results | Passed; candidate reduced independent drift at all four rates and preserved timing order | [Held-out results](STDP-HELDOUT-RESULTS.md), [CI run #372](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48899661335) |
+| EHN2-6e | Validate on a task requiring useful-versus-irrelevant input discrimination | Implemented; EHN-2 test and execution step passed in run #384 | `src/association-discrimination.mjs`, `test/association-discrimination.test.mjs` |
+| EHN2-6f | Execute 60 matched task runs and assess relevant/distractor separation | Awaiting full workflow and measured-output inspection | [CI run #384](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48900065148) |
 | EHN2-6g | Decide whether candidate merits integration | Blocked on EHN2-6f and retention/resource review | Phase 4g |
 
 ## Preservation check
