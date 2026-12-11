@@ -20,6 +20,8 @@ test('balanced STDP variants reduce independent-stream drift and preserve timing
 
 test('candidate comparison is deterministic and report explains each variant', () => {
   const result = runStdpCandidateComparison();
+  const repeated = runStdpCandidateComparison();
+  assert.deepEqual(repeated.groups, result.groups);
   const report = renderStdpCandidateReport(result);
   assert.ok(report.includes('balanced-neutral-coincidence'));
   assert.ok(report.includes('identical event schedules and seeds'));
