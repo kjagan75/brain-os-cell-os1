@@ -20,6 +20,7 @@ on:
       - 'brain-os-v1/chess-hypothesis/**'
       - 'brain-os-v1/world-model/**'
       - 'brain-os-v1/neural-language/**'
+      - 'brain-os-v1/ehn-2/**'
       - '.github/workflows/ehn-1-validation.yml'
   workflow_dispatch:
 
