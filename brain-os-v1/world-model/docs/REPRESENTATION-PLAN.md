@@ -70,3 +70,10 @@ Integrated CI run 48881867664 / run 196 passed all 20 workflow steps. Across 20 
 
 ## Next increment
 Improve context selection and duplicate prevention without adding more than a fixed small memory bank. Investigate context-specific predictive-error signatures/likelihoods and confidence margins, and test with longer switches, noisy transitions and a fourth regime after capacity is full. Keep prequential prediction-before-outcome, use labels only for post-hoc scoring, and compare against the current context bank and single-fast-pathway baseline. Do not expand to a large model or full replay.
+
+
+## Causal-composition increment (implementation added; validation pending)
+A small four-state/three-action world exposes only current state, randomized action and next state. Training contains no-op and isolated single-action interventions; simultaneous action combinations are excluded until evaluation. A one-pass normalized-LMS state/action predictor is compared with action-blind and action-channel-shuffled controls on unseen pair and triple combinations. The learner receives no true effect matrix or causal-link labels, retains 32 scalar parameters and zero observation rows. This tests whether learned isolated action effects compose under a deliberately additive world; it does not establish autonomous causal-graph discovery. Protocol: CAUSAL-COMPOSITION-TEST.md. Results: RESULTS-CAUSAL-COMPOSITION.md. Integrated 20-seed CI validation pending.
+
+## Next after causal-composition validation
+If the additive learner beats both controls, retain it as a baseline and test a harder world with nonlinear interactions or partial observability. If it fails, inspect the predeclared metrics and correct the implementation before increasing complexity. Do not expand the model size or claim general causal reasoning from this first test.
