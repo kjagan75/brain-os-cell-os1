@@ -10,6 +10,7 @@
     "benchmark": "node src/benchmark.mjs",
     "representation": "node src/representation-benchmark.mjs",
     "representation:incremental": "node src/incremental-representation-benchmark.mjs",
-    "representation:shift": "node src/shifted-representation-benchmark.mjs"
+    "representation:shift": "node src/shifted-representation-benchmark.mjs",
+    "representation:persistent": "node src/persistent-shift-benchmark.mjs"
   }
 }
