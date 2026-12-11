@@ -18,6 +18,7 @@ npm run sensitivity
 npm run stdp:discrimination
 npm run stdp:candidates
 npm run stdp:heldout
+npm run stdp:association
 ```
 
 The tests import EHN-1 as a read-only reference. They do not write to its source files or data.
@@ -37,6 +38,10 @@ The deterministic first sweep changes one control at a time across low, nominal 
 ## Held-out validation
 
 `npm run stdp:heldout` checks the balanced-neutral candidate against the unchanged baseline at independent event rates of 1%, 5%, 10% and 20%, and paired correlated/anti-correlated delays of 1, 4 and 8. The candidate remains experimental until this second event distribution passes and a further task demonstrates useful learning.
+
+## Relevant-versus-distractor task
+
+`npm run stdp:association` tests whether a synapse can strengthen a periodically paired relevant input while suppressing an independent distractor. It compares a static control, unchanged EHN-1 and the balanced-neutral candidate across 20 seeds. The candidate is not part of EHN-1 and remains experimental until this task and the held-out event-distribution tests pass.
 
 ## Current decision
 
