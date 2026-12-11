@@ -64,3 +64,6 @@ jobs:
       - name: Run incremental representation tests and 20-seed benchmark
         working-directory: brain-os-v1/world-model
         run: npm run representation:incremental
+      - name: Run sensor-remapping and dynamics-shift adaptation benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:shift
