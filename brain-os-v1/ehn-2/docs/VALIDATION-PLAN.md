@@ -82,8 +82,8 @@ A candidate is accepted only when it:
 3. Run matched STDP discrimination with correlated, anti-correlated and independent spike trains.
 4. Compare the unchanged baseline with balanced A+/A− and balanced-plus-neutral-coincidence variants on identical seeds and schedules.
 5. Accept a candidate only if it reduces independent-stream drift while preserving correlated-versus-anti-correlated discrimination.
-6. Validate the candidate on a second held-out event distribution (independent rates 1%, 5%, 10%, 20%) and confirm correlated/anti-correlated separation at multiple delays.
-7. If it passes, validate on a task requiring a synapse to discriminate useful from irrelevant input before considering integration; otherwise retain the unchanged baseline.
+6. Validate the candidate on a second held-out event distribution (independent rates 1%, 5%, 10%, 20%) and confirm correlated/anti-correlated separation at multiple delays. This gate passed; see `STDP-HELDOUT-RESULTS.md`.
+7. Validate on a task requiring a synapse to discriminate useful from irrelevant input before considering integration.
 8. Candidate integration remains blocked until the task-level comparison passes across seeds and a review confirms no retention or resource regression.
 
 The first useful end-to-end result is the Phase 1 test suite; do not wait for all candidate neuron types before producing evidence.
