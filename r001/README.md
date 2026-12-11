@@ -55,3 +55,8 @@ npm --prefix r001 test
 R002 compares the unchanged R001.2 fixed reservoir with an identically initialized copy adapted by the symmetric local Oja-style rule (eta 0.001) during training inputs only. The adapted matrix is rescaled to spectral radius 0.9 and frozen before readout replay and test evaluation. It uses approved fresh seeds 63–72, the same paired train/test sequences, delays 1/2/5/10/20, and a predeclared delay-5 primary endpoint. The JSON result is written to `r001/results/r002-adaptive-vs-fixed.json` and retained by BRAIN-OS CI as `r002-adaptive-vs-fixed`.
 
 CI success is not scientific success. Improvement is supported only if the mean paired adaptive-minus-fixed result at delay 5 is positive and its two-sided 95% Student-t interval across ten seed-level replications excludes zero. The result remains limited to synthetic delayed-bit recall.
+
+
+## R002 outcome (completed)
+
+Exact-head BRAIN-OS CI [#48755686107](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48755686107) passed and retained the `r002-adaptive-vs-fixed` artifact. At the primary delay of five steps, fixed accuracy averaged 73.05% and adaptive accuracy 70.29%; the paired difference was −2.7619 percentage points with a 95% seed-level Student-t interval of [−3.2158, −2.3081] pp. All ten seeds favoured the fixed reservoir. The tested Oja candidate is rejected for promotion; this is not evidence against every possible adaptive rule. See [R002 independent review](../docs/R002_INDEPENDENT_REVIEW.md).
