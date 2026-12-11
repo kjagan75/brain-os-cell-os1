@@ -20,6 +20,7 @@ npm run stdp:candidates
 npm run stdp:heldout
 npm run stdp:association
 npm run stdp:resources
+npm run stdp:retention
 ```
 
 The tests import EHN-1 as a read-only reference. They do not write to its source files or data.
@@ -47,6 +48,10 @@ The deterministic first sweep changes one control at a time across low, nominal 
 ## Candidate persistence and runtime
 
 The candidate can be saved/restored through `BalancedNeutralSynapseStore` in SQLite. `npm run stdp:resources` compares its update-loop runtime with the frozen EHN-1 synapse at 10/100/500 synapses. This is a microbenchmark, not a whole-network or memory-sizing claim.
+
+## A→B→A retention
+
+`npm run stdp:retention` carries the same two synapses across A training, B training and A-return without resets or replay. It compares static, EHN-1 baseline and balanced-neutral candidate across 20 seeds. This is a focused retention test, not a general continual-learning claim.
 
 ## Current decision
 
