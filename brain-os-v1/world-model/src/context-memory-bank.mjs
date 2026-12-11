@@ -19,8 +19,8 @@ export class ContextMemoryBank{
   for(const item of predictions){const c=this.contexts.find(v=>v.id===item.id),e=this.errorScore(item.p,row.y);c.errorEma=c.errorEma===null?e:this.emaRate*e+(1-this.emaRate)*c.errorEma;c.observations++;scores.push({id:c.id,error:e,ema:c.errorEma})}
   const chosen=this.contexts.reduce((best,c)=>c.errorEma!==null&&(best===null||c.errorEma<best.errorEma)?c:best,null)||this.contexts[0];
   const before=this.activeContextId;this.activeContextId=chosen.id;if(before!==chosen.id)this.selectionChanges++;
-  const activeScore=scores.find(s=>s.id===active.id)?.error??score;
-  if(activeScore>this.errorThreshold)this.highErrorRun++;else this.highErrorRun=Math.max(0,this.highErrorRun-1);
+  const bestCurrentError=Math.min(...scores.map(s=>s.error));
+  if(bestCurrentError>this.errorThreshold)this.highErrorRun++;else this.highErrorRun=0;
   let created=false;
   if(this.highErrorRun>=this.createAfter&&this.contexts.length<this.maxContexts){const id=this.contexts.length,source=this.contexts[0];const context=this.makeContext(id,{mean:source.mean,components:source.components});context.errorEma=this.contexts[0].errorEma;this.contexts.push(context);this.activeContextId=id;this.createdContexts++;this.highErrorRun=0;created=true}
   const selected=this.contexts.find(c=>c.id===this.activeContextId);
