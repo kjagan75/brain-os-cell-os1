@@ -71,26 +71,28 @@ test('weights and neuron state remain bounded and finite over repeated stimulati
   }
 });
 
-test('experience strengthens an association and enables an unprompted target probe', () => {
+test('experience strengthens an association and enables a frozen source-only probe', () => {
   const network = makePairNetwork();
   try {
     const initialWeight = network.synapses[0].weight;
-    network.step({ source: 2 });
-    const beforeTraining = network.step({}).spikes.target;
+    network.step({ source: 2 }, { learn: false });
+    const beforeTraining = network.step({}, { learn: false }).spikes.target;
     assert.equal(beforeTraining, false);
-    for (let i = 0; i < 8; i += 1) network.step({});
+    for (let i = 0; i < 8; i += 1) network.step({}, { learn: false });
 
     for (let pair = 0; pair < 12; pair += 1) {
       network.step({ source: 2 });
       network.step({ target: 2 });
       for (let idle = 0; idle < 7; idle += 1) network.step({});
     }
-    for (let idle = 0; idle < 5; idle += 1) network.step({});
+    for (let idle = 0; idle < 5; idle += 1) network.step({}, { learn: false });
 
     assert.ok(network.synapses[0].weight > initialWeight);
-    network.step({ source: 2 });
-    const afterTraining = network.step({}).spikes.target;
+    const learnedWeight = network.synapses[0].weight;
+    network.step({ source: 2 }, { learn: false });
+    const afterTraining = network.step({}, { learn: false }).spikes.target;
     assert.equal(afterTraining, true);
+    assert.equal(network.synapses[0].weight, learnedWeight);
   } finally {
     network.close();
   }
@@ -104,7 +106,7 @@ test('SQLite snapshot restores learned weights and reproduces the association', 
     first.step({ target: 2 });
     for (let idle = 0; idle < 7; idle += 1) first.step({});
   }
-  for (let idle = 0; idle < 5; idle += 1) first.step({});
+  for (let idle = 0; idle < 5; idle += 1) first.step({}, { learn: false });
   const savedWeight = first.synapses[0].weight;
   first.close();
 
@@ -113,8 +115,8 @@ test('SQLite snapshot restores learned weights and reproduces the association', 
     assert.equal(restored.neurons.size, 2);
     assert.equal(restored.synapses.length, 1);
     assert.equal(restored.synapses[0].weight, savedWeight);
-    restored.step({ source: 2 });
-    assert.equal(restored.step({}).spikes.target, true);
+    restored.step({ source: 2 }, { learn: false });
+    assert.equal(restored.step({}, { learn: false }).spikes.target, true);
     assert.ok(restored.summary().experienceEvents > 0);
   } finally {
     restored.close();
