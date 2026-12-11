@@ -26,11 +26,11 @@ export function fitUnsupervisedPca(rows,{energy=.97,maxComponents=8}={}){
   const components=eig.slice(0,k).map(e=>e.vector);
   return {mean,components,eigenvalues:eig.map(e=>e.value),explainedVariance:explained,transform(x){const d=x.map((v,i)=>v-mean[i]);return components.map(c=>dot(c,d))},reconstruct(x){const scores=this.transform(x),out=mean.slice();for(let j=0;j<components.length;j++)for(let i=0;i<n;i++)out[i]+=components[j][i]*scores[j];return out},componentCount:k};
 }
-export function makeRandomProjection(inputSize,outputSize,seed=123){
+export function makeRandomProjection(inputSize,outputSize,seed=123,mean=Array(inputSize).fill(0)){
   let state=seed>>>0;const rand=()=>{state=(1664525*state+1013904223)>>>0;return state/4294967296};
   const cols=[];
   while(cols.length<outputSize){let v=Array.from({length:inputSize},()=>rand()*2-1);for(const c of cols){const d=dot(v,c);v=v.map((x,i)=>x-d*c[i])}const n=norm(v);if(n>1e-8)cols.push(v.map(x=>x/n))}
-  return {transform(x){return cols.map(c=>dot(c,x))},reconstruct(scores){const out=Array(inputSize).fill(0);for(let j=0;j<cols.length;j++)for(let i=0;i<inputSize;i++)out[i]+=cols[j][i]*scores[j];return out},componentCount:cols.length};
+  return {transform(x){const centered=x.map((v,i)=>v-mean[i]);return cols.map(c=>dot(c,centered))},reconstruct(scores){const out=mean.slice();for(let j=0;j<cols.length;j++)for(let i=0;i<inputSize;i++)out[i]+=cols[j][i]*scores[j];return out},componentCount:cols.length};
 }
 export class MultiOutputLinear{
   constructor(inputSize,outputSize,rate=.035){this.inputSize=inputSize+1;this.outputSize=outputSize;this.rate=rate;this.weights=Array.from({length:outputSize},()=>Array(this.inputSize).fill(0))}
