@@ -1,6 +1,6 @@
 # CELL-OS Software Adaptive Reservoir — Agile Research Plan
 
-**Status:** R001 and R001.1 passed exact-head BRAIN-OS CI. Ten-seed confirmation beat the persistence baseline on all ten seeds (mean reservoir 78.7849%, mean baseline 50.0645%, mean improvement +28.7204 pp). Independent review completed; R001.2 control and temporal-memory profile is next. R002 remains on hold.  
+**Status:** R001 and R001.1 passed exact-head BRAIN-OS CI. Ten-seed confirmation beat the persistence baseline on all ten seeds (mean reservoir 78.7849%, mean baseline 50.0645%, mean improvement +28.7204 pp). Independent review completed. R001.2 protocol and fresh seeds 53–62 explicitly approved on 2026-12-11; implementation and exact-head CI are in progress. R002 remains on hold.  
 **Parent plan:** [BRAIN-OS Master Plan](BRAIN_OS_MASTER_PLAN.md).  
 **Scope:** software-only experiments on an ordinary CPU. No physical devices, memristors, spin waves, quantum hardware, or specialist equipment.
 
@@ -131,7 +131,7 @@ A useful reservoir result is evidence of a particular computational advantage on
 | Scientific result | Seed 42; 5-step delayed-bit recall; 3,720 training samples and 1,860 test samples; reservoir accuracy 80.0538% vs persistence baseline 49.3011% (+30.7527 percentage points) | Initial positive result; confirmation pending |
 | R001.1 multi-seed confirmation | [BRAIN-OS CI #48734659638](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48734659638); artifact `r001.1-confirmation`; seeds 43–52 | Passed: 10/10 seeds beat baseline; mean improvement +28.7204 pp |
 | Independent review | [R001_INDEPENDENT_REVIEW.md](R001_INDEPENDENT_REVIEW.md); independently checked actual matrix eigenvalues for seeds 42–52 | Complete; scaling method needs correction/renaming |
-| R001.2 controls and delay profile | Recurrence-disabled control, multi-delay profile and defensible matrix scaling; protocol/seed allocation to be approved before execution | Next; not started |
+| R001.2 controls and delay profile | Approved seeds 53–62; paired symmetric reservoir vs stateless input-only control; delays 1, 2, 5, 10, 20; Jacobi eigenvalue scaling; implementation in PR #113 | Implemented on branch; exact-head CI pending |
 | R002 adaptive reservoir | Blocked until R001.2 establishes the recurrent-memory advantage | Not started |
 
 The measured result is limited to this synthetic task and one fixed seed. The 1,860 test samples come from 12 generated sequences and are temporally correlated; they are not 1,860 independent trials. This result is evidence of delayed-input information being recoverable from this reservoir on this setup, not evidence of general reasoning or intelligence.
@@ -147,16 +147,29 @@ The implementation is intentionally isolated: it does not change E001/E002, add 
 - [x] Record measured metrics, limitations, exact commit and CI result.
 - [x] Complete R001.1 ten-seed confirmation and inspect per-seed variation.
 - [x] Independently review the combined R001/R001.1 evidence.
-- [ ] Freeze and approve R001.2 control/delay protocol and seed allocation.
-- [ ] Implement and validate R001.2 before considering R002.
+- [x] Freeze and approve R001.2 control/delay protocol and fresh seed allocation 53–62 (user approval, 2026-12-11).
+- [ ] Complete R001.2 exact-head tests, ten-seed experiment, artifact inspection and independent technical review before considering R002.
 
 **Agile rule:** deliver R001 as one small end-to-end increment. Do not split it into a long sequence of architecture-only steps. Do not start R002 until R001 has a reproducible result and review.
 
 
-### R001.2 — control and temporal-memory profile (next increment)
+### R001.2 — paired recurrent control and temporal-memory profile (approved; execution in progress)
 
-The independent review found two limitations that should be resolved before adaptation:
-1. The current real-vector power-iteration norm is not a reliable spectral-radius calculation for a general non-symmetric matrix. Preserve historical R001/R001.1 results; in R001.2 use a defensible estimator or a clearly named bounded scaling rule and test/report it.
-2. Persistence is a weak control and one delay does not characterize memory. Add a recurrence-disabled control with the same input projection, feature dimension, training/test sequences and readout method. Retain persistence for continuity. Report a predeclared temporal-memory profile across delays 1, 2, 5, 10 and 20 (or a frozen feasible subset), with each readout trained only on training sequences.
+**Approval:** user explicitly approved this frozen protocol and fresh seed range 53–62 on 2026-12-11. Historical R001/R001.1 code and results remain unchanged.
 
-Do not run R001.2 until its paired protocol and seed allocation are explicitly approved. No adaptation, held-out E005.3 data or BRAIN-OS integration is included.
+**Frozen protocol:**
+- Seeds: 53–62 inclusive, exactly ten seed-level replications.
+- Network: 100 software cells; symmetric sparse recurrent matrix (connection probability 0.1); same deterministic input projection for both arms.
+- Recurrent arm: nonlinear leaky state update using the symmetric recurrent matrix. Compute the matrix eigenvalues with cyclic Jacobi rotations and scale the maximum absolute eigenvalue to 0.9; verify the measured value.
+- Control arm: same 100 cells and exact same input projection, with recurrent weights disabled and no state carry-over (stateless input-only control). This avoids leaving the leak term as an unacknowledged temporal-memory path.
+- Delays: 1, 2, 5, 10 and 20 steps.
+- Data: for each seed, identical generated training and test sequences across both arms; training/test seed schedules are disjoint. Use a common time window for every delay, beginning at washout + maxDelay = 40, giving 140 usable steps per sequence.
+- Samples: 3,360 training and 1,680 test samples per delay, per seed, per arm.
+- Readout: ridge regression, lambda 0.01, separately trained per arm and delay on training sequences only. No hyperparameter search or test-set tuning.
+- Baseline: retain persistence (predict current bit) for continuity.
+- Report per seed and delay: both arm accuracies, persistence accuracy, paired recurrent-minus-control difference, train/test counts, state stability and elapsed execution time. Report means and sample standard deviations across seeds.
+- Replication unit: seed. Time steps within sequences are correlated and are not independent replications.
+
+**Scientific decision rule:** CI success establishes implementation and reproducibility only. The scientific question is whether recurrence improves delayed-bit recall over the stateless paired control, especially at the predeclared five-step delay, and how the paired advantage changes across the delay profile. A null or negative result is valid; do not tune against test data. R002 adaptive connections remain blocked until the results and independent review justify proceeding.
+
+No Qwen/LLM, adaptation, database changes, E005.3 held-out data, physical hardware or BRAIN-OS integration is included.
