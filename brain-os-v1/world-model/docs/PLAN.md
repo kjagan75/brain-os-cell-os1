@@ -1,22 +1,19 @@
 # BRAIN-OS World-Model Test Plan
 
 ## Current status
-- [x] Define a hidden nonlinear dynamical environment.
-- [x] Define train/held-out/intervention/regime-switch requirements.
-- [x] Define strong baselines and scientific pass criteria.
-- [x] Implement seeded world generator and dataset separation.
-- [x] Implement persistence, linear and nonlinear online baselines.
-- [ ] Implement EHN-1-driven predictor.
-- [ ] Implement stateless neuron ablation.
-- [x] Add deterministic environment/baseline tests and CPU-only CI execution.
-- [ ] Run 20-seed end-to-end benchmark across all model variants.
-- [x] Record initial baseline results and identify next model implementation step.
+- [x] Define hidden nonlinear dynamical environment and separate seeded splits.
+- [x] Implement persistence, online linear and polynomial baselines.
+- [x] Connect EHN-1 HybridNeuron dynamics and local PlasticSynapse learning to the prediction path.
+- [x] Add a matched stateless EHN association ablation with identical topology and train examples.
+- [x] Add learning and architecture tests.
+- [x] Add 20-seed end-to-end benchmark with per-seed metrics, confidence intervals and resource measurements.
+- [ ] Execute full CI benchmark and inspect all per-seed results.
+- [ ] Interpret results against predeclared criteria; do not claim a neuron advantage unless dynamic EHN beats its stateless ablation.
 
-## Current evidence
-The first CI run passed the environment and baseline tests. One deterministic seed was used for the scaffold run; this is a smoke test, not the final statistical benchmark. The polynomial feature baseline did not beat the linear online learner on this run. See RESULTS.md.
+## Experimental design
+Each observation is only (x, action u, next state y); the regime and generating equation remain hidden from learners. A 7x7 joint state/action tile population connects to 41 output-value neurons through bounded local plastic synapses. The supervised next-state target activates one output neuron. The EHN variant uses HybridNeuron membrane integration, threshold, adaptation and refractory dynamics for encoding and output; synaptic weights are changed through EHN-1's local pre/post trace rule. The stateless ablation uses the same tile features, synapse count, weight bounds and local association updates, but decodes the synaptic scores directly without neuron state.
 
-## Next implementation increment
-Implement D and E from WORLD-MODEL-TEST-SPEC.md. The EHN-1 model must contribute to the actual prediction path, and the ablation must differ only in the neuron dynamics/plasticity being tested. Do not claim a result until the full 20-seed evaluation is complete.
+Evaluation uses 20 independently seeded worlds; held-out states/actions, forced action interventions, a hidden regime switch, adaptation on the first half of the switched regime, and retention on the original held-out set. Per-seed MAE/RMSE, mean, standard deviation, 95% confidence intervals, runtime and heap delta are reported. This is a compact associative predictor, not evidence of AGI or autonomous discovery of arbitrary representations.
 
 ## Working rule
-Build one complete end-to-end vertical slice. Keep the environment small, deterministic, explainable, and CPU-only. Keep old EHN-1 and chess experiments unchanged as historical evidence. No LLM is used in the learning or prediction loop.
+Build one complete end-to-end vertical slice. Keep the environment CPU-only, deterministic and inspectable. Keep historical EHN-1 and chess experiments unchanged. No LLM is used in the learning or prediction loop.
