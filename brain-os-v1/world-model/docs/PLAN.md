@@ -4,16 +4,17 @@
 - [x] Define hidden nonlinear dynamical environment and separate seeded splits.
 - [x] Implement persistence, online linear and polynomial baselines.
 - [x] Connect EHN-1 HybridNeuron dynamics and local PlasticSynapse learning to the prediction path.
-- [x] Add a matched stateless EHN association ablation with identical topology and train examples.
+- [x] Add matched stateless EHN association ablation.
 - [x] Add learning and architecture tests.
-- [x] Add 20-seed end-to-end benchmark with per-seed metrics, confidence intervals and resource measurements.
-- [ ] Execute full CI benchmark and inspect all per-seed results.
-- [ ] Interpret results against predeclared criteria; do not claim a neuron advantage unless dynamic EHN beats its stateless ablation.
+- [x] Run 20 independent seeds with per-seed MAE/RMSE, confidence intervals and resource measurements.
+- [x] Record and interpret the benchmark results.
+- [ ] Design a separate representation-learning experiment; the current 7×7 tile encoding is hand-designed and fixed.
 
-## Experimental design
-Each observation is only (x, action u, next state y); the regime and generating equation remain hidden from learners. A 7x7 joint state/action tile population connects to 41 output-value neurons through bounded local plastic synapses. The supervised next-state target activates one output neuron. The EHN variant uses HybridNeuron membrane integration, threshold, adaptation and refractory dynamics for encoding and output; synaptic weights are changed through EHN-1's local pre/post trace rule. The stateless ablation uses the same tile features, synapse count, weight bounds and local association updates, but decodes the synaptic scores directly without neuron state.
+## Outcome
+The 20-seed test passed technically but failed the predeclared EHN-advantage criterion. Online linear learning was best on held-out, intervention and regime-switch prediction. Dynamic EHN-1 was worse than its stateless ablation and did not close the gap after regime-switch adaptation. See RESULTS.md for measured values and confidence intervals.
 
-Evaluation uses 20 independently seeded worlds; held-out states/actions, forced action interventions, a hidden regime switch, adaptation on the first half of the switched regime, and retention on the original held-out set. Per-seed MAE/RMSE, mean, standard deviation, 95% confidence intervals, runtime and heap delta are reported. This is a compact associative predictor, not evidence of AGI or autonomous discovery of arbitrary representations.
+## Scientific boundary
+This experiment demonstrates only a small, CPU-only, experience-updated associative predictor under a supplied fixed representation. It does not show autonomous representation discovery, broad generalisation, biological equivalence or AGI.
 
 ## Working rule
-Build one complete end-to-end vertical slice. Keep the environment CPU-only, deterministic and inspectable. Keep historical EHN-1 and chess experiments unchanged. No LLM is used in the learning or prediction loop.
+Preserve negative results. Do not tune against held-out results and reuse them as independent evidence. Keep historical EHN-1 and chess experiments unchanged. No LLM is used in the learning or prediction loop. Do not merge to main without explicit approval.
