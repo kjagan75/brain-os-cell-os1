@@ -94,8 +94,8 @@ Integrated CI run 48885039851 / run 215 passed all 21 workflow steps, including 
 Preserve the additive result as a fixed baseline. Add a controlled nonlinear interaction between selected simultaneous actions, with those combinations withheld from training. Test whether the learner detects additive-model failure and can learn the interaction from a small number of observed joint outcomes without degrading previously learned single-action effects. Keep the experiment small, prequential and held-out-safe.
 
 
-## Nonlinear interaction increment (implementation added; validation pending)
-A frozen, previously validated additive learner is supplemented with a separate 12-parameter pairwise residual head. After 1,600 isolated/no-op training transitions, it receives 40 joint outcomes involving actions 0 and 1; only the residual head updates. Prequential checkpoints at 5/10/20/40 observations evaluate unseen pair/triple streams and retention on isolated actions. Protocol: NONLINEAR-INTERACTION-TEST.md. Results: RESULTS-NONLINEAR-INTERACTION.md. Full integrated 20-seed CI pending.
+## Nonlinear interaction increment (validated)
+A frozen, previously validated additive learner is supplemented with a separate 12-parameter pairwise residual head. After 1,600 isolated/no-op training transitions, it receives 40 joint outcomes involving actions 0 and 1; only the residual head updates. Across 20 seeds, pair MAE improves from 0.04368 (frozen additive) to 0.02925 after 5 examples and 0.02657 after 40; the learned interaction coefficient reaches 0.1140 against a true 0.11. Single-action MAE remains 0.01149. Total model size is 44 parameters and zero retained rows. Integrated workflow #236 passed all 22 steps: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48886598634. This demonstrates adaptation to a supplied pairwise feature family, not autonomous feature invention. Protocol: NONLINEAR-INTERACTION-TEST.md. Results: RESULTS-NONLINEAR-INTERACTION.md.
 
 ## Following increment: small end-to-end learning environment
 Once nonlinear adaptation passes, connect the existing capabilities into one tiny persistent environment:
