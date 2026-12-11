@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "experiment": "node r001.mjs",
+    "confirm": "node r001.1.mjs",
     "test": "node --test"
   }
 }
