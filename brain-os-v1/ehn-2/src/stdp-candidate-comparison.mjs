@@ -1,4 +1,5 @@
 import { PlasticSynapse } from '../../ehn-1/src/engine.mjs';
+import { BalancedNeutralPlasticSynapse } from './candidates/balanced-neutral-stdp.mjs';
 
 const SEEDS = 20;
 const STEPS = 2000;
@@ -30,29 +31,9 @@ function eventAt(pattern, t, delay, seed, random) {
 function makeVariant(name) {
   if (name === 'baseline') return new PlasticSynapse('pre', 'post', BASE);
   if (name === 'balanced-rates') return new PlasticSynapse('pre', 'post', BALANCED);
-  return { ...BALANCED, preTrace: 0, postTrace: 0 };
+  return new BalancedNeutralPlasticSynapse('pre', 'post', BALANCED);
 }
 
-function updateNeutralCoincidence(synapse, pre, post) {
-  synapse.preTrace *= synapse.traceDecay;
-  synapse.postTrace *= synapse.traceDecay;
-  if (pre && post) {
-    // Preserve both traces, but do not assign an arbitrary causal direction to a tie.
-    synapse.preTrace += 1;
-    synapse.postTrace += 1;
-  } else {
-    if (pre) {
-      synapse.weight -= synapse.aMinus * synapse.postTrace;
-      synapse.preTrace += 1;
-    }
-    if (post) {
-      synapse.weight += synapse.aPlus * synapse.preTrace;
-      synapse.postTrace += 1;
-    }
-  }
-  synapse.weight = Math.min(synapse.maxWeight, Math.max(synapse.minWeight, synapse.weight));
-  return synapse.weight;
-}
 
 function simulate(variant, pattern, delay, seed) {
   const synapse = makeVariant(variant);
@@ -60,9 +41,7 @@ function simulate(variant, pattern, delay, seed) {
   let weightSum = 0, saturated = 0;
   for (let t = 0; t < STEPS; t += 1) {
     const { pre, post } = eventAt(pattern, t, delay ?? 0, seed, random);
-    const weight = variant === 'balanced-neutral-coincidence'
-      ? updateNeutralCoincidence(synapse, pre, post)
-      : synapse.update(pre, post);
+    const weight = synapse.update(pre, post);
     weightSum += weight;
     if (weight === synapse.minWeight || weight === synapse.maxWeight) saturated += 1;
   }
