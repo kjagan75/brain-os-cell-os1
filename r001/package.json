@@ -1,0 +1,9 @@
+{
+  "name": "brain-os-r001",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "experiment": "node r001.mjs",
+    "test": "node --test"
+  }
+}
