@@ -47,7 +47,7 @@ jobs:
       - name: Run EHN-1 end-to-end learning sample
         working-directory: brain-os-v1/ehn-1
         run: npm run demo
-      - name: Run EHN-2 mathematical contract and sensitivity tests against frozen EHN-1
+      - name: Run EHN-2 mathematical, candidate-synapse and sensitivity tests against frozen EHN-1
         working-directory: brain-os-v1/ehn-2
         run: npm test
       - name: Run EHN-2 deterministic parameter-sensitivity sweep
