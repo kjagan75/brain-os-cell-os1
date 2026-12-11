@@ -5,7 +5,7 @@ import {MultiOutputLinear} from './representation-learning.mjs';
 import {ContextMemoryBank} from './context-memory-bank.mjs';
 import {PredictionErrorDualPredictor} from './prediction-error-dual-predictor.mjs';
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
-const ci=a=>{const m=mean(a),sd=Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1));return {mean:m,ci95:[m-1.96*sd/Math.sqrt(a.length),m+1.96*sd/Math.sqrt(a.length)]}};
+const ci=input=>{const a=input.filter(Number.isFinite);if(!a.length)return null;const m=mean(a),sd=a.length>1?Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1)):0;return {mean:m,ci95:[m-1.96*sd/Math.sqrt(a.length),m+1.96*sd/Math.sqrt(a.length)],n:a.length}};
 function fit(rows){const pca=new IncrementalPca(SENSOR_COUNT,{energy:.97,maxComponents:8}).fit(rows),model=new MultiOutputLinear(pca.componentCount+3,SENSOR_COUNT).fit(rows,x=>pca.transform(x));return {pca,model}}
 function threshold(pca,model,rows){let ema=0;const values=[];for(let i=0;i<rows.length;i++){const r=rows[i],p=model.predictRow(r.x,r.u,x=>pca.transform(x));let e=0,t=0;for(let j=0;j<p.length;j++){e+=(p[j]-r.y[j])**2;t+=r.y[j]**2}const score=Math.sqrt(e/p.length)/Math.max(Math.sqrt(t/p.length),1e-6);ema=i===0?score:.12*score+.88*ema;values.push(ema)}values.sort((a,b)=>a-b);return values[Math.floor(.995*(values.length-1))]*1.15}
 function stream(seed,regime,steps,offset){return generateShiftedWorld({seed:seed*1009+offset,steps,mappingSeed:101,regime})}
