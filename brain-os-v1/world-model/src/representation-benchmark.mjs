@@ -5,7 +5,7 @@ export function runRepresentationBenchmark(seedCount=20){
  const perSeed=[];
  for(let seed=1;seed<=seedCount;seed++){
   const train=generateRepresentationWorld({seed:seed*31+7,steps:700}),test=generateRepresentationWorld({seed:seed*31+19,steps:250});
-  const pca=fitUnsupervisedPca(train,{energy:.97,maxComponents:8}),random=makeRandomProjection(SENSOR_COUNT,pca.componentCount,seed*997);
+  const pca=fitUnsupervisedPca(train,{energy:.97,maxComponents:8}),random=makeRandomProjection(SENSOR_COUNT,pca.componentCount,seed*997,pca.mean);
   const variants={
    raw:new MultiOutputLinear(SENSOR_COUNT+3,SENSOR_COUNT).fit(train,(x)=>x),
    pca:new MultiOutputLinear(pca.componentCount+3,SENSOR_COUNT).fit(train,x=>pca.transform(x)),
