@@ -1,6 +1,6 @@
 # CELL-OS Software Adaptive Reservoir — Agile Research Plan
 
-**Status:** R001 fixed-reservoir baseline passed exact-head BRAIN-OS CI. R001.1 ten-seed confirmation implementation is now added to the same experiment and existing CI workflow; its measured results are pending. R002 has not started.  
+**Status:** R001 and R001.1 passed exact-head BRAIN-OS CI. Ten-seed confirmation beat the persistence baseline on all ten seeds (mean reservoir 78.7849%, mean baseline 50.0645%, mean improvement +28.7204 pp). Independent review completed; R001.2 control and temporal-memory profile is next. R002 remains on hold.  
 **Parent plan:** [BRAIN-OS Master Plan](BRAIN_OS_MASTER_PLAN.md).  
 **Scope:** software-only experiments on an ordinary CPU. No physical devices, memristors, spin waves, quantum hardware, or specialist equipment.
 
@@ -124,7 +124,7 @@ A useful reservoir result is evidence of a particular computational advantage on
 | Item | Evidence | Status |
 |---|---|---|
 | Existing CELL-OS/E001/E002 audit | E001 random-cell baseline; E002 sparse-neighbour network with Q-learning/Hebbian adaptation; neither is a clean fixed reservoir | Complete |
-| R001 implementation | PR [#113](https://github.com/kjagan75/brain-os-cell-os1/pull/113), branch `experiment/r001-fixed-software-reservoir` | Implemented; review pending |
+| R001 implementation | PR [#113](https://github.com/kjagan75/brain-os-cell-os1/pull/113), branch `experiment/r001-fixed-software-reservoir` | Implemented; exact-head CI passed |
 | Runtime | Node.js 20+, dependency-free | Implemented |
 | Experiment | Fixed 100-cell sparse recurrent network, nonlinear state update, ridge readout, delayed-bit recall, separate generated train/test sequences and persistence baseline | Implemented |
 | Automated validation | Exact-head BRAIN-OS CI [#48733393387](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48733393387) passed on commit `6fda1a6f9463263fd60497cdabbe3182918c3a8d`; core regression, R001 tests, experiment and artifact upload succeeded | Passed |
@@ -145,3 +145,12 @@ The implementation is intentionally isolated: it does not change E001/E002, add 
 - [ ] Complete R001.1 ten-seed confirmation and inspect per-seed variation.\n- [ ] Independently review the combined R001/R001.1 evidence before authorising R002.
 
 **Agile rule:** deliver R001 as one small end-to-end increment. Do not split it into a long sequence of architecture-only steps. Do not start R002 until R001 has a reproducible result and review.
+
+
+### R001.2 — control and temporal-memory profile (next increment)
+
+The independent review found two limitations that should be resolved before adaptation:
+1. The current real-vector power-iteration norm is not a reliable spectral-radius calculation for a general non-symmetric matrix. Preserve historical R001/R001.1 results; in R001.2 use a defensible estimator or a clearly named bounded scaling rule and test/report it.
+2. Persistence is a weak control and one delay does not characterize memory. Add a recurrence-disabled control with the same input projection, feature dimension, training/test sequences and readout method. Retain persistence for continuity. Report a predeclared temporal-memory profile across delays 1, 2, 5, 10 and 20 (or a frozen feasible subset), with each readout trained only on training sequences.
+
+Do not run R001.2 until its paired protocol and seed allocation are explicitly approved. No adaptation, held-out E005.3 data or BRAIN-OS integration is included.
