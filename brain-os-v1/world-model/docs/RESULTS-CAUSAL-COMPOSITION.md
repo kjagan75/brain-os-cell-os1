@@ -1,14 +1,36 @@
 # Causal Composition Learning — Results
 
-## Status
-Implementation added; integrated CI validation pending.
+## Validation
+- Integrated workflow: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48885039851
+- Run 215 completed successfully; all 21 workflow steps passed, including world-model tests and the full 20-seed causal-composition benchmark.
+- 20 independent seeds; 1,600 training transitions per seed.
+- 300 held-out pair-combination transitions and 300 held-out triple-combination transitions per seed.
+- Training contained only no-op and isolated single-action interventions. No simultaneous action combinations occurred during training.
 
-## Intended evidence
-The experiment tests whether an online learner can infer action effects from randomized isolated interventions and compose those effects to predict previously unseen simultaneous action combinations.
+## Held-out composition prediction
 
-The benchmark compares an additive state/action predictor with action-blind and action-channel-shuffled controls over 20 seeds. It reports pair/triple combination MAE, action-effect coefficient error, parameter count and retained observation rows.
+| Unseen action combination | Additive learner MAE (95% CI) | Action-blind MAE | Shuffled-action MAE |
+|---|---:|---:|---:|
+| Two simultaneous actions | **0.01681** (0.01626–0.01736) | 0.16731 (0.16586–0.16875) | 0.22400 (0.22246–0.22555) |
+| Three simultaneous actions | **0.02105** (0.02049–0.02162) | 0.19491 (0.19281–0.19700) | 0.28120 (0.27862–0.28378) |
 
-## Interpretation boundary
-A positive result would show compositional prediction in a small, known additive model family. It would not show that the system independently invented causal concepts or discovered a general causal graph. The model class supplies a linear state/action factorization, and the world is fully observed and synthetic.
+The additive learner reduced MAE by about 90% versus the action-blind control on both pair and triple combinations. It also substantially outperformed the action-channel-shuffled control. These were unseen combinations, not unseen individual actions.
 
-Replace this status with exact workflow evidence and measured results after the full integrated CI run completes.
+## Relationship recovery and resource use
+- Mean absolute error in the learned action-effect coefficients: **0.001872** (95% CI 0.001601–0.002143).
+- 1,600 online updates per seed.
+- 32 scalar model parameters.
+- 0 retained observation rows; no replay.
+- The model recovered the nonzero and near-zero action-effect pattern in this deliberately additive world.
+
+## Interpretation
+This is a positive result for compositional action-effect prediction: from isolated randomized interventions, the learner estimated the individual action effects and combined them to predict simultaneous action combinations that were absent from training. The action-blind and shuffled-action controls show that the result depends on correctly associating actions with their consequences.
+
+## Limitations
+- The environment is deliberately additive and low-dimensional; this tests compositional action-effect learning, not general causal discovery.
+- The model class is supplied as a linear state/action predictor; it does not autonomously invent the factorization or causal graph.
+- Actions are randomized interventions in a fully observed synthetic environment; real-world confounding, partial observability, nonlinear interactions and delayed effects are not addressed.
+- Held-out evaluation observations are not used for learning.
+
+## Decision
+Accept this increment as a validated baseline and move to a harder test: add a small nonlinear interaction between selected actions, keep those joint interactions absent during training, and test whether the system detects when simple additive composition is insufficient. Preserve this positive baseline unchanged.
