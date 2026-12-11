@@ -63,11 +63,13 @@ At each discrete step:
 
 1. Sum external current and incoming synaptic current from the previous step's spikes.
 2. Advance all neurons.
-3. Update synaptic traces and weights using the current step's spikes.
-4. Record the input, spike output, and tick in the experience log.
+3. If learning is enabled, update synaptic traces and weights using the current step's spikes.
+4. Record the input, spike output, learning-enabled flag, and tick in the experience log.
 5. Replace the previous-spike vector.
 
 Using previous-step spikes for synaptic current makes transmission explicitly one simulation step delayed and avoids iteration-order dependence.
+
+Evaluation mode sets `learn: false`: neurons still process input and produce spikes, but synaptic weights and eligibility traces are frozen. This prevents a test probe from modifying the learned model it is measuring.
 
 ## 5. Stability conditions and safeguards
 
@@ -86,7 +88,7 @@ These safeguards establish bounded numerical state for the tested finite simulat
 ## 6. Persistence
 
 SQLite stores:
-- tick-by-tick experience events (inputs and spikes);
+- tick-by-tick experience events (inputs, spikes and whether learning was enabled);
 - the latest complete network snapshot (neuron parameters/state, synapses/traces/weights, tick count and previous spikes).
 
 A fresh network instance can restore the saved snapshot and continue execution. SQLite is the local persistence mechanism; no external service or LLM is required.
@@ -102,6 +104,7 @@ Network: two neurons, source and target, with one directed synapse.
 - Probe: stimulate source only; target should fire one simulation step later after learning.
 - Control: before training, the same source-only probe should not fire target.
 - Timing control: a post-before-pre pair should reduce the synaptic weight.
+- Evaluation probes run with learning disabled.
 
 The target's teaching pulse is explicit supervision. The experiment tests whether timing-dependent local plasticity stores and later expresses an association.
 
@@ -111,7 +114,7 @@ The target's teaching pulse is explicit supervision. The experiment tests whethe
 2. Causal timing increases synaptic weight; anti-causal timing decreases it.
 3. The pre-training probe does not activate target.
 4. The post-training probe activates target without a target teaching pulse.
-5. Weight remains within configured bounds and all states remain finite.
+5. Weight remains within configured bounds and all tested states remain finite.
 6. Saved state reloads with equivalent weights and reproduces the learned probe.
 7. All tests and the demo run on CPU with Node.js built-ins only.
 
