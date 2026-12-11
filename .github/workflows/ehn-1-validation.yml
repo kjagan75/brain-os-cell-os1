@@ -1,4 +1,4 @@
-name: EHN-1 and Chess Hypothesis Validation
+name: BRAIN-OS Core and Experiment Validation
 
 on:
   push:
@@ -6,14 +6,17 @@ on:
       - ehn-1-hybrid-neuron-prototype
       - brain-os-chess-hypothesis-e2e
       - brain-os-neuron-ablation-benchmark
+      - brain-os-world-model-generalisation
     paths:
       - 'brain-os-v1/ehn-1/**'
       - 'brain-os-v1/chess-hypothesis/**'
+      - 'brain-os-v1/world-model/**'
       - '.github/workflows/ehn-1-validation.yml'
   pull_request:
     paths:
       - 'brain-os-v1/ehn-1/**'
       - 'brain-os-v1/chess-hypothesis/**'
+      - 'brain-os-v1/world-model/**'
       - '.github/workflows/ehn-1-validation.yml'
   workflow_dispatch:
 
@@ -46,3 +49,9 @@ jobs:
       - name: Run four-way neuron ablation benchmark
         working-directory: brain-os-v1/chess-hypothesis
         run: npm run ablation
+      - name: Run world-model tests
+        working-directory: brain-os-v1/world-model
+        run: npm test
+      - name: Run world-model baseline benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run demo
