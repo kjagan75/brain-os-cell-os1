@@ -91,6 +91,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Run R001.2 paired recurrent-control experiment
+        if: (github.event_name == 'push' && github.ref_name == 'experiment/r001-fixed-software-reservoir') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'experiment/r001-fixed-software-reservoir')
+        run: npm --prefix r001 run r001.2
+      - name: Retain R001.2 control-profile artifact
+        if: (github.event_name == 'push' && github.ref_name == 'experiment/r001-fixed-software-reservoir') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'experiment/r001-fixed-software-reservoir')
+        uses: actions/upload-artifact@v4
+        with:
+          name: r001.2-control-profile
+          path: r001/results/r001.2-control-profile.json
+          if-no-files-found: error
+          retention-days: 30
+
   execution-authorization-contract:
     name: Execution authorization contract validation
     if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-v0.2-6-execution-authorization-v2'
