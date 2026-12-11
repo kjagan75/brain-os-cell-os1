@@ -31,34 +31,35 @@ export function symmetricEigenvalues(matrix, tolerance = 1e-12) {
       if (Math.abs(a[i][j] - a[j][i]) > tolerance) throw new Error('Matrix must be symmetric');
     }
   }
-  const maxRotations = 100 * n * n;
-  let rotations = 0;
-  while (maxAbsOffDiagonal(a) > tolerance && rotations < maxRotations) {
-    let p = 0, q = 1, largest = 0;
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        const value = Math.abs(a[i][j]);
-        if (value > largest) { largest = value; p = i; q = j; }
+  let converged = false;
+  for (let sweep = 0; sweep < 100; sweep++) {
+    let rotated = false;
+    for (let p = 0; p < n; p++) {
+      for (let q = p + 1; q < n; q++) {
+        const app = a[p][p], aqq = a[q][q], apq = a[p][q];
+        if (Math.abs(apq) <= tolerance) continue;
+        const theta = 0.5 * Math.atan2(2 * apq, aqq - app);
+        const c = Math.cos(theta), s = Math.sin(theta);
+        for (let k = 0; k < n; k++) {
+          if (k === p || k === q) continue;
+          const akp = a[k][p], akq = a[k][q];
+          const newP = c * akp - s * akq;
+          const newQ = s * akp + c * akq;
+          a[k][p] = newP; a[p][k] = newP;
+          a[k][q] = newQ; a[q][k] = newQ;
+        }
+        a[p][p] = c * c * app - 2 * s * c * apq + s * s * aqq;
+        a[q][q] = s * s * app + 2 * s * c * apq + c * c * aqq;
+        a[p][q] = 0; a[q][p] = 0;
+        rotated = true;
       }
     }
-    if (largest <= tolerance) break;
-    const app = a[p][p], aqq = a[q][q], apq = a[p][q];
-    const theta = 0.5 * Math.atan2(2 * apq, aqq - app);
-    const c = Math.cos(theta), s = Math.sin(theta);
-    for (let k = 0; k < n; k++) {
-      if (k === p || k === q) continue;
-      const akp = a[k][p], akq = a[k][q];
-      const newP = c * akp - s * akq;
-      const newQ = s * akp + c * akq;
-      a[k][p] = newP; a[p][k] = newP;
-      a[k][q] = newQ; a[q][k] = newQ;
+    if (!rotated || maxAbsOffDiagonal(a) <= tolerance * 10) {
+      converged = true;
+      break;
     }
-    a[p][p] = c * c * app - 2 * s * c * apq + s * s * aqq;
-    a[q][q] = s * s * app + 2 * s * c * apq + c * c * aqq;
-    a[p][q] = 0; a[q][p] = 0;
-    rotations++;
   }
-  if (maxAbsOffDiagonal(a) > tolerance * 10) throw new Error('Symmetric eigensolver did not converge');
+  if (!converged) throw new Error('Symmetric eigensolver did not converge');
   return a.map((row, i) => row[i]);
 }
 
@@ -229,10 +230,14 @@ function round(value) { return Number(value.toFixed(6)); }
 export function runR0012Seed(seed, config = R001_2_CONFIG) {
   if (!Number.isInteger(seed) || seed < 53 || seed > 62) throw new Error('R001.2 seed must be in the approved range 53–62');
   const reservoir = buildR0012Reservoir(seed, config);
+  const recurrentStarted = performance.now();
   const recurrent = collectArm(seed, reservoir, true, config);
-  const noRecurrence = collectArm(seed, reservoir, false, config);
   const recurrentScores = fitReadouts(recurrent, config);
+  const recurrentElapsedMs = Number((performance.now() - recurrentStarted).toFixed(3));
+  const noRecurrenceStarted = performance.now();
+  const noRecurrence = collectArm(seed, reservoir, false, config);
   const noRecurrenceScores = fitReadouts(noRecurrence, config);
+  const noRecurrenceElapsedMs = Number((performance.now() - noRecurrenceStarted).toFixed(3));
   const byDelay = {};
   for (const delay of R001_2_DELAYS) {
     const rec = recurrentScores[delay], control = noRecurrenceScores[delay];
@@ -249,7 +254,7 @@ export function runR0012Seed(seed, config = R001_2_CONFIG) {
   return {
     seed, measuredSpectralRadius: reservoir.measuredSpectralRadius,
     stability: { recurrent: recurrent.stability, recurrenceDisabled: noRecurrence.stability },
-    executionMs: { recurrent: recurrent.elapsedMs, recurrenceDisabled: noRecurrence.elapsedMs },
+    executionMs: { recurrent: recurrentElapsedMs, recurrenceDisabled: noRecurrenceElapsedMs },
     byDelay
   };
 }
