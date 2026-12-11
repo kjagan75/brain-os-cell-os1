@@ -7,9 +7,9 @@ export function runRepresentationBenchmark(seedCount=20){
   const train=generateRepresentationWorld({seed:seed*31+7,steps:700}),test=generateRepresentationWorld({seed:seed*31+19,steps:250});
   const pca=fitUnsupervisedPca(train,{energy:.97,maxComponents:8}),random=makeRandomProjection(SENSOR_COUNT,pca.componentCount,seed*997);
   const variants={
-   raw:new MultiOutputLinear(SENSOR_COUNT+1,SENSOR_COUNT).fit(train,(x)=>x),
-   pca:new MultiOutputLinear(pca.componentCount+1,SENSOR_COUNT).fit(train,x=>pca.transform(x)),
-   random:new MultiOutputLinear(random.componentCount+1,SENSOR_COUNT).fit(train,x=>random.transform(x))
+   raw:new MultiOutputLinear(SENSOR_COUNT+3,SENSOR_COUNT).fit(train,(x)=>x),
+   pca:new MultiOutputLinear(pca.componentCount+3,SENSOR_COUNT).fit(train,x=>pca.transform(x)),
+   random:new MultiOutputLinear(random.componentCount+3,SENSOR_COUNT).fit(train,x=>random.transform(x))
   };
   const row={seed,discoveredComponents:pca.componentCount,explainedVariance:pca.explainedVariance,reconstruction:{pca:reconstructionMse(pca,test),random:reconstructionMse(random,test)},prediction:{}};
   for(const [name,model] of Object.entries(variants)){
