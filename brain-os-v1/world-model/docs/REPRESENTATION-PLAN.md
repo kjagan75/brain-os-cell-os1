@@ -1,6 +1,6 @@
 # Representation Discovery — Agile Plan
 
-- [x] Define a raw sensory world with hidden low-dimensional dynamics and mixed noisy channels.
+- [x] Define a raw sensory world with hidden low-dimensional dynamics, independent action channels and mixed noisy channels.
 - [x] Ensure the learner sees only sensory observations, actions and next observations.
 - [x] Implement unsupervised PCA with data-driven component-count selection.
 - [x] Add matched-dimension random-projection control.
