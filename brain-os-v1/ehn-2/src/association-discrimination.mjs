@@ -1,4 +1,5 @@
 import { PlasticSynapse } from '../../ehn-1/src/engine.mjs';
+import { BalancedNeutralPlasticSynapse } from './candidates/balanced-neutral-stdp.mjs';
 
 const SEEDS = 20;
 const STEPS = 2000;
@@ -14,29 +15,11 @@ function seededRandom(seed) {
   };
 }
 
-function updateCandidate(synapse, pre, post) {
-  synapse.preTrace *= synapse.traceDecay;
-  synapse.postTrace *= synapse.traceDecay;
-  if (pre && post) {
-    synapse.preTrace += 1;
-    synapse.postTrace += 1;
-  } else {
-    if (pre) {
-      synapse.weight -= synapse.aMinus * synapse.postTrace;
-      synapse.preTrace += 1;
-    }
-    if (post) {
-      synapse.weight += synapse.aPlus * synapse.preTrace;
-      synapse.postTrace += 1;
-    }
-  }
-  synapse.weight = Math.min(synapse.maxWeight, Math.max(synapse.minWeight, synapse.weight));
-}
 
 function makeSynapse(variant) {
   if (variant === 'baseline') return new PlasticSynapse('pre', 'post', BASE);
-  const config = variant === 'static' ? BASE : CANDIDATE;
-  return { ...config, preTrace: 0, postTrace: 0 };
+  if (variant === 'balanced-neutral-coincidence') return new BalancedNeutralPlasticSynapse('pre', 'post', CANDIDATE);
+  return { ...BASE, preTrace: 0, postTrace: 0 };
 }
 
 function train(variant, seed) {
@@ -54,8 +37,8 @@ function train(variant, seed) {
       relevant.update(relevantPre, targetPost);
       distractor.update(distractorPre, targetPost);
     } else if (variant === 'balanced-neutral-coincidence') {
-      updateCandidate(relevant, relevantPre, targetPost);
-      updateCandidate(distractor, distractorPre, targetPost);
+      relevant.update(relevantPre, targetPost);
+      distractor.update(distractorPre, targetPost);
     }
     // Static control intentionally receives the same stream but does not learn.
   }
