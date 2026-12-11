@@ -3,13 +3,12 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=22.13.0"
-  },
+  "engines": { "node": ">=22.13.0" },
   "scripts": {
     "test": "node --test",
     "demo": "node src/demo.mjs",
     "benchmark": "node src/benchmark.mjs",
-    "representation": "node src/representation-benchmark.mjs"
+    "representation": "node src/representation-benchmark.mjs",
+    "representation:incremental": "node src/incremental-representation-benchmark.mjs"
   }
 }
