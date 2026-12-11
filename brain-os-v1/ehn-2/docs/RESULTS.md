@@ -19,8 +19,8 @@ Status: initial review, 10 mathematical contract tests, 30-case sensitivity swee
 | EHN2-6d | Execute 400 matched held-out runs and inspect results | Passed; candidate reduced independent drift at all four rates and preserved timing order | [Held-out results](STDP-HELDOUT-RESULTS.md), [CI run #372](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48899661335) |
 | EHN2-6e | Validate on a task requiring useful-versus-irrelevant input discrimination | Implemented; EHN-2 test and execution step passed in run #384 | `src/association-discrimination.mjs`, `test/association-discrimination.test.mjs` |
 | EHN2-6f | Execute 60 matched task runs and assess relevant/distractor separation | Passed; candidate margin 1.8373 vs baseline 0.8397; 20/20 positive-margin seeds | [Task results](ASSOCIATION-DISCRIMINATION-RESULTS.md), [CI run #384](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48900065148) |
-| EHN2-6g | Extract a reusable EHN-2 candidate synapse rule and test its mathematical contract | Next; EHN-1 remains frozen | Phase 4g |
-| EHN2-6h | Persistence, resource and additional-task validation before any promotion | Blocked on EHN2-6g | Phase 4h |
+| EHN2-6g | Extract reusable EHN-2 candidate synapse rule and test its mathematical contract | Implemented; awaiting CI | `src/candidates/balanced-neutral-stdp.mjs`, `test/balanced-neutral-stdp.test.mjs` |
+| EHN2-6h | Validate candidate persistence, resource use and further-task transfer | Blocked on EHN2-6g CI | Phase 4h |
 
 ## Preservation check
 
