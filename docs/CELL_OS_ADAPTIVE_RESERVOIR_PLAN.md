@@ -1,6 +1,6 @@
 # CELL-OS Software Adaptive Reservoir — Agile Research Plan
 
-**Status:** R001 implementation is present on PR #113; consolidated BRAIN-OS CI and experiment metrics are pending. R002 has not started.  
+**Status:** R001 fixed-reservoir baseline is implemented and passed exact-head BRAIN-OS CI. The initial single-seed delayed-bit result beats the persistence baseline; independent review and multi-seed confirmation remain pending. R002 has not started.  
 **Parent plan:** [BRAIN-OS Master Plan](BRAIN_OS_MASTER_PLAN.md).  
 **Scope:** software-only experiments on an ordinary CPU. No physical devices, memristors, spin waves, quantum hardware, or specialist equipment.
 
@@ -111,20 +111,21 @@ A useful reservoir result is evidence of a particular computational advantage on
 | R001 implementation | PR [#113](https://github.com/kjagan75/brain-os-cell-os1/pull/113), branch `experiment/r001-fixed-software-reservoir` | Implemented; review pending |
 | Runtime | Node.js 20+, dependency-free | Implemented |
 | Experiment | Fixed 100-cell sparse recurrent network, nonlinear state update, ridge readout, delayed-bit recall, separate generated train/test sequences and persistence baseline | Implemented |
-| Automated validation | Added to the existing BRAIN-OS CI workflow; awaiting an exact-head run | Pending |
-| Scientific result | No measured R001 result accepted yet | Pending |
-| R002 adaptive reservoir | Must wait for reproducible R001 evidence and review | Not started |
+| Automated validation | Exact-head BRAIN-OS CI [#48733393387](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48733393387) passed on commit `6fda1a6f9463263fd60497cdabbe3182918c3a8d`; core regression, R001 tests, experiment and artifact upload succeeded | Passed |
+| Scientific result | Seed 42; 5-step delayed-bit recall; 3,720 training samples and 1,860 test samples; reservoir accuracy 80.0538% vs persistence baseline 49.3011% (+30.7527 percentage points) | Initial positive result; confirmation pending |
+| R002 adaptive reservoir | Must wait for independent review and multi-seed confirmation | Not started |
 
-The implementation is intentionally isolated: it does not change E001/E002, add another memory store, use Qwen/LLM, touch E005.3 held-out data or introduce physical hardware. CI success will establish software reproducibility and invariants, not by itself establish scientific usefulness.
+The measured result is limited to this synthetic task and one fixed seed. The 1,860 test samples come from 12 generated sequences and are temporally correlated; they are not 1,860 independent trials. This result is evidence of delayed-input information being recoverable from this reservoir on this setup, not evidence of general reasoning or intelligence.
+
+The implementation is intentionally isolated: it does not change E001/E002, add another memory store, use Qwen/LLM, touch E005.3 held-out data or introduce physical hardware. The successful CI run establishes the tested software path and invariants; scientific generalisation still needs confirmation.
 
 - [x] Inspect existing cell implementations, experiment conventions, package scripts and CI.
 - [x] Identify the smallest safe location for the isolated R001 experiment.
 - [x] Write the one-task delayed-bit input/output contract and persistence baseline metric.
 - [x] Implement fixed 100-cell recurrent state updates and a ridge-regression readout.
-- [x] Add initial deterministic tests for PRNG, repeatability, output bounds and invalid configuration.
-- [ ] Add explicit tests for finite-state invariants, input/order sensitivity and train/test isolation.
-- [ ] Run R001 and the existing relevant tests through exact-head BRAIN-OS CI.
-- [ ] Record measured metrics, limitations, exact commit and CI result.
+- [x] Add deterministic tests for PRNG, repeatability, output bounds, invalid configuration, finite states, input/order sensitivity and disjoint train/test seed schedules.
+- [x] Run R001 and the existing relevant tests through exact-head BRAIN-OS CI.
+- [x] Record measured metrics, limitations, exact commit and CI result.
 - [ ] Independently review the evidence before authorising R002.
 
 **Agile rule:** deliver R001 as one small end-to-end increment. Do not split it into a long sequence of architecture-only steps. Do not start R002 until R001 has a reproducible result and review.
