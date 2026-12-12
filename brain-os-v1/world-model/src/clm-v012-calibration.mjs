@@ -204,6 +204,8 @@ export function runClmV012Calibration() {
       candidateA: { key: candidateA.selected.key, options: candidateA.selected.options },
       candidateB: { key: candidateB.selected.key, options: candidateB.selected.options,
         alphaRule: 'alpha = alphaMax(training partition, rho) * alphaFraction' },
+      protocolId: 'CLM-V0.1.2-FROZEN-VALIDATION-PROTOCOL',
+      sourceCommit: process.env.BRAIN_OS_SOURCE_COMMIT ?? process.env.GITHUB_SHA ?? null,
       selectedAt: new Date().toISOString(),
       note: 'Freeze this record and source commit before any confirmatory run.'
     },
