@@ -59,4 +59,23 @@ This supports bounded nonlinear feature selection and held-out predictive transf
 - Review identifies a conditional-gain correction for correlated features, an explicit complexity objective, and a comparison with elastic-net sparse readout.
 - Protocol defines disjoint development (2001–2010), calibration (2101–2120), confirmatory interaction (3001–3020) and confirmatory null (4001–4020) seed ranges.
 - **Document approval:** User approved both v0.1.2 documents on 2026-12-12. The mathematical review and frozen protocol are accepted as the specification for the next increment.
-- **Implementation status:** v0.1.2 code changes, calibration and confirmatory evaluation have not yet been performed. This approval does not authorise benchmark execution, held-out evaluation, merge or integration; implementation should begin as a separate explicitly requested step.
+- **Implementation status:** Candidate A and B are implemented on this isolated branch. Development-only correctness and smoke validation passed in CI run #48974822688. Calibration and confirmatory evaluation have not been run. No merge or integration has occurred.
+
+## v0.1.2 implementation
+
+- Added `src/clm-v012-selectors.mjs` with Candidate A conditional forward selection using Cholesky solves, Schur-complement conditional gains, near-zero-energy rejection and the explicit complexity objective.
+- Added Candidate B deterministic elastic-net coordinate descent, training-only centring/scaling, zero-variance handling, deterministic alpha-max and 20-point logarithmic alpha grid.
+- Both models retain sufficient statistics only. SQLite persistence restores exact predictions and supports another observation/update after restart.
+- Added correctness fixtures for direct conditional-gain agreement, duplicate and near-collinear candidates, elastic-net closed-form reference agreement, train-only scaling, zero-variance columns, finite outputs and SQLite resume.
+- Added a development-only ten-seed sweep restricted to seeds 2001–2010. No calibration or confirmatory seed was used.
+- World-model test suite: **55/55 passed**.
+- Development-only mean MAE: Candidate A **0.21419** (mean 13.7 terms; 11.36 ms), Candidate B **0.11261** (mean 23.0 terms; 24.86 ms). These fixed smoke settings are not calibrated and are not acceptance evidence. Candidate B exceeds the 16-term compactness limit at its smoke setting.
+- Full applicable CI run: [#48974822688 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48974822688).
+- Development report: [CLM v0.1.2 Development Results](CLM-REPRESENTATION-DISCOVERY-RESULTS-V0.1.2-DEV.md).
+
+## Remaining v0.1.2 stages
+
+1. Implement and review the calibration/confirmatory harness, controls, stability reporting and resource measurements against the frozen protocol.
+2. Run calibration seeds 2101–2120 only after explicit authorisation to execute calibration; record and freeze one global configuration per candidate.
+3. Run confirmatory interaction seeds 3001–3020 and null seeds 4001–4020 only after separate explicit authorisation.
+4. Review every scientific acceptance gate before any PR, merge or integration.
