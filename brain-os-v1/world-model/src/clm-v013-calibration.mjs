@@ -6,7 +6,7 @@ import { fitConditionalForward, fitElasticNet, elasticNetAlphaMax, elasticNetAlp
 import { generateRows } from './representation-discovery-world.mjs';
 
 export const CLM_V013_CALIBRATION_SEEDS = Object.freeze(Array.from({ length: 20 }, (_, i) => 5101 + i));
-export const CLM_V013_SOLVER = Object.freeze({ coefficientTolerance: 1e-8, kktTolerance: 1e-7, maxIterations: 20000, zeroCoefficientEpsilon: 1e-10 });
+export const CLM_V013_SOLVER = Object.freeze({ coefficientChangeTolerance: 1e-7, kktTolerance: 1e-7, maxIterations: 20000, zeroCoefficientEpsilon: 1e-10 });
 export const CLM_V012_A_KAPPAS = Object.freeze([0.25, 0.5, 1, 2, 4, 8]);
 export const CLM_V012_B_RHOS = Object.freeze([0.25, 0.5, 0.75, 1]);
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -75,7 +75,7 @@ function fitConfiguration(trainingRows, configuration, initialCoefficients = nul
     : fitElasticNet(trainingRows, {
       rho: configuration.options.rho,
       alpha: elasticNetAlphaMax(trainingRows, configuration.options.rho) * configuration.options.alphaFraction,
-      tolerance: CLM_V013_SOLVER.coefficientTolerance,
+      tolerance: CLM_V013_SOLVER.coefficientChangeTolerance,
       kktTolerance: CLM_V013_SOLVER.kktTolerance,
       maxIterations: CLM_V013_SOLVER.maxIterations,
       initialCoefficients,
