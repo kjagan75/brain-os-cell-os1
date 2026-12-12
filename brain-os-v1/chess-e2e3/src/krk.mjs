@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { Chess } from 'chess.js';
+import { Chess } from './krk-rules.mjs';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const sq = (name) => ({ f: name.charCodeAt(0) - 97, r: Number(name[1]) - 1 });
