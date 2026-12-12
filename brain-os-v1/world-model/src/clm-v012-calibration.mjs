@@ -66,12 +66,14 @@ export function buildClmV012CalibrationGrid(trainingRows) {
   return [...candidateA, ...candidateB];
 }
 
-function fitConfiguration(trainingRows, configuration) {
+function fitConfiguration(trainingRows, configuration, initialCoefficients = null, warmStartFromAlphaIndex = null) {
   return configuration.method === 'A'
     ? fitConditionalForward(trainingRows, { kappa: configuration.options.kappa })
     : fitElasticNet(trainingRows, {
       rho: configuration.options.rho,
-      alpha: elasticNetAlphaMax(trainingRows, configuration.options.rho) * configuration.options.alphaFraction
+      alpha: elasticNetAlphaMax(trainingRows, configuration.options.rho) * configuration.options.alphaFraction,
+      initialCoefficients,
+      warmStartFromAlphaIndex
     });
 }
 
@@ -114,11 +116,11 @@ export function summariseClmV012Stability(models, evaluationRows) {
   };
 }
 
-function evaluateConfiguration(trainingRows, blocks, configuration) {
+function evaluateConfiguration(trainingRows, blocks, configuration, seed, initialCoefficients = null, warmStartFromAlphaIndex = null) {
   const started = performance.now();
   const cpuBefore = cpuUsage();
   const heapBefore = memoryUsage().heapUsed;
-  const model = fitConfiguration(trainingRows, configuration);
+  const model = fitConfiguration(trainingRows, configuration, initialCoefficients, warmStartFromAlphaIndex);
   const cpu = cpuUsage(cpuBefore);
   return {
     model,
@@ -130,7 +132,11 @@ function evaluateConfiguration(trainingRows, blocks, configuration) {
     cpuUserMicros: cpu.user,
     cpuSystemMicros: cpu.system,
     heapDeltaBytes: memoryUsage().heapUsed - heapBefore,
-    solverIterations: model.iterations ?? 0
+    solverIterations: model.iterations ?? 0,
+    kktResidual: model.kktResidual ?? null,
+    maximumCoefficientChange: model.maximumCoefficientChange ?? null,
+    warmStarted: model.warmStarted ?? false,
+    seed
   };
 }
 
@@ -142,9 +148,34 @@ function evaluateConfiguration(trainingRows, blocks, configuration) {
 export function runClmV012Calibration() {
   const seedData = CLM_V012_CALIBRATION_SEEDS.map(generateCalibrationSeed);
   const configurations = buildClmV012CalibrationGrid(seedData[0].trainingRows);
+  const warmStarts = new Map();
   const results = configurations.map(configuration => {
     const perSeed = seedData.map(({ seed, trainingRows, blocks }) => {
-      const evaluation = evaluateConfiguration(trainingRows, blocks, configuration);
+      const warmKey = configuration.method === 'B' ? `${seed}:${configuration.options.rho}` : null;
+      const previous = warmKey ? warmStarts.get(warmKey) : null;
+      let evaluation;
+      try {
+        evaluation = evaluateConfiguration(
+          trainingRows, blocks, configuration, seed,
+          previous?.coefficients ?? null, previous?.alphaIndex ?? null
+        );
+      } catch (error) {
+        const context = {
+          seed, configuration: configuration.key, method: configuration.method,
+          rho: configuration.options.rho ?? null,
+          alphaIndex: configuration.options.alphaIndex ?? null,
+          alphaFraction: configuration.options.alphaFraction ?? null,
+          alphaMax: configuration.method === 'B' ? elasticNetAlphaMax(trainingRows, configuration.options.rho) : null,
+          solverDiagnostics: error.diagnostics ?? null
+        };
+        error.message = `CLM calibration fit failed: ${JSON.stringify(context)}; ${error.message}`;
+        error.calibrationContext = context;
+        throw error;
+      }
+      if (warmKey) warmStarts.set(warmKey, {
+        coefficients: evaluation.model.standardizedCoefficients.slice(),
+        alphaIndex: configuration.options.alphaIndex
+      });
       return {
         seed, blockMae: evaluation.blockMae,
         meanMae: mean(evaluation.blockMae),
@@ -152,6 +183,12 @@ export function runClmV012Calibration() {
         selected: evaluation.selected,
         alpha: evaluation.model.alpha ?? null,
         alphaMax: configuration.method === 'B' ? elasticNetAlphaMax(trainingRows, configuration.options.rho) : null,
+        solver: {
+          iterations: evaluation.solverIterations,
+          kktResidual: evaluation.kktResidual,
+          maximumCoefficientChange: evaluation.maximumCoefficientChange,
+          warmStarted: evaluation.warmStarted
+        },
         resources: {
           elapsedMs: evaluation.elapsedMs, cpuUserMicros: evaluation.cpuUserMicros,
           cpuSystemMicros: evaluation.cpuSystemMicros, heapDeltaBytes: evaluation.heapDeltaBytes,
