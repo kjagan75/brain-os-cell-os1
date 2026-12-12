@@ -15,10 +15,11 @@ function shuffle(values,seed){let s=seed>>>0;const rand=()=>{s=(1664525*s+101390
 export function runDiscoveryBenchmark(seedCount=20){
  const perSeed=[];
  for(let seed=1;seed<=seedCount;seed++){
-  const warm=generateRows({seed:seed*101+3,count:700,actionMode:'isolated'});
-  const discovery=generateRows({seed:seed*101+7,count:40,actionMode:'joint'});
+  const mapSeed=seed*101+1;
+  const warm=generateRows({seed:seed*101+3,mapSeed,count:700,actionMode:'isolated'});
+  const discovery=generateRows({seed:seed*101+7,mapSeed,count:40,actionMode:'joint'});
   const train=[...warm,...discovery];
-  const held=generateRows({seed:seed*101+11,count:500,actionMode:'joint'});
+  const held=generateRows({seed:seed*101+11,mapSeed,count:500,actionMode:'joint'});
   const adaptive=new OnlineFeatureDiscovery();
   let prequential=0;
   for(const row of train){const p=adaptive.predict(row.x,row.action);prequential+=Math.abs(row.y-p);adaptive.observe(row.x,row.action,row.y);}
@@ -29,7 +30,8 @@ export function runDiscoveryBenchmark(seedCount=20){
   const shuffledY=shuffle(train.map(x=>x.y),seed*31);
   const shuffledRows=train.map((r,i)=>({...r,y:shuffledY[i]}));
   const shuffled=fitLinear(shuffledRows,true);
-  const nullRows=generateRows({seed:seed*101+17,count:740,gamma:0,actionMode:'isolated'}).concat(generateRows({seed:seed*101+19,count:40,gamma:0,actionMode:'joint'}));
+  const nullMapSeed=seed*101+2;
+  const nullRows=generateRows({seed:seed*101+17,mapSeed:nullMapSeed,count:700,gamma:0,actionMode:'isolated'}).concat(generateRows({seed:seed*101+19,mapSeed:nullMapSeed,count:40,gamma:0,actionMode:'joint'}));
   const nullModel=new OnlineFeatureDiscovery();for(const r of nullRows)nullModel.accumulate(r.x,r.action,r.y);nullModel.refit();
   const interactionSelected=adaptive.selected.some(i=>i>=63);
   const nullInteractionSelected=nullModel.selected.some(i=>i>=63);
@@ -44,7 +46,7 @@ export function runDiscoveryBenchmark(seedCount=20){
    selectedFeatures:adaptive.selected.filter(i=>i>=11),selectedCount:adaptive.selected.length,
    interactionFeatureSelected:interactionSelected,nullInteractionFeatureSelected:nullInteractionSelected,
    updates:adaptive.updates,parameterCount:adaptive.parameterCount,retainedObservationRows:adaptive.retainedObservationRows,
-   nullHeldOutMae:evaluate(r=>nullModel.predict(r.x,r.action),generateRows({seed:seed*101+23,count:300,gamma:0,actionMode:'joint'}))
+   nullHeldOutMae:evaluate(r=>nullModel.predict(r.x,r.action),generateRows({seed:seed*101+23,mapSeed:nullMapSeed,count:300,gamma:0,actionMode:'joint'}))
   });
  }
  const names=['adaptive','linear','randomFeatures','shuffledOutcome','actionBlind'];
