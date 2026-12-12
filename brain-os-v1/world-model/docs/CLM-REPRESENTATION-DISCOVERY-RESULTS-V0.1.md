@@ -1,6 +1,7 @@
 # CLM v0.1 Representation Discovery — Initial Results
 
 **Workflow:** [BRAIN-OS CI run 48970616848](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48970616848)  
+**Per-seed benchmark artifact:** [Download benchmark JSON](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48970616848/artifacts/16615435228)  
 **Commit tested:** `2786fd8c9fa34e0e63c7b44c49e099324c277eeb`  
 **Status:** Technical tests passed; scientific result is promising but partial.
 
