@@ -130,6 +130,7 @@ jobs:
       - name: Run frozen 20-seed E2E-2 confirmatory benchmark
         run: npm run e2e-2:representation-adaptation --prefix brain-os-v1/world-model | tee e2e-2-representation-adaptation-results.json
       - name: Retain E2E-2 per-seed measurements
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: brain-os-e2e-2-representation-adaptation-results
