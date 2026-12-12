@@ -33,8 +33,8 @@ test('active-set repairs inactive KKT violators and reaches full-coordinate opti
 test('active-set solver is deterministic and warm/cold solutions agree in objective',()=>{
   const rows=seed5001TrainingRows(),rho=1;
   const alpha=elasticNetAlphaGrid(elasticNetAlphaMax(rows,rho),20)[14];
-  const a=fitElasticNetActiveSet(rows,{alpha,rho});
-  const b=fitElasticNetActiveSet(rows,{alpha,rho});
+  const a=fitElasticNetActiveSet(rows,{alpha,rho,order:'largest-violation'});
+  const b=fitElasticNetActiveSet(rows,{alpha,rho,order:'largest-violation'});
   assert.equal(a.objective,b.objective);
   assert.equal(a.kktResidual,b.kktResidual);
   assert.deepEqual(a.standardizedCoefficients,b.standardizedCoefficients);
@@ -43,7 +43,7 @@ test('active-set solver is deterministic and warm/cold solutions agree in object
 test('OSQP independently solves the exact seed-5001 elastic-net objective',()=>{
   const rows=seed5001TrainingRows(),rho=1;
   const alpha=elasticNetAlphaGrid(elasticNetAlphaMax(rows,rho),20)[14];
-  const model=fitElasticNetActiveSet(rows,{alpha,rho});
+  const model=fitElasticNetActiveSet(rows,{alpha,rho,order:'largest-violation'});
   const problem=buildClmV013ElasticProblem(rows,rho);
   const payload=JSON.stringify({...problem,alpha});
   const py=spawnSync(process.env.PYTHON??'python3',['brain-os-v1/world-model/test/clm-v013-osqp-reference.py'],{input:payload,encoding:'utf8'});
@@ -87,4 +87,16 @@ test('active-set model survives SQLite restart and continues learning without ra
     assert.equal(Object.hasOwn(restored.toJSON().stats,'rows'),false);
     reader.close();
   } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('cyclic ordering failure is retained as a diagnostic, not hidden by tolerance changes',()=>{
+  const rows=seed5001TrainingRows(),rho=1;
+  const alpha=elasticNetAlphaGrid(elasticNetAlphaMax(rows,rho),20)[14];
+  assert.throws(()=>fitElasticNetActiveSet(rows,{alpha,rho,order:'cyclic'}),error=>{
+    assert.match(error.message,/did not converge/);
+    assert.equal(error.diagnostics.order,'cyclic');
+    assert.equal(error.diagnostics.iterations,20000);
+    assert.ok(error.diagnostics.kktResidual>1e-7);
+    return true;
+  });
 });
