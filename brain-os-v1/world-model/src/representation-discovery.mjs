@@ -3,7 +3,6 @@ const SENSOR_COUNT = 8;
 const ACTION_COUNT = 2;
 const FEATURE_COUNT = 64;
 const RIDGE = 1e-5;
-
 const dot = (a,b) => a.reduce((s,v,i)=>s+v*b[i],0);
 
 function solve(matrix, vector) {
@@ -32,16 +31,18 @@ export function candidateFeatures(x, action) {
 }
 
 export class OnlineFeatureDiscovery {
-  constructor(state) {
-    this.n=state?.n??0;
-    this.gram=state?.gram?state.gram.map(r=>r.slice()):Array.from({length:FEATURE_COUNT},()=>Array(FEATURE_COUNT).fill(0));
-    this.cross=state?.cross?state.cross.slice():Array(FEATURE_COUNT).fill(0);
-    this.y2=state?.y2??0;
-    this.selected=state?.selected?state.selected.slice():Array.from({length:BASE_COUNT},(_,i)=>i);
-    this.weights=state?.weights?state.weights.slice():Array(BASE_COUNT).fill(0);
-    this.maxSelected=state?.maxSelected??16;
-    this.updates=state?.updates??0;
-    this.lastPrediction=state?.lastPrediction??0;
+  constructor(state={}) {
+    this.n=state.n??0;
+    this.gram=state.gram?state.gram.map(r=>r.slice()):Array.from({length:FEATURE_COUNT},()=>Array(FEATURE_COUNT).fill(0));
+    this.cross=state.cross?state.cross.slice():Array(FEATURE_COUNT).fill(0);
+    this.y2=state.y2??0;
+    this.selected=state.selected?state.selected.slice():Array.from({length:BASE_COUNT},(_,i)=>i);
+    this.weights=state.weights?state.weights.slice():Array(BASE_COUNT).fill(0);
+    this.maxSelected=state.maxSelected??16;
+    this.selectionPenalty=state.selectionPenalty??1;
+    if(!(this.selectionPenalty>0))throw new Error('selectionPenalty must be positive');
+    this.updates=state.updates??0;
+    this.lastPrediction=state.lastPrediction??0;
   }
   predict(x,action) {
     const f=candidateFeatures(x,action);
@@ -68,7 +69,7 @@ export class OnlineFeatureDiscovery {
     let weights=this.fitSelected(selected);
     const baseSse=Math.max(0,this.y2-dot(weights,selected.map(i=>this.cross[i])));
     const residualVariance=baseSse/Math.max(1,this.n-BASE_COUNT);
-    const threshold=Math.max(1e-9,residualVariance*Math.log(Math.max(3,this.n)));
+    const threshold=Math.max(1e-9,residualVariance*Math.log(Math.max(3,this.n))*this.selectionPenalty);
     const chosen=new Set(selected);
     while(selected.length<this.maxSelected){
       let best=-1,bestGain=threshold;
@@ -89,12 +90,12 @@ export class OnlineFeatureDiscovery {
     return solve(matrix,indices.map(i=>this.cross[i]));
   }
   toJSON() {
-    return {version:1,n:this.n,gram:this.gram,cross:this.cross,y2:this.y2,selected:this.selected,weights:this.weights,maxSelected:this.maxSelected,updates:this.updates,lastPrediction:this.lastPrediction};
+    return {version:2,n:this.n,gram:this.gram,cross:this.cross,y2:this.y2,selected:this.selected,weights:this.weights,maxSelected:this.maxSelected,selectionPenalty:this.selectionPenalty,updates:this.updates,lastPrediction:this.lastPrediction};
   }
   static fromJSON(value) {
-    if(value?.version!==1||!Array.isArray(value.gram)||value.gram.length!==FEATURE_COUNT||!Array.isArray(value.cross)||value.cross.length!==FEATURE_COUNT)
+    if(![1,2].includes(value?.version)||!Array.isArray(value.gram)||value.gram.length!==FEATURE_COUNT||!Array.isArray(value.cross)||value.cross.length!==FEATURE_COUNT)
       throw new Error('invalid persisted feature-discovery model');
-    return new OnlineFeatureDiscovery(value);
+    return new OnlineFeatureDiscovery({...value,selectionPenalty:value.selectionPenalty??1});
   }
   get parameterCount(){return this.selected.length;}
   get retainedObservationRows(){return 0;}
