@@ -81,9 +81,21 @@ This supports bounded nonlinear feature selection and held-out predictive transf
 - Harness documentation: [CLM v0.1.2 Calibration Harness](CLM-CALIBRATION-HARNESS-V0.1.2.md).
 - **Execution boundary:** calibration seeds 2101–2120 have not been generated or evaluated. Confirmatory interaction/null seeds 3001–3020 and 4001–4020 remain untouched.
 
+## v0.1.2 confirmatory evaluator and controls implementation
+
+- Added `src/clm-v012-confirmatory.mjs` as a separate manual evaluator. It consumes the calibration JSON and validates both frozen candidate settings, the protocol identifier, partition dimensions and 40-character calibration source commit.
+- Added confirmatory controls: fixed 11-term linear baseline; frozen v0.1.1 selector with calibration-only penalty choice; deterministic random-feature controls matched to each candidate's nonlinear feature count; shuffled-training-outcome controls that permute training outcomes only; and a fixed action-blind baseline.
+- Added null-world scoring using the already-frozen A/B configurations without retuning. The null interaction coefficient is zero and the held-out stream is independent.
+- Added paired seed-level Student t intervals, relative/absolute improvements, feature-count and feature-identity summaries, family-level rates, leave-one-calibration-block-out stability, null false-selection Wilson intervals, and registered acceptance gates.
+- Added per-candidate CPU, elapsed, heap, SQLite bytes, parameter count, solver iteration, exact restart, continued-update and raw-row-retention diagnostics. Non-finite models and elastic-net non-convergence stop the run.
+- Added a persistent exclusive one-shot marker and output reservation before confirmatory data generation. A failed/interrupted run remains consumed; do not remove the marker or retry these seeds.
+- Added synthetic-only freeze/partition contract tests and the manual command `clm:discovery:v012:confirm`. Neither calibration nor confirmatory command is wired into CI.
+- Evaluator documentation: [CLM v0.1.2 Confirmatory Evaluator](CLM-CONFIRMATORY-EVALUATOR-V0.1.2.md).
+- **Execution boundary:** calibration seeds 2101–2120 and confirmatory interaction/null seeds 3001–3020 / 4001–4020 have not been generated or evaluated by these new commands.
+
 ## Remaining v0.1.2 stages
 
-1. Complete CI validation of the calibration harness helpers without invoking the calibration command.
-2. Run calibration seeds 2101–2120 only after explicit authorisation; record and freeze one global configuration per candidate.
-3. Build/verify confirmatory controls and reporting, then run confirmatory interaction seeds 3001–3020 and null seeds 4001–4020 only after separate explicit authorisation.
+1. Complete CI validation of the evaluator's synthetic contract tests; do not execute calibration or confirmatory commands.
+2. Obtain explicit authorisation and run calibration seeds 2101–2120 once; review and archive the resulting freeze JSON and exact source commit.
+3. Obtain separate explicit authorisation, then execute the one-shot confirmatory evaluator once. Do not retry or tune against confirmatory outcomes.
 4. Review every scientific acceptance gate before any PR, merge or integration.
