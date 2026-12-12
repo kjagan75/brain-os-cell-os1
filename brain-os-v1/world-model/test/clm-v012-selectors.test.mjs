@@ -101,7 +101,8 @@ test('zero-variance columns are excluded and all fitted outputs are finite', () 
     x: [i / 30, 0, 0, 0, 0, 0, 0, 0], action: [0, 0], y: i / 30
   }));
   const model = fitElasticNet(rows, { alpha: elasticNetAlphaMax(rows, 0.75) * 0.1, rho: 0.75 });
-  assert.equal(model.standardization.activeColumns.filter(Boolean).length, 1);
+  // x[0] and its square vary; every other candidate column is constant.
+  assert.equal(model.standardization.activeColumns.filter(Boolean).length, 2);
   assert.ok(model.coefficients.every(Number.isFinite));
   assert.ok(Number.isFinite(model.intercept));
 });
