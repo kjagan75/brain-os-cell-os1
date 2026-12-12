@@ -12,7 +12,7 @@ test("world exposes coupled relationships and changes only B to C", () => {
 
 test("learner recovers coupled coefficients from observations", () => {
   const random = makeRng(12);
-  const rows = Array.from({ length: 200 }, () => sampleWorld(random, PRE));
+  const rows = Array.from({ length: 2000 }, () => sampleWorld(random, PRE));
   const learner = fitFromRows(rows);
   assert.ok(Math.abs(learner.aToB - PRE.aToB) < 0.02);
   assert.ok(Math.abs(learner.aToC - PRE.aToC) < 0.02);
