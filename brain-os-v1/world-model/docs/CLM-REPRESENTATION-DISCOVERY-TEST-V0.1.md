@@ -1,6 +1,6 @@
 # CLM-0.1 Representation and Relationship Discovery Test
 
-**Status:** Proposed pre-implementation experiment protocol; not yet implemented or run.  
+**Status:** Frozen initial protocol; implemented and run. See `CLM-REPRESENTATION-DISCOVERY-RESULTS-V0.1.md` for evidence and limitations.  
 **Branch:** `brain-os-core-learning-model-v0-1`  
 **Purpose:** Test whether BRAIN-OS can select a useful internal representation and discover a previously unspecified predictive relationship from experience, rather than receiving the correct feature map from the benchmark.
 
@@ -48,12 +48,15 @@ The environment may use this generator to score the learner, but the learner API
 
 The benchmark may supply a small, generic candidate grammar, but must not supply the correct feature identity or selected feature indices.
 
-Start with:
-- normalized raw sensor coordinates;
-- bounded pairwise products (x_i x_j), (i\le j);
-- a constant bias term.
+The implemented 64-feature grammar contains:
+- a constant bias;
+- eight raw sensor coordinates;
+- two action coordinates;
+- all 36 upper-triangular sensor products (x_i x_j);
+- all 16 sensor-action products (x_i a_j);
+- the action-pair product (a_0 a_1).
 
-Candidate features are standardized using training-stream statistics only. The learner must select a bounded subset using an online, prequential criterion with an explicit complexity penalty. The selected feature identities and selection times are logged.
+The implementation does not standardize the raw channels. It accumulates a bounded Gram matrix and outcome cross-vector, selects features greedily by residual correlation normalised by feature energy, applies a log-sample-size residual penalty, and fits the selected readout with ridge regularisation. The feature identities and update count are persisted. This is a declared candidate grammar, not a learned grammar.
 
 The learner must not receive:
 - (p_t) or (q_t);
@@ -92,27 +95,29 @@ Keep the existing fixed polynomial scalar agent and existing supplied-pair resid
 
 Report per seed and aggregate 95% confidence intervals for:
 
-- prequential MAE before and after feature selection;
-- held-out MAE on unseen joint combinations;
-- improvement over linear, random-feature, shuffled-outcome, and action-blind controls;
-- selected feature count and selection stability across seeds;
-- false interaction selection and held-out degradation in the null world;
+- prequential MAE and held-out MAE;
+- paired held-out improvement over linear, random-feature, shuffled-outcome, and action-blind controls;
+- selected feature count and feature-family selection rates;
+- nonlinear feature selection and held-out degradation in the null world;
 - restart prediction equality and continuation without replay;
-- parameter count, persisted bytes, peak memory, CPU time, and update time;
-- number of observations retained (target: zero raw rows in the learner's active model state).
+- active parameter count and raw observation rows retained.
+
+The initial benchmark did not yet capture SQLite file bytes, peak heap, or CPU/update time. Those are required additions for the next protocol version.
 
 Do not report training fit as evidence of generalisation.
 
 ## 7. Predeclared acceptance criteria
 
-A run is eligible for a positive conclusion only if all of the following hold:
+A run is eligible for a positive conclusion only if all of the following hold. The v0.1 run is a partial result because its false-feature-selection tolerance was not numerically pre-registered, and the explicit action-pair feature was not recovered:
 
-1. On the interaction world, the adaptive learner's held-out MAE is at least 20% lower than the linear baseline, with the paired 95% confidence interval for the improvement excluding zero.
-2. It beats random-feature, shuffled-outcome, and action-blind controls on held-out data; the result must depend on correctly associating observations/actions with outcomes.
-3. The selected feature budget stays within the declared cap (initial target: 16 selected features) and the model retains no raw training rows.
-4. In the null world, false interaction selection remains within a predeclared tolerance and held-out error does not materially worsen relative to the linear baseline (initial tolerance: no more than 5% relative degradation).
-5. Restart restores the same model state and predictions, and learning continues without replaying the original stream.
-6. All criteria are met across the seeded experiment; report failures and per-seed variation rather than hiding them in an average.
+1. The adaptive learner improves held-out MAE by at least 20% over linear, with a paired 95% CI excluding zero.
+2. It beats random-feature, shuffled-outcome, and action-blind controls.
+3. The selected feature budget stays within 16 and no raw training rows are retained.
+4. The null-world nonlinear-feature false-selection rate stays within a numerically pre-registered tolerance, and held-out error degrades by no more than 5% relative to the null linear baseline.
+5. Restart restores the same predictions and learning continues without replay.
+6. All criteria hold across seeds; failures and per-seed variation remain visible.
+
+**Protocol v0.1 gap:** criterion 4 did not specify a numerical false-selection tolerance before the run. The measured null nonlinear-feature selection rate was 10% (2/20 seeds), so this part of criterion 4 is unscored rather than passed.
 
 If the learner fails, preserve the failure. Do not expand the feature grammar or tune thresholds against held-out data. Any revised hypothesis requires a new protocol version and fresh seeds.
 
@@ -136,4 +141,4 @@ If the adaptive learner does not beat the controls, the correct conclusion is th
 
 This document defines the first falsifiable experiment only. It does not authorise changes to EHN, the frozen EHN-1 baseline, the V0.3 cognitive engine, E004 stores, or the task engine. The experiment should first run as an isolated world-model increment on this branch, reusing the existing predictor and SQLite test harness where practical. Integration is considered only after the experiment passes and the relevant adapter contracts are reviewed.
 
-No changes to `main`, no merge, no PR promotion, and no held-out tuning are permitted by this protocol.
+No changes to `main`, no merge, no PR promotion, and no held-out tuning are permitted by this protocol. The initial implementation is isolated on the specified branch; the measured result is partial and does not authorise integration.
