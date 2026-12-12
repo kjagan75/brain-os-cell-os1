@@ -8,7 +8,7 @@ import { runBenchmark } from "../src/benchmark.mjs";
 test("Bayesian identifier updates only from intervention and observed response", () => {
   const learner = new MechanismIdentifier();
   const random = makeRng(22);
-  for (let i = 0; i < 8; i++) learner.update(-1, noisyResponse(-1, -1, random));
+  for (let i = 0; i < 8; i++) learner.update(0, noisyResponse(-1, 0, random));
   assert.equal(learner.prediction(), -1);
   assert.ok(learner.confidence() > 0.99);
 });
@@ -16,7 +16,7 @@ test("Bayesian identifier updates only from intervention and observed response",
 test("information gain selects a discriminative intervention", () => {
   const learner = new MechanismIdentifier();
   assert.ok(Number.isFinite(learner.expectedInformationGain(-1)));
-  assert.ok(Number.isFinite(learner.selectIntervention()));
+  assert.equal(learner.selectIntervention(), 0);
 });
 
 test("independent polynomial model learns and predicts a mechanism", () => {
