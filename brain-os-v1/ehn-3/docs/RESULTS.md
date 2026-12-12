@@ -140,3 +140,12 @@ An initial run #24 exposed one test assertion that expected a multi-channel resi
 **Interpretation:** implementation and regression checks pass. No development scenario benchmark or scientific acceptance claim has yet been made for EHN-3.3.1. Common-mode analysis is diagnostic only and is not yet demonstrated to separate meaningful coordinated signals from correlated noise. Parameters remain provisional. Do not access held-out data or tune against historical held-out seeds. Next: run a development-only matched scenario comparison against EHN-1 and EHN-3.3 v0.1, then freeze parameters and numerical acceptance margins before requesting any fresh held-out evaluation.
 
 Preservation: EHN-1, EHN-3.1, EHN-3.2 and EHN-3.3 v0.1 remain unchanged; `main` was not modified; no merge or promotion was performed.
+
+
+## EHN-3.3.2 matched development comparison — execution pending
+
+Added `src/run-ehn332-comparison.mjs`, `npm run experiment:ehn332`, and protocol `docs/EHN3-3-2-DEVELOPMENT-COMPARISON.md`. The workflow now runs this comparison after EHN-3.3.1 pathway tests.
+
+The runner compares frozen EHN-1, preserved EHN-3.3 v0.1 and EHN-3.3.1 using identical per-seed input frames across four development scenarios: single-channel pulses versus sustained single-channel noise; coordinated pulses versus common-mode noise; ordered repeated patterns versus irregular bursts; and weak probes after sustained stimulation. It reports event recall, negative-tick false-positive rate, detection latency, firing rate, elapsed CPU time, descriptive heap delta and EHN-3.3.1 pathway score distributions.
+
+**Status:** code and workflow changes are committed; the first CI execution is pending. No benchmark result is claimed yet. This is development-only, with no held-out data or parameter tuning. The benchmark labels are synthetic task labels, not semantic understanding. No merge, promotion or change to EHN-1 was made.
