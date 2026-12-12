@@ -152,10 +152,10 @@ The active-set/OSQP implementation is complete as an isolated experiment, but th
 - Implementation requires separate approval; this design document does not authorise code or execution.
 
 ### Track 2 — End-to-end learning proof
-- Proposed first task: [BRAIN-OS End-to-End Key/Lock Transfer Benchmark](BRAIN-OS-END-TO-END-KEY-LOCK-BENCHMARK.md).
+- Implemented and validated: [BRAIN-OS End-to-End Key/Lock Transfer Benchmark](BRAIN-OS-END-TO-END-KEY-LOCK-BENCHMARK.md); results: [Key/Lock E2E Results](BRAIN-OS-KEY-LOCK-E2E-RESULTS.md).
 - Use a deterministic numeric key/lock environment, not full chess, for the first integrated test. It exercises observe, predict, action, outcome, prediction error, update, SQLite persistence, restart and held-out transfer with low implementation overhead.
 - This is a separate integration workstream and can validate the existing learning/memory pipeline without waiting for the FISTA scientific acceptance gate, provided the benchmark labels the learner version and its known limitations.
-- The first result must be explicitly classified as an integration/transfer demonstration, not CLM v0.1.3 acceptance and not AGI evidence.
+- Result: frozen CLM v0.1.1 selected one nonlinear sensor-pair feature; held-out MAE was approximately 5.21e-7 and policy accuracy was 4/4. SQLite predictions were recovered exactly after restart. This is an integration/transfer demonstration, not CLM v0.1.3 acceptance and not AGI evidence.
 - Keep semantic identity labels and the hidden matching rule in the evaluator, not in the learner. Report the fixed feature grammar limitation.
 - Full chess is deferred to a later small endgame benchmark because legal move generation, search and sparse rewards would confound the first learning test.
 
