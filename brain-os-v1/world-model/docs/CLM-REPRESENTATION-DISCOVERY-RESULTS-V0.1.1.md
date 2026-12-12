@@ -22,7 +22,7 @@
 | SQLite model file | 86,016 bytes |
 | Raw observation rows retained | 0 |
 
-Predictive transfer is strong and clears the pre-registered 20% improvement gate. The adaptive learner also beat the matched random-feature control in this run; the full paired comparisons and per-seed records are retained in the workflow logs/artifact.
+Predictive transfer is strong and clears the pre-registered 20% improvement gate. Random-feature comparisons are retained per seed in the workflow artifact; the v0.1.1 acceptance gates did not include a separate random-feature statistical threshold.
 
 ## 2. Acceptance gates
 
