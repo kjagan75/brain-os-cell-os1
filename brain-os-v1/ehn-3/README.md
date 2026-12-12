@@ -37,4 +37,4 @@ npm run experiment:validation
 
 See `docs/EHN3-2-VALIDATION.md` for the predeclared protocol and `docs/RESULTS.md` for the evidence record. EHN-3.2 compares signal detection, background false positives and post-high-activity recovery on 20 development and 30 held-out seeds. Parameters are fixed; lower firing alone is not acceptance.
 
-The EHN-3.2 held-out results have been reviewed. The EHN-3.3 hypothesis review is documented in `docs/EHN3-3-HYPOTHESIS-REVIEW.md`. The next permitted activity is mathematical model design only; no EHN-3.3 implementation until that design is explicitly reviewed and approved.
+The EHN-3.2 held-out results have been reviewed. The EHN-3.3 hypothesis review is documented in `docs/EHN3-3-HYPOTHESIS-REVIEW.md`. The mathematical model design v0.1 is documented in `docs/EHN3-3-MATHEMATICAL-MODEL.md`. It is ready for technical review only; no EHN-3.3 implementation until that design is explicitly reviewed and approved.
