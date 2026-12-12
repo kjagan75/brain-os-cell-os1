@@ -16,7 +16,7 @@ export class E2E4Agent{
   if(this.model)throw new Error('model already exists; continue learning instead of refitting');
   if(!Array.isArray(transitions)||transitions.length<20)throw new Error('at least 20 training transitions are required');
   const pca=new IncrementalPca(transitions[0].x.length,{energy:.97,maxComponents:transitions[0].x.length});
-  for(const row of transitions){pca.update({x:row.x});pca.update({x:row.y});}
+  for(const row of transitions){pca.update(row.x);pca.update(row.y);}
   pca.finalize();
   const model=new LinearDynamics(pca.componentCount,transitions[0].action.length);
   for(let epoch=0;epoch<epochs;epoch++)for(const row of transitions)model.learn(pca.transform(row.x),row.action,pca.transform(row.y));
