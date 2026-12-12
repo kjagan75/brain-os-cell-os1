@@ -34,6 +34,7 @@ The result is a reproducible partial adaptation signal, not a pass.
 | Adapted held-out decision accuracy | 0.6375 (51/80 decisions) |
 | Adapted held-out MAE | 0.450614 |
 | No-adaptation held-out accuracy | 0.4250 |
+| Always-interact / always-wait accuracy | 0.5000 / 0.5000 |
 | No-adaptation held-out MAE | 0.5749999 |
 | Linear-only held-out MAE | 0.500000 |
 | Shuffled-outcome linear control MAE | 0.505775 |
