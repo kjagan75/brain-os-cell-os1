@@ -206,3 +206,21 @@ test('elastic-net non-convergence exposes structured solver diagnostics', () => 
     return true;
   });
 });
+
+test('pure-Lasso solver remains KKT-valid with exact duplicate sensory columns', () => {
+  const rows = Array.from({ length: 180 }, (_, i) => {
+    const z = Math.sin((i + 1) * 0.19);
+    return {
+      x: [z, z, Math.cos(i * 0.13), Math.sin(i * 0.07), z * 0.5, 0, 0, 0],
+      action: [Math.sin(i * 0.11), Math.cos(i * 0.17)],
+      y: 0.3 + 1.4 * z + 0.15 * Math.cos(i * 0.13)
+    };
+  });
+  const rho = 1;
+  const alpha = elasticNetAlphaMax(rows, rho) * 0.04;
+  const model = fitElasticNet(rows, { alpha, rho });
+  assert.equal(model.converged, true);
+  assert.ok(model.kktResidual <= 1e-7);
+  assert.ok(Number.isFinite(model.objective));
+  assert.ok(model.standardizedCoefficients.every(Number.isFinite));
+});
