@@ -125,3 +125,12 @@ This supports bounded nonlinear feature selection and held-out predictive transf
 - Added tests for fresh seed partitions, frozen solver tolerances, calibration grid and confirmatory freeze validation.
 - Added separate issue-comment one-shot workflows for calibration and confirmation. Their execution-only dispatcher files are installed on `main` (commits `d7839266` and `1389a87c`) so mobile issue-comment triggers are available; the experiment code remains on the isolated v0.1.3 branch and is checked out at the exact experiment commit. Main CI passed in run [#48989202759](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48989202759).
 - Branch CI passed in run [#48989187710](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48989187710): 76/76 world-model tests passed, including the v0.1.3 freeze and seed-guard tests. No v0.1.3 calibration or confirmatory seed data has been generated. No workflow command has been triggered. v0.1.2 one-shot markers remain untouched. No PR or merge has been created.
+
+
+### Development-only v0.1.3 alpha-path validation finding
+
+- The first fresh development path run used only seed 5001 before failing at rho 0.75, alpha fraction 0.001: 20,000 sweeps, KKT residual approximately (6.65e-8), maximum coefficient change approximately (7.25e-8).
+- The frozen revision-0 coefficient-change threshold (1e-8) was stricter than the observed coordinate-change floor despite KKT optimality already satisfying (1e-7).
+- Protocol revision 1 aligns coefficient-change tolerance to (1e-7), retaining KKT (1e-7), max sweeps 20,000 and zero-coefficient epsilon (1e-10). The reason and values are recorded in the frozen protocol.
+- The fresh development sweep has been queued again under CI run [#48989723550](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48989723550). Its result is pending.
+- No calibration seed 5101–5120 or confirmatory seed 6001–6020 / 7001–7020 has been generated.
