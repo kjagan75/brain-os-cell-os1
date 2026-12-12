@@ -1,6 +1,6 @@
 # CLM v0.1.3 — Fresh Validation Protocol (Draft)
 
-**Status:** Draft for review; not authorised for execution.  
+**Status:** Frozen protocol for review; calibration execution not authorised.  
 **Solver specification:** [CLM v0.1.3 Solver Review](CLM-V0.1.3-SOLVER-REVIEW.md)  
 **Parent failure evidence:** [CLM v0.1.2 Calibration Failure Review](CLM-V0.1.2-CALIBRATION-FAILURE-REVIEW.md)
 
@@ -8,7 +8,7 @@
 
 Validate the v0.1.3 Candidate B solver reliability changes without reusing the failed v0.1.2 calibration partition. The learning objective, 64-feature grammar, Candidate A method, Candidate B alpha/rho grid, training/calibration/held-out structure and scientific acceptance gates remain unchanged unless this protocol is explicitly revised.
 
-This protocol is a draft. It does not authorise any calibration or confirmatory run.
+This protocol freezes the experiment design and solver tolerances. It does not authorise any calibration or confirmatory run.
 
 ## 2. Fresh seed partitions
 
@@ -61,13 +61,13 @@ For each seed and rho:
 6. Record alpha, alphaMax, rho, alpha index, seed, iteration count, objective, KKT residual, maximum coefficient change, active count and warm-start provenance.
 7. Abort calibration on any non-converged fit. Do not silently skip a configuration or select from a partial grid.
 
-The KKT tolerance, coefficient tolerance and maximum iteration limit must be frozen in the final protocol before calibration begins.
+Frozen Candidate B solver tolerances (absolute): coefficient-change tolerance = `1e-8`; maximum coordinate-wise KKT violation = `1e-7`; maximum complete sweeps = `20000`; zero-coefficient KKT classification epsilon = `1e-10`. All four values are embedded in the calibration freeze record and must match exactly in the confirmatory evaluator. The solver must satisfy both coefficient-change and KKT conditions. No automatic tolerance relaxation, ridge addition, failed-configuration skipping or iteration-limit escalation is permitted.
 
 ## 6. Calibration and freeze
 
 Use only seeds 5101–5120. Retain the existing A/B configuration grids and one-standard-error parsimony selection rule. Produce one global configuration per candidate, full per-seed diagnostics and a source-commit freeze record.
 
-Calibration output must identify protocol CLM-V0.1.3-FRESH-VALIDATION-PROTOCOL, the exact source commit, runtime versions and all solver settings.
+Calibration output must identify protocol CLM-V0.1.3-FRESH-VALIDATION-PROTOCOL, the exact 40-character source commit, runtime versions, all solver settings, per-seed alphaMax and the complete Candidate A/B configuration grid. Calibration is one-shot and fail-closed. A valid freeze artifact is required before confirmatory approval can be requested.
 
 ## 7. Confirmatory acceptance gates
 
@@ -87,9 +87,10 @@ A full pass supports only compact predictive feature selection within the suppli
 The v0.1.2 one-shot claim and failed attempt remain intact. v0.1.3 requires new one-shot guards and a distinct output location. Do not reuse the v0.1.2 issue marker, output file or seed ranges.
 
 Before execution, separately approve:
-1. this protocol and its numerical tolerances;
-2. the v0.1.3 calibration execution;
-3. the frozen configuration record;
-4. the one-shot confirmatory evaluation.
+1. the v0.1.3 calibration execution (this protocol and its tolerances are now frozen);
+2. the resulting calibration freeze record after reviewing selected configurations and diagnostics;
+3. the one-shot confirmatory evaluation.
+
+The calibration workflow and confirmatory workflow are separate issue-comment triggers. Calibration command: `!run-clm-v013-calibration`. Confirmatory command: `!run-clm-v013-confirmatory <calibration-run-id> <calibration-source-commit>`. The confirmatory workflow must download the named calibration artifact, check its source commit against the experiment checkout, validate the frozen protocol/tolerances, and claim its own one-shot marker before generating any confirmatory data.
 
 No calibration or confirmatory execution is authorised by this draft. No merge, PR promotion or integration is authorised.
