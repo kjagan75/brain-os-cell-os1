@@ -170,3 +170,15 @@ This supports bounded nonlinear feature selection and held-out predictive transf
 - Chess is deferred to a later small endgame task because legal move generation, search and sparse rewards would confound the first learning test.
 - The end-to-end test can proceed as a separately authorised integration demonstration using an identified existing learner version; it must not be presented as v0.1.3 solver acceptance or AGI evidence.
 - No solver implementation, Key/Lock code, calibration, confirmatory evaluation, merge or promotion has been authorised or executed by these design updates.
+
+
+## Separate Key/Lock end-to-end integration demonstration — passed
+
+- Implemented on isolated branch `brain-os-key-lock-e2e-v0-1`, using the frozen CLM v0.1.1 `OnlineFeatureDiscovery` learner and its existing SQLite store. No FISTA or v0.1.3 solver code was changed.
+- Added deterministic numeric Key/Lock family environment, label-free learner adapter, held-out evaluator, linear/shuffled/random/constant-policy controls, SQLite restart and continued-learning checks.
+- Training used 12 pairings over 20 feedback episodes (240 updates); four balanced positive/negative pairings were held out. The numeric bit encoding is supplied by the environment and is an explicit limitation.
+- Focused CI and benchmark passed: [run #48996354801](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48996354801). Two focused tests passed; the benchmark artifact was uploaded.
+- Results: training prequential MAE 0.07208; selected 12 features (11 base plus sensor-pair feature 15); held-out MAE 5.21e-7; policy decisions 4/4 correct versus 2/4 for either constant-action control; linear-only MAE 0.50; shuffled-outcome MAE 0.66667; count-matched random-feature MAE 0.50.
+- SQLite restart recovered all held-out predictions exactly (maximum difference 0); the restored learner accepted another observation. No raw observation rows were retained. SQLite file 16 KB; one-run GitHub runner elapsed time 33.47 ms and heap delta +1.23 MB.
+- Interpretation: this demonstrates narrow relational transfer over a supplied numeric representation and an integrated feedback/persistence lifecycle. It does not demonstrate autonomous sensor encoding invention, arbitrary concept discovery, chess, AGI or broad statistical generalisation.
+- The next end-to-end increment is a sensor-channel permutation/representation-adaptation test. FISTA remains separate. No CLM v0.1.2/v0.1.3 calibration or confirmatory data was accessed; no PR, merge, promotion or main-branch change occurred.
