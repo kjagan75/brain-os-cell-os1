@@ -19,23 +19,23 @@ Full chess mixes legal move generation, long-horizon planning, search, opponent 
 
 Chess remains a useful later challenge, beginning with a small fixed-piece endgame and explicit accounting for supplied rules and search depth.
 
-## 3. First environment: numeric Key/Lock world
+## 3. First environment: numeric Key/Lock family world
 
-A deterministic environment contains keys and locks with four identity classes. The learner receives only eight numeric sensor values and two action values, matching the current CLM interface:
+A deterministic environment contains keys and locks with four key and four lock identities. The learner receives only eight numeric sensor values and two action values, matching the current CLM interface:
 - four numeric channels encode key identity;
 - four encode lock identity;
 - actions are interact or wait;
 - outcome is a scalar success signal.
 
-The hidden environment rule is: interaction succeeds only when the key and lock identities match. The learner is not given semantic words, identity labels, the rule, or evaluator labels. Those remain outside the learner.
+The hidden environment rule is: interaction succeeds when key and lock belong to the same family (even identities form one family; odd identities form the other). The learner sees only the eight numeric one-hot sensor values, not the family or rule. The learner is not given semantic words, identity labels, the rule, or evaluator labels. Those remain outside the learner.
 
 The existing feature grammar contains pairwise sensor interactions, so this is deliberately a test of relationship selection inside the current supplied grammar—not proof that the learner invents an unrestricted representation.
 
 ## 4. Train / held-out split
 
-Generate all 16 key/lock pairings deterministically. Train on all four matching pairs plus eight mismatching pairs. Hold out four mismatching pairings in a fixed derangement (for example, key 0/lock 1, key 1/lock 2, key 2/lock 3, key 3/lock 0). Verify every identity appears in positive and negative training examples and in held-out evaluation. Freeze the split and seeds before execution.
+Generate all 16 key/lock pairings deterministically. Train on 12 of the 16 pairings and hold out a balanced set of two positive and two negative family pairings: key 0/lock 2 and key 1/lock 3 are positive; key 2/lock 3 and key 3/lock 2 are negative. (The concrete split is fixed in code.) Verify every key and lock identity appears in positive and negative training examples and in held-out evaluation. This prevents an always-interact or always-wait policy from passing the held-out task. Freeze the split and seeds before execution.
 
-This tests whether the learner recognises that a new pairing is a mismatch based on learned identity interactions. It does not test a previously unseen positive identity pairing; a later compositional variant should test that stronger transfer case.
+This tests whether the learner transfers a learned family relationship to both unseen positive and unseen negative pairings. The hidden relation is deliberately simple and the one-hot identity representation is supplied, so this is constrained relational transfer—not arbitrary representation invention.
 
 ## 5. Integrated lifecycle
 
