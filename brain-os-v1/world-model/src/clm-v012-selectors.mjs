@@ -382,7 +382,7 @@ export function fitElasticNet(rows, {
   warmStartFromAlphaIndex = null
 } = {}) {
   assertRows(rows);
-  if (!(alpha > 0) || !(rho > 0 && rho <= 1) || !(tolerance > 0) ||
+  if (!(alpha > 0) || !(rho > 0 && rho <= 1) || !(tolerance > 0) || !(kktTolerance > 0) ||
       !Number.isInteger(maxIterations) || maxIterations < 1 || !(coefficientTolerance > 0)) {
     throw new Error('invalid elastic-net configuration');
   }
