@@ -49,7 +49,7 @@ test('OSQP independently solves the exact seed-5001 pure-Lasso objective',()=>{
   const alpha=elasticNetAlphaGrid(elasticNetAlphaMax(rows,rho),20)[14];
   const problem=buildClmV013ElasticProblem(rows,rho);
   const payload=JSON.stringify({...problem,alpha});
-  const py=spawnSync(process.env.PYTHON??'python3',['brain-os-v1/world-model/test/clm-v013-osqp-reference.py'],{input:payload,encoding:'utf8'});
+  const py=spawnSync(process.env.PYTHON??'python3',['test/clm-v013-osqp-reference.py'],{input:payload,encoding:'utf8'});
   if(py.error) throw py.error;
   assert.equal(py.status,0,py.stderr);
   const reference=JSON.parse(py.stdout);
@@ -71,6 +71,18 @@ test('cyclic ordering failure is retained as a diagnostic, not hidden by toleran
   assert.throws(()=>fitElasticNetActiveSet(rows,{alpha,rho,order:'cyclic'}),error=>{
     assert.match(error.message,/did not converge/);
     assert.equal(error.diagnostics.order,'cyclic');
+    assert.equal(error.diagnostics.iterations,20000);
+    assert.ok(error.diagnostics.kktResidual>1e-7);
+    return true;
+  });
+});
+
+test('largest-violation ordering failure is retained as a diagnostic',()=>{
+  const rows=seed5001TrainingRows(),rho=1;
+  const alpha=elasticNetAlphaGrid(elasticNetAlphaMax(rows,rho),20)[14];
+  assert.throws(()=>fitElasticNetActiveSet(rows,{alpha,rho,order:'largest-violation'}),error=>{
+    assert.match(error.message,/did not converge/);
+    assert.equal(error.diagnostics.order,'largest-violation');
     assert.equal(error.diagnostics.iterations,20000);
     assert.ok(error.diagnostics.kktResidual>1e-7);
     return true;
