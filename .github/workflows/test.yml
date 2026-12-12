@@ -2,9 +2,9 @@ name: BRAIN-OS CI
 # Canonical automated CI for the single shared cognitive core and the active E005 milestone.
 on:
   push:
-    branches: [main, brain-os-intelligence-model-v1, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, brain-os-v0.2-9-1-booking-approval-integration, brain-os-v0.2-9-2-booking-crash-recovery, brain-os-v0.3-general-cognitive-engine, brain-os-v0.3-2-cognitive-result-contract, brain-os-v0.3-3-connected-memory, brain-os-v0.3-4-memory-consolidation, brain-os-v0.3-5-memory-guided-reasoning, brain-os-v0.3-6-general-reasoning-demo, brain-os-v0.3-9-safe-task-loop-dry-run, brain-os-v0.3-12-local-observed-task-slice, brain-os-v0.3-13-trace-lineage-hardening, brain-os-v0.3-14-multi-task-end-to-end, brain-os-v0.3-15-thirukkural-knowledge-task, brain-os-core-learning-model-v0-1, brain-os-core-learning-model-v0-1-3, brain-os-key-lock-e2e-v0-1, brain-os-e2e-2-representation-adaptation, brain-os-e2e-3-chess-endgame]
+    branches: [main, brain-os-intelligence-model-v1, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, brain-os-v0.2-9-1-booking-approval-integration, brain-os-v0.2-9-2-booking-crash-recovery, brain-os-v0.3-general-cognitive-engine, brain-os-v0.3-2-cognitive-result-contract, brain-os-v0.3-3-connected-memory, brain-os-v0.3-4-memory-consolidation, brain-os-v0.3-5-memory-guided-reasoning, brain-os-v0.3-6-general-reasoning-demo, brain-os-v0.3-9-safe-task-loop-dry-run, brain-os-v0.3-12-local-observed-task-slice, brain-os-v0.3-13-trace-lineage-hardening, brain-os-v0.3-14-multi-task-end-to-end, brain-os-v0.3-15-thirukkural-knowledge-task, brain-os-core-learning-model-v0-1, brain-os-core-learning-model-v0-1-3, brain-os-key-lock-e2e-v0-1, brain-os-e2e-2-representation-adaptation, brain-os-e2e-3-chess-endgame, brain-os-e2e-3-chess-api]
   pull_request:
-    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, brain-os-v0.2-9-2-booking-crash-recovery, brain-os-v0.3-general-cognitive-engine, brain-os-v0.3-2-cognitive-result-contract, brain-os-v0.3-3-connected-memory, brain-os-v0.3-4-memory-consolidation, brain-os-v0.3-5-memory-guided-reasoning, brain-os-v0.3-6-general-reasoning-demo, brain-os-v0.3-7-task-engine-continuity-audit, brain-os-v0.3-12-local-observed-task-slice, brain-os-v0.3-13-trace-lineage-hardening, brain-os-v0.3-14-multi-task-end-to-end, brain-os-v0.3-15-thirukkural-knowledge-task, brain-os-key-lock-e2e-v0-1]
+    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, brain-os-v0.2-9-2-booking-crash-recovery, brain-os-v0.3-general-cognitive-engine, brain-os-v0.3-2-cognitive-result-contract, brain-os-v0.3-3-connected-memory, brain-os-v0.3-4-memory-consolidation, brain-os-v0.3-5-memory-guided-reasoning, brain-os-v0.3-6-general-reasoning-demo, brain-os-v0.3-7-task-engine-continuity-audit, brain-os-v0.3-12-local-observed-task-slice, brain-os-v0.3-13-trace-lineage-hardening, brain-os-v0.3-14-multi-task-end-to-end, brain-os-v0.3-15-thirukkural-knowledge-task, brain-os-key-lock-e2e-v0-1, brain-os-e2e-3-chess-ui]
   workflow_dispatch:
 
 permissions:
@@ -140,7 +140,7 @@ jobs:
 
   e2e-3-chess-endgame-validation:
     name: E2E-3 K+R vs K learning and persistence
-    if: github.ref_name == 'brain-os-e2e-3-chess-endgame' || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-e2e-3-chess-endgame')
+    if: github.ref_name == 'brain-os-e2e-3-chess-endgame' || github.ref_name == 'brain-os-e2e-3-chess-api' || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'brain-os-e2e-3-chess-endgame' || github.event.pull_request.head.ref == 'brain-os-e2e-3-chess-api'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -152,6 +152,12 @@ jobs:
           node-version: 24
       - name: Run E2E-3 chess environment, learner and SQLite tests
         run: npm test --prefix brain-os-v1/chess-e2e3
+      - name: Set up Python for black-box API integration test
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run Python-to-Node BRAIN-OS API end-to-end smoke test
+        run: python brain-os-v1/chess-e2e3/scripts/api-smoke-test.py
       - name: Run E2E-3 held-out end-to-end benchmark
         run: npm run benchmark --prefix brain-os-v1/chess-e2e3 | tee e2e-3-chess-results.json
       - name: Retain E2E-3 chess benchmark results
@@ -165,7 +171,7 @@ jobs:
 
   core-validation:
     name: Shared-core and active-milestone validation
-    if: github.ref_name != 'brain-os-key-lock-e2e-v0-1' && github.ref_name != 'brain-os-e2e-3-chess-endgame' && !(github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-e2e-3-chess-endgame')
+    if: github.ref_name != 'brain-os-key-lock-e2e-v0-1' && github.ref_name != 'brain-os-e2e-3-chess-endgame' && github.ref_name != 'brain-os-e2e-3-chess-api' && !(github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'brain-os-e2e-3-chess-endgame' || github.event.pull_request.head.ref == 'brain-os-e2e-3-chess-api'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
