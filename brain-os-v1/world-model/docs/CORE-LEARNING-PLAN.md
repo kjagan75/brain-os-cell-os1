@@ -1,8 +1,8 @@
 # BRAIN-OS Core Learning Model — Agile Plan
 
-**Status:** Active; CLM v0.1.2 mathematical review and validation protocol committed; implementation not yet authorised.  
+**Status:** Active; CLM v0.1.2 selectors implemented and development-only validation passed; calibration and confirmatory stages remain pending.  
 **Branch:** `brain-os-core-learning-model-v0-1`  
-**Current stage:** CLM v0.1.2 review and protocol frozen on the isolated branch; awaiting user approval to implement.
+**Current stage:** CLM v0.1.2 Candidate A/B implementation and development checks complete on the isolated branch; no calibration or confirmatory run has been executed.
 
 ## Direction
 
