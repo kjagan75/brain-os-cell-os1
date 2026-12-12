@@ -18,7 +18,7 @@ export const HELD = [
   '8/8/8/8/8/5k2/8/R3K3 w - - 0 1'
 ];
 const mean = a => a.reduce((s,x)=>s+x,0)/a.length;
-const seeds = Array.from({length:20},(_,i)=>20261213+i);
+const seeds = Array.from({length:20},(_,i)=>20261233+i);
 const root = mkdtempSync(join(tmpdir(),'brain-os-krk-confirm-'));
 const started = performance.now();
 const perSeed = [];
