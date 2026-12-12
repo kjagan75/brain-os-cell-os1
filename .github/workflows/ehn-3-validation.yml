@@ -21,12 +21,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run EHN-3.1 unit tests
+      - name: Run EHN-3.1 regression tests
         working-directory: brain-os-v1/ehn-3
         run: npm test
       - name: Run EHN-3.1 baseline experiment
         working-directory: brain-os-v1/ehn-3
         run: npm run experiment
-      - name: Run EHN-3.2 signal-preserving development and held-out validation
+      - name: Run EHN-3.2 historical validation protocol
         working-directory: brain-os-v1/ehn-3
         run: npm run experiment:validation
+      - name: Run EHN-3.3 unit tests
+        working-directory: brain-os-v1/ehn-3
+        run: node --test test/signal-preserving-neuron.test.mjs
+      - name: Run EHN-3.3 development smoke experiment
+        working-directory: brain-os-v1/ehn-3
+        run: npm run experiment:ehn33
