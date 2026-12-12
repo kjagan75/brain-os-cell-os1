@@ -2,6 +2,9 @@ import { makeRng } from "./rng.mjs";
 import { WORLDS, CONDITIONS, observeEpisode } from "./world.mjs";
 import { estimateObservationalAssociation, learnInterventionalEffect } from "./learner.mjs";
 import { openEvidenceStore } from "./store.mjs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const SEEDS = 30;
 const OBSERVATIONS = 500;
@@ -46,11 +49,16 @@ export function runBenchmark() {
   })).slice(0,INSUFFICIENT);
   const abstention=learnInterventionalEffect(insufficientRows).status==="undetermined";
 
-  const persistence = openEvidenceStore();
+  const dbDir = mkdtempSync(join(tmpdir(),"e2e10-"));
+  const dbPath = join(dbDir,"evidence.sqlite");
   const sample = { effect:1.01, status:"causal-effect-supported", pathway:"unresolved" };
+  const persistence = openEvidenceStore(dbPath);
   persistence.save("restart-check",sample);
-  const restored=persistence.load("restart-check");
   persistence.close();
+  const reopened = openEvidenceStore(dbPath);
+  const restored = reopened.load("restart-check");
+  reopened.close();
+  rmSync(dbDir,{recursive:true,force:true});
 
   const summary={
     cases:cases.length, seedsPerWorldCondition:SEEDS,
