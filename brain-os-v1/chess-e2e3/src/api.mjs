@@ -40,7 +40,7 @@ export function createChessApi({ apiKey, dbPath = 'brain-os-krk-memory.sqlite' }
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
     const url = new URL(req.url, 'http://localhost');
     if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'BRAIN-OS E2E-3 Chess API' });
-    if (!sameSecret(req.headers.authorization?.replace(/^Bearer\\s+/i, ''), apiKey)) return send(res, 401, { error: 'Unauthorized. Set the API key in the chess page.' });
+    if (!sameSecret(req.headers.authorization?.replace(/^Bearer\s+/i, ''), apiKey)) return send(res, 401, { error: 'Unauthorized. Set the API key in the chess page.' });
     try {
       if (req.method === 'POST' && url.pathname === '/api/game/new') {
         const id = randomUUID();
