@@ -1,3 +1,4 @@
+import { restoreElasticNetActiveSet } from './clm-v013-active-set.mjs';
 import { candidateFeatures } from './representation-discovery.mjs';
 
 const BASE_COUNT = 11;
@@ -403,6 +404,7 @@ export function restoreClmV012Model(value) {
     }
     return fitConditionalFromStats(stats, value.options);
   }
+  if (value.method === 'elastic-net-v013-active-set') return restoreElasticNetActiveSet(value);
   if (value.method === 'elastic-net-v012' || value.method === 'elastic-net-v013') {
     const stats = {
       n: value.stats.n, gram: value.stats.gram.map(row => row.slice()),

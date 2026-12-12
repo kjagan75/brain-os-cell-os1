@@ -1,10 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { generateRows } from '../src/representation-discovery-world.mjs';
 import { candidateFeatures } from '../src/representation-discovery.mjs';
 import { elasticNetAlphaMax, elasticNetAlphaGrid } from '../src/clm-v012-selectors.mjs';
 import { buildClmV013ElasticProblem, fitElasticNetActiveSet } from '../src/clm-v013-active-set.mjs';
+import { ClmV012SqliteStore } from '../src/clm-v012-sqlite-store.mjs';
 
 function seed5001TrainingRows() {
   const seed=5001, mapSeed=seed*31+1;
@@ -61,4 +65,26 @@ test('OSQP independently solves the exact seed-5001 elastic-net objective',()=>{
   });
   const predictionRmse=Math.sqrt(predictionErrors.reduce((s,v)=>s+v*v,0)/predictionErrors.length);
   assert.ok(predictionRmse<1e-4,'coordinate and OSQP predictions should agree');
+});
+
+test('active-set model survives SQLite restart and continues learning without raw rows',()=>{
+  const rows=generateRows({seed:2005,mapSeed:2015,count:120});
+  const next=generateRows({seed:2006,mapSeed:2015,count:1})[0];
+  const probe=generateRows({seed:2007,mapSeed:2015,count:1})[0];
+  const model=fitElasticNetActiveSet(rows,{alpha:elasticNetAlphaMax(rows,.75)*.1,rho:.75});
+  const dir=mkdtempSync(join(tmpdir(),'clm-v013-active-'));
+  const path=join(dir,'model.sqlite');
+  try {
+    const expected=model.predict(probe.x,probe.action);
+    const writer=new ClmV012SqliteStore(path);writer.save(model);writer.close();
+    const reader=new ClmV012SqliteStore(path),restored=reader.load();
+    assert.equal(restored.predict(probe.x,probe.action),expected);
+    assert.equal(restored.n,rows.length);
+    const update=restored.observe(next.x,next.action,next.y);
+    assert.ok(Number.isFinite(update.prediction));
+    assert.equal(restored.n,rows.length+1);
+    assert.equal(Object.hasOwn(restored.toJSON(),'rows'),false);
+    assert.equal(Object.hasOwn(restored.toJSON().stats,'rows'),false);
+    reader.close();
+  } finally {rmSync(dir,{recursive:true,force:true});}
 });

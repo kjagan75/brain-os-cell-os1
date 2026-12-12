@@ -8,9 +8,10 @@ import { cpuUsage, memoryUsage } from 'node:process';
 import { OnlineFeatureDiscovery, candidateFeatures } from './representation-discovery.mjs';
 import { generateRows } from './representation-discovery-world.mjs';
 import {
-  fitConditionalForward, fitElasticNet, elasticNetAlphaMax
+  fitConditionalForward, elasticNetAlphaMax
 } from './clm-v012-selectors.mjs';
 import { ClmV012SqliteStore } from './clm-v012-sqlite-store.mjs';
+import { fitElasticNetActiveSet } from './clm-v013-active-set.mjs';
 
 export const CLM_V013_CONFIRMATORY_INTERACTION_SEEDS = Object.freeze(Array.from({ length: 20 }, (_, i) => 6001 + i));
 export const CLM_V013_CONFIRMATORY_NULL_SEEDS = Object.freeze(Array.from({ length: 20 }, (_, i) => 7001 + i));
@@ -145,7 +146,7 @@ function fitV11(trainingRows, calibrationRows) {
 function fitFrozen(rows, config) {
   if (config.method === 'A') return fitConditionalForward(rows, { kappa: config.kappa });
   const alphaMax = elasticNetAlphaMax(rows, config.rho);
-  return fitElasticNet(rows, { rho: config.rho, alpha: alphaMax * config.alphaFraction,
+  return fitElasticNetActiveSet(rows, { rho: config.rho, alpha: alphaMax * config.alphaFraction,
     tolerance: config.solver?.coefficientChangeTolerance ?? 1e-7,
     kktTolerance: config.solver?.kktTolerance ?? 1e-7,
     maxIterations: config.solver?.maxIterations ?? 20000 });
