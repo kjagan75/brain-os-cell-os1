@@ -140,3 +140,28 @@ Do not spend multiple increments polishing plans. Once the design is approved, i
 ### Solver increment decision (2026-12-12)
 
 The active-set/OSQP implementation is complete as an isolated experiment, but the solver acceptance gate is not met. The independent OSQP reference and all 82 unit/persistence/reference tests pass; the active-set coordinate solver still fails the seed-5001 pure-Lasso convergence limit. Cyclic ordering is closer to the required KKT tolerance than largest-violation-first. Stop here rather than loosening tolerances or extending the iteration budget. The next agile work item is a mathematical review of an accelerated proximal-gradient/FISTA candidate with full KKT verification and OSQP comparison. It requires separate approval before implementation. Calibration and confirmatory partitions remain untouched.
+
+
+## 9. Two parallel tracks: solver reliability and end-to-end learning
+
+### Track 1 — CLM solver reliability
+- FISTA mathematical design review: [CLM v0.1.3 FISTA Solver Design Review](CLM-V0.1.3-FISTA-SOLVER-DESIGN-REVIEW.md).
+- Preserve the exact elastic-net objective, feature grammar, train-only scaling, frozen tolerances and seed partitions.
+- First gate is the exact seed-5001 pure-Lasso case against the existing OSQP test oracle.
+- Do not run calibration until the development path for seeds 5001–5010 passes and results are reviewed.
+- Implementation requires separate approval; this design document does not authorise code or execution.
+
+### Track 2 — End-to-end learning proof
+- Proposed first task: [BRAIN-OS End-to-End Key/Lock Transfer Benchmark](BRAIN-OS-END-TO-END-KEY-LOCK-BENCHMARK.md).
+- Use a deterministic numeric key/lock environment, not full chess, for the first integrated test. It exercises observe, predict, action, outcome, prediction error, update, SQLite persistence, restart and held-out transfer with low implementation overhead.
+- This is a separate integration workstream and can validate the existing learning/memory pipeline without waiting for the FISTA scientific acceptance gate, provided the benchmark labels the learner version and its known limitations.
+- The first result must be explicitly classified as an integration/transfer demonstration, not CLM v0.1.3 acceptance and not AGI evidence.
+- Keep semantic identity labels and the hidden matching rule in the evaluator, not in the learner. Report the fixed feature grammar limitation.
+- Full chess is deferred to a later small endgame benchmark because legal move generation, search and sparse rewards would confound the first learning test.
+
+### Agile order from here
+1. Approve FISTA implementation separately; implement and validate only seed 5001 against OSQP.
+2. In parallel, approve and implement the Key/Lock environment adapter and lifecycle smoke test using an explicitly identified existing learner version.
+3. Prove save/restart/transfer with held-out pairings and controls; publish a short result.
+4. Only after solver development gates pass, seek separate calibration approval.
+5. After the first vertical slice works, add sensor-permutation transfer, then a constrained chess endgame task.
