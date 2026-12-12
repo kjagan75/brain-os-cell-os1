@@ -13,8 +13,9 @@ test('candidate grammar is bounded and uses only observable sensors and actions'
  assert.equal(Object.keys(row).sort().join(','),'action,x,y');
 });
 test('online learner discovers predictive nonlinear features without retaining rows',()=>{
- const rows=generateRows({seed:21,count:700,actionMode:'isolated'}).concat(generateRows({seed:22,count:40,actionMode:'joint'}));
- const held=generateRows({seed:23,count:300,actionMode:'joint'});
+ const mapSeed=20;
+ const rows=generateRows({seed:21,mapSeed,count:700,actionMode:'isolated'}).concat(generateRows({seed:22,mapSeed,count:40,actionMode:'joint'}));
+ const held=generateRows({seed:23,mapSeed,count:300,actionMode:'joint'});
  const model=new OnlineFeatureDiscovery();
  for(const row of rows)model.observe(row.x,row.action,row.y);
  const mae=held.reduce((s,r)=>s+Math.abs(r.y-model.predict(r.x,r.action)),0)/held.length;
@@ -38,7 +39,7 @@ test('SQLite restart preserves selected representation and predictions exactly',
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test('null world does not require nonlinear feature selection',()=>{
- const rows=generateRows({seed:41,count:700,gamma:0,actionMode:'isolated'}).concat(generateRows({seed:42,count:40,gamma:0,actionMode:'joint'}));
+ const rows=generateRows({seed:41,mapSeed:40,count:700,gamma:0,actionMode:'isolated'}).concat(generateRows({seed:42,mapSeed:40,count:40,gamma:0,actionMode:'joint'}));
  const model=new OnlineFeatureDiscovery();for(const r of rows)model.observe(r.x,r.action,r.y);
  assert.ok(model.selected.length<=16);
  assert.equal(model.retainedObservationRows,0);
