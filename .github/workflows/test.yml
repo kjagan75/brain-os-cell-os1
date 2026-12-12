@@ -152,6 +152,12 @@ jobs:
           node-version: 24
       - name: Run E2E-3 chess environment, learner and SQLite tests
         run: npm test --prefix brain-os-v1/chess-e2e3
+      - name: Set up Python for black-box API integration test
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run Python-to-Node BRAIN-OS API end-to-end smoke test
+        run: python brain-os-v1/chess-e2e3/scripts/api-smoke-test.py
       - name: Run E2E-3 held-out end-to-end benchmark
         run: npm run benchmark --prefix brain-os-v1/chess-e2e3 | tee e2e-3-chess-results.json
       - name: Retain E2E-3 chess benchmark results
