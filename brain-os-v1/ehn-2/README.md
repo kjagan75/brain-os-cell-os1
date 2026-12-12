@@ -21,6 +21,7 @@ npm run stdp:heldout
 npm run stdp:association
 npm run stdp:resources
 npm run stdp:retention
+npm run network:e2e
 ```
 
 The tests import EHN-1 as a read-only reference. They do not write to its source files or data.
@@ -52,6 +53,10 @@ The candidate can be saved/restored through `BalancedNeutralSynapseStore` in SQL
 ## A→B→A retention
 
 `npm run stdp:retention` carries the same two synapses across A training, B training and A-return without resets or replay. It compares static, EHN-1 baseline and balanced-neutral candidate across 20 seeds. This is a focused retention test, not a general continual-learning claim.
+
+## Candidate network end-to-end
+
+`npm run network:e2e` uses the EHN-1 neuron and event-loop implementation with the EHN-2 balanced-neutral synapse. It trains A against a target while B is an independent distractor, then probes each input with learning disabled. Candidate snapshots include a rule identifier and reject EHN-1 snapshots rather than silently restoring with the wrong rule.
 
 ## Current decision
 
