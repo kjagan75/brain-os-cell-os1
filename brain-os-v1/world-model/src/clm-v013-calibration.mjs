@@ -1,4 +1,6 @@
 import { performance } from 'node:perf_hooks';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { cpuUsage, memoryUsage } from 'node:process';
 import { fitConditionalForward, fitElasticNet, elasticNetAlphaMax, elasticNetAlphaGrid } from './clm-v012-selectors.mjs';
 import { generateRows } from './representation-discovery-world.mjs';
@@ -264,7 +266,7 @@ export function runClmV013Calibration() {
   };
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const result = runClmV013Calibration();
   console.log(JSON.stringify(result, null, 2));
 }
