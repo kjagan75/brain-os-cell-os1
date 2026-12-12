@@ -1,8 +1,8 @@
 # BRAIN-OS Core Learning Model — Agile Plan
 
-**Status:** Active; first isolated representation-discovery implementation and 20-seed validation completed.  
+**Status:** Active; CLM v0.1.2 mathematical review and validation protocol committed; implementation not yet authorised.  
 **Branch:** `brain-os-core-learning-model-v0-1`  
-**Current stage:** CLM v0.1.1 protocol frozen and implementation submitted to CI; confirmatory evidence pending.
+**Current stage:** CLM v0.1.2 review and protocol frozen on the isolated branch; awaiting user approval to implement.
 
 ## Direction
 
@@ -37,7 +37,7 @@ Unify the strongest existing BRAIN-OS learning capabilities into one small, doma
 - [x] Add SQLite model persistence, exact restart prediction restoration, and continued learning after restart.
 - [x] Compare against linear, random-feature, shuffled-outcome, and action-blind controls over 20 seeds.
 - [x] Demonstrate held-out prediction improvement on new state/action combinations.
-- [ ] Confirm calibration-selected complexity control avoids v0.1 feature-budget saturation without losing held-out accuracy.
+- [x] Confirm calibration-selected complexity control in v0.1.1 did not resolve feature-budget saturation (16/16 in every seed); retain as a documented failed gate.\n- [x] Review conditional feature gain, collinearity, total-model complexity and sparse readout alternatives for v0.1.2.\n- [x] Freeze v0.1.2 protocol comparing conditional forward selection and elastic-net sparse readout using disjoint development, calibration and confirmatory seed ranges.\n- [ ] Obtain explicit authorisation before implementing v0.1.2; no code or benchmark changes are authorised yet.
 - [ ] Quantify sensor-pair, sensor-action and action-pair selection/ablation evidence; direct action-pair recovery remains unproven.
 - [x] Implement distinct calibration stream, penalty-grid selection and resource instrumentation; confirmatory measurements pending.
 
@@ -84,3 +84,15 @@ Use a small, evidence-backed knowledge task (including the planned Thirukkural T
 - [x] Confirm unit tests and the v0.1.1 benchmark pass in GitHub Actions (CLM job in run #48972223096).
 - [x] Review all pre-registered gates: predictive, null-world and persistence/resource checks passed; median feature-count gate failed (16/16 in every seed). See CLM v0.1.1 results.
 - [ ] Revisit complexity control through a new mathematical review and protocol; do not integrate yet. No integration, PR promotion or merge is authorised by this stage.
+
+
+### CLM v0.1.2 — Mathematical review and frozen protocol
+- [x] Review current selector mathematics and identify conditional-gain, collinearity, complexity-objective and solver-stability issues.
+- [x] Add `CLM-MATHEMATICAL-REVIEW-V0.1.2.md`.
+- [x] Add `CLM-VALIDATION-PROTOCOL-V0.1.2.md` with frozen candidate methods, seed partitions, calibration procedure, acceptance gates, controls and stop conditions.
+- [ ] User approval to implement candidates A and B.
+- [ ] Implement and validate correctness fixtures on development data only.
+- [ ] Run calibration, freeze global configurations, then execute confirmatory interaction and null-world tests once.
+- [ ] Review scientific gates before considering any PR, merge or integration.
+
+The v0.1.2 documents do not authorise implementation or held-out execution. The branch remains isolated and `main` is unchanged.
