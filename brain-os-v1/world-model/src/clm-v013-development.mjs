@@ -28,14 +28,20 @@ export function runClmV013DevelopmentSweep() {
       let previousAlphaIndex = null;
       for (let alphaIndex = 0; alphaIndex < alphas.length; alphaIndex++) {
         const fitStarted = performance.now();
-        const model = fitElasticNet(trainingRows, {
+        let model;
+        try {
+          model = fitElasticNet(trainingRows, {
           alpha: alphas[alphaIndex], rho,
-          tolerance: CLM_V013_SOLVER.coefficientTolerance,
+          tolerance: CLM_V013_SOLVER.coefficientChangeTolerance,
           kktTolerance: CLM_V013_SOLVER.kktTolerance,
           maxIterations: CLM_V013_SOLVER.maxIterations,
           initialCoefficients: coefficients,
           warmStartFromAlphaIndex: previousAlphaIndex
-        });
+          });
+        } catch (error) {
+          error.message = `development seed=${seed}, rho=${rho}, alphaIndex=${alphaIndex}, alpha=${alphas[alphaIndex]}: ${error.message}`;
+          throw error;
+        }
         if (!model.converged || model.kktResidual > CLM_V013_SOLVER.kktTolerance) {
           throw new Error(`v0.1.3 development path failed: seed=${seed}, rho=${rho}, alphaIndex=${alphaIndex}, iterations=${model.iterations}, kkt=${model.kktResidual}`);
         }
