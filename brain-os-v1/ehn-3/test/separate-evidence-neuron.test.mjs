@@ -23,7 +23,8 @@ test('multi-channel evidence is separately measured', () => {
     pMin: 0.5, neuron: neuronOptions
   });
   for (let i = 0; i < 8; i += 1) neuron.step([1, 1, 0, 0]);
-  assert.ok(neuron.lastMetrics.multiEvidence > 0.5);
+  // The documented residual mean divides by N-1, including inactive channels.
+  assert.ok(neuron.lastMetrics.multiEvidence > 0.3);
   assert.ok(neuron.lastMetrics.singleEvidence > 0);
 });
 
