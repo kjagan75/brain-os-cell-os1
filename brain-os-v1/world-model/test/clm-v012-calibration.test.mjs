@@ -63,5 +63,5 @@ test('resample stability reports feature identity and prediction variation separ
   ]);
   assert.ok(result.meanPairwiseJaccard > 0 && result.meanPairwiseJaccard < 1);
   assert.ok(Math.abs(result.meanPredictionRange - 0.05) < 1e-12);
-  assert.equal(result.maximumPredictionRange, 0.05);
+  assert.ok(Math.abs(result.maximumPredictionRange - 0.05) < 1e-12);
 });
