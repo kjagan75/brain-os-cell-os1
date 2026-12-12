@@ -1,4 +1,6 @@
 import { performance } from 'node:perf_hooks';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { generateRows } from './representation-discovery-world.mjs';
 import { fitElasticNet, elasticNetAlphaMax, elasticNetAlphaGrid } from './clm-v012-selectors.mjs';
 import { CLM_V013_SOLVER, CLM_V013_CALIBRATION_SEEDS } from './clm-v013-calibration.mjs';
@@ -67,6 +69,6 @@ export function runClmV013DevelopmentSweep() {
   };
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   console.log(JSON.stringify(runClmV013DevelopmentSweep(), null, 2));
 }
