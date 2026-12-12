@@ -55,7 +55,11 @@ export function validateClmV013Freeze(freeze, expectedCalibrationCommit) {
   const solver = freeze.freezeRecord.solver;
   if (!solver || solver.coefficientTolerance !== 1e-8 || solver.kktTolerance !== 1e-7 || solver.maxIterations !== 20000 || solver.zeroCoefficientEpsilon !== 1e-10) throw new Error('calibration freeze solver tolerances do not match frozen v0.1.3 protocol');
   if (freeze.protocol?.trainingRowsPerSeed !== 740 || freeze.protocol?.calibrationBlocksPerSeed !== 5 ||
-      freeze.protocol?.rowsPerCalibrationBlock !== 60) throw new Error('calibration protocol metadata does not match v0.1.3');
+      freeze.protocol?.rowsPerCalibrationBlock !== 60 ||
+      JSON.stringify(freeze.protocol?.seeds) !== JSON.stringify(Array.from({ length: 20 }, (_, i) => 5101 + i)) ||
+      JSON.stringify(freeze.protocol?.solver) !== JSON.stringify(solver)) {
+    throw new Error('calibration protocol metadata, fresh seed partition or solver settings do not match v0.1.3');
+  }
   return {
     candidateA: { kappa: a.options.kappa },
     candidateB: { rho: b.options.rho, alphaFraction: b.options.alphaFraction },
