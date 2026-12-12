@@ -99,3 +99,16 @@ This supports bounded nonlinear feature selection and held-out predictive transf
 2. Obtain explicit authorisation and run calibration seeds 2101–2120 once; review and archive the resulting freeze JSON and exact source commit.
 3. Obtain separate explicit authorisation, then execute the one-shot confirmatory evaluator once. Do not retry or tune against confirmatory outcomes.
 4. Review every scientific acceptance gate before any PR, merge or integration.
+
+
+## v0.1.3 — Candidate B solver reliability implementation
+
+- New isolated branch: `brain-os-core-learning-model-v0-1-3`, forked from the v0.1.2 failure-review branch. The v0.1.2 branch and `main` remain unchanged.
+- Added [CLM v0.1.3 Solver Review](CLM-V0.1.3-SOLVER-REVIEW.md), retaining the elastic-net objective and feature grammar while adding KKT-based convergence checks, warm-started descending-alpha paths, and contextual failure diagnostics.
+- Updated the Candidate B solver to require both coefficient-change and KKT-residual convergence; records objective, KKT residual, maximum coefficient change, iteration count and warm-start provenance.
+- Updated calibration harness implementation to pass each seed/rho's previous alpha solution as the next warm start and to annotate failures with seed/configuration/alpha context.
+- Added development tests for KKT convergence, warm-start/cold-start objective agreement, and structured non-convergence diagnostics.
+- Added SQLite restore compatibility for the v0.1.3 solver model identifier. A restart comparison now uses a (10^{-7}) floating-point tolerance after an online update.
+- Added an explicit guard preventing the failed, one-shot v0.1.2 calibration partition from being executed again from this branch. A fresh v0.1.3 protocol and fresh partitions are required.
+- Initial CI run [#48988042611](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48988042611) executed 67 world-model tests: 66 passed and one persistence assertion failed due to a (1.2\times10^{-8}) prediction difference after a warm-started update and cold restore. The assertion was corrected to the documented (10^{-7}) numerical tolerance. **The corrected commit has not yet been validated by a subsequent CI run.**
+- No calibration or confirmatory seed was generated. No calibration/confirmatory command was run. No PR, merge, or main-branch change was made.
