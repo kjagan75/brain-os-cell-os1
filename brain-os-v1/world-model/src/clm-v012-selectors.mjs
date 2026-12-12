@@ -244,11 +244,6 @@ const softThreshold = (value, threshold) => Math.sign(value) * Math.max(0, Math.
 
 function elasticNetObjective(centered, beta, alpha, rho) {
   const { n, gram, cross } = centered;
-  let quadratic = 0;
-  for (let i = 0; i < beta.length; i++) {
-    quadratic += beta[i] * cross[i];
-    for (let j = 0; j < beta.length; j++) quadratic -= 0.5 * beta[i] * gram[i][j] * beta[j];
-  }
   const residualSse = Math.max(0, centered.y2 - 2 * dot(beta, cross) +
     beta.reduce((sum, value, i) => sum + value * dot(gram[i], beta), 0));
   return residualSse / (2 * n) +
