@@ -113,3 +113,15 @@ This supports bounded nonlinear feature selection and held-out predictive transf
 - Initial CI run [#48988042611](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48988042611) executed 67 world-model tests: 66 passed and one persistence assertion failed due to a (1.2\times10^{-8}) prediction difference after a warm-started update and cold restore. The assertion was corrected to the documented (10^{-7}) numerical tolerance. **The corrected commit has not yet been validated by a subsequent CI run.**
 - Drafted [fresh v0.1.3 validation protocol](CLM-VALIDATION-PROTOCOL-V0.1.3-DRAFT.md) using disjoint seed ranges 5001–5010 / 5101–5120 / 6001–6020 / 7001–7020. It still requires review and frozen numerical tolerances.
 - No calibration or confirmatory seed was generated. No calibration/confirmatory command was run. No PR, merge, or main-branch change was made.
+
+
+## v0.1.3 execution pipeline — built, not authorised to execute
+
+- Frozen protocol: [CLM-VALIDATION-PROTOCOL-V0.1.3.md](CLM-VALIDATION-PROTOCOL-V0.1.3.md).
+- Frozen solver tolerances: coefficient-change (1e-8), KKT residual (1e-7), maximum 20,000 sweeps, zero-coefficient epsilon (1e-10).
+- Added independent calibration module `src/clm-v013-calibration.mjs`, using fresh calibration seeds 5101–5120, 6 Candidate A and 80 Candidate B configurations, one-standard-error selection, warm starts and a source-commit freeze record.
+- Added independent confirmatory module `src/clm-v013-confirmatory.mjs`, using interaction seeds 6001–6020 and null seeds 7001–7020. It validates the calibration protocol, source commit, selected configurations and exact solver tolerances before any confirmatory data is generated.
+- Added package commands `clm:discovery:v013:calibrate` and `clm:discovery:v013:confirm`.
+- Added tests for fresh seed partitions, frozen solver tolerances, calibration grid and confirmatory freeze validation.
+- Added separate issue-comment one-shot workflows for calibration and confirmation under `.github/workflows/`. They are staged on this branch only. GitHub issue-comment workflows must also be installed on the repository default branch before they can receive mobile issue-comment triggers; that installation has not been authorised or performed.
+- No v0.1.3 calibration or confirmatory seed data has been generated. No workflow command has been triggered. v0.1.2 one-shot markers remain untouched. No PR or merge has been created.
