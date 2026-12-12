@@ -21,6 +21,7 @@
     "representation:causal-composition": "node src/causal-composition-benchmark.mjs",
     "representation:nonlinear-interaction": "node src/nonlinear-interaction-benchmark.mjs",
     "agent:e2e": "node src/end-to-end-demo.mjs",
-    "clm:discovery": "node src/representation-discovery-benchmark.mjs"
+    "clm:discovery": "node src/representation-discovery-benchmark.mjs",
+    "clm:discovery:v011": "node src/clm-v011-benchmark.mjs"
   }
 }
