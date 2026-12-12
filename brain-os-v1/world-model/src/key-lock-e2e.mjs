@@ -8,7 +8,7 @@ import { OnlineFeatureDiscovery, candidateFeatures } from './representation-disc
 import { ClmSqliteStore } from './clm-sqlite-store.mjs';
 
 const IDS = Object.freeze([0, 1, 2, 3]);
-const HELD_OUT = new Set(['0:2', '1:3', '2:3', '3:2']);
+const HELD_OUT = new Set(['0:2', '1:0', '2:3', '3:1']);
 const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
 
