@@ -198,7 +198,7 @@ export function runClmV012Calibration() {
       rowsPerCalibrationBlock: 60, candidateAKappas: CLM_V012_A_KAPPAS,
       candidateBRhos: CLM_V012_B_RHOS, alphaValuesPerRho: 20,
       oneStandardErrorUnit: 'seed-level mean across five calibration blocks',
-      tieBreak: 'fewest mean selected features, then lower MAE, then lexical key'
+      tieBreak: 'fewest mean selected features, then lower MAE, then frozen grid order'
     },
     freezeRecord: {
       candidateA: { key: candidateA.selected.key, options: candidateA.selected.options },
