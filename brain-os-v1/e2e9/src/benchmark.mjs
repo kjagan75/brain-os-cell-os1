@@ -49,7 +49,9 @@ export function runTrial(seed) {
     if (delta > 0.25) changedEdge = pair.key;
   }
   if (changedEdge) after[changedEdge] = changed.estimates[changedEdge];
-  const postMetrics = graphMetrics(after, EDGES_POST);
+  const afterGraph = Object.fromEntries(Object.entries(after)
+    .filter(([, coefficient]) => Math.abs(coefficient) >= 0.08));
+  const postMetrics = graphMetrics(afterGraph, EDGES_POST);
   const unchangedDrift = Object.keys(EDGES_PRE)
     .filter(k => k !== "B->D")
     .map(k => Math.abs(after[k] - before[k]));
