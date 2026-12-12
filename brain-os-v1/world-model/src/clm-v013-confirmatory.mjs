@@ -53,7 +53,7 @@ export function validateClmV013Freeze(freeze, expectedCalibrationCommit) {
       b.options.alphaFraction > 1 + 1e-12) throw new Error('frozen Candidate B rho/alphaFraction is invalid');
   if (freeze.freezeRecord.protocolId !== 'CLM-V0.1.3-FRESH-VALIDATION-PROTOCOL') throw new Error('calibration freeze protocol identifier is missing or incorrect');
   const solver = freeze.freezeRecord.solver;
-  if (!solver || solver.coefficientTolerance !== 1e-8 || solver.kktTolerance !== 1e-7 || solver.maxIterations !== 20000 || solver.zeroCoefficientEpsilon !== 1e-10) throw new Error('calibration freeze solver tolerances do not match frozen v0.1.3 protocol');
+  if (!solver || solver.coefficientChangeTolerance !== 1e-7 || solver.kktTolerance !== 1e-7 || solver.maxIterations !== 20000 || solver.zeroCoefficientEpsilon !== 1e-10) throw new Error('calibration freeze solver tolerances do not match frozen v0.1.3 protocol');
   if (freeze.protocol?.trainingRowsPerSeed !== 740 || freeze.protocol?.calibrationBlocksPerSeed !== 5 ||
       freeze.protocol?.rowsPerCalibrationBlock !== 60 ||
       JSON.stringify(freeze.protocol?.seeds) !== JSON.stringify(Array.from({ length: 20 }, (_, i) => 5101 + i)) ||
@@ -65,7 +65,7 @@ export function validateClmV013Freeze(freeze, expectedCalibrationCommit) {
     candidateB: { rho: b.options.rho, alphaFraction: b.options.alphaFraction },
     calibrationSourceCommit: sourceCommit.toLowerCase(),
     calibrationFreezeHash: hashJson(freeze.freezeRecord),
-    solver: { coefficientTolerance: 1e-8, kktTolerance: 1e-7, maxIterations: 20000, zeroCoefficientEpsilon: 1e-10 }
+    solver: { coefficientChangeTolerance: 1e-7, kktTolerance: 1e-7, maxIterations: 20000, zeroCoefficientEpsilon: 1e-10 }
   };
 }
 
@@ -117,7 +117,7 @@ function fitFixed(rows, indices) {
       for (let j = 0; j < size; j++) gram[i][j] += f[i] * f[j];
     }
   }
-  for (let i = 0; i < size; i++) gram[i][i] += 1e-8;
+  for (let i = 0; i < size; i++) gram[i][i] += 1e-7;
   const weights = solve(gram, cross);
   return { selected: indices.slice(), predict(x, action) {
     const full = candidateFeatures(x, action);
@@ -146,7 +146,7 @@ function fitFrozen(rows, config) {
   if (config.method === 'A') return fitConditionalForward(rows, { kappa: config.kappa });
   const alphaMax = elasticNetAlphaMax(rows, config.rho);
   return fitElasticNet(rows, { rho: config.rho, alpha: alphaMax * config.alphaFraction,
-    tolerance: config.solver?.coefficientTolerance ?? 1e-8,
+    tolerance: config.solver?.coefficientChangeTolerance ?? 1e-7,
     kktTolerance: config.solver?.kktTolerance ?? 1e-7,
     maxIterations: config.solver?.maxIterations ?? 20000 });
 }
