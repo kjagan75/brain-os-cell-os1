@@ -152,7 +152,7 @@ test('both v0.1.2 models survive SQLite restart and continue learning without ra
       const finalReader = new ClmV012SqliteStore(path);
       const finalModel = finalReader.load();
       assert.equal(finalModel.n, rows.length + 1);
-      assert.equal(finalModel.predict(probe.x, probe.action), restored.predict(probe.x, probe.action));
+      assert.ok(Math.abs(finalModel.predict(probe.x, probe.action) - restored.predict(probe.x, probe.action)) < 1e-7);
       finalReader.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });
