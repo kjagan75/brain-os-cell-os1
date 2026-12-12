@@ -143,6 +143,8 @@ function fitFrozen(rows, config) {
 function evaluateFrozen(rows, config, method) {
   const started = performance.now(), cpuBefore = cpuUsage(), heapBefore = memoryUsage().heapUsed;
   const model = fitFrozen(rows, { ...config, method });
+  if (!isFiniteDeep(model.toJSON())) throw new Error(`non-finite ${method} model; confirmatory run stopped`);
+  if (method === 'B' && !model.converged) throw new Error('elastic-net did not converge; confirmatory run stopped');
   const cpu = cpuUsage(cpuBefore);
   return {
     model,
@@ -290,6 +292,8 @@ function buildNullSeed(seed, configs) {
   const linear = fitFixed(rows, BASE);
   const candidateA = fitFrozen(rows, { ...configs.candidateA, method: 'A' });
   const candidateB = fitFrozen(rows, { ...configs.candidateB, method: 'B' });
+  if (!isFiniteDeep(candidateA.toJSON()) || !isFiniteDeep(candidateB.toJSON())) throw new Error('non-finite null-world model; confirmatory run stopped');
+  if (!candidateB.converged) throw new Error('null-world elastic-net did not converge; confirmatory run stopped');
   const maeLinear = mae((x, action) => linear.predict(x, action), heldOut);
   const maeA = mae((x, action) => candidateA.predict(x, action), heldOut);
   const maeB = mae((x, action) => candidateB.predict(x, action), heldOut);
@@ -396,7 +400,7 @@ export function evaluateClmV012Confirmatory(freeze, { expectedCalibrationCommit 
       nullSeeds: CLM_V012_CONFIRMATORY_NULL_SEEDS,
       interactionRows: { training: 740, calibrationBlocks: 5, rowsPerBlock: 60, heldOut: 500 },
       nullRows: { training: 740, calibrationBlocks: 5, rowsPerBlock: 60, heldOut: 300 },
-      frozenCandidates: configs, controls: ['linear', 'frozen-v0.1.1', 'random-feature-count-matched', 'shuffled-training-outcomes-only', 'action-blind']
+      frozenCandidates: configs, controls: ['linear: fixed features 0-10', 'frozen-v0.1.1: original selector with calibration-only penalty choice', 'random-feature: same nonlinear feature count as each candidate', 'shuffled-outcome: deterministic permutation of training outcomes only; calibration outcomes remain in the final fit', 'action-blind: fixed features 0-8 only']
     },
     aggregates: aggregate,
     featureCountSummaries,
