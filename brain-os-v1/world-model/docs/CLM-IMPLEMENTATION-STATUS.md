@@ -41,3 +41,12 @@ This supports bounded nonlinear feature selection and held-out predictive transf
 ## Next increment
 
 Freeze a new protocol before any further confirmatory run. Pre-register null-world false-selection tolerance; report feature-family recovery; address feature-budget saturation; add calibration, resource accounting and changed-sensor-map transfer. Use fresh seeds. Keep integration with V0.3, E004 and task engine out of scope until this follow-up passes.
+
+
+## v0.1.2 mathematical review and protocol
+
+- Mathematical review: [CLM v0.1.2 Mathematical Review](CLM-MATHEMATICAL-REVIEW-V0.1.2.md).
+- Frozen validation protocol: [CLM v0.1.2 Validation Protocol](CLM-VALIDATION-PROTOCOL-V0.1.2.md).
+- Review identifies a conditional-gain correction for correlated features, an explicit complexity objective, and a comparison with elastic-net sparse readout.
+- Protocol defines disjoint development (2001–2010), calibration (2101–2120), confirmatory interaction (3001–3020) and confirmatory null (4001–4020) seed ranges.
+- **Status:** documentation committed; no v0.1.2 code changes, calibration, confirmatory evaluation, merge or integration have been performed or authorised.
