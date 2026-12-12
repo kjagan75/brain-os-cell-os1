@@ -44,7 +44,7 @@ try{
  const legalChecks=HELD.every((fen,i)=>new Chess(fen).moves().includes(probeAfter[i].san));
  const results={
   experiment:'BRAIN-OS E2E-3 K+R vs K online learning',
-  protocol:'K+R vs K only; legal moves via chess.js; learner chooses white moves; random legal black opponent; held-out positions not used for updates',
+  protocol:'K+R vs K only; legal moves via the dedicated K+R vs K rules implementation; learner chooses white moves; random legal black opponent; held-out positions not used for updates',
   training:{games:training.length,agentMoves:training.reduce((s,g)=>s+g.agentMoves,0),plies:training.reduce((s,g)=>s+g.plies,0),whiteWins:training.filter(g=>g.result==='white-win').length,draws:training.filter(g=>g.result==='draw').length,blackWins:training.filter(g=>g.result==='black-win').length,cutoffs:training.filter(g=>g.result==='cutoff').length},
   heldOut:{positions:HELD.length,trainedMeanPotentialDelta:mean(trained),untrainedMeanPotentialDelta:mean(untrained),randomLegalMeanPotentialDelta:mean(randomScores),heuristicMeanPotentialDelta:mean(heuristicScores),trainedDeltas:trained,untrainedDeltas:untrained,randomLegalDeltas:randomScores,heuristicDeltas:heuristicScores,legalSelections:legalChecks},
   persistence:{storedExperiences:before.storedEpisodes,weights:before.weights,exactHeldOutProbeRecovery:exactRecovery},
