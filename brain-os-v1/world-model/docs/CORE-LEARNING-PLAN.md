@@ -107,5 +107,5 @@ The v0.1.2 documents do not authorise implementation or held-out execution. The 
 - [x] Add development tests for convergence, warm/cold objective agreement and failure diagnostics.
 - [x] Block accidental reuse of the failed v0.1.2 one-shot calibration partition.
 - [ ] Re-run the isolated world-model CI suite on the latest v0.1.3 commit; first run found one persistence-tolerance assertion, subsequently corrected but not yet revalidated.
-- [ ] Complete fresh v0.1.3 calibration and confirmatory protocol with disjoint new seed ranges. No execution is authorised by implementation approval.
+- [x] Draft fresh v0.1.3 validation protocol with disjoint new seed ranges; review and numerical tolerance freeze still required. No execution is authorised.
 - [ ] Obtain separate approval before any new calibration execution.
