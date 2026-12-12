@@ -1,6 +1,6 @@
 # EHN-3 — Independent Neuron Adaptation Experiments
 
-Status: EHN-3.1 rejected for the tested signal-preservation task; EHN-3.2 validation complete; EHN-3.3 v0.1 preserved as the original prototype; EHN-3.3.1 separate evidence pathways implemented as a development-only candidate.
+Status: EHN-3.1 rejected for the tested signal-preservation task; EHN-3.2 validation complete; EHN-3.3 v0.1 preserved as the original prototype; EHN-3.3.1 separate evidence pathways implemented; EHN-3.3.2 matched development comparison added (results pending workflow).
 Branch: `brain-os-ehn-3-homeostasis`.
 
 ## Preservation contract
@@ -35,7 +35,7 @@ npm run experiment:ehn33
 npm run test:ehn331
 ```
 
-## EHN-3.2 validation
+## EHN-3.3.2 matched development comparison\n\nProtocol: `docs/EHN3-3-2-DEVELOPMENT-COMPARISON.md`. Runner: `src/run-ehn332-comparison.mjs`. Run with `npm run experiment:ehn332`. Compares EHN-1, EHN-3.3 v0.1 and EHN-3.3.1 on matched development inputs over four scenarios and 20 seeds. It is not held-out evaluation or scientific acceptance.\n\n## EHN-3.2 validation
 
 See `docs/EHN3-2-VALIDATION.md` and `docs/RESULTS.md` for the historical protocol and evidence. EHN-3.2 results are preserved and are not to be reused for tuning.
 
