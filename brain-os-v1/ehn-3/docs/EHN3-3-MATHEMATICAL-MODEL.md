@@ -23,6 +23,7 @@ At discrete tick t, a neuron receives N non-negative normalized presynaptic acti
 - x_i(t) in [0,1]: activity from afferent i. For a spike-only interface this is 0 or 1.
 - w_i >= 0: fixed normalized contribution weight for afferent i, with sum_i w_i = 1. For the first experiment, weights are fixed during each trial; no learning is added.
 - a(t) = sum_i w_i x_i(t): normalized aggregate activity in [0,1].
+- I_scale > 0: fixed conversion from normalized drive units to the EHN-1 input-current units; it is calibrated once and held fixed across model variants.
 - N: number of afferents.
 
 This v0.1 model is specified for non-negative excitatory input. Signed/inhibitory inputs require a separate decomposition and are outside this first candidate.
@@ -61,7 +62,7 @@ Interpretation: G is a provisional signal-support score. It must not be called a
 
 ## 4. Slow background estimator
 
-Maintain B(t) in [0,1]. Update it only when the evidence gate is below a conservative freeze threshold tau_G:
+Maintain B(t) in [0,1], in the same normalized drive units as a(t). Update it only when the evidence gate is below a conservative freeze threshold tau_G:
 
 If G(t) < tau_G:
   B(t+1) = clamp(B(t) + eta_up max(0, a(t)-B(t))
@@ -81,7 +82,7 @@ Rationale: freeze baseline learning when the signal-support gate is high, reduci
 
 ## 5. Separate fast-release recovery load
 
-Maintain H(t) in [0, H_max]. H represents temporary suppression load caused by sustained activity not supported by the signal-evidence gate.
+Maintain H(t) in [0, H_max]. H is measured in normalized drive units and represents temporary suppression load caused by sustained activity not supported by the signal-evidence gate.
 
 Define excess uncorroborated drive:
 
@@ -106,9 +107,9 @@ This is a recovery-load hypothesis, not a guarantee of rapid recovery: H can sti
 
 ## 6. Background compensation and EHN-1 response dynamics
 
-Let I_raw(t) be the non-negative aggregate excitatory current supplied to the neuron. Define the compensated input:
+Convert normalized activity to EHN-1 current units using the fixed scale: I_raw(t) = I_scale a(t). Define the compensated input:
 
-I_eff(t) = max(0, I_raw(t) - (1 - G(t)) [B(t) + H(t)])
+I_eff(t) = I_scale max(0, a(t) - (1 - G(t)) [B(t) + H(t)])
 
 The gate protects input when signal-support evidence is high; otherwise estimated background and temporary recovery load are subtracted.
 
@@ -141,6 +142,7 @@ The first tick uses initial states. No feature may use future input or future sp
 ## 8. Parameters and calibration policy
 
 Parameters:
+- I_scale: fixed positive conversion factor from normalized drive to EHN-1 current units;
 - lambda_z: temporal trace persistence;
 - beta_T, beta_C: evidence feature weights;
 - tau_G: baseline-freeze threshold;
@@ -151,7 +153,7 @@ Parameters:
 - H_max: recovery-load cap;
 - B(0), z_i(0), H(0): initial states.
 
-No numeric coefficient values are accepted by this specification. They must be selected on development seeds only, with ranges and calibration protocol recorded before held-out evaluation. A simple parameter sweep is permitted only on development data. Held-out seeds must remain untouched until the candidate and decision thresholds are frozen.
+No numeric coefficient values are accepted by this specification. I_scale must be fixed from the input encoding before model comparison and must be identical across variants. Other coefficients must be selected on development seeds only, with ranges and calibration protocol recorded before held-out evaluation. A simple parameter sweep is permitted only on development data. Held-out seeds must remain untouched until the candidate and decision thresholds are frozen.
 
 ## 9. Complexity and memory
 
