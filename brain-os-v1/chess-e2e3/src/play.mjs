@@ -45,7 +45,8 @@ try {
         chosen = legal.find(m=>m.from===match[1]&&m.to===match[2]);
         if (!chosen) console.log('That move is not legal. Try one from the list.');
       }
-      if (turns >= 100) break;\n      env.play(chosen);
+      if (turns >= 100) break;
+      env.play(chosen);
       turns++;
       const reward = env.result === 'white-win' ? 10 :
         env.result === 'draw' ? -3 :
