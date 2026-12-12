@@ -21,28 +21,28 @@ Chess remains a useful later challenge, beginning with a small fixed-piece endga
 
 ## 3. First environment: numeric Key/Lock family world
 
-A deterministic environment contains keys and locks with four key and four lock identities. The learner receives only eight numeric sensor values and two action values, matching the current CLM interface:
-- four numeric channels encode key identity;
-- four encode lock identity;
-- actions are interact or wait;
-- outcome is a scalar success signal.
+A deterministic environment contains keys and locks with four key and four lock identities. The learner receives eight numeric sensor values and the established two-value action interface:
+- two numeric bits encode key identity and two encode lock identity;
+- four remaining channels are inactive, preserving the existing eight-sensor interface;
+- the learner receives a fixed numeric compatibility-probe action [1,0];
+- a separate policy maps the predicted compatibility score to interact or wait.
 
-The hidden environment rule is: interaction succeeds when the least-significant numeric identity bits of key and lock are equal. The learner sees only eight numeric sensor values (two bits per identity plus four inactive channels), not a family label or the rule. The feature grammar must learn the reusable interaction from outcomes. The learner is not given semantic words, identity labels, the rule, or evaluator labels. Those remain outside the learner.
+The hidden environment rule is: compatibility is true when the least-significant numeric identity bits of key and lock are equal. The learner sees only numeric sensor values and a scalar outcome, not semantic family labels or the rule. The feature grammar must learn the reusable pairwise relationship from outcomes. The numeric bit representation is supplied by the environment, so this is not evidence that BRAIN-OS invents its own sensor encoding.
 
 The existing feature grammar contains pairwise sensor interactions, so this is deliberately a test of relationship selection inside the current supplied grammar—not proof that the learner invents an unrestricted representation.
 
 ## 4. Train / held-out split
 
-Generate all 16 key/lock pairings deterministically. Train on 12 of the 16 pairings and hold out a balanced set of two positive and two negative family pairings: key 0/lock 2 and key 3/lock 1 are positive; key 1/lock 0 and key 2/lock 3 are negative. (The concrete split is fixed in code.) Verify every key and lock identity appears in positive and negative training examples and in held-out evaluation. This prevents an always-interact or always-wait policy from passing the held-out task. Freeze the split and seeds before execution.
+Generate all 16 key/lock pairings deterministically. Train on 12 pairings for 20 feedback episodes and hold out a balanced set of two positive and two negative family pairings: key 0/lock 2 and key 3/lock 1 are positive; key 1/lock 0 and key 2/lock 3 are negative. Verify every key and lock identity appears in both outcome classes during training and in held-out evaluation. This prevents an always-interact or always-wait policy from passing. Freeze the split before execution.
 
 This tests whether the learner transfers a learned family relationship to both unseen positive and unseen negative pairings. The hidden relation is deliberately simple and the one-hot identity representation is supplied, so this is constrained relational transfer—not arbitrary representation invention.
 
 ## 5. Integrated lifecycle
 
-1. Environment adapter emits only numeric observations and actions.
-2. Learner predicts outcome scores for available actions.
-3. A simple deterministic policy chooses the action with the higher predicted score.
-4. Environment returns the outcome; evaluator calculates prediction error.
+1. Environment adapter emits numeric observations and a fixed compatibility-probe action.
+2. Learner predicts a compatibility score.
+3. A simple deterministic policy interacts when the score is at least 0.5 and otherwise waits.
+4. The environment reveals the compatibility outcome; evaluator calculates prediction error.
 5. Learner updates its sufficient statistics/model from the revealed training outcome.
 6. SQLite persists model state and experiment metadata/provenance.
 7. Stop the process; create a fresh learner instance and reload from SQLite.
