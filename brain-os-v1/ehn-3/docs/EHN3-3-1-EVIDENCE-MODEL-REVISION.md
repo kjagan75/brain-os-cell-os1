@@ -1,8 +1,10 @@
 # EHN-3.3.1 — Separate Evidence Pathways and Common-Mode Analysis
 
-Status: proposed mathematical revision for user review; implementation not yet authorised.
+Status: user-approved mathematical revision; isolated development implementation authorised. Scientific validation remains pending.
 Branch: `brain-os-ehn-3-homeostasis`.
 Parent: EHN-3.3 mathematical model v0.1.
+Evidence basis: EHN-3.3 development smoke workflow run #17.
+
 Evidence basis: EHN-3.3 development smoke workflow run #17.
 
 ## 1. Decision and objective
@@ -324,4 +326,16 @@ Approve or request changes to the following design decisions before implementati
 5. O(N) time and O(N) additional state.
 6. Development-only calibration and predeclared acceptance margins before any fresh held-out evaluation.
 
-**No implementation or held-out evaluation is authorised by this document alone.**
+## 16. Approval and implementation record
+
+The user explicitly approved this mathematical revision. That approval authorised an isolated development implementation of the specified pathways, while preserving all earlier implementations and withholding held-out evaluation, merge and promotion approval.
+
+Implementation:
+- `src/separate-evidence-neuron.mjs`: independent single-channel, multi-channel and temporal evidence pathways; separate common-mode diagnostic; bounded OR-style evidence integration; unchanged v0.1 background/recovery equations; unchanged EHN-1 response core.
+- `test/separate-evidence-neuron.test.mjs`: seven focused tests for pathway behaviour, common-mode separation, bounds, input validation and deterministic state restoration.
+- `package.json`: `npm run test:ehn331`.
+- `.github/workflows/ehn-3-validation.yml`: adds the EHN-3.3.1 tests after the historical EHN-3.3 v0.1 checks.
+
+Dedicated workflow run #26 completed successfully: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48961345067. Existing EHN-3.1 regression, baseline experiment, EHN-3.2 historical validation, EHN-3.3 v0.1 tests and smoke experiment all passed in this run, followed by the EHN-3.3.1 pathway tests.
+
+This establishes implementation/test execution only. It does not establish scientific benefit, noise discrimination, acceptance against EHN-1, or permission to access held-out data. Coefficients remain provisional. The next step is development-only scenario validation and model comparison, followed by predeclared acceptance margins before any fresh held-out evaluation.
