@@ -5,7 +5,7 @@ const coords=s=>({f:FILES.indexOf(s[0]),r:Number(s[1])-1});
 const cloneBoard=b=>b.map(p=>p?{...p}:null);
 
 export class Chess {
-  constructor(fen='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1') {
+  constructor(fen='7k/8/8/8/8/8/8/R3K3 w - - 0 1') {
     const parts=fen.split(' '); if(parts.length<2) throw new Error('Invalid FEN');
     this._board=Array(64).fill(null);
     const rows=parts[0].split('/');
@@ -13,7 +13,7 @@ export class Chess {
     rows.forEach((row,ri)=>{let f=0;for(const ch of row){if(/[1-8]/.test(ch)){f+=Number(ch);continue;}const type=ch.toLowerCase();if(!'kr'.includes(type)) throw new Error('This environment supports only kings and one rook');const r=7-ri;if(!inside(f,r))throw new Error('Invalid FEN rank');this._board[r*8+f]={type,color:ch===ch.toUpperCase()?'w':'b'};f++;}if(f!==8)throw new Error('Invalid FEN rank width');});
     this._turn=parts[1];if(!['w','b'].includes(this._turn))throw new Error('Invalid FEN side to move');
     this._fullmove=Number(parts[5]??1);this._halfmove=Number(parts[4]??0);this._history=[];
-    if(this._board.filter(Boolean).length!==3||!this._board.some(p=>p?.type==='r'&&p.color==='w')||!this._board.some(p=>p?.type==='k'&&p.color==='w')||!this._board.some(p=>p?.type==='k'&&p.color==='b')) throw new Error('Expected exactly white king, white rook and black king');
+    const pieces=this._board.filter(Boolean);if((pieces.length!==2&&pieces.length!==3)||!this._board.some(p=>p?.type==='k'&&p.color==='w')||!this._board.some(p=>p?.type==='k'&&p.color==='b')||pieces.some(p=>p.type==='r'&&p.color!=='w')||(pieces.length===3&&!this._board.some(p=>p?.type==='r'&&p.color==='w'))) throw new Error('Expected kings and at most one white rook');
   }
   get boardState(){return this._board;}
   board(){return Array.from({length:8},(_,i)=>this._board.slice((7-i)*8,(8-i)*8).map(p=>p?{...p}:null));}
@@ -49,6 +49,6 @@ export class Chess {
     this._history.push(m.san??m.from+m.to);if(this._turn==='b')this._fullmove++;this._halfmove++;this._turn=this._turn==='w'?'b':'w';return m;
   }
   isCheckmate(){return this.isCheck()&&this.legalMoves().length===0;}
-  isDraw(){return !this.isCheck()&&this.legalMoves().length===0;}
+  isDraw(){return !this._board.some(p=>p?.type==='r')||(!this.isCheck()&&this.legalMoves().length===0);}
   isGameOver(){return this.isCheckmate()||this.isDraw()||this._halfmove>=100;}
 }
