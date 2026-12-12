@@ -10,7 +10,7 @@ export function makeRng(seed) {
 }
 
 export function response(centre, intervention) {
-  return (intervention - centre) ** 2;
+  return centre * (1 - intervention * intervention);
 }
 
 export function noisyResponse(centre, intervention, random, noise = 0.15) {
