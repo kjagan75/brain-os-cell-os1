@@ -54,4 +54,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/issues/118/comments" -f body="CLM v0.1.3 calibration workflow ${{ job.status }}. One-shot claim remains in place. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          source_commit="not-produced"
+          if [[ -f clm-v013-calibration.json ]]; then
+            candidate="$(jq -r '.freezeRecord.sourceCommit // empty' clm-v013-calibration.json 2>/dev/null || true)"
+            if [[ "$candidate" =~ ^[0-9a-f]{40}$ ]]; then source_commit="$candidate"; fi
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/118/comments" -f body="CLM v0.1.3 calibration workflow ${{ job.status }}. Source commit: $source_commit. One-shot claim remains in place. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
