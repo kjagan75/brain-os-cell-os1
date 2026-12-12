@@ -13,10 +13,11 @@ const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 function numericSensors(key, lock) {
-  const x = Array(8).fill(0);
-  x[key] = 1;
-  x[4 + lock] = 1;
-  return x;
+  // Two numeric identity bits per object. The first bit defines the hidden
+  // family; the second distinguishes identities within that family. The
+  // remaining channels are inactive to preserve the established 8-sensor API.
+  return [key % 2, Math.floor(key / 2), 0, 0,
+    lock % 2, Math.floor(lock / 2), 0, 0];
 }
 
 // The environment returns only numeric sensors, action values and scalar outcome.
