@@ -84,3 +84,16 @@ The proposed model defines a bounded per-afferent temporal trace, a two-feature 
 This is a proposed mathematical model, not an implementation or validated result. Known risks include correlated noise passing the evidence gate, weak/irregular/single-input signals being suppressed, and the restriction to non-negative excitatory input. The document specifies ablations, adversarial tests, resource measurements and predeclared held-out acceptance gates.
 
 **Decision:** mathematical design v0.1 is ready for technical review. No EHN-3.3 code is authorised until explicit design approval.
+
+
+## EHN-3.3 design approval and initial implementation
+
+The user approved mathematical design v0.1 and authorised the next implementation increment. An independent prototype was added:
+- `src/signal-preserving-neuron.mjs`: bounded per-input traces, temporal/cross-input evidence gate, slow background estimator, separate recovery-load state, and fixed EHN-1 neuron core.
+- `test/signal-preserving-neuron.test.mjs`: unit, bounds, input validation, recovery and state-restore tests.
+- `src/run-ehn33-smoke.mjs`: deterministic 20-seed development-only diagnostic over independent background, correlated noise and single-channel sustained stimulation.
+- `npm run experiment:ehn33`: runs the development smoke experiment.
+
+The implementation imports EHN-1 read-only and does not alter EHN-3.1. Coefficients in the smoke runner are provisional; this is implementation verification and diagnostic development evidence only, not scientific acceptance. No held-out seeds are used. Formal acceptance margins and a calibration/freeze protocol must be specified before held-out evaluation.
+
+The EHN-3.3 workflow now runs the existing EHN-3.1 regression, EHN-3.2 historical validation, EHN-3.3 tests and the EHN-3.3 development smoke experiment. `main` is unchanged; no merge or promotion is performed.
