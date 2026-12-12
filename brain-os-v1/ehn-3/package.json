@@ -6,6 +6,7 @@
   "engines": { "node": ">=22.13.0" },
   "scripts": {
     "test": "node --test",
-    "experiment": "node src/run-homeostasis-experiment.mjs"
+    "experiment": "node src/run-homeostasis-experiment.mjs",
+    "experiment:validation": "node src/run-ehn32-validation.mjs"
   }
 }
