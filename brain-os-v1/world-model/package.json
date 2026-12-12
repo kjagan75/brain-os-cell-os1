@@ -29,6 +29,7 @@
     "clm:discovery:v013:calibrate": "node src/clm-v013-calibration.mjs",
     "clm:discovery:v013:confirm": "node src/clm-v013-confirmatory.mjs",
     "clm:discovery:v013:dev": "node src/clm-v013-development.mjs",
-    "key-lock:e2e": "node src/key-lock-e2e.mjs"
+    "key-lock:e2e": "node src/key-lock-e2e.mjs",
+    "e2e-2:representation-adaptation": "node src/e2e-2-representation-adaptation.mjs"
   }
 }
