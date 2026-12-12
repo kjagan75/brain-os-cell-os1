@@ -97,3 +97,28 @@ The user approved mathematical design v0.1 and authorised the next implementatio
 The implementation imports EHN-1 read-only and does not alter EHN-3.1. Coefficients in the smoke runner are provisional; this is implementation verification and diagnostic development evidence only, not scientific acceptance. No held-out seeds are used. Formal acceptance margins and a calibration/freeze protocol must be specified before held-out evaluation.
 
 The EHN-3.3 workflow now runs the existing EHN-3.1 regression, EHN-3.2 historical validation, EHN-3.3 tests and the EHN-3.3 development smoke experiment. `main` is unchanged; no merge or promotion is performed.
+
+
+## EHN-3.3 implementation smoke result — workflow run #17
+
+Workflow: [EHN-3 Independent Validation run #17](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48957508204). Commit: `9ddb3e1d248fc7159ad49f433966c56123be7985`. Result: success.
+
+- Existing EHN-3.1 regression and EHN-3.2 historical validation steps completed.
+- EHN-3.3 unit tests: 7/7 passed.
+- Full package tests: 12/12 passed (5 EHN-3.1 tests plus 7 EHN-3.3 tests).
+- EHN-3.3 development smoke runner completed on 20 development seeds; no EHN-3.3 held-out data was used.
+
+Development smoke diagnostics (mean spikes over 1,200 ticks):
+
+| Scenario | EHN-1 | EHN-3.3 | EHN-3.3 background spikes | EHN-3.3 exact signal-tick spikes |
+|---|---:|---:|---:|---:|
+| Independent background with repeated four-input pulses | 50.85 | 30.00 | 0.00 | 30.00 |
+| Correlated common-mode noise | 130.75 | 71.55 | 71.55 | 0.00 |
+| Sustained single-channel high input | 103.60 | 1.00 | 1.00 | 0.00 |
+
+Interpretation:
+- The independent-background smoke case is encouraging but is only a simple diagnostic; exact signal-tick counts are not a validated recall measure.
+- Correlated common-mode noise still produces candidate spikes. This confirms the known limitation that multi-input temporal evidence can misclassify correlated noise as supported activity.
+- Sustained single-channel input is strongly suppressed under the provisional parameters. With four equal weights, the approved weighted temporal evidence (T=\sum_i w_i z_i) is at most 0.25 for a single active afferent. With the smoke coefficients `betaT=0.4` and `tauG=0.3`, the evidence gate cannot cross the freeze threshold from that channel alone. This is a concrete single-input signal-preservation failure mode, not a passing result.
+
+The smoke run is not formal scientific validation. Coefficients remain provisional. Do not tune against held-out data. The next task is a focused EHN-3.3 evidence-model revision review: resolve single-afferent evidence scaling and correlated-noise discrimination, then update the mathematical specification before further parameter calibration. No held-out validation, merge or promotion is authorised by this smoke result.
