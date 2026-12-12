@@ -8,6 +8,7 @@
     "test": "node --test",
     "experiment": "node src/run-homeostasis-experiment.mjs",
     "experiment:validation": "node src/run-ehn32-validation.mjs",
-    "experiment:ehn33": "node src/run-ehn33-smoke.mjs"
+    "experiment:ehn33": "node src/run-ehn33-smoke.mjs",
+    "test:ehn331": "node --test test/separate-evidence-neuron.test.mjs"
   }
 }
