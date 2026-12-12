@@ -161,3 +161,12 @@ This supports bounded nonlinear feature selection and held-out predictive transf
 - The OSQP reference currently validates independently; a direct objective/prediction comparison with a converged coordinate solution remains blocked because neither coordinate order has met the convergence gate.
 - **Decision:** stop this solver increment. Do not loosen tolerances, extend iteration limits, change the objective, or start calibration. The next step is a separate mathematical solver review using OSQP as the independent oracle and evaluating a genuinely accelerated optimisation method (for example, proximal-gradient/FISTA with a full KKT stopping check) against the exact same sufficient statistics.
 - No calibration seeds 5101–5120 or confirmatory seeds 6001–6020 / 7001–7020 were generated. No calibration or confirmatory command was run. No PR, merge, promotion, main-branch change or integration occurred.
+
+
+## Next design reviews completed (2026-12-12)
+
+- Added [FISTA Solver Design Review](CLM-V0.1.3-FISTA-SOLVER-DESIGN-REVIEW.md). It keeps the exact objective and frozen gates, specifies a deterministic Lipschitz bound, monotone restart, full KKT checks and the OSQP reference comparison. It is design only; no FISTA code or experiment has been run.
+- Added [Key/Lock End-to-End Benchmark](BRAIN-OS-END-TO-END-KEY-LOCK-BENCHMARK.md). This is the recommended first integrated learning test: numeric observations, learned relation, prediction and feedback, SQLite persistence, process restart and held-out pairing transfer. It is deliberately narrower and faster than full chess.
+- Chess is deferred to a later small endgame task because legal move generation, search and sparse rewards would confound the first learning test.
+- The end-to-end test can proceed as a separately authorised integration demonstration using an identified existing learner version; it must not be presented as v0.1.3 solver acceptance or AGI evidence.
+- No solver implementation, Key/Lock code, calibration, confirmatory evaluation, merge or promotion has been authorised or executed by these design updates.
