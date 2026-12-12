@@ -17,7 +17,7 @@ test('environment rejects illegal moves and exposes legal moves',()=>{
   const e=new KrkEnvironment(FEN);
   const legal=e.legalMoves('w');
   assert.ok(legal.length>0);
-  assert.throws(()=>e.play({from:'a1',to:'a8'}),/Illegal move/);
+  assert.throws(()=>e.play({from:'a1',to:'h2'}),/Illegal move/);
   assert.ok(e.play(legal[0]));
 });
 test('learner training produces experience and chooses a legal move',()=>{
