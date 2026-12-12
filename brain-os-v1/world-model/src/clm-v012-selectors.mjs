@@ -242,16 +242,56 @@ function centeredElasticStats(stats) {
 
 const softThreshold = (value, threshold) => Math.sign(value) * Math.max(0, Math.abs(value) - threshold);
 
-function fitElasticFromStats(stats, standardization, options) {
-  const { alpha, rho, tolerance, maxIterations, coefficientTolerance } = options;
-  const centered = centeredElasticStats(stats);
-  const beta = Array(REGULARIZED_FEATURE_COUNT).fill(0);
+function elasticNetObjective(centered, beta, alpha, rho) {
+  const { n, gram, cross } = centered;
+  let quadratic = 0;
+  for (let i = 0; i < beta.length; i++) {
+    quadratic += beta[i] * cross[i];
+    for (let j = 0; j < beta.length; j++) quadratic -= 0.5 * beta[i] * gram[i][j] * beta[j];
+  }
+  const residualSse = Math.max(0, centered.y2 - 2 * dot(beta, cross) +
+    beta.reduce((sum, value, i) => sum + value * dot(gram[i], beta), 0));
+  return residualSse / (2 * n) +
+    alpha * rho * beta.reduce((sum, value) => sum + Math.abs(value), 0) +
+    0.5 * alpha * (1 - rho) * beta.reduce((sum, value) => sum + value * value, 0);
+}
+
+function elasticNetKktResidual(centered, beta, alpha, rho, activeColumns) {
   const l1 = alpha * rho, l2 = alpha * (1 - rho);
-  let iterations = 0, converged = false;
+  let maximum = 0;
+  for (let j = 0; j < beta.length; j++) {
+    if (!activeColumns[j]) continue;
+    let gradient = -centered.cross[j];
+    for (let k = 0; k < beta.length; k++) gradient += centered.gram[j][k] * beta[k];
+    gradient = gradient / centered.n + l2 * beta[j];
+    const violation = Math.abs(beta[j]) > 1e-10
+      ? Math.abs(gradient + l1 * Math.sign(beta[j]))
+      : Math.max(0, Math.abs(gradient) - l1);
+    maximum = Math.max(maximum, violation);
+  }
+  return maximum;
+}
+
+function fitElasticFromStats(stats, standardization, options) {
+  const {
+    alpha, rho, tolerance, maxIterations, coefficientTolerance,
+    kktTolerance = 1e-7, initialCoefficients = null,
+    warmStartFromAlphaIndex = null
+  } = options;
+  const centered = centeredElasticStats(stats);
+  centered.y2 = stats.y2 - stats.ySum * stats.ySum / stats.n;
+  const beta = initialCoefficients == null
+    ? Array(REGULARIZED_FEATURE_COUNT).fill(0)
+    : initialCoefficients.slice();
+  if (beta.length !== REGULARIZED_FEATURE_COUNT || !finite(beta)) {
+    throw new Error('elastic-net warm start must contain 63 finite coefficients');
+  }
+  const l1 = alpha * rho, l2 = alpha * (1 - rho);
+  let iterations = 0, converged = false, maximumChange = Infinity, kktResidual = Infinity;
   for (; iterations < maxIterations; iterations++) {
-    let maximumChange = 0;
+    maximumChange = 0;
     for (let j = 0; j < REGULARIZED_FEATURE_COUNT; j++) {
-      if (!standardization.activeColumns[j]) continue;
+      if (!standardization.activeColumns[j]) { beta[j] = 0; continue; }
       const old = beta[j];
       let partial = centered.cross[j];
       for (let k = 0; k < REGULARIZED_FEATURE_COUNT; k++) if (k !== j) partial -= centered.gram[j][k] * beta[k];
@@ -263,20 +303,42 @@ function fitElasticFromStats(stats, standardization, options) {
         maximumChange = Math.max(maximumChange, Math.abs(change));
       }
     }
-    if (maximumChange <= tolerance) { converged = true; iterations++; break; }
+    kktResidual = elasticNetKktResidual(centered, beta, alpha, rho, standardization.activeColumns);
+    if (maximumChange <= tolerance && kktResidual <= kktTolerance) {
+      converged = true;
+      iterations++;
+      break;
+    }
   }
-  if (!converged) throw new Error(`elastic-net did not converge within ${maxIterations} iterations`);
   if (!finite(beta)) throw new Error('elastic-net produced non-finite coefficients');
+  const objective = elasticNetObjective(centered, beta, alpha, rho);
+  if (!Number.isFinite(objective) || !Number.isFinite(kktResidual)) {
+    throw new Error('elastic-net produced non-finite objective or KKT diagnostics');
+  }
+  if (!converged) {
+    const error = new Error(
+      `elastic-net did not converge: iterations=${iterations}, rho=${rho}, alpha=${alpha}, maxChange=${maximumChange}, kktResidual=${kktResidual}, kktTolerance=${kktTolerance}`
+    );
+    error.diagnostics = {
+      iterations, rho, alpha, maxChange: maximumChange, kktResidual, kktTolerance,
+      objective, activeCount: beta.filter((value, index) => standardization.activeColumns[index] && Math.abs(value) > coefficientTolerance).length,
+      warmStarted: initialCoefficients != null, warmStartFromAlphaIndex
+    };
+    throw error;
+  }
   const coefficients = beta.map((value, j) => value / standardization.scales[j]);
   const intercept = centered.yMean - dot(standardization.means, coefficients);
   const activeNonlinear = beta.map((value, j) => Math.abs(value) > coefficientTolerance && j + 1 >= BASE_COUNT ? j + 1 : -1)
     .filter(index => index >= BASE_COUNT);
   const selected = [...Array(BASE_COUNT).keys(), ...activeNonlinear];
+  const modelOptions = { alpha, rho, tolerance, maxIterations, coefficientTolerance, kktTolerance };
   return {
-    method: 'elastic-net-v012', alpha, rho, tolerance, maxIterations, coefficientTolerance,
+    method: 'elastic-net-v013', ...modelOptions,
     n: stats.n,
     intercept, coefficients, standardizedCoefficients: beta, selected,
     selectedNonlinear: activeNonlinear, iterations, converged,
+    maximumCoefficientChange: maximumChange, kktResidual, objective,
+    warmStarted: initialCoefficients != null, warmStartFromAlphaIndex,
     standardization, stats,
     predict(x, action) {
       return this.intercept + dot(candidateFeatures(x, action).slice(1), this.coefficients);
@@ -284,14 +346,16 @@ function fitElasticFromStats(stats, standardization, options) {
     observe(x, action, y) {
       const prediction = this.predict(x, action);
       addElasticObservation(this.stats, standardizedFeatures(x, action, this.standardization), y);
-      const refreshed = fitElasticFromStats(this.stats, this.standardization, options);
+      const refreshed = fitElasticFromStats(this.stats, this.standardization, {
+        ...modelOptions, initialCoefficients: this.standardizedCoefficients
+      });
       Object.assign(this, refreshed);
       return { prediction, error: y - prediction };
     },
     toJSON() {
       return {
         version: 1, method: this.method,
-        options: { alpha: this.alpha, rho: this.rho, tolerance: this.tolerance, maxIterations: this.maxIterations, coefficientTolerance: this.coefficientTolerance },
+        options: modelOptions,
         standardization: this.standardization,
         stats: { n: this.stats.n, gram: this.stats.gram.map(row => row.slice()), cross: this.stats.cross.slice(), sumX: this.stats.sumX.slice(), ySum: this.stats.ySum, y2: this.stats.y2 }
       };
@@ -318,8 +382,9 @@ export function elasticNetAlphaGrid(alphaMax, count = 20) {
 }
 
 export function fitElasticNet(rows, {
-  alpha, rho = 0.75, tolerance = 1e-8, maxIterations = 20000,
-  coefficientTolerance = DEFAULT_COEFFICIENT_TOLERANCE
+  alpha, rho = 0.75, tolerance = 1e-8, kktTolerance = 1e-7, maxIterations = 20000,
+  coefficientTolerance = DEFAULT_COEFFICIENT_TOLERANCE, initialCoefficients = null,
+  warmStartFromAlphaIndex = null
 } = {}) {
   assertRows(rows);
   if (!(alpha > 0) || !(rho > 0 && rho <= 1) || !(tolerance > 0) ||
@@ -328,7 +393,10 @@ export function fitElasticNet(rows, {
   }
   const standardization = standardizeTrainingRows(rows);
   const stats = buildElasticStats(rows, standardization);
-  return fitElasticFromStats(stats, standardization, { alpha, rho, tolerance, maxIterations, coefficientTolerance });
+  return fitElasticFromStats(stats, standardization, {
+    alpha, rho, tolerance, kktTolerance, maxIterations, coefficientTolerance,
+    initialCoefficients, warmStartFromAlphaIndex
+  });
 }
 
 export function restoreClmV012Model(value) {
