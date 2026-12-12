@@ -149,3 +149,49 @@ Added `src/run-ehn332-comparison.mjs`, `npm run experiment:ehn332`, and protocol
 The runner compares frozen EHN-1, preserved EHN-3.3 v0.1 and EHN-3.3.1 using identical per-seed input frames across four development scenarios: single-channel pulses versus sustained single-channel noise; coordinated pulses versus common-mode noise; ordered repeated patterns versus irregular bursts; and weak probes after sustained stimulation. It reports event recall, negative-tick false-positive rate, detection latency, firing rate, elapsed CPU time, descriptive heap delta and EHN-3.3.1 pathway score distributions.
 
 **Status:** code and workflow changes are committed; the first CI execution is pending. No benchmark result is claimed yet. This is development-only, with no held-out data or parameter tuning. The benchmark labels are synthetic task labels, not semantic understanding. No merge, promotion or change to EHN-1 was made.
+
+
+## EHN-3.3.2 matched development comparison — workflow run #36
+
+Workflow: [EHN-3 Independent Validation run #36](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48962013630)  
+Commit: `ff296b638fe65ff33f6f24aca36eeb458dd28c06`  
+Result: **success**. All workflow steps completed, including the EHN-3.3.2 comparison. The package test step passed 19/19 tests.
+
+Protocol: 20 matched development seeds, 1,200 ticks per scenario, identical per-seed input frames across EHN-1, EHN-3.3 v0.1 and EHN-3.3.1. No held-out data, parameter search or tuning. Metrics below are means across the 20 development seeds.
+
+| Scenario | Model | Event recall | False-positive tick rate | Mean latency (ticks) | Firing rate | CPU ms/run |
+|---|---|---:|---:|---:|---:|---:|
+| Single-channel | EHN-1 | 1.000 | 0.027 | 1.00 | 0.035 | 0.206 |
+| Single-channel | EHN-3.3 v0.1 | 0.000 | 0.000 | — | 0.000 | 1.163 |
+| Single-channel | EHN-3.3.1 | 1.000 | 0.026 | 2.00 | 0.034 | 2.107 |
+| Coordinated vs common-mode | EHN-1 | 1.000 | 0.063 | 0.00 | 0.075 | 0.128 |
+| Coordinated vs common-mode | EHN-3.3 v0.1 | 1.000 | 0.009 | 0.00 | 0.022 | 0.656 |
+| Coordinated vs common-mode | EHN-3.3.1 | 1.000 | 0.062 | 0.00 | 0.074 | 0.237 |
+| Repeated pattern vs noise | EHN-1 | 1.000 | 0.008 | 1.00 | 0.022 | 0.038 |
+| Repeated pattern vs noise | EHN-3.3 v0.1 | 0.000 | 0.000 | — | 0.000 | 0.330 |
+| Repeated pattern vs noise | EHN-3.3.1 | 1.000 | 0.000 | 2.00 | 0.014 | 0.241 |
+| Post-stimulation recovery | EHN-1 | 1.000 | 0.000 | 0.00 | 0.138 | 0.051 |
+| Post-stimulation recovery | EHN-3.3 v0.1 | 1.000 | 0.000 | 1.00 | 0.138 | 0.507 |
+| Post-stimulation recovery | EHN-3.3.1 | 1.000 | 0.000 | 1.00 | 0.138 | 0.233 |
+
+EHN-3.3.1 mean pathway diagnostics (single / multi / temporal / common-mode / combined gate):
+- Single-channel: 0.245 / 0.010 / 0.043 / 0.791 / 0.276
+- Coordinated vs common-mode: 0.224 / 0.077 / 0.061 / 0.901 / 0.264
+- Repeated pattern vs noise: 0.114 / 0.011 / 0.143 / 0.841 / 0.208
+- Post-stimulation recovery: 0.297 / 0.234 / 0.067 / 0.910 / 0.348
+
+### Interpretation
+
+1. **Single-channel preservation improved relative to EHN-3.3 v0.1.** EHN-3.3.1 recovered all labelled events, whereas v0.1 detected none. Its false-positive rate (0.026) was essentially the same as EHN-1 (0.027), not a demonstrated improvement over the reference. Mean event latency was one tick slower than EHN-1.
+2. **Common-mode discrimination remains unresolved.** EHN-3.3.1 had 0.062 false-positive tick rate, nearly identical to EHN-1 at 0.063. Its common-mode diagnostic was high (0.901), but the diagnostic is intentionally not connected to the gate. This confirms that measuring common-mode structure alone does not suppress it.
+3. **Repeated-pattern result is promising but narrow.** EHN-3.3.1 achieved 1.000 event recall and 0.000 false-positive rate in this synthetic scenario, compared with EHN-1's 0.008 false-positive rate. It also had a two-tick mean event latency versus one tick for EHN-1. The scenario is limited and does not establish general pattern/noise discrimination.
+4. **Recovery probe recall was 1.000 for all three models.** EHN-3.3.1 and v0.1 had one-tick mean latency; EHN-1 responded at zero-tick mean latency. This scenario provides no recall advantage for EHN-3.3.1.
+5. **Resource results are not conclusive.** The per-run CPU measurements are extremely small and vary with execution/JIT effects; they are descriptive only. Heap deltas are noisy process-level values and cannot establish allocation cost. A warmed-up repeated benchmark is needed before making efficiency claims.
+
+### Decision
+
+**Do not accept EHN-3.3.1 as a general improvement or promote it.** It repairs the specific single-channel and repeated-pattern detection failures observed in v0.1, but does not reduce common-mode false positives relative to EHN-1 and adds detection latency in two scenarios. No variant dominates across all scenarios.
+
+The next research increment should be a mathematical review of whether common-mode structure can be distinguished from meaningful coordinated activity using additional context (for example, learned temporal expectation or prediction error), rather than treating common-mode magnitude itself as a noise label. This requires a new explicit model review before implementation. Keep the current three variants frozen as comparison references. No held-out evaluation, tuning, merge or promotion is authorised by these development results.
+
+Limitations: synthetic hand-labelled tasks; 20 development seeds; seed-level standard deviations were zero for the displayed recall and false-positive rates in this run. These outcomes are not evidence of semantic understanding, biological realism, generalisation or AGI.
