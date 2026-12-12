@@ -23,7 +23,7 @@ function scores(model, rows) {
 }
 
 export function runTrial(seed) {
-  const preRows = randomRows(seed, PRE, 180);
+  const preRows = randomRows(seed, PRE, 6000);
   const trained = fitFromRows(preRows);
   const preScore = scores(trained, heldOut(seed, PRE));
   const before = trained.coefficients();
