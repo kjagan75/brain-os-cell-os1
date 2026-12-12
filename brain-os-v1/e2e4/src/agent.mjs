@@ -7,7 +7,7 @@ export class E2E4Agent{
   const saved=this.memory.loadModel();if(saved)this.restore(saved);
  }
  restore(saved){
-  const pca=new IncrementalPca(saved.pca.mean.length,{energy:.97,maxComponents:saved.pca.mean.length});
+  const pca=new IncrementalPca(saved.pca.mean.length,{energy:.995,maxComponents:saved.pca.mean.length});
   pca.mean=saved.pca.mean.slice();pca.components=saved.pca.components.map(v=>v.slice());pca.componentCount=pca.components.length;
   pca.explainedVariance=saved.pca.explainedVariance;pca.finalized=true;pca.count=saved.pca.observationCount;
   this.pca=pca;this.model=new LinearDynamics(saved.model.stateSize,saved.model.actionSize,saved.model);
@@ -15,7 +15,7 @@ export class E2E4Agent{
  fit(transitions,{epochs=16}={}){
   if(this.model)throw new Error('model already exists; continue learning instead of refitting');
   if(!Array.isArray(transitions)||transitions.length<20)throw new Error('at least 20 training transitions are required');
-  const pca=new IncrementalPca(transitions[0].x.length,{energy:.97,maxComponents:transitions[0].x.length});
+  const pca=new IncrementalPca(transitions[0].x.length,{energy:.995,maxComponents:transitions[0].x.length});
   for(const row of transitions){pca.update(row.x);pca.update(row.y);}
   pca.finalize();
   const model=new LinearDynamics(pca.componentCount,transitions[0].action.length);
