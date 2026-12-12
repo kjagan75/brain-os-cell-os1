@@ -4,7 +4,7 @@ Replace E2E-5's least-tested action heuristic with a selector that chooses the p
 ## Method
 - Use recursive least squares (RLS) with a Gaussian linear posterior covariance matrix.
 - For each currently available intervention, calculate one-step expected information gain: `log(1 + phi^T P phi / observation_noise_variance)`.
-- Choose the action with the highest score; resolve ties with a deterministic seeded pseudo-random choice.
+- First establish a small coverage floor of five observations per permitted intervention (45 transitions total), preventing premature lock-in before the posterior has seen the complete action set.\n- After the coverage floor, choose the action with the highest information-gain score; resolve ties with a deterministic seeded pseudo-random choice.
 - Update the coefficient estimates and posterior covariance from the resulting observed transition.
 - Compare against E2E-5's least-tested scheduler and uniform random interventions using the same RLS learner and equal 50/100/200/400/600 observation budgets.
 ## Protocol
