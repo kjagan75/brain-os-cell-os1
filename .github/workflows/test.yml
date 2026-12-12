@@ -36,7 +36,7 @@ jobs:
     name: Core Learning Model representation-discovery validation
     if: github.ref_name == 'brain-os-core-learning-model-v0-1' || github.ref_name == 'brain-os-core-learning-model-v0-1-3' || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'brain-os-core-learning-model-v0-1' || github.event.pull_request.head.ref == 'brain-os-core-learning-model-v0-1-3'))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -46,6 +46,15 @@ jobs:
           node-version: 24
       - name: Run world-model unit and persistence tests
         run: npm test --prefix brain-os-v1/world-model
+      - name: Run CLM v0.1.3 development-only warm-started alpha paths (seeds 5001-5010)
+        run: set -o pipefail; npm run clm:discovery:v013:dev --prefix brain-os-v1/world-model | tee clm-v013-development-results.json
+      - name: Retain CLM v0.1.3 development solver diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: clm-v013-development-diagnostics
+          path: clm-v013-development-results.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Run CLM v0.1.2 development-only selector sweep (seeds 2001-2010)
         run: set -o pipefail; npm run clm:discovery:v012:dev --prefix brain-os-v1/world-model | tee clm-v012-development-results.json
       - name: Retain CLM v0.1.2 development diagnostics
