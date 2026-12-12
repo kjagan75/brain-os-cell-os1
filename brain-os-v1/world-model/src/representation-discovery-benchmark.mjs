@@ -6,7 +6,7 @@ function ci(values){const m=mean(values),sd=Math.sqrt(values.reduce((s,v)=>s+(v-
 function fitLinear(rows,includeActions=true){
  const indices=includeActions?Array.from({length:11},(_,i)=>i):Array.from({length:9},(_,i)=>i);
  const model=new OnlineFeatureDiscovery();
- for(const r of rows)model.observe(r.x,r.action,r.y);
+ for(const r of rows)model.accumulate(r.x,r.action,r.y);
  const weights=model.fitSelected(indices);
  return {predict:r=>{const f=candidateFeatures(r.x,r.action);return indices.reduce((s,k,i)=>s+f[k]*weights[i],0);},indices,weights};
 }
@@ -26,10 +26,11 @@ export function runDiscoveryBenchmark(seedCount=20){
   const randomSelected=[...Array(53).keys()].map(i=>i+11);
   const randomOrder=shuffle(randomSelected,seed*991);
   const randomFeatures=fitFixedFeatures(train,[...Array(11).keys(),...randomOrder.slice(0,Math.max(1,adaptive.selected.length-11))]);
-  const shuffledRows=train.map((r,i)=>({...r,y:shuffle(train.map(x=>x.y),seed*31)[i]}));
+  const shuffledY=shuffle(train.map(x=>x.y),seed*31);
+  const shuffledRows=train.map((r,i)=>({...r,y:shuffledY[i]}));
   const shuffled=fitLinear(shuffledRows,true);
   const nullRows=generateRows({seed:seed*101+17,count:740,gamma:0,actionMode:'isolated'}).concat(generateRows({seed:seed*101+19,count:40,gamma:0,actionMode:'joint'}));
-  const nullModel=new OnlineFeatureDiscovery();for(const r of nullRows)nullModel.observe(r.x,r.action,r.y);
+  const nullModel=new OnlineFeatureDiscovery();for(const r of nullRows)nullModel.accumulate(r.x,r.action,r.y);nullModel.refit();
   const interactionSelected=adaptive.selected.some(i=>i>=63);
   const nullInteractionSelected=nullModel.selected.some(i=>i>=63);
   perSeed.push({
@@ -55,7 +56,7 @@ export function runDiscoveryBenchmark(seedCount=20){
  return {experiment:'bounded online feature and relationship discovery from hidden mixed sensors',seeds:seedCount,protocol:{warmupTransitions:700,discoveryTransitions:40,heldOutTransitions:500,sensorCount:8,candidateFeatureCount:64,maxSelectedFeatures:16,rawRowsRetained:0},aggregates,perSeed};
 }
 function fitFixedFeatures(rows,indices){
- const m=new OnlineFeatureDiscovery();for(const r of rows)m.observe(r.x,r.action,r.y);
+ const m=new OnlineFeatureDiscovery();for(const r of rows)m.accumulate(r.x,r.action,r.y);
  const weights=m.fitSelected(indices);
  return {predict:r=>{const f=candidateFeatures(r.x,r.action);return indices.reduce((s,k,i)=>s+f[k]*weights[i],0);}};
 }
