@@ -35,6 +35,10 @@ test('SQLite restart preserves selected representation and predictions exactly',
   assert.deepEqual(restored.selected,model.selected);
   assert.equal(restored.predict(probe.x,probe.action),expected);
   assert.equal(restored.updates,model.updates);
+  const next=generateRows({seed:33,count:1})[0];
+  restored.observe(next.x,next.action,next.y);
+  assert.equal(restored.updates,model.updates+1);
+  assert.equal(restored.retainedObservationRows,0);
   reopened.close();
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
