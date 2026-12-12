@@ -29,7 +29,7 @@ function familyStats(model,held){
  for(const [name,indices] of Object.entries(groups)){
   const reduced=model.selected.filter(i=>!indices.includes(i));
   const weights=model.fitSelected(reduced);
-  const pred=r=>{const f=candidateFeatures(r.x,r.action);return reduced.reduce((s,k,j)=>s+f[k]*weights[j],0);};
+  const pred=(x,a)=>{const f=candidateFeatures(x,a);return reduced.reduce((s,k,j)=>s+f[k]*weights[j],0);};
   out[name]={selectedCount:indices.length,selected:indices,ablationMae:mae(pred,held),fullModelMae:mae((x,a)=>model.predict(x,a),held),ablationPenalty:mae(pred,held)-mae((x,a)=>model.predict(x,a),held)};
  }
  return out;
