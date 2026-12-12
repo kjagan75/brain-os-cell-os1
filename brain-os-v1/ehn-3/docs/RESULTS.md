@@ -122,3 +122,21 @@ Interpretation:
 - Sustained single-channel input is strongly suppressed under the provisional parameters. With four equal weights, the approved weighted temporal evidence (T=\sum_i w_i z_i) is at most 0.25 for a single active afferent. With the smoke coefficients `betaT=0.4` and `tauG=0.3`, the evidence gate cannot cross the freeze threshold from that channel alone. This is a concrete single-input signal-preservation failure mode, not a passing result.
 
 The smoke run is not formal scientific validation. Coefficients remain provisional. Do not tune against held-out data. The next task is a focused EHN-3.3 evidence-model revision review: resolve single-afferent evidence scaling and correlated-noise discrimination, then update the mathematical specification before further parameter calibration. No held-out validation, merge or promotion is authorised by this smoke result.
+
+
+## EHN-3.3.1 separate evidence pathways — implementation verification
+
+The user approved the EHN-3.3.1 mathematical revision and authorised an isolated development implementation. The original EHN-3.3 v0.1 implementation remains unchanged.
+
+Added:
+- `src/separate-evidence-neuron.mjs`: single-channel, multi-channel and temporal positive evidence pathways; separate common-mode diagnostic; bounded OR-style evidence integration; unchanged v0.1 background/recovery equations; unchanged EHN-1 response core.
+- `test/separate-evidence-neuron.test.mjs`: seven focused tests.
+- `npm run test:ehn331` and an additional CI step in the EHN-3 validation workflow.
+
+Dedicated workflow run #26: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48961345067 — completed successfully. The workflow passed the EHN-3.1 regression tests, EHN-3.1 baseline experiment, EHN-3.2 historical validation, EHN-3.3 v0.1 tests and development smoke experiment, and the new EHN-3.3.1 pathway tests.
+
+An initial run #24 exposed one test assertion that expected a multi-channel residual mean above 0.5. The specified formula divides residual activity by N-1, including inactive channels; the assertion was corrected to reflect that equation. The subsequent complete workflow run #26 passed. No model equation or implementation was changed to make that test pass.
+
+**Interpretation:** implementation and regression checks pass. No development scenario benchmark or scientific acceptance claim has yet been made for EHN-3.3.1. Common-mode analysis is diagnostic only and is not yet demonstrated to separate meaningful coordinated signals from correlated noise. Parameters remain provisional. Do not access held-out data or tune against historical held-out seeds. Next: run a development-only matched scenario comparison against EHN-1 and EHN-3.3 v0.1, then freeze parameters and numerical acceptance margins before requesting any fresh held-out evaluation.
+
+Preservation: EHN-1, EHN-3.1, EHN-3.2 and EHN-3.3 v0.1 remain unchanged; `main` was not modified; no merge or promotion was performed.
