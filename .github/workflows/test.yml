@@ -32,6 +32,30 @@ jobs:
       - name: Run BRAIN-OS V1 end-to-end local demo
         run: node brain-os-v1/src/demo.mjs "$RUNNER_TEMP/brain-os-v1-ci.sqlite"
 
+  clm-validation:
+    name: Core Learning Model representation-discovery validation
+    if: github.ref_name == 'brain-os-core-learning-model-v0-1' || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-core-learning-model-v0-1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24 with built-in SQLite
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run world-model unit and persistence tests
+        run: npm test --prefix brain-os-v1/world-model
+      - name: Run 20-seed CLM representation-discovery benchmark
+        run: npm run clm:discovery --prefix brain-os-v1/world-model > clm-discovery-results.json
+      - name: Retain CLM discovery results
+        uses: actions/upload-artifact@v4
+        with:
+          name: clm-representation-discovery-results
+          path: clm-discovery-results.json
+          if-no-files-found: error
+          retention-days: 90
+
   core-validation:
     name: Shared-core and active-milestone validation
     runs-on: ubuntu-latest
