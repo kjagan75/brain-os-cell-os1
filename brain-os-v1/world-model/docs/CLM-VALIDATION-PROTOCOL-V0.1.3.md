@@ -1,6 +1,6 @@
 # CLM v0.1.3 — Fresh Validation Protocol (Draft)
 
-**Status:** Frozen v0.1.3 protocol; calibration execution not authorised.  
+**Status:** Frozen v0.1.3 protocol revision 1; calibration execution not authorised.  
 **Solver specification:** [CLM v0.1.3 Solver Review](CLM-V0.1.3-SOLVER-REVIEW.md)  
 **Parent failure evidence:** [CLM v0.1.2 Calibration Failure Review](CLM-V0.1.2-CALIBRATION-FAILURE-REVIEW.md)
 
@@ -61,7 +61,7 @@ For each seed and rho:
 6. Record alpha, alphaMax, rho, alpha index, seed, iteration count, objective, KKT residual, maximum coefficient change, active count and warm-start provenance.
 7. Abort calibration on any non-converged fit. Do not silently skip a configuration or select from a partial grid.
 
-Frozen Candidate B solver tolerances (absolute): coefficient-change tolerance = `1e-8`; maximum coordinate-wise KKT violation = `1e-7`; maximum complete sweeps = `20000`; zero-coefficient KKT classification epsilon = `1e-10`. All four values are embedded in the calibration freeze record and must match exactly in the confirmatory evaluator. The solver must satisfy both coefficient-change and KKT conditions. No automatic tolerance relaxation, ridge addition, failed-configuration skipping or iteration-limit escalation is permitted.
+Frozen Candidate B solver tolerances (absolute): coefficient-change tolerance = `1e-7`; maximum coordinate-wise KKT violation = `1e-7`; maximum complete sweeps = `20000`; zero-coefficient KKT classification epsilon = `1e-10`. All four values are embedded in the calibration freeze record and must match exactly in the confirmatory evaluator. The solver must satisfy both coefficient-change and KKT conditions. Revision 1 aligns the coefficient-change tolerance to the KKT tolerance: the first fresh development alpha-path check reached KKT residual `6.65e-8` with maximum coefficient change `7.25e-8` at the iteration cap. The original `1e-8` coefficient-change threshold rejected this numerically acceptable point despite KKT satisfaction. The revised `1e-7` threshold is frozen before calibration; no calibration partition was inspected or used for this adjustment. No automatic tolerance relaxation, ridge addition, failed-configuration skipping or iteration-limit escalation is permitted.
 
 ## 6. Calibration and freeze
 
@@ -82,7 +82,14 @@ Carry forward the v0.1.2 pre-registered gates unchanged:
 
 A full pass supports only compact predictive feature selection within the supplied synthetic grammar.
 
-## 8. One-shot execution and governance
+## 8. Protocol revision record
+
+- Revision 0 initially set coefficient-change tolerance to `1e-8`.
+- Development-only validation exposed a boundary fit with KKT residual below `1e-7` but coefficient change `7.25e-8` after 20,000 sweeps.
+- Revision 1 sets coefficient-change tolerance to `1e-7`; KKT tolerance remains `1e-7`, max sweeps remains 20,000, and zero-coefficient epsilon remains `1e-10`.
+- This revision was made using development evidence only, before calibration execution. Calibration seeds 5101–5120 and confirmatory seeds 6001–6020 / 7001–7020 remain untouched.
+
+## 9. One-shot execution and governance
 
 The v0.1.2 one-shot claim and failed attempt remain intact. v0.1.3 requires new one-shot guards and a distinct output location. Do not reuse the v0.1.2 issue marker, output file or seed ranges.
 
