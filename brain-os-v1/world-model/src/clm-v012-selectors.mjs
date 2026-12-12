@@ -408,7 +408,7 @@ export function restoreClmV012Model(value) {
     }
     return fitConditionalFromStats(stats, value.options);
   }
-  if (value.method === 'elastic-net-v012') {
+  if (value.method === 'elastic-net-v012' || value.method === 'elastic-net-v013') {
     const stats = {
       n: value.stats.n, gram: value.stats.gram.map(row => row.slice()),
       cross: value.stats.cross.slice(), sumX: value.stats.sumX.slice(),
