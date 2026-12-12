@@ -10,7 +10,7 @@ import {ClmSqliteStore} from './clm-sqlite-store.mjs';
 const PENALTIES=[1,2,4,8,16];
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 const ci=a=>{const m=mean(a),sd=Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/Math.max(1,a.length-1));return {mean:m,sd,ci95:[m-1.96*sd/Math.sqrt(a.length),m+1.96*sd/Math.sqrt(a.length)]};};
-const mae=(predict,rows)=>rows.reduce((s,r)=>s+Math.abs(r.y-predict(r.x,r.action)),0)/rows.length;
+const mae=(predict,rows)=>rows.reduce((s,r)=>s+Math.abs(r.y-predict(r.x,r.action)),0)/rows.length;\nfunction fitFixed(rows,indices){const m=new OnlineFeatureDiscovery();for(const r of rows)m.accumulate(r.x,r.action,r.y);const w=m.fitSelected(indices);return {predict:(x,a)=>{const f=candidateFeatures(x,a);return indices.reduce((s,k,j)=>s+f[k]*w[j],0);}};}\nfunction shuffle(a,seed){let s=seed>>>0;const rand=()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296;};const out=a.slice();for(let i=out.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
 const errors=(predict,rows)=>rows.map(r=>Math.abs(r.y-predict(r.x,r.action)));
 function train(rows,penalty=1){const m=new OnlineFeatureDiscovery({selectionPenalty:penalty});for(const r of rows)m.accumulate(r.x,r.action,r.y);m.refit();return m;}
 function choosePenalty(training,calibration){
@@ -44,11 +44,11 @@ function runSeed(seed){
  const choice=choosePenalty(trainRows,calibration);
  const model=train([...trainRows,...calibration],choice.penalty);
  const trainElapsedMs=performance.now()-timeBefore,cpuDelta=cpuUsage(cpuBefore);
- const linear=train([...trainRows,...calibration],1);
+ const linear=fitFixed([...trainRows,...calibration],[...Array(11).keys()]);
  const selectedCount=model.parameterCount;
  const interactionSelected=model.selected.some(i=>i>=11);
  const fam=familyStats(model,held);
- const heldMae=mae((x,a)=>model.predict(x,a),held),linearMae=mae((x,a)=>linear.predict(x,a),held);
+ const heldMae=mae((x,a)=>model.predict(x,a),held),linearMae=mae(linear.predict,held);
  const randomIndices=[...Array(Math.max(0,selectedCount-11)).keys()].map(i=>11+i);
  const random=train([...trainRows,...calibration],16);
  const randomKeep=[...Array(11).keys(),...randomIndices];
@@ -76,7 +76,7 @@ function runSeed(seed){
  const dir=mkdtempSync(join(tmpdir(),'clm-v011-')),db=join(dir,'model.sqlite');
  let sqliteBytes=0;
  try{const store=new ClmSqliteStore(db);store.save(model);store.close();sqliteBytes=statSync(db).size;}finally{rmSync(dir,{recursive:true,force:true});}
- return {seed,calibration:choice,heldOut:{adaptiveMae:heldMae,linearMae,relativeImprovement:(linearMae-heldMae)/linearMae,randomFeatureMae:mae(randomPredict,held)},selectedCount,selected:model.selected,featureFamilies:fam,nullWorld:{penalty:nullChoice.penalty,nonlinearSelected:nullNonlinear,mae:mae((x,a)=>nullModel.predict(x,a),nullHeld),linearMae:mae((x,a)=>nullLinear.predict(x,a),nullHeld)},changedMapping:{beforeAdaptationMae:beforeB,adaptationPrequentialMae:prequentialB/mapBAdapt.length,afterAdaptationMae:afterB,freshLearnerMae:freshBMae,oldMappingRetentionMae:retainedA},resources:{trainingAndSelectionElapsedMs:trainElapsedMs,cpuUserMicros:cpuDelta.user,cpuSystemMicros:cpuDelta.system,heapDeltaBytes:memoryUsage().heapUsed-heapBefore,sqliteBytes},retainedObservationRows:model.retainedObservationRows};
+ return {seed,calibration:choice,heldOut:{adaptiveMae:heldMae,linearMae,relativeImprovement:(linearMae-heldMae)/linearMae,randomFeatureMae:mae(randomPredict,held)},selectedCount,selected:model.selected,featureFamilies:fam,nullWorld:{penalty:nullChoice.penalty,nonlinearSelected:nullNonlinear,mae:mae((x,a)=>nullModel.predict(x,a),nullHeld),linearMae:mae(nullLinear.predict,nullHeld)},changedMapping:{beforeAdaptationMae:beforeB,adaptationPrequentialMae:prequentialB/mapBAdapt.length,afterAdaptationMae:afterB,freshLearnerMae:freshBMae,oldMappingRetentionMae:retainedA},resources:{trainingAndSelectionElapsedMs:trainElapsedMs,cpuUserMicros:cpuDelta.user,cpuSystemMicros:cpuDelta.system,heapDeltaBytes:memoryUsage().heapUsed-heapBefore,sqliteBytes},retainedObservationRows:model.retainedObservationRows};
 }
 export function runClmV011(seedCount=20){
  const perSeed=Array.from({length:seedCount},(_,i)=>runSeed(1001+i));
