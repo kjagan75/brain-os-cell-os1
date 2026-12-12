@@ -14,6 +14,6 @@
 
 ## Validation state
 
-Implementation is committed. Automated test and benchmark execution is pending a valid GitHub Actions run. No scientific success is claimed until the seeded benchmark completes and the results are inspected.
+Implementation is committed. Automated validation is in progress. The first run exposed a benchmark-fixture defect: train and held-out partitions were accidentally generated with different hidden sensor maps. The fixture has been corrected so all partitions share the same hidden map while using independent random streams. No scientific success is claimed until the seeded benchmark completes and the results are inspected.
 
 The feature grammar is a declared inductive bias. A passing result would demonstrate selection and learning within that grammar, not arbitrary concept invention or AGI.
