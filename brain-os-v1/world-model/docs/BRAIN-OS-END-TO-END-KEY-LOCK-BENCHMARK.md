@@ -33,7 +33,7 @@ The existing feature grammar contains pairwise sensor interactions, so this is d
 
 ## 4. Train / held-out split
 
-Generate all 16 key/lock pairings deterministically. Train on 12 of the 16 pairings and hold out a balanced set of two positive and two negative family pairings: key 0/lock 2 and key 1/lock 3 are positive; key 2/lock 3 and key 3/lock 2 are negative. (The concrete split is fixed in code.) Verify every key and lock identity appears in positive and negative training examples and in held-out evaluation. This prevents an always-interact or always-wait policy from passing the held-out task. Freeze the split and seeds before execution.
+Generate all 16 key/lock pairings deterministically. Train on 12 of the 16 pairings and hold out a balanced set of two positive and two negative family pairings: key 0/lock 2 and key 3/lock 1 are positive; key 1/lock 0 and key 2/lock 3 are negative. (The concrete split is fixed in code.) Verify every key and lock identity appears in positive and negative training examples and in held-out evaluation. This prevents an always-interact or always-wait policy from passing the held-out task. Freeze the split and seeds before execution.
 
 This tests whether the learner transfers a learned family relationship to both unseen positive and unseen negative pairings. The hidden relation is deliberately simple and the one-hot identity representation is supplied, so this is constrained relational transfer—not arbitrary representation invention.
 
