@@ -102,8 +102,7 @@ export class ChessQBrain {
     const target=reward+(terminal?0:this.gamma*nextMax);
     const error=target-prediction;
     for(let i=0;i<this.weights.length;i++) this.weights[i]=clamp(this.weights[i]+this.alpha*error*features[i],-20,20);
-    const stmt=this.db.prepare('INSERT INTO q_weights(feature,weight) VALUES(?,?) ON CONFLICT(feature) DO UPDATE SET weight=excluded.weight');
-    for(let i=0;i<this.weights.length;i++) stmt.run(i,this.weights[i]);
+    for(let i=0;i<this.weights.length;i++) this.weightStatement.run(i,this.weights[i]);
     return error;
   }
   learnFromFeedback(beforeFen, move, afterAgentFen, finalFen, reward) {
@@ -121,11 +120,12 @@ export class ChessQBrain {
       }));
     }
     this.update(selectedFeatures, clamp(reward, -10, 10), nextMax, finalState.isGameOver());
-    this.db.prepare('INSERT INTO episodes(fen, move_uci, reward) VALUES(?, ?, ?)')
-      .run(beforeFen, move.from + move.to, clamp(reward, -10, 10));
+    this.experienceStatement.run(beforeFen, move.from + move.to, clamp(reward, -10, 10));
   }
   train({positions,games=160,maxPlies=120,epsilon=0.25,seed=701}={}) {
     const random=seeded(seed), reports=[];
+    this.db.exec('BEGIN');
+    try {
     for(let g=0;g<games;g++) {
       const env=new KrkEnvironment(positions[g%positions.length]);
       const c=env.chess; let plies=0,agentMoves=0;
@@ -157,6 +157,7 @@ export class ChessQBrain {
       reports.push({game:g+1,plies,agentMoves,result:env.result??'cutoff'});
     }
     return reports;
+    } finally { this.db.exec('COMMIT'); }
   }
   probe(fen,{random=()=>0.5}={}) {
     const c=new Chess(fen); const move=this.choose(c,{random});
