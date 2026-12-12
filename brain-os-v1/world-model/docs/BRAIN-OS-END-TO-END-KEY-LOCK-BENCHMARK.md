@@ -35,7 +35,7 @@ The existing feature grammar contains pairwise sensor interactions, so this is d
 
 Generate all 16 key/lock pairings deterministically. Train on 12 pairings for 20 feedback episodes and hold out a balanced set of two positive and two negative family pairings: key 0/lock 2 and key 3/lock 1 are positive; key 1/lock 0 and key 2/lock 3 are negative. Verify every key and lock identity appears in both outcome classes during training and in held-out evaluation. This prevents an always-interact or always-wait policy from passing. Freeze the split before execution.
 
-This tests whether the learner transfers a learned family relationship to both unseen positive and unseen negative pairings. The hidden relation is deliberately simple and the one-hot identity representation is supplied, so this is constrained relational transfer—not arbitrary representation invention.
+This tests whether the learner transfers a learned bit-equality relationship to unseen positive and unseen negative pairings. The numeric bit representation is supplied by the environment, so this is constrained relational transfer—not arbitrary representation invention.
 
 ## 5. Integrated lifecycle
 
