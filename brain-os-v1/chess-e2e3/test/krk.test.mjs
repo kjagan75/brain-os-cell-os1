@@ -62,3 +62,13 @@ test('capturing an undefended rook ends in a king-versus-king draw',()=>{
   c.move({from:'b1',to:'a1'});
   assert.equal(c.isDraw(),true);
 });
+
+test('interactive feedback updates and persists the learner',()=>{
+  const brain=new ChessQBrain();
+  const before=new Chess(FEN),move=brain.choose(before,{random:()=>0.5});
+  const after=new Chess(FEN);after.move({from:move.from,to:move.to});
+  brain.learnFromFeedback(FEN,move,after.fen(),after.fen(),0.75);
+  assert.equal(brain.summary().storedExperiences,1);
+  assert.ok(brain.summary().weights.some(weight=>weight!==0));
+  brain.close();
+});
