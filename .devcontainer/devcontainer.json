@@ -1,14 +1,20 @@
 {
   "name": "BRAIN-OS Graph Development",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-24-bookworm",
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:2": {}
   },
   "forwardPorts": [
+    3000,
     7474,
     7687
   ],
   "portsAttributes": {
+    "3000": {
+      "label": "BRAIN-OS Chess API",
+      "onAutoForward": "notify",
+      "visibility": "private"
+    },
     "7474": {
       "label": "Neo4j Browser",
       "onAutoForward": "notify"
