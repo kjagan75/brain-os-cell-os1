@@ -117,7 +117,7 @@ function fitFixed(rows, indices) {
       for (let j = 0; j < size; j++) gram[i][j] += f[i] * f[j];
     }
   }
-  for (let i = 0; i < size; i++) gram[i][i] += 1e-7;
+  for (let i = 0; i < size; i++) gram[i][i] += 1e-8;
   const weights = solve(gram, cross);
   return { selected: indices.slice(), predict(x, action) {
     const full = candidateFeatures(x, action);
