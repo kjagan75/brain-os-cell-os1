@@ -98,6 +98,6 @@ Before execution, separately approve:
 2. the resulting calibration freeze record after reviewing selected configurations and diagnostics;
 3. the one-shot confirmatory evaluation.
 
-The calibration workflow and confirmatory workflow are separate issue-comment triggers. Calibration command: `!run-clm-v013-calibration`. Confirmatory command: `!run-clm-v013-confirmatory <calibration-run-id> <calibration-source-commit>`. The confirmatory workflow must download the named calibration artifact, check its source commit against the experiment checkout, validate the frozen protocol/tolerances, and claim its own one-shot marker before generating any confirmatory data.
+The calibration workflow and confirmatory workflow are separate issue-comment triggers. Calibration command: `!run-clm-v013-calibration`. Confirmatory command: `!run-clm-v013-confirmatory <calibration-run-id>`. The confirmatory workflow must download the named calibration artifact, check its source commit against the experiment checkout, validate the frozen protocol/tolerances, and claim its own one-shot marker before generating any confirmatory data.
 
 No calibration or confirmatory execution is authorised by this draft. No merge, PR promotion or integration is authorised.
