@@ -30,9 +30,12 @@ jobs:
       - name: Run EHN-3.2 historical validation protocol
         working-directory: brain-os-v1/ehn-3
         run: npm run experiment:validation
-      - name: Run EHN-3.3 unit tests
+      - name: Run EHN-3.3 v0.1 unit tests
         working-directory: brain-os-v1/ehn-3
         run: node --test test/signal-preserving-neuron.test.mjs
-      - name: Run EHN-3.3 development smoke experiment
+      - name: Run EHN-3.3 v0.1 development smoke experiment
         working-directory: brain-os-v1/ehn-3
         run: npm run experiment:ehn33
+      - name: Run EHN-3.3.1 separate evidence pathway tests
+        working-directory: brain-os-v1/ehn-3
+        run: npm run test:ehn331
