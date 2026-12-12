@@ -34,6 +34,6 @@ jobs:
         with:
           name: e2e8-coupled-causal-evidence
           path: |
-            brain-os-v1/e2e8/docs/E2E-8-PLAN.md
+            brain-os-v1/e2e8/docs/*.md
             brain-os-v1/e2e8/src/
             brain-os-v1/e2e8/test/
