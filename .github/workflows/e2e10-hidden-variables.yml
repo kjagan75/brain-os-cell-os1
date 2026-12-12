@@ -1,0 +1,42 @@
+name: E2E-10 Hidden Variables and Partial Observations
+
+on:
+  push:
+    branches: [brain-os-e2e-10-hidden-variables]
+    paths:
+      - 'brain-os-v1/e2e10/**'
+      - '.github/workflows/e2e10-hidden-variables.yml'
+  pull_request:
+    paths:
+      - 'brain-os-v1/e2e10/**'
+      - '.github/workflows/e2e10-hidden-variables.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit and integration tests
+        working-directory: brain-os-v1/e2e10
+        run: npm test
+      - name: Benchmark and enforce gates
+        working-directory: brain-os-v1/e2e10
+        run: |
+          mkdir -p evidence
+          node src/benchmark.mjs | tee evidence/benchmark-summary.json
+      - name: Retain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e10-hidden-variables-evidence
+          path: |
+            brain-os-v1/e2e10/docs/*.md
+            brain-os-v1/e2e10/src/
+            brain-os-v1/e2e10/test/
+            brain-os-v1/e2e10/evidence/
