@@ -1,9 +1,8 @@
 const SENSOR_COUNT=8;
 function rng(seed){let s=seed>>>0;return()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296;};}
-export function makeRandom(seed){return rng(seed);}
-export function createEnvironment(seed,gamma=.85){
- const random=rng(seed);
- const mixing=Array.from({length:SENSOR_COUNT},()=>[.45+random()*1.1,(random()-.5)*2.2]);
+export function createEnvironment(mapSeed,gamma=.85,streamSeed=mapSeed){
+ const mapRandom=rng(mapSeed),random=rng(streamSeed);
+ const mixing=Array.from({length:SENSOR_COUNT},()=>[.45+mapRandom()*1.1,(mapRandom()-.5)*2.2]);
  return {
   sample(actionMode='joint'){
    const p=random()*2-1,q=random()*2-1;
@@ -18,8 +17,8 @@ export function createEnvironment(seed,gamma=.85){
   }
  };
 }
-export function generateRows({seed,count,gamma=.85,actionMode='joint'}){
- const env=createEnvironment(seed,gamma),rows=[];
+export function generateRows({seed,count,gamma=.85,actionMode='joint',mapSeed=seed}){
+ const env=createEnvironment(mapSeed,gamma,seed),rows=[];
  for(let i=0;i<count;i++)rows.push(env.sample(actionMode));
  return rows;
 }
