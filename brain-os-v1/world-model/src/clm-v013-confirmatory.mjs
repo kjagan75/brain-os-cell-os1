@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { openSync, closeSync, writeFileSync, readFileSync, statSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { cpuUsage, memoryUsage } from 'node:process';
 import { OnlineFeatureDiscovery, candidateFeatures } from './representation-discovery.mjs';
@@ -452,7 +452,7 @@ export function runClmV013ConfirmatoryOnce({ freezePath, outputPath, expectedCal
   return result;
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const args = process.argv.slice(2);
   const value = flag => { const index = args.indexOf(flag); return index >= 0 ? args[index + 1] : undefined; };
   const result = runClmV013ConfirmatoryOnce({
