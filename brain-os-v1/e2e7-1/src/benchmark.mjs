@@ -28,8 +28,8 @@ export function runBenchmark(trialsPerMechanism = 20) {
     const hidden = CANDIDATE_CENTRES[mechanismIndex];
     for (let i = 0; i < trialsPerMechanism; i++) {
       const seed = mechanismIndex * trialsPerMechanism + i + 1;
-      informationGain.push(runIdentification(seed, hidden, "information-gain"));
-      random.push(runIdentification(seed, hidden, "random"));
+      informationGain.push(runIdentification(seed, hidden, "information-gain", 1));
+      random.push(runIdentification(seed, hidden, "random", 1));
     }
   }
 
