@@ -27,7 +27,7 @@ A deterministic environment contains keys and locks with four key and four lock 
 - actions are interact or wait;
 - outcome is a scalar success signal.
 
-The hidden environment rule is: interaction succeeds when key and lock belong to the same family (even identities form one family; odd identities form the other). The learner sees only the eight numeric one-hot sensor values, not the family or rule. The learner is not given semantic words, identity labels, the rule, or evaluator labels. Those remain outside the learner.
+The hidden environment rule is: interaction succeeds when the least-significant numeric identity bits of key and lock are equal. The learner sees only eight numeric sensor values (two bits per identity plus four inactive channels), not a family label or the rule. The feature grammar must learn the reusable interaction from outcomes. The learner is not given semantic words, identity labels, the rule, or evaluator labels. Those remain outside the learner.
 
 The existing feature grammar contains pairwise sensor interactions, so this is deliberately a test of relationship selection inside the current supplied grammar—not proof that the learner invents an unrestricted representation.
 
