@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { openSync, closeSync, writeFileSync, readFileSync, statSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { cpuUsage, memoryUsage } from 'node:process';
 import { OnlineFeatureDiscovery, candidateFeatures } from './representation-discovery.mjs';
@@ -36,7 +37,7 @@ const isFiniteDeep = value => {
   return true;
 };
 
-function validateFreeze(freeze, expectedCalibrationCommit) {
+export function validateClmV012Freeze(freeze, expectedCalibrationCommit) {
   if (!freeze || freeze.experiment !== 'CLM v0.1.2 calibration-only configuration selection') throw new Error('invalid calibration result: unexpected experiment identifier');
   if (!freeze.freezeRecord || !freeze.selection?.candidateA?.selected || !freeze.selection?.candidateB?.selected) throw new Error('calibration output is missing frozen candidate selections');
   const sourceCommit = freeze.freezeRecord.sourceCommit;
@@ -308,7 +309,7 @@ function buildNullSeed(seed, configs) {
 }
 
 export function evaluateClmV012Confirmatory(freeze, { expectedCalibrationCommit } = {}) {
-  const configs = validateFreeze(freeze, expectedCalibrationCommit);
+  const configs = validateClmV012Freeze(freeze, expectedCalibrationCommit);
   const interaction = CLM_V012_CONFIRMATORY_INTERACTION_SEEDS.map(seed => buildInteractionSeed(seed, configs));
   const nullWorld = CLM_V012_CONFIRMATORY_NULL_SEEDS.map(seed => buildNullSeed(seed, configs));
   const metrics = name => interaction.map(row => row.heldOutMae[name]);
@@ -325,15 +326,40 @@ export function evaluateClmV012Confirmatory(freeze, { expectedCalibrationCommit 
     const sorted = values.slice().sort((a, b) => a - b);
     return sorted.length % 2 ? sorted[9] : (sorted[9] + sorted[10]) / 2;
   };
+  const featureCountSummaries = {};
+  for (const candidate of ['candidateA', 'candidateB']) {
+    const counts = interaction.map(row => row.featureCounts[candidate]);
+    featureCountSummaries[candidate] = { mean: mean(counts), sd: sd(counts), median: median(counts), min: Math.min(...counts), max: Math.max(...counts) };
+  }
+  const featureSelectionFrequencies = {};
+  for (const candidate of ['candidateA', 'candidateB']) {
+    const selected = interaction.flatMap(row => row.selected[candidate].filter(index => index >= 11));
+    featureSelectionFrequencies[candidate] = NONLINEAR.map(feature => ({
+      feature, selectedIn: interaction.filter(row => row.selected[candidate].includes(feature)).length,
+      selectionRate: interaction.filter(row => row.selected[candidate].includes(feature)).length / 20
+    })).filter(item => item.selectedIn > 0);
+  }
+  const featureFamilyAggregates = {};
+  for (const candidate of ['candidateA', 'candidateB']) {
+    featureFamilyAggregates[candidate] = {};
+    for (const family of ['sensorPair', 'sensorAction', 'actionPair']) {
+      const counts = interaction.map(row => row.featureFamilies[candidate][family]);
+      featureFamilyAggregates[candidate][family] = {
+        meanSelected: mean(counts), selectionRate: counts.filter(count => count > 0).length / 20,
+        totalSelectedAcrossSeeds: counts.reduce((sum, count) => sum + count, 0)
+      };
+    }
+  }
   const candidateAcceptance = candidate => {
+    const candidateMae = mean(metrics(candidate)), linearMae = mean(metrics('linear'));
     const improvements = interaction.map(row => row.relativeImprovement[candidate]);
     const counts = interaction.map(row => row.featureCounts[candidate]);
     const controlNames = candidate === 'candidateA' ? ['randomA', 'shuffledA'] : ['randomB', 'shuffledB'];
     const controlPass = controlNames.every(name => comparisons[candidate][name === 'randomA' || name === 'randomB' ? 'vsRandomFeature' : 'vsShuffledOutcome'].ci95[0] > 0);
     const absolute = comparisons[candidate].vsLinearAbsoluteImprovement;
     return {
-      meanRelativeImprovement: mean(improvements),
-      improvesLinearByAtLeast20Percent: mean(improvements) >= 0.20 && absolute.ci95[0] > 0,
+      meanRelativeImprovement: (linearMae - candidateMae) / linearMae,
+      improvesLinearByAtLeast20Percent: (linearMae - candidateMae) / linearMae >= 0.20 && absolute.ci95[0] > 0,
       beatsRandomAndShuffledControls: controlPass,
       medianFeatureCount: median(counts),
       compactnessMedianAtMost12: median(counts) <= 12,
@@ -372,6 +398,9 @@ export function evaluateClmV012Confirmatory(freeze, { expectedCalibrationCommit 
       frozenCandidates: configs, controls: ['linear', 'frozen-v0.1.1', 'random-feature-count-matched', 'shuffled-training-outcomes-only', 'action-blind']
     },
     aggregates: aggregate,
+    featureCountSummaries,
+    featureSelectionFrequencies,
+    featureFamilyAggregates,
     pairedComparisons: comparisons,
     acceptance: { candidateA: candidateAcceptance('candidateA'), candidateB: candidateAcceptance('candidateB') },
     nullWorld: nullSummary,
@@ -389,7 +418,8 @@ export function runConfirmatoryOnce({ freezePath, outputPath, expectedCalibratio
   if (!freezePath || !outputPath) throw new Error('usage requires --freeze and --output');
   const freeze = JSON.parse(readFileSync(resolve(freezePath), 'utf8'));
   validateFreeze(freeze, expectedCalibrationCommit);
-  const target = resolve(outputPath), marker = `${target}.started`;
+  const target = resolve(outputPath);
+  const marker = join(dirname(fileURLToPath(import.meta.url)), '.clm-v012-confirmatory-run.started');
   let descriptor;
   try { descriptor = openSync(marker, 'wx', 0o600); }
   catch { throw new Error(`confirmatory run already reserved or completed for output path: ${target}`); }
