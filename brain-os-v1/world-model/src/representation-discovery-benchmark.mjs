@@ -1,0 +1,62 @@
+import {OnlineFeatureDiscovery,candidateFeatures} from './representation-discovery.mjs';
+import {generateRows} from './representation-discovery-world.mjs';
+
+function mean(a){return a.reduce((s,v)=>s+v,0)/a.length;}
+function ci(values){const m=mean(values),sd=Math.sqrt(values.reduce((s,v)=>s+(v-m)**2,0)/Math.max(1,values.length-1));return {mean:m,sd,ci95:[m-1.96*sd/Math.sqrt(values.length),m+1.96*sd/Math.sqrt(values.length)]};}
+function fitLinear(rows,includeActions=true){
+ const indices=includeActions?Array.from({length:11},(_,i)=>i):Array.from({length:9},(_,i)=>i);
+ const model=new OnlineFeatureDiscovery();
+ for(const r of rows)model.observe(r.x,r.action,r.y);
+ const weights=model.fitSelected(indices);
+ return {predict:r=>{const f=candidateFeatures(r.x,r.action);return indices.reduce((s,k,i)=>s+f[k]*weights[i],0);},indices,weights};
+}
+function evaluate(predict,rows){return mean(rows.map(r=>Math.abs(r.y-predict(r))));}
+function shuffle(values,seed){let s=seed>>>0;const rand=()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296;};const out=values.slice();for(let i=out.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
+export function runDiscoveryBenchmark(seedCount=20){
+ const perSeed=[];
+ for(let seed=1;seed<=seedCount;seed++){
+  const warm=generateRows({seed:seed*101+3,count:700,actionMode:'isolated'});
+  const discovery=generateRows({seed:seed*101+7,count:40,actionMode:'joint'});
+  const train=[...warm,...discovery];
+  const held=generateRows({seed:seed*101+11,count:500,actionMode:'joint'});
+  const adaptive=new OnlineFeatureDiscovery();
+  let prequential=0;
+  for(const row of train){const p=adaptive.predict(row.x,row.action);prequential+=Math.abs(row.y-p);adaptive.observe(row.x,row.action,row.y);}
+  const linear=fitLinear(train,true),actionBlind=fitLinear(train,false);
+  const randomSelected=[...Array(53).keys()].map(i=>i+11);
+  const randomOrder=shuffle(randomSelected,seed*991);
+  const randomFeatures=fitFixedFeatures(train,[...Array(11).keys(),...randomOrder.slice(0,Math.max(1,adaptive.selected.length-11))]);
+  const shuffledRows=train.map((r,i)=>({...r,y:shuffle(train.map(x=>x.y),seed*31)[i]}));
+  const shuffled=fitLinear(shuffledRows,true);
+  const nullRows=generateRows({seed:seed*101+17,count:740,gamma:0,actionMode:'isolated'}).concat(generateRows({seed:seed*101+19,count:40,gamma:0,actionMode:'joint'}));
+  const nullModel=new OnlineFeatureDiscovery();for(const r of nullRows)nullModel.observe(r.x,r.action,r.y);
+  const interactionSelected=adaptive.selected.some(i=>i>=63);
+  const nullInteractionSelected=nullModel.selected.some(i=>i>=63);
+  perSeed.push({
+   seed,prequentialMae:prequential/train.length,heldOutMae:{
+    adaptive:evaluate(r=>adaptive.predict(r.x,r.action),held),
+    linear:evaluate(linear.predict,held),
+    randomFeatures:evaluate(randomFeatures.predict,held),
+    shuffledOutcome:evaluate(shuffled.predict,held),
+    actionBlind:evaluate(actionBlind.predict,held)
+   },
+   selectedFeatures:adaptive.selected.filter(i=>i>=11),selectedCount:adaptive.selected.length,
+   interactionFeatureSelected:interactionSelected,nullInteractionFeatureSelected:nullInteractionSelected,
+   updates:adaptive.updates,parameterCount:adaptive.parameterCount,retainedObservationRows:adaptive.retainedObservationRows,
+   nullHeldOutMae:evaluate(r=>nullModel.predict(r.x,r.action),generateRows({seed:seed*101+23,count:300,gamma:0,actionMode:'joint'}))
+  });
+ }
+ const names=['adaptive','linear','randomFeatures','shuffledOutcome','actionBlind'];
+ const aggregates={};for(const name of names)aggregates[name]=ci(perSeed.map(r=>r.heldOutMae[name]));
+ aggregates.nullInteractionSelectionRate=mean(perSeed.map(r=>Number(r.nullInteractionFeatureSelected)));
+ aggregates.interactionSelectionRate=mean(perSeed.map(r=>Number(r.interactionFeatureSelected)));
+ aggregates.selectedFeatures=ci(perSeed.map(r=>r.selectedCount));
+ aggregates.nullHeldOutMae=ci(perSeed.map(r=>r.nullHeldOutMae));
+ return {experiment:'bounded online feature and relationship discovery from hidden mixed sensors',seeds:seedCount,protocol:{warmupTransitions:700,discoveryTransitions:40,heldOutTransitions:500,sensorCount:8,candidateFeatureCount:64,maxSelectedFeatures:16,rawRowsRetained:0},aggregates,perSeed};
+}
+function fitFixedFeatures(rows,indices){
+ const m=new OnlineFeatureDiscovery();for(const r of rows)m.observe(r.x,r.action,r.y);
+ const weights=m.fitSelected(indices);
+ return {predict:r=>{const f=candidateFeatures(r.x,r.action);return indices.reduce((s,k,i)=>s+f[k]*weights[i],0);}};
+}
+if(import.meta.url===`file://${process.argv[1]}`)console.log(JSON.stringify(runDiscoveryBenchmark(Number(process.env.SEEDS||20)),null,2));
