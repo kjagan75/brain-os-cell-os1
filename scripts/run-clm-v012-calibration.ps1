@@ -13,5 +13,5 @@ if (-not (Test-Path $calibrationScript)) { throw "Calibration module not found: 
 $env:BRAIN_OS_SOURCE_COMMIT = $actualCommit
 $absoluteOutput = [System.IO.Path]::GetFullPath($OutputPath)
 if (Test-Path $absoluteOutput) { throw "Refusing to overwrite existing output: $absoluteOutput" }
-& node $calibrationScript | Out-File -FilePath $absoluteOutput -Encoding utf8
+& node --input-type=module -e "import { pathToFileURL } from 'node:url'; const m = await import(pathToFileURL(process.argv[1])); console.log(JSON.stringify(m.runClmV012Calibration(), null, 2));" $calibrationScript | Out-File -FilePath $absoluteOutput -Encoding utf8
 if ($LASTEXITCODE -ne 0) { throw "Calibration process failed with exit code $LASTEXITCODE" }
