@@ -118,7 +118,7 @@ The v0.1.2 documents do not authorise implementation or held-out execution. The 
 - [x] Implement separate v0.1.3 calibration and confirmatory modules and package commands.
 - [x] Validate the freeze protocol ID, exact solver tolerances, source commit and frozen Candidate A/B configuration before confirmation.
 - [x] Add separate one-shot issue-comment workflow definitions for calibration and confirmation.
-- [ ] Validate latest branch CI after pipeline additions.
-- [ ] Obtain approval to install the issue-comment workflow dispatchers on `main` (GitHub requires issue_comment workflow files on the default branch for mobile comment triggers).
+- [x] Validate latest branch CI after pipeline additions: 76/76 world-model tests passed; run #48989187710 succeeded.
+- [x] Install the two execution-only issue-comment dispatchers on `main` so mobile comment triggers are available; main CI run #48989202759 succeeded. Only workflow files were added to main; experiment implementation remains isolated.
 - [ ] Obtain separate approval to execute the one-shot v0.1.3 calibration.
 - [ ] Review calibration selections and freeze artifact before separately authorising confirmation.
