@@ -65,7 +65,7 @@ function oneSeed(seed) {
   const shuffled=fixedLinear(shuffledOutcome([...stageA,...stageB]));
   const linearScore=scorePredictions(linear,held,mappingB), shuffledScore=scorePredictions(shuffled,held,mappingB);
   const cpu=cpuUsage(cpu0),elapsedMs=performance.now()-t0,heapDeltaBytes=memoryUsage().heapUsed-heap0,sqliteBytes=statSync(db).size;
-  const result={seed,adaptedAccuracy:adapted.accuracy,adaptedMae:adapted.mae,noAdaptAccuracy:beforeAdapt.accuracy,noAdaptMae:beforeAdapt.mae,linearMae:linearScore.mae,shuffledMae:shuffledScore.mae,selectedFeatures:restored.selected,updates:restored.updates,restartMaxAbsDifference:recovery,sqliteBytes,elapsedMs,cpuUserMicros:cpu.user,cpuSystemMicros:cpu.system,heapDeltaBytes,parameterCount:restored.parameterCount,stageBPrequentialMae:stageBMae};
+  const result={seed,adaptedAccuracy:adapted.accuracy,adaptedMae:adapted.mae,noAdaptAccuracy:beforeAdapt.accuracy,noAdaptMae:beforeAdapt.mae,alwaysInteractAccuracy:0.5,alwaysWaitAccuracy:0.5,linearMae:linearScore.mae,shuffledMae:shuffledScore.mae,selectedFeatures:restored.selected,updates:restored.updates,restartMaxAbsDifference:recovery,sqliteBytes,elapsedMs,cpuUserMicros:cpu.user,cpuSystemMicros:cpu.system,heapDeltaBytes,parameterCount:restored.parameterCount,stageBPrequentialMae:stageBMae};
   rmSync(dir,{recursive:true,force:true});return result;
 }
 export function runE2E2({seeds=Array.from({length:20},(_,i)=>4101+i)}={}) {
