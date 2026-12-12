@@ -25,6 +25,8 @@
     "clm:discovery:v011": "node src/clm-v011-benchmark.mjs",
     "clm:discovery:v012:dev": "node src/clm-v012-development.mjs",
     "clm:discovery:v012:calibrate": "node src/clm-v012-calibration.mjs",
-    "clm:discovery:v012:confirm": "node src/clm-v012-confirmatory.mjs"
+    "clm:discovery:v012:confirm": "node src/clm-v012-confirmatory.mjs",
+    "clm:discovery:v013:calibrate": "node src/clm-v013-calibration.mjs",
+    "clm:discovery:v013:confirm": "node src/clm-v013-confirmatory.mjs"
   }
 }
