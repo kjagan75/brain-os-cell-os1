@@ -4,6 +4,9 @@ import { makeRng } from "../src/rng.mjs";
 import { WORLDS, CONDITIONS, observeEpisode } from "../src/world.mjs";
 import { estimateObservationalAssociation, learnInterventionalEffect } from "../src/learner.mjs";
 import { openEvidenceStore } from "../src/store.mjs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { runBenchmark } from "../src/benchmark.mjs";
 
 test("simulator exposes only X/Y and keeps hidden causes out of observations",()=>{
@@ -32,10 +35,13 @@ test("insufficient evidence causes abstention",()=>{
   assert.equal(learnInterventionalEffect(rows).status,"undetermined");
 });
 test("SQLite evidence survives close and reopen",()=>{
-  const store=openEvidenceStore();
+  const dir=mkdtempSync(join(tmpdir(),"e2e10-test-"));
+  const path=join(dir,"evidence.sqlite");
+  const store=openEvidenceStore(path);
   store.save("k",{effect:0.8,status:"supported"}); store.close();
-  const second=openEvidenceStore();
+  const second=openEvidenceStore(path);
   assert.deepEqual(second.load("k"),{effect:0.8,status:"supported"}); second.close();
+  rmSync(dir,{recursive:true,force:true});
 });
 test("paired-seed benchmark reports all gates and both missingness conditions",()=>{
   const result=runBenchmark();
