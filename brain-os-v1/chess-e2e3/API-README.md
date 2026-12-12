@@ -54,3 +54,18 @@ Game state is held in server memory and is lost when the API process restarts. S
 ## Scope and validation
 
 The rules and learner are reused unchanged from E2E-3. K+R vs K only; not general chess. No Stockfish or LLM. Benchmark and research results remain untouched. Run `npm test` before using the API.
+
+
+## Enable and publish GitHub Pages (one-time setup)
+
+The repository's GitHub Actions connection cannot enable Pages because that requires repository administration permission. Run this one-time setup from Windows PowerShell using your own GitHub CLI login:
+
+```powershell
+gh auth login
+cd brain-os-v1/chess-e2e3
+.\scripts\enable-and-deploy-pages.ps1
+```
+
+Sign in with an account that is an administrator/maintainer of this repository and has permission to manage Pages. The Python script checks the Pages site, creates it in GitHub Actions mode if needed (or updates its build mode), dispatches the publishing workflow on `brain-os-chess-pages`, waits for completion, and verifies the published URL. It uses GitHub CLI authentication; it does not ask for, save, or print a token.
+
+The published page is expected at `https://kjagan75.github.io/brain-os-cell-os1/`. The script prints the verified URL only after a successful deployment. The Codespaces API remains a separate service and must be running on port 3000 for the game to connect.
