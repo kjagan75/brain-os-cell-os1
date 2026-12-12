@@ -27,7 +27,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run CLM world-model tests\n        run: npm test --prefix brain-os-v1/world-model\n      - name: Run BRAIN-OS V1 automated tests
+      - name: Run BRAIN-OS V1 automated tests
         run: npm test --prefix brain-os-v1
       - name: Run BRAIN-OS V1 end-to-end local demo
         run: node brain-os-v1/src/demo.mjs "$RUNNER_TEMP/brain-os-v1-ci.sqlite"
