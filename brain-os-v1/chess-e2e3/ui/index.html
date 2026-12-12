@@ -1,75 +1,43 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BRAIN-OS Chess — K+R vs K</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRAIN-OS Chess — API client</title>
 <style>
-:root{color-scheme:dark;--bg:#10151d;--panel:#192330;--line:#344252;--accent:#8bd5ff;--light:#e8edf2;--dark:#66809a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef4fa;font:15px system-ui, sans-serif}
-main{max-width:980px;margin:auto;padding:22px}h1{font-size:clamp(24px,4vw,36px);margin:0 0 6px}.sub{color:#aab8c7;margin:0 0 20px}
-.layout{display:grid;grid-template-columns:minmax(280px,560px) minmax(230px,1fr);gap:22px;align-items:start}
-.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:5px solid #293747;border-radius:8px;overflow:hidden;box-shadow:0 14px 40px #0006}
-.square{border:0;border-radius:0;display:grid;place-items:center;position:relative;font-size:clamp(26px,6vw,52px);cursor:pointer;color:#10151d;padding:0}
-.square.light{background:#e5e9e9}.square.dark{background:#718ba0}.square.selected{outline:4px solid #ffce67;outline-offset:-4px}.square.target:after{content:"";width:24%;height:24%;border-radius:50%;background:#1b344c88;position:absolute}.square.capture:after{content:"";position:absolute;inset:4px;border:4px solid #d15c5c;border-radius:50%}
-.coord{position:absolute;font-size:10px;left:4px;bottom:2px;opacity:.65;color:#243140}.piece{filter:drop-shadow(0 2px 1px #0005);line-height:1}.blackpiece{color:#17212b;text-shadow:0 1px 1px #fff8}
-.side{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.status{font-size:17px;font-weight:650;margin-bottom:12px}.muted{color:#aab8c7;font-size:13px;line-height:1.5}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.btn{border:1px solid #52677b;background:#26384a;color:#f5f8fb;border-radius:8px;padding:10px 12px;cursor:pointer}.btn.primary{background:#17618a;border-color:#3199ca}.btn:disabled{opacity:.4;cursor:not-allowed}.metric{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:9px 0;font-size:13px}.moves{max-height:180px;overflow:auto;white-space:pre-wrap;font:13px ui-monospace,monospace;color:#d0dbe6}.notice{background:#223448;border-radius:8px;padding:10px;margin:12px 0;color:#dcecff;font-size:13px}.legend{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;color:#bac7d3;font-size:12px}
-@media(max-width:720px){main{padding:14px}.layout{grid-template-columns:1fr}.side{order:2}.board{max-width:560px;margin:auto}}
-</style></head>
-<body><main>
-<h1>BRAIN-OS Chess</h1><p class="sub">A playable King + Rook vs King learning experiment</p>
-<div class="layout"><section>
-<div id="board" class="board" aria-label="Chess board"></div>
-<div class="legend"><span>♔ White: BRAIN-OS</span><span>♚ Black: You</span><span>Tap a black king square, then a highlighted destination.</span></div>
-</section>
-<aside class="side">
-<div id="status" class="status">Your move — move the black king.</div>
-<p class="muted">You play Black's king. BRAIN-OS plays White's king and rook. Make a legal move; BRAIN-OS will respond automatically and learn from the result.</p>
-<div class="notice">This page runs locally in your browser. The learner's weights and experience count are saved in this browser using localStorage. No chess engine or internet connection is used.</div>
-<div class="buttons"><button id="new" class="btn primary">New game</button><button id="reset" class="btn">Reset learned memory</button></div>
-<div class="metric"><span>Games played</span><strong id="games">0</strong></div>
-<div class="metric"><span>Learned updates</span><strong id="updates">0</strong></div>
-<div class="metric"><span>Current turn</span><strong id="turn">You</strong></div>
-<div class="metric"><span>Last BRAIN-OS move</span><strong id="last">—</strong></div>
-<h3>Move history</h3><div id="history" class="moves">No moves yet.</div>
-<p class="muted">Scope: specialized K+R vs K rules only. The learner uses the experiment's eight hand-designed features and a simple shaped progress reward. This is not full chess or a strong chess engine.</p>
-</aside></div>
-</main>
+:root{color-scheme:dark;--bg:#10151d;--panel:#192330;--line:#344252}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#eef4fa;font:15px system-ui,sans-serif}main{max-width:980px;margin:auto;padding:16px}
+h1{font-size:clamp(24px,4vw,34px);margin:0 0 4px}.sub,.muted{color:#aab8c7}.sub{margin:0 0 16px}
+.layout{display:grid;grid-template-columns:minmax(280px,560px) minmax(230px,1fr);gap:18px;align-items:start}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:5px solid #293747;border-radius:8px;overflow:hidden}
+.square{border:0;border-radius:0;display:grid;place-items:center;position:relative;font-size:clamp(26px,6vw,52px);cursor:pointer;padding:0;color:#10151d}
+.light{background:#e5e9e9}.dark{background:#718ba0}.selected{outline:4px solid #ffce67;outline-offset:-4px}.target:after{content:"";width:24%;height:24%;border-radius:50%;background:#1b344c88;position:absolute}.capture:after{content:"";position:absolute;inset:4px;border:4px solid #d15c5c;border-radius:50%}
+.piece{filter:drop-shadow(0 2px 1px #0005);line-height:1}.blackpiece{color:#17212b;text-shadow:0 1px 1px #fff8}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}.status{font-size:17px;font-weight:650;margin-bottom:10px}
+input{width:100%;padding:11px;border:1px solid #52677b;border-radius:8px;background:#101923;color:white;margin:5px 0 10px}
+button.action{border:1px solid #52677b;background:#26384a;color:#fff;border-radius:8px;padding:11px 13px;cursor:pointer;margin:4px 4px 4px 0}
+button.primary{background:#17618a;border-color:#3199ca}.metric{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:9px 0;font-size:13px}
+.moves{max-height:180px;overflow:auto;white-space:pre-wrap;font:13px ui-monospace,monospace}.notice{background:#223448;border-radius:8px;padding:10px;margin:10px 0;color:#dcecff;font-size:13px;line-height:1.45}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;color:#bac7d3;font-size:12px}
+@media(max-width:720px){main{padding:12px}.layout{grid-template-columns:1fr}.board{max-width:560px;margin:auto}}
+</style></head><body><main>
+<h1>BRAIN-OS Chess</h1><p class="sub">Mobile HTML client · remote BRAIN-OS API · SQLite learner memory</p>
+<div class="layout"><section><div id="board" class="board" aria-label="Chess board"></div><div class="legend"><span>♔ BRAIN-OS</span><span>♚ You</span><span>Tap your king, then a highlighted square.</span></div></section>
+<aside class="side"><div id="status" class="status">Connect to your BRAIN-OS API.</div>
+<label for="api">Codespaces forwarded API URL</label><input id="api" placeholder="https://....app.github.dev" autocomplete="url">
+<label for="key">API access key</label><input id="key" type="password" placeholder="Your BRAIN_OS_API_KEY" autocomplete="off">
+<button class="action primary" id="connect">Connect / New game</button><button class="action" id="new">New game</button>
+<div class="notice">The chess learner and SQLite memory run on the Codespace, not on this phone. The API key is kept only in this page's session memory and is not saved. Keep the forwarded port private; do not share the API URL or key.</div>
+<div class="metric"><span>API</span><strong id="apiState">Disconnected</strong></div><div class="metric"><span>Turn</span><strong id="turn">—</strong></div>
+<div class="metric"><span>Stored experiences</span><strong id="updates">0</strong></div><div class="metric"><span>Last BRAIN-OS move</span><strong id="last">—</strong></div>
+<h3>Move history</h3><div id="history" class="moves">No game yet.</div>
+<p class="muted">Research scope remains K+R vs K only. This is not full chess or a strong chess engine. Game sessions reset if the API process restarts; learned SQLite weights and experience records persist.</p>
+</aside></div></main>
 <script>
-const FILES='abcdefgh', START='7k/8/8/8/8/8/8/R3K3 b - - 0 1';
-const STORE='brain-os-e2e3-chess-ui-v1';
-const $=id=>document.getElementById(id);
-const inside=(f,r)=>f>=0&&f<8&&r>=0&&r<8, sq=(f,r)=>FILES[f]+(r+1), xy=s=>({f:FILES.indexOf(s[0]),r:+s[1]-1});
-const clone=b=>b.map(p=>p?{...p}:null);
-class KRK{
- constructor(fen=START){const p=fen.split(' '),rows=p[0].split('/');this.b=Array(64).fill(null);rows.forEach((row,ri)=>{let f=0;for(const ch of row){if(/[1-8]/.test(ch)){f+=+ch;continue}this.b[(7-ri)*8+f++]={t:ch.toLowerCase(),c:ch===ch.toUpperCase()?'w':'b'}}});this.turn=p[1];this.half=+(p[4]||0);this.hist=[];if(this.b.filter(Boolean).length!==3||!this.b.some(x=>x?.t==='r'&&x.c==='w')||!this.b.some(x=>x?.t==='k'&&x.c==='w')||!this.b.some(x=>x?.t==='k'&&x.c==='b'))throw Error('Only K+R vs K is supported')}
- king(c,b=this.b){return b.findIndex(p=>p?.t==='k'&&p.c===c)}
- attacked(i,c,b=this.b){let tf=i%8,tr=i>>3;for(let j=0;j<64;j++){let p=b[j];if(!p||p.c!==c)continue;let f=j%8,r=j>>3;if(p.t==='k'&&Math.max(Math.abs(tf-f),Math.abs(tr-r))===1)return true;if(p.t==='r'&&(tf===f||tr===r)){let dx=Math.sign(tf-f),dy=Math.sign(tr-r),x=f+dx,y=r+dy,ok=true;while(x!==tf||y!==tr){if(b[y*8+x]){ok=false;break}x+=dx;y+=dy}if(ok)return true}}return false}
- moves(c=this.turn,b=this.b){let out=[];for(let i=0;i<64;i++){let p=b[i];if(!p||p.c!==c)continue;let f=i%8,r=i>>3;const add=(x,y)=>{if(!inside(x,y))return;if(b[y*8+x]?.c===c||b[y*8+x]?.t==='k')return;out.push({from:sq(f,r),to:sq(x,y),piece:p.t});};if(p.t==='k'){for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)if(x||y)add(f+x,r+y)}else for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){let x=f+dx,y=r+dy;while(inside(x,y)){let q=b[y*8+x];if(q?.c===c||q?.t==='k')break;out.push({from:sq(f,r),to:sq(x,y),piece:'r'});if(q)break;x+=dx;y+=dy}}}
- return out.filter(m=>{let n=clone(b),a=xy(m.from),z=xy(m.to);n[z.r*8+z.f]=n[a.r*8+a.f];n[a.r*8+a.f]=null;return !this.attacked(this.king(c,n),c==='w'?'b':'w',n)})}
- play(m){let legal=this.moves().find(x=>x.from===m.from&&x.to===m.to);if(!legal)throw Error('Illegal move');let a=xy(m.from),z=xy(m.to);this.b[z.r*8+z.f]=this.b[a.r*8+a.f];this.b[a.r*8+a.f]=null;this.turn=this.turn==='w'?'b':'w';this.half++;this.hist.push(m.from+m.to);return legal}
- check(c=this.turn){return this.attacked(this.king(c),c==='w'?'b':'w')}
- mate(){return this.check()&&this.moves().length===0}
- draw(){return !this.b.some(p=>p?.t==='r')||(!this.check()&&this.moves().length===0)||this.half>=100}
- over(){return this.mate()||this.draw()}
- fen(){let rows=[];for(let r=7;r>=0;r--){let s='',e=0;for(let f=0;f<8;f++){let p=this.b[r*8+f];if(!p){e++;continue}if(e){s+=e;e=0}s+=p.c==='w'?p.t.toUpperCase():p.t}if(e)s+=e;rows.push(s)}return rows.join('/')+' '+this.turn+' - - '+this.half+' 1'}
-}
-const dist=(a,b)=>Math.abs(a.f-b.f)+Math.abs(a.r-b.r);
-function loc(g){let k={},r;for(let i=0;i<64;i++){let p=g.b[i];if(p){let s=sq(i%8,i>>3);if(p.t==='k')k[p.c]=xy(s);if(p.t==='r')r=xy(s)}}return {wk:k.w,bk:k.b,rook:r}}
-function potential(g){let {wk,bk,rook}=loc(g),edge=Math.min(bk.f,7-bk.f,bk.r,7-bk.r),kd=dist(wk,bk);return (3-edge)*.7+(kd===1?-1:-Math.abs(kd-2)*.25)+(g.check()?1.2:0)+((rook.f===bk.f||rook.r===bk.r)?.15:0)}
-function features(before,after,m){let a=loc(before),b=loc(after),ea=Math.min(a.bk.f,7-a.bk.f,a.bk.r,7-a.bk.r),eb=Math.min(b.bk.f,7-b.bk.f,b.bk.r,7-b.bk.r),da=dist(a.wk,a.bk),db=dist(b.wk,b.bk);return [1,after.check('b')?1:0,ea-eb,Math.abs(da-2)-Math.abs(db-2),(b.rook.f===b.bk.f||b.rook.r===b.bk.r)?1:0,m.piece==='k'?1:0,m.piece==='r'?1:0,0]}
-let state,weights,updates,games,lastPending=null,selected=null,legalTargets=[];
-function load(){try{let x=JSON.parse(localStorage.getItem(STORE)||'{}');weights=x.weights?.length===8?x.weights:Array(8).fill(0);updates=x.updates||0;games=x.games||0}catch{weights=Array(8).fill(0);updates=games=0}}
-function save(){localStorage.setItem(STORE,JSON.stringify({weights,updates,games}))}
-function choose(g){let best=-Infinity,choices=[];for(let m of g.moves('w')){let n=new KRK(g.fen());n.play(m);let f=features(g,n,m),v=weights.reduce((s,w,i)=>s+w*f[i],0);if(v>best+1e-9){best=v;choices=[m]}else if(Math.abs(v-best)<1e-9)choices.push(m)}return choices[Math.floor(Math.random()*choices.length)]}
-function update(f,reward){let pred=weights.reduce((s,w,i)=>s+w*f[i],0),err=reward-pred;weights=weights.map((w,i)=>Math.max(-20,Math.min(20,w+.08*err*f[i])));updates++;save()}
-function render(){let board=$('board');board.innerHTML='';for(let rank=7;rank>=0;rank--)for(let file=0;file<8;file++){let p=state.b[rank*8+file],name=sq(file,rank),btn=document.createElement('button');btn.className='square '+((rank+file)%2?'dark':'light')+(selected===name?' selected':'')+(legalTargets.includes(name)?(p?' capture':' target'):'');btn.dataset.square=name;btn.setAttribute('aria-label',name+(p?' '+(p.c==='w'?'white ':'black ')+(p.t==='k'?'king':'rook'):' empty'));if(p){let glyph=p.t==='k'?(p.c==='w'?'♔':'♚'):(p.c==='w'?'♖':'♜');btn.innerHTML='<span class="piece '+(p.c==='b'?'blackpiece':'')+'">'+glyph+'</span>'}if(file===0)btn.insertAdjacentHTML('beforeend','<span class="coord">'+(rank+1)+'</span>');btn.onclick=()=>clickSquare(name);board.append(btn)}
- $('games').textContent=games;$('updates').textContent=updates;$('turn').textContent=state.turn==='b'?'You':'BRAIN-OS';$('last').textContent=window.lastMove||'—';$('history').textContent=state.hist.length?state.hist.join('  '):'No moves yet.'}
-function setStatus(s){$('status').textContent=s}
-function clickSquare(name){if(state.over()||state.turn!=='b')return;let p=state.b[xy(name).r*8+xy(name).f];if(!selected){if(p?.c==='b'){selected=name;legalTargets=state.moves('b').filter(m=>m.from===name).map(m=>m.to);render()}return}let m=state.moves('b').find(m=>m.from===selected&&m.to===name);if(!m){selected=p?.c==='b'?name:null;legalTargets=selected?state.moves('b').filter(x=>x.from===selected).map(x=>x.to):[];render();return}let oldFen=state.fen();state.play(m);selected=null;legalTargets=[];if(lastPending){let reward=state.draw()?-3:Math.max(-2,Math.min(2,(potential(state)-lastPending.potential)*2));if(state.over()&&state.mate())reward=-10;update(lastPending.features,reward);lastPending=null}
- if(state.over()){finish();return}setStatus('BRAIN-OS is thinking…');render();setTimeout(osMove,250)}
-function osMove(){if(state.turn!=='w'||state.over())return;let before=new KRK(state.fen()),m=choose(state);if(!m){finish();return}let after=new KRK(state.fen());after.play(m);let f=features(before,after,m),delta=potential(after)-potential(before);state.play(m);window.lastMove=(m.piece==='k'?'King ':'Rook ')+m.from+' → '+m.to;lastPending={features:f,potential:potential(before)};if(state.over()){let reward=state.mate()?10:-3;update(f,reward);lastPending=null;finish();return}setStatus('Your move — move the black king.');render()}
-function finish(){games++;save();render();if(state.mate())setStatus('BRAIN-OS wins by checkmate. Start a new game to play again.');else if(state.draw())setStatus('Draw. Start a new game to play again.');else setStatus('Game ended. Start a new game.')}
-function newGame(){state=new KRK(START);selected=null;legalTargets=[];window.lastMove='—';lastPending=null;setStatus('Your move — move the black king.');render()}
-$('new').onclick=newGame;$('reset').onclick=()=>{if(confirm('Clear BRAIN-OS learned weights and experience count in this browser?')){localStorage.removeItem(STORE);load();newGame()}};
-load();newGame();
+const $=id=>document.getElementById(id);let base='',token='',game=null,selected=null,targets=[];
+function say(s){$('status').textContent=s}
+async function call(path,body){const r=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+token},body:JSON.stringify(body||{})});const d=await r.json();if(!r.ok)throw Error(d.error||'API request failed');return d}
+function draw(){if(!game)return;const board=$('board');board.innerHTML='';for(let ri=0;ri<8;ri++)for(let f=0;f<8;f++){const p=game.board[ri][f],rank=7-ri,sq=String.fromCharCode(97+f)+(rank+1),b=document.createElement('button');b.className='square '+((ri+f)%2?'dark':'light')+(selected===sq?' selected':'')+(targets.includes(sq)?(p?' capture':' target'):'');b.setAttribute('aria-label',sq+(p?' '+p.color+' '+p.type:' empty'));if(p){const glyph=p.type==='k'?(p.color==='w'?'♔':'♚'):(p.color==='w'?'♖':'♜');b.innerHTML='<span class="piece '+(p.color==='b'?'blackpiece':'')+'">'+glyph+'</span>'}b.onclick=()=>tap(sq);board.append(b)}
+$('turn').textContent=game.result|| (game.turn==='b'?'You':'BRAIN-OS');$('updates').textContent=game.learner.storedEpisodes;$('last').textContent=game.lastBrainMove?game.lastBrainMove.san+' ('+game.lastBrainMove.from+'→'+game.lastBrainMove.to+')':'—';$('history').textContent=game.history.length?game.history.join('  '):'No moves yet.'}
+async function connect(){base=$('api').value.trim().replace(/\/$/,'');token=$('key').value.trim();if(!/^https:\/\//.test(base)||!token){say('Enter the HTTPS forwarded URL and API key.');return}try{const r=await fetch(base+'/health');if(!r.ok)throw Error('API health check failed');$('apiState').textContent='Connected';await newGame()}catch(e){$('apiState').textContent='Error';say(e.message)}}
+async function newGame(){if(!base||!token)return;try{say('Starting game…');game=await call('/api/game/new');selected=null;targets=game.legalMoves.map(m=>m.to);draw();say('Your move — move the black king.')}catch(e){say(e.message)}}
+async function tap(sq){if(!game||game.result||game.turn!=='b')return;const p=game.board[7-(+sq[1]-1)][sq.charCodeAt(0)-97];if(!selected){if(p?.color==='b'&&p.type==='k'){selected=sq;targets=game.legalMoves.filter(m=>m.from===sq).map(m=>m.to);draw()}return}const move=game.legalMoves.find(m=>m.from===selected&&m.to===sq);if(!move){selected=p?.color==='b'&&p.type==='k'?sq:null;targets=selected?game.legalMoves.filter(m=>m.from===selected).map(m=>m.to):[];draw();return}selected=null;targets=[];say('Sending your move to BRAIN-OS…');try{game=await call('/api/game/'+game.gameId+'/move',{from:move.from,to:move.to});draw();say(game.result?(game.result==='white-win'?'BRAIN-OS wins.':'Game drawn.'):'BRAIN-OS replied. Your move.')}catch(e){say(e.message)}}
+$('connect').onclick=connect;$('new').onclick=newGame;
 </script></body></html>
