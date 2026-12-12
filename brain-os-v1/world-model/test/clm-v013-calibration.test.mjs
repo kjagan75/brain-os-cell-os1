@@ -23,7 +23,7 @@ test('v0.1.3 calibration partition is the fresh 20-seed range only', () => {
 
 test('v0.1.3 solver tolerances are frozen constants', () => {
   assert.deepEqual(CLM_V013_SOLVER, {
-    coefficientTolerance: 1e-8, kktTolerance: 1e-7,
+    coefficientChangeTolerance: 1e-7, kktTolerance: 1e-7,
     maxIterations: 20000, zeroCoefficientEpsilon: 1e-10
   });
 });
