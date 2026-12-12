@@ -1,5 +1,7 @@
 import { createServer } from 'node:http';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 import { Chess } from './krk-rules.mjs';
 import { ChessQBrain, KrkEnvironment, potential } from './krk.mjs';
 
@@ -96,7 +98,7 @@ export function createChessApi({ apiKey, dbPath = 'brain-os-krk-memory.sqlite' }
   return server;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const apiKey = process.env.BRAIN_OS_API_KEY;
   if (!apiKey || apiKey.length < 24) {
     console.error('Set BRAIN_OS_API_KEY to a random secret of at least 24 characters.');
