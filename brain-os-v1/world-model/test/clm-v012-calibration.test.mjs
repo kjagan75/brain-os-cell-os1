@@ -45,8 +45,10 @@ test('calibration grid has six A configurations and 80 B configurations', () => 
   for (const rho of [0.25, 0.5, 0.75, 1]) {
     const values = grid.filter(item => item.method === 'B' && item.options.rho === rho);
     assert.equal(values.length, 20);
-    assert.ok(values[0].options.alpha > values.at(-1).options.alpha);
-    assert.ok(Math.abs(values.at(-1).options.alpha / values[0].options.alpha - 1e-3) < 1e-12);
+    assert.equal(values[0].options.alphaFraction, 1);
+    assert.ok(values[0].options.alphaFraction > values.at(-1).options.alphaFraction);
+    assert.ok(Math.abs(values.at(-1).options.alphaFraction - 1e-3) < 1e-12);
+    assert.equal(Object.hasOwn(values[0].options, 'alpha'), false);
   }
 });
 
