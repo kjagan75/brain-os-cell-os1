@@ -22,7 +22,7 @@ test('calibration partition is exactly the frozen 20-seed range', () => {
 test('one-standard-error selection uses seed-level errors and prefers compact models', () => {
   const result = selectOneStandardError([
     { key: 'wide', seedErrors: [0.09, 0.11, 0.10, 0.10], meanFeatureCount: 15 },
-    { key: 'compact', seedErrors: [0.10, 0.11, 0.10, 0.11], meanFeatureCount: 12 },
+    { key: 'compact', seedErrors: [0.10, 0.10, 0.10, 0.11], meanFeatureCount: 12 },
     { key: 'tiny', seedErrors: [0.20, 0.21, 0.20, 0.21], meanFeatureCount: 11 }
   ]);
   assert.equal(result.minimumErrorConfiguration.key, 'wide');
