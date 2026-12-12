@@ -18,7 +18,7 @@ function transition(z,a,rng,noise){
  return [
   clamp(.70*z[0]+.12*z[1]+.18*a[0]+noise*gaussian(rng)),
   clamp(.66*z[1]-.09*z[0]+.17*a[1]+noise*gaussian(rng)),
-  clamp(.72*z[2]+.08*z[0]+.10*a[0]-.08*a[1]+noise*gaussian(rng))
+  clamp(.72*z[2]+.08*z[0]+.18*a[0]-.16*a[1]+noise*gaussian(rng))
  ];
 }
 export function createWorld({seed=1,initialState=null,observationNoise=.002,processNoise=.001}={}){
