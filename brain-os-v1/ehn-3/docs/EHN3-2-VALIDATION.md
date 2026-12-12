@@ -1,6 +1,6 @@
 # EHN-3.2 — Signal-Preserving Homeostasis Validation
 
-Status: implementation committed; workflow execution pending.
+Status: implemented and executed successfully; see `RESULTS.md` for measured development and held-out results.
 Branch: `brain-os-ehn-3-homeostasis`.
 
 ## Question
