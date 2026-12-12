@@ -71,6 +71,9 @@ jobs:
       - name: Run EHN-2 A-B-A association retention experiment
         working-directory: brain-os-v1/ehn-2
         run: npm run stdp:retention
+      - name: Run EHN-2 candidate network end-to-end task
+        working-directory: brain-os-v1/ehn-2
+        run: npm run network:e2e
       - name: Install chess experiment dependency
         working-directory: brain-os-v1/chess-hypothesis
         run: npm install
