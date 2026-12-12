@@ -47,7 +47,7 @@ jobs:
       - name: Run world-model unit and persistence tests
         run: npm test --prefix brain-os-v1/world-model
       - name: Run 20-seed CLM representation-discovery benchmark
-        run: npm run clm:discovery --prefix brain-os-v1/world-model | tee clm-discovery-results.json
+        run: set -o pipefail; npm run clm:discovery --prefix brain-os-v1/world-model | tee clm-discovery-results.json
       - name: Retain CLM discovery results
         uses: actions/upload-artifact@v4
         with:
