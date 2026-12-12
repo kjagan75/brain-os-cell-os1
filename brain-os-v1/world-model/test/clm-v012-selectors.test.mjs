@@ -115,3 +115,47 @@ test('statistics builder retains aggregates only, not observation rows', () => {
   assert.equal(stats.cross.length, 64);
   assert.equal(Object.hasOwn(stats, 'rows'), false);
 });
+
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ClmV012SqliteStore } from '../src/clm-v012-sqlite-store.mjs';
+
+test('both v0.1.2 models survive SQLite restart and continue learning without raw rows', () => {
+  const rows = generateRows({ seed: 2005, mapSeed: 2015, count: 100 });
+  const next = generateRows({ seed: 2006, mapSeed: 2015, count: 1 })[0];
+  const probe = generateRows({ seed: 2007, mapSeed: 2015, count: 1 })[0];
+  const models = [
+    fitConditionalForward(rows, { kappa: 2 }),
+    fitElasticNet(rows, { alpha: elasticNetAlphaMax(rows, 0.75) * 0.1, rho: 0.75 })
+  ];
+  for (let index = 0; index < models.length; index++) {
+    const dir = mkdtempSync(join(tmpdir(), 'clm-v012-'));
+    const path = join(dir, 'model.sqlite');
+    try {
+      const expected = models[index].predict(probe.x, probe.action);
+      const writer = new ClmV012SqliteStore(path);
+      writer.save(models[index]);
+      writer.close();
+      const reader = new ClmV012SqliteStore(path);
+      const restored = reader.load();
+      assert.equal(restored.predict(probe.x, probe.action), expected);
+      assert.equal(restored.n, rows.length);
+      const result = restored.observe(next.x, next.action, next.y);
+      assert.ok(Number.isFinite(result.prediction));
+      assert.equal(restored.n, rows.length + 1);
+      assert.ok(Number.isFinite(restored.predict(probe.x, probe.action)));
+      assert.equal(restored.toJSON().stats.n, rows.length + 1);
+      assert.equal(Object.hasOwn(restored.toJSON(), 'rows'), false);
+      reader.save(restored);
+      reader.close();
+      const finalReader = new ClmV012SqliteStore(path);
+      const finalModel = finalReader.load();
+      assert.equal(finalModel.n, rows.length + 1);
+      assert.equal(finalModel.predict(probe.x, probe.action), restored.predict(probe.x, probe.action));
+      finalReader.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
