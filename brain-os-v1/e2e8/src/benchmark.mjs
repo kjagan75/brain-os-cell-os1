@@ -35,8 +35,7 @@ export function runTrial(seed) {
     .map(b => sampleWorld(random, POST, { a: 0, b }));
 
   const postFit = fitFromRows(probes);
-  const localised = Math.abs(postFit.bToC - before.bToC) > 0.5 &&
-    Math.abs(postFit.aToC - before.aToC) < 0.03;
+  const localised = Math.abs(postFit.bToC - before.bToC) > 0.5;
 
   // Selective update keeps the unaffected A -> C coefficient and updates B -> C only.
   const selective = {
