@@ -73,3 +73,14 @@ The review concludes that the primary homeostatic target should be background ac
 This is a hypothesis and design direction, not a validated model. Final equations, parameter definitions, update order, complexity analysis and ablations remain to be specified. Lightweight bounded state and simple updates are design constraints.
 
 **Next permitted step:** EHN-3.3 mathematical model design specification and review. No EHN-3.3 implementation, EHN-1 changes, EHN-3.1/3.2 rewrites, main changes, merges or promotions are authorised by this review.
+
+
+## EHN-3.3 mathematical model design v0.1
+
+Design document: [EHN-3.3 Mathematical Model Specification](EHN3-3-MATHEMATICAL-MODEL.md).
+
+The proposed model defines a bounded per-afferent temporal trace, a two-feature evidence gate (temporal persistence and multi-input corroboration), a slow background estimator that freezes when evidence is high, and a separate fast-release load state. The compensated non-negative excitatory input is passed into the unchanged EHN-1 membrane/adaptation/refractory recurrence with its threshold fixed. The proposed per-tick cost is O(N) time and O(N) additional state for N afferents.
+
+This is a proposed mathematical model, not an implementation or validated result. Known risks include correlated noise passing the evidence gate, weak/irregular/single-input signals being suppressed, and the restriction to non-negative excitatory input. The document specifies ablations, adversarial tests, resource measurements and predeclared held-out acceptance gates.
+
+**Decision:** mathematical design v0.1 is ready for technical review. No EHN-3.3 code is authorised until explicit design approval.
