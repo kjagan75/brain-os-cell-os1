@@ -78,7 +78,7 @@ export class ChessQBrain {
   constructor({dbPath=':memory:',restore=true,alpha=0.08,gamma=0.92}={}) {
     this.db=new DatabaseSync(dbPath); this.alpha=alpha; this.gamma=gamma;
     this.db.exec('CREATE TABLE IF NOT EXISTS q_weights (feature INTEGER PRIMARY KEY, weight REAL NOT NULL); CREATE TABLE IF NOT EXISTS episodes (id INTEGER PRIMARY KEY, fen TEXT NOT NULL, move_uci TEXT NOT NULL, reward REAL NOT NULL);');
-    this.weights=Array(8).fill(0);
+    this.weights=Array(8).fill(0);\n    this.weightStatement=this.db.prepare('INSERT INTO q_weights(feature,weight) VALUES(?,?) ON CONFLICT(feature) DO UPDATE SET weight=excluded.weight');\n    this.experienceStatement=this.db.prepare('INSERT INTO episodes(fen,move_uci,reward) VALUES(?,?,?)');
     if(restore) for(const row of this.db.prepare('SELECT feature,weight FROM q_weights').all()) this.weights[row.feature]=row.weight;
   }
   score(features) { return dot(this.weights,features); }
@@ -146,7 +146,7 @@ export class ChessQBrain {
             nextMax=Math.max(...c.moves({verbose:true}).map(m=>{const n=new Chess(c.fen());n.move({from:m.from,to:m.to});return this.score(actionFeatures(c,n,m));}));
           }
           this.update(features,reward,nextMax,c.isGameOver());
-          this.db.prepare('INSERT INTO episodes(fen,move_uci,reward) VALUES(?,?,?)').run(before.fen(),move.from+move.to,reward);
+          this.experienceStatement.run(before.fen(),move.from+move.to,reward);
         } else {
           const moves=c.moves({verbose:true}); if(!moves.length) break;
           const m=moves[Math.floor(random()*moves.length)]; c.move({from:m.from,to:m.to});plies++;
