@@ -51,6 +51,7 @@ export function validateClmV012Freeze(freeze, expectedCalibrationCommit) {
   if (![0.25, 0.5, 0.75, 1].includes(b.options?.rho) ||
       !Number.isFinite(b.options?.alphaFraction) || b.options.alphaFraction < 1e-3 - 1e-12 ||
       b.options.alphaFraction > 1 + 1e-12) throw new Error('frozen Candidate B rho/alphaFraction is invalid');
+  if (freeze.freezeRecord.protocolId !== 'CLM-V0.1.2-FROZEN-VALIDATION-PROTOCOL') throw new Error('calibration freeze protocol identifier is missing or incorrect');
   if (freeze.protocol?.trainingRowsPerSeed !== 740 || freeze.protocol?.calibrationBlocksPerSeed !== 5 ||
       freeze.protocol?.rowsPerCalibrationBlock !== 60) throw new Error('calibration protocol metadata does not match v0.1.2');
   return {
@@ -417,9 +418,9 @@ export function evaluateClmV012Confirmatory(freeze, { expectedCalibrationCommit 
 export function runConfirmatoryOnce({ freezePath, outputPath, expectedCalibrationCommit }) {
   if (!freezePath || !outputPath) throw new Error('usage requires --freeze and --output');
   const freeze = JSON.parse(readFileSync(resolve(freezePath), 'utf8'));
-  validateFreeze(freeze, expectedCalibrationCommit);
+  validateClmV012Freeze(freeze, expectedCalibrationCommit);
   const target = resolve(outputPath);
-  const marker = join(dirname(fileURLToPath(import.meta.url)), '.clm-v012-confirmatory-run.started');
+  const marker = join(dirname(fileURLToPath(import.meta.url)), '..', '.clm-v012-confirmatory-run.started');
   let descriptor;
   try { descriptor = openSync(marker, 'wx', 0o600); }
   catch { throw new Error(`confirmatory run already reserved or completed for output path: ${target}`); }
@@ -429,12 +430,14 @@ export function runConfirmatoryOnce({ freezePath, outputPath, expectedCalibratio
       freezeHash: hashJson(freeze.freezeRecord), expectedCalibrationCommit
     }, null, 2));
   } finally { closeSync(descriptor); }
+  const outputReservation = openSync(target, 'wx', 0o600);
+  closeSync(outputReservation);
   const result = evaluateClmV012Confirmatory(freeze, { expectedCalibrationCommit });
   result.execution = {
     startedMarker: marker, outputPath: target, completedAt: new Date().toISOString(),
     freezeFileSha256: createHash('sha256').update(readFileSync(resolve(freezePath))).digest('hex')
   };
-  writeFileSync(target, JSON.stringify(result, null, 2), { flag: 'wx' });
+  writeFileSync(target, JSON.stringify(result, null, 2), { flag: 'w' });
   return result;
 }
 
