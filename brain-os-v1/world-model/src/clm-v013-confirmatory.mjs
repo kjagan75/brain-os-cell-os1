@@ -55,12 +55,13 @@ export function validateClmV013Freeze(freeze, expectedCalibrationCommit) {
   const solver = freeze.freezeRecord.solver;
   if (!solver || solver.coefficientTolerance !== 1e-8 || solver.kktTolerance !== 1e-7 || solver.maxIterations !== 20000 || solver.zeroCoefficientEpsilon !== 1e-10) throw new Error('calibration freeze solver tolerances do not match frozen v0.1.3 protocol');
   if (freeze.protocol?.trainingRowsPerSeed !== 740 || freeze.protocol?.calibrationBlocksPerSeed !== 5 ||
-      freeze.protocol?.rowsPerCalibrationBlock !== 60) throw new Error('calibration protocol metadata does not match v0.1.2');
+      freeze.protocol?.rowsPerCalibrationBlock !== 60) throw new Error('calibration protocol metadata does not match v0.1.3');
   return {
     candidateA: { kappa: a.options.kappa },
     candidateB: { rho: b.options.rho, alphaFraction: b.options.alphaFraction },
     calibrationSourceCommit: sourceCommit.toLowerCase(),
-    calibrationFreezeHash: hashJson(freeze.freezeRecord)
+    calibrationFreezeHash: hashJson(freeze.freezeRecord),
+    solver: { coefficientTolerance: 1e-8, kktTolerance: 1e-7, maxIterations: 20000, zeroCoefficientEpsilon: 1e-10 }
   };
 }
 
