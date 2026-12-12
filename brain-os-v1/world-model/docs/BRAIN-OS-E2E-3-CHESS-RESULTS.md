@@ -9,7 +9,8 @@
 - Training: 16 games per seed; 320 games total; 80-ply cap; epsilon 0.30.
 - Positions: four training FENs and four disjoint held-out FENs, as listed in the protocol.
 - Runtime: local Linux execution, Node.js v22.16.0.
-- Confirmatory benchmark elapsed locally: **32,416 ms** (Node.js v22.16.0).\n- GitHub Actions benchmark elapsed: **22,685 ms** (Node.js v24.22.3).
+- Confirmatory benchmark elapsed locally: **32,416 ms** (Node.js v22.16.0).
+- GitHub Actions benchmark elapsed: **22,685 ms** (Node.js v24.22.3).
 - Automated tests: **9 passed, 0 failed** on the local runtime.
 - Interactive CLI smoke test: board displayed, BRAIN-OS made a legal opening move, legal Black replies were listed, and quit was handled cleanly.
 
