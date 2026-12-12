@@ -1,6 +1,6 @@
 # EHN-3 — Independent Neuron Adaptation Experiments
 
-Status: EHN-3.1 rejected for the tested signal-preservation task; EHN-3.2 validation complete; EHN-3.3 hypothesis review complete and mathematical design specification is next.
+Status: EHN-3.1 rejected for the tested signal-preservation task; EHN-3.2 validation complete; EHN-3.3 design v0.1 approved by user and independent prototype implemented for development testing only.
 Branch: `brain-os-ehn-3-homeostasis`.
 
 ## Preservation contract
@@ -37,4 +37,4 @@ npm run experiment:validation
 
 See `docs/EHN3-2-VALIDATION.md` for the predeclared protocol and `docs/RESULTS.md` for the evidence record. EHN-3.2 compares signal detection, background false positives and post-high-activity recovery on 20 development and 30 held-out seeds. Parameters are fixed; lower firing alone is not acceptance.
 
-The EHN-3.2 held-out results have been reviewed. The EHN-3.3 hypothesis review is documented in `docs/EHN3-3-HYPOTHESIS-REVIEW.md`. The mathematical model design v0.1 is documented in `docs/EHN3-3-MATHEMATICAL-MODEL.md`. It is ready for technical review only; no EHN-3.3 implementation until that design is explicitly reviewed and approved.
+The EHN-3.2 held-out results have been reviewed. The EHN-3.3 hypothesis review is documented in `docs/EHN3-3-HYPOTHESIS-REVIEW.md`. The mathematical model design v0.1 is documented in `docs/EHN3-3-MATHEMATICAL-MODEL.md`. User approved implementation. EHN-3.3 code is isolated in `src/signal-preserving-neuron.mjs`, with tests and a development-only smoke runner. It is not scientifically accepted; held-out validation is not yet authorised until development parameters and numerical acceptance margins are frozen.
