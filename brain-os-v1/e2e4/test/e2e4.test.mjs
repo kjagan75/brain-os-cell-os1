@@ -13,7 +13,7 @@ test('world exposes only observations, actions and outcomes to the learner',()=>
 });
 test('unsupervised representation discovers a compact three-dimensional state',()=>{
  const dir=mkdtempSync(join(tmpdir(),'brain-os-e2e4-pca-')),db=join(dir,'memory.sqlite');
- try{const agent=new E2E4Agent(db);const rows=collectTransitions({seed:7,steps:700});const summary=agent.fit(rows);assert.equal(summary.sensorCount,6);assert.equal(summary.discoveredComponents,3);assert.ok(summary.explainedVariance>.97);assert.equal(summary.modelParameters,18);agent.close();}
+ try{const agent=new E2E4Agent(db);const rows=collectTransitions({seed:7,steps:700});const summary=agent.fit(rows);assert.equal(summary.sensorCount,6);assert.equal(summary.discoveredComponents,3,JSON.stringify({explained:agent.pca.explainedVariance,eigenvalues:agent.pca.eigenvalues}));assert.ok(summary.explainedVariance>.97);assert.equal(summary.modelParameters,18);agent.close();}
  finally{rmSync(dir,{recursive:true,force:true});}
 });
 test('learned multi-variable model beats persistence on independent held-out transitions',()=>{
