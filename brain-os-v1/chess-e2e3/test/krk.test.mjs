@@ -45,3 +45,20 @@ test('seeded random stream is repeatable',()=>{
   const a=seeded(99),b=seeded(99);
   assert.deepEqual(Array.from({length:5},a),Array.from({length:5},b));
 });
+
+test('rook checkmate is detected by the K+R rules environment',()=>{
+  const mate=new Chess('R6k/8/6K1/8/8/8/8/8 b - - 0 1');
+  assert.equal(mate.isCheck(),true);
+  assert.equal(mate.isCheckmate(),true);
+  assert.deepEqual(mate.moves({verbose:true}),[]);
+});
+test('black king cannot move onto a rook-controlled rank',()=>{
+  const c=new Chess('R7/7k/8/8/8/8/8/4K3 b - - 0 1');
+  assert.equal(c.moves({verbose:true}).some(m=>m.from==='h7'&&m.to==='h8'),false);
+});
+test('capturing an undefended rook ends in a king-versus-king draw',()=>{
+  const c=new Chess('8/8/8/8/8/8/8/Rk2K3 b - - 0 1');
+  assert.equal(c.moves({verbose:true}).some(m=>m.from==='b1'&&m.to==='a1'),true);
+  c.move({from:'b1',to:'a1'});
+  assert.equal(c.isDraw(),true);
+});
