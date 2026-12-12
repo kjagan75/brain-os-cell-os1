@@ -2,7 +2,7 @@ import { mkdtempSync,rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { Chess } from 'chess.js';
+import { Chess } from './krk-rules.mjs';
 import { ChessQBrain,KrkEnvironment,potential,randomMove,heuristicMove,seeded } from './krk.mjs';
 
 const TRAIN=[
