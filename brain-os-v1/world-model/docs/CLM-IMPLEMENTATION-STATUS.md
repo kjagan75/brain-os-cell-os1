@@ -1,10 +1,10 @@
-# CLM v0.1 Implementation Status
+# CLM Representation Discovery — Implementation Status
 
 **Implementation branch:** `brain-os-core-learning-model-v0-1`  
-**Latest tested commit:** `2786fd8c9fa34e0e63c7b44c49e099324c277eeb`  
+**v0.1 tested commit:** `2786fd8c9fa34e0e63c7b44c49e099324c277eeb`  \n**v0.1.1 implementation commit:** pending CI confirmation  
 **CI:** [Run 48970616848 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48970616848)
 
-## Implemented
+## v0.1 baseline (preserved)\n\nThe original v0.1 implementation, protocol, results and artifact remain the baseline. Its feature-budget saturation and null-world false-selection limitations are not erased by the follow-up.\n\n## v0.1.1 implementation submitted to CI\n\n- Frozen protocol: [CLM v0.1.1 validation protocol](CLM-REPRESENTATION-DISCOVERY-PROTOCOL-V0.1.1.md).\n- Added calibration-selected complexity penalty with fixed multipliers 1, 2, 4, 8 and 16 and the one-standard-error rule.\n- Added persisted penalty state while retaining compatibility with v0.1 model JSON/SQLite records.\n- Added feature-family selection and ablation reporting, null-world controls, changed-sensor-map adaptation/retention, and CPU/heap/SQLite measurements.\n- Added v0.1.1 regression tests, package command and CI benchmark/artifact.\n- CI run for commit `a686581dfd26cd98c483712506188136178b00e3`: [run #48971957764](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48971957764), pending at last inspection.\n\n## Implemented
 
 - Bounded 64-feature candidate grammar from eight raw sensor channels and two action channels.
 - Online sufficient-statistic accumulation and greedy outcome-informed feature selection, capped at 16 features.
