@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: brain-os-ci-${{ github.event.pull_request.number || github.ref }}
+  group: brain-os-ci-${{ github.event.pull_request.number || github.ref }}-${{ github.ref_name == 'brain-os-key-lock-e2e-v0-1' && 'keylock' || 'standard' }}
   cancel-in-progress: true
 
 jobs:
