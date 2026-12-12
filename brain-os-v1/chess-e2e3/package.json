@@ -9,8 +9,5 @@
   "scripts": {
     "test": "node --test",
     "benchmark": "node src/benchmark.mjs"
-  },
-  "dependencies": {
-    "chess.js": "1.4.0"
   }
 }
