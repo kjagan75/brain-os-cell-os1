@@ -62,7 +62,7 @@ function runSeed(seed){
  const nullHeld=generateRows({seed:seed*31+10,mapSeed:nullMap,count:300,gamma:0,actionMode:'joint'});
  const nullChoice=choosePenalty(nullTrain,nullCal);
  const nullModel=train([...nullTrain,...nullCal],nullChoice.penalty),nullLinear=train([...nullTrain,...nullCal],1);
- const nullNonlinear=nullModel.selected.some(i>=11);
+ const nullNonlinear=nullModel.selected.some(i=>i>=11);
  const mapB=seed*31+11;
  const mapAProbe=generateRows({seed:seed*31+12,mapSeed:mapA,count:200,actionMode:'joint'});
  const mapBBefore=generateRows({seed:seed*31+13,mapSeed:mapB,count:200,actionMode:'joint'});
