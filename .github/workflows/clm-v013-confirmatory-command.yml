@@ -31,16 +31,6 @@ jobs:
           fi
           echo "run_id=$calibration_run_id" >> "$GITHUB_OUTPUT"
           echo "source_commit=$calibration_commit" >> "$GITHUB_OUTPUT"
-      - name: Claim the one-shot confirmatory evaluation before data generation
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          comments="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/118/comments" --jq '.[].body')"
-          if grep -Fq '<!-- CLM_V013_CONFIRMATORY_CLAIMED -->' <<< "$comments"; then
-            echo "The v0.1.3 confirmatory one-shot claim already exists. Refusing to run again."
-            exit 1
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/issues/118/comments" -f body="<!-- CLM_V013_CONFIRMATORY_CLAIMED -->"$'\n'"CLM v0.1.3 confirmatory evaluation claimed by workflow run $GITHUB_RUN_ID. This is the only permitted confirmatory execution."
       - name: Verify the calibration workflow succeeded
         env:
           GH_TOKEN: ${{ github.token }}
@@ -65,6 +55,19 @@ jobs:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           run-id: ${{ steps.request.outputs.run_id }}
+      - name: Validate the calibration freeze before claiming confirmation
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; import { validateClmV013Freeze } from './brain-os-v1/world-model/src/clm-v013-confirmatory.mjs'; const freeze=JSON.parse(fs.readFileSync('calibration/clm-v013-calibration.json','utf8')); validateClmV013Freeze(freeze, '${{ steps.request.outputs.source_commit }}'); console.log('Freeze record and solver tolerances validated; no confirmatory data generated.');"
+      - name: Claim the one-shot confirmatory evaluation before data generation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          comments="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/118/comments" --jq '.[].body')"
+          if grep -Fq '<!-- CLM_V013_CONFIRMATORY_CLAIMED -->' <<< "$comments"; then
+            echo "The v0.1.3 confirmatory one-shot claim already exists. Refusing to run again."
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/118/comments" -f body="<!-- CLM_V013_CONFIRMATORY_CLAIMED -->"$'\n'"CLM v0.1.3 confirmatory evaluation claimed by workflow run $GITHUB_RUN_ID. This is the only permitted confirmatory execution."
       - name: Run one-shot v0.1.3 confirmatory evaluation
         env:
           GH_TOKEN: ${{ github.token }}
