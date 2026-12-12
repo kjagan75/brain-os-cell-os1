@@ -7,7 +7,13 @@ This increment separates the phone UI from the actual BRAIN-OS chess learner.
 - **No learner code or weights run in the browser.**
 - Existing benchmark, frozen results and prior branches are unchanged.
 
-## Start the API in Codespaces or Windows PowerShell
+## Automatic start in GitHub Codespaces
+
+The Codespace starts the API automatically on port 3000 after its container starts. The launcher creates a persistent random API key in `$HOME/.config/brain-os/chess-api-key` (permissions restricted to your user), stores SQLite learner memory under `$HOME/.local/share/brain-os/`, and keeps startup logs in that data directory. The key is printed by the startup hook so you can copy it into the mobile chess page. The key is not stored in Git. Port 3000 is configured as **Private**; keep it private.
+
+After changing to this branch, rebuild the Codespace once so the updated devcontainer configuration applies. On later starts, the API starts automatically. If the Codespace is stopped, the API is unavailable until it is started again.
+
+## Start the API in Windows PowerShell
 
 Use Node.js >=22.13 (Node 24 recommended). From the repository root in PowerShell:
 
