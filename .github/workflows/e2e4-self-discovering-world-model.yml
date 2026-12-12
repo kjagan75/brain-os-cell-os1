@@ -29,7 +29,7 @@ jobs:
       - name: Run 20-seed held-out benchmark
         run: SEEDS=20 node brain-os-v1/e2e4/src/benchmark.mjs > "$RUNNER_TEMP/e2e4-results.json"
       - name: Validate benchmark evidence
-        run: node -e "const r=JSON.parse(require('node:fs').readFileSync(process.env.RUNNER_TEMP + '/e2e4-results.json','utf8')); if(r.perSeed.length!==20) process.exit(1); console.log(JSON.stringify(r.summary,null,2));"
+        run: node -e "const r=JSON.parse(require('node:fs').readFileSync(process.env.RUNNER_TEMP + '/e2e4-results.json','utf8')); if(r.perSeed.length!==20) process.exit(1); console.log(JSON.stringify({summary:r.summary,acceptance:r.acceptance},null,2)); if(Object.values(r.acceptance).some(v=>typeof v==='boolean'&&!v)) process.exit(1);"
       - name: Retain per-seed E2E-4 results
         uses: actions/upload-artifact@v4
         with:
