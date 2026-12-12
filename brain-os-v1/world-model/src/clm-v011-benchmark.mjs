@@ -10,7 +10,9 @@ import {ClmSqliteStore} from './clm-sqlite-store.mjs';
 const PENALTIES=[1,2,4,8,16];
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 const ci=a=>{const m=mean(a),sd=Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/Math.max(1,a.length-1));return {mean:m,sd,ci95:[m-1.96*sd/Math.sqrt(a.length),m+1.96*sd/Math.sqrt(a.length)]};};
-const mae=(predict,rows)=>rows.reduce((s,r)=>s+Math.abs(r.y-predict(r.x,r.action)),0)/rows.length;\nfunction fitFixed(rows,indices){const m=new OnlineFeatureDiscovery();for(const r of rows)m.accumulate(r.x,r.action,r.y);const w=m.fitSelected(indices);return {predict:(x,a)=>{const f=candidateFeatures(x,a);return indices.reduce((s,k,j)=>s+f[k]*w[j],0);}};}\nfunction shuffle(a,seed){let s=seed>>>0;const rand=()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296;};const out=a.slice();for(let i=out.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
+const mae=(predict,rows)=>rows.reduce((s,r)=>s+Math.abs(r.y-predict(r.x,r.action)),0)/rows.length;
+function fitFixed(rows,indices){const m=new OnlineFeatureDiscovery();for(const r of rows)m.accumulate(r.x,r.action,r.y);const w=m.fitSelected(indices);return {predict:(x,a)=>{const f=candidateFeatures(x,a);return indices.reduce((s,k,j)=>s+f[k]*w[j],0);}};}
+function shuffle(a,seed){let s=seed>>>0;const rand=()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296;};const out=a.slice();for(let i=out.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
 const errors=(predict,rows)=>rows.map(r=>Math.abs(r.y-predict(r.x,r.action)));
 function train(rows,penalty=1){const m=new OnlineFeatureDiscovery({selectionPenalty:penalty});for(const r of rows)m.accumulate(r.x,r.action,r.y);m.refit();return m;}
 function choosePenalty(training,calibration){
