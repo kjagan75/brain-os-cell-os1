@@ -57,10 +57,37 @@ function fitFromStats(stats,std,options,initialCoefficients=null,warmStartFromAl
   let iterations=0,maximumChange=Infinity,violations=Array(P).fill(Infinity),converged=false;
   let coordinateUpdates=0,fullKktScans=0,activeSetAdditions=0;
   for(;iterations<maxIterations;iterations++) {
-    const ordered=[...active].sort((a,b)=>a-b);
-    if(order==='largest-violation'&&ordered.length){const v=kkt(G,c,beta,n,alpha,rho,std.activeColumns,zeroCoefficientEpsilon);ordered.sort((a,b)=>v[b]-v[a]||a-b);}
     maximumChange=0;
-    for(const j of ordered){const old=beta[j];let partial=c[j];for(let k=0;k<P;k++)if(k!==j)partial-=G[j][k]*beta[k];const next=soft(partial/n,alpha*rho)/(G[j][j]/n+alpha*(1-rho));beta[j]=next;maximumChange=Math.max(maximumChange,Math.abs(next-old));coordinateUpdates++;}
+    const updateCoordinate=j=>{
+      const old=beta[j];let partial=c[j];
+      for(let k=0;k<P;k++)if(k!==j)partial-=G[j][k]*beta[k];
+      const next=soft(partial/n,alpha*rho)/(G[j][j]/n+alpha*(1-rho));
+      beta[j]=next;maximumChange=Math.max(maximumChange,Math.abs(next-old));coordinateUpdates++;
+      return next-old;
+    };
+    if(order==='cyclic') {
+      for(const j of [...active].sort((a,b)=>a-b)) updateCoordinate(j);
+    } else {
+      const pending=new Set(active),l2=alpha*(1-rho);
+      const gradient=Array(P).fill(0);
+      for(let i=0;i<P;i++){let g=-c[i];for(let j=0;j<P;j++)g+=G[i][j]*beta[j];gradient[i]=g/n+l2*beta[i];}
+      while(pending.size) {
+        let chosen=-1,best=-Infinity;
+        for(const j of pending) {
+          const violation=Math.abs(beta[j])>zeroCoefficientEpsilon
+            ?Math.abs(gradient[j]+alpha*rho*Math.sign(beta[j]))
+            :Math.max(0,Math.abs(gradient[j])-alpha*rho);
+          if(violation>best||(violation===best&&(chosen<0||j<chosen))){best=violation;chosen=j;}
+        }
+        const old=beta[chosen];
+        const denominator=G[chosen][chosen]/n+l2;
+        const next=soft(beta[chosen]-gradient[chosen]/denominator,alpha*rho/denominator);
+        const delta=next-old;beta[chosen]=next;
+        maximumChange=Math.max(maximumChange,Math.abs(delta));coordinateUpdates++;
+        for(let i=0;i<P;i++)gradient[i]+=G[i][chosen]*delta/n+(i===chosen?l2*delta:0);
+        pending.delete(chosen);
+      }
+    }
     violations=kkt(G,c,beta,n,alpha,rho,std.activeColumns,zeroCoefficientEpsilon);fullKktScans++;
     for(let j=0;j<P;j++)if(!active.has(j)&&violations[j]>kktTolerance){active.add(j);activeSetAdditions++;}
     if(maximumChange<=tolerance&&Math.max(0,...violations)<=kktTolerance){converged=true;iterations++;break;}
