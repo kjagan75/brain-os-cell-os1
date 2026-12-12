@@ -71,8 +71,8 @@ export function runRetentionTrial(seed, adaptBudget = 30) {
 
   for (let i = 0; i < adaptBudget; i++) {
     const x = random() * 2 - 1;
-    const stableY = stableMechanism(x);
-    const changedY = newChangingMechanism(x);
+    const stableY = stableMechanism(x) + (random() - 0.5) * 0.06;
+    const changedY = newChangingMechanism(x) + (random() - 0.5) * 0.06;
     selectiveChanged.observe(x, changedY);
     globalStable.observe(x, stableY);
     globalChanged.observe(x, changedY);
