@@ -46,7 +46,7 @@ function scorePredictions(model,pairs,permutation){return evaluate(model,pairs,p
 function oneSeed(seed) {
   const pairs=allPairs(), train=pairs.filter(p=>!HELD_OUT.has(p.id)), held=pairs.filter(p=>HELD_OUT.has(p.id));
   const mappingA=[0,1,2,3,4,5,6,7], mappingB=seededPermutation(seed);
-  if(mappingB[0]===0&&mappingB[4]===4) mappingB.reverse();
+  if ((mappingB[0]===0&&mappingB[4]===4)||(mappingB[0]===4&&mappingB[4]===0)) mappingB.reverse();
   const stageA=rows(train,mappingA,20), adaptSet=pairs.filter(p=>ADAPT_PAIRS.includes(p.id)), stageB=rows(adaptSet,mappingB,20);
   const model=new OnlineFeatureDiscovery({selectionPenalty:1});
   for(const r of stageA)model.observe(r.x,r.action,r.y);
@@ -54,8 +54,9 @@ function oneSeed(seed) {
   const noAdapt=model;
   const dir=mkdtempSync(join(tmpdir(),'brain-os-e2e2-'));const db=join(dir,'learner.sqlite');
   const heap0=memoryUsage().heapUsed,cpu0=cpuUsage(),t0=performance.now();
-  for(const r of stageB)model.observe(r.x,r.action,r.y);
-  const stageBMae=mean(stageB.map(r=>Math.abs(r.y-model.predict(r.x,r.action))));
+  let stageBAbsoluteError=0;
+  for(const r of stageB){const prediction=model.predict(r.x,r.action);stageBAbsoluteError+=Math.abs(r.y-prediction);model.observe(r.x,r.action,r.y);}
+  const stageBMae=stageBAbsoluteError/stageB.length;
   const store=new ClmSqliteStore(db);store.save(model);store.close();
   const restoredStore=new ClmSqliteStore(db),restored=restoredStore.load();restoredStore.close();
   const recovery=Math.max(...held.map(p=>Math.abs(model.predict(encode(p,mappingB).x,[1,0])-restored.predict(encode(p,mappingB).x,[1,0]))));
