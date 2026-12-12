@@ -9,7 +9,7 @@
 - Training: 16 games per seed; 320 games total; 80-ply cap; epsilon 0.30.
 - Positions: four training FENs and four disjoint held-out FENs, as listed in the protocol.
 - Runtime: local Linux execution, Node.js v22.16.0.
-- Confirmatory benchmark elapsed: **32,416 ms**.
+- Confirmatory benchmark elapsed locally: **32,416 ms** (Node.js v22.16.0).\n- GitHub Actions benchmark elapsed: **22,685 ms** (Node.js v24.22.3).
 - Automated tests: **9 passed, 0 failed** on the local runtime.
 - Interactive CLI smoke test: board displayed, BRAIN-OS made a legal opening move, legal Black replies were listed, and quit was handled cleanly.
 
@@ -70,5 +70,5 @@ The trained learner exceeded the untrained mean in 19/20 seeds and the random-le
 
 - Local Node.js tests: 9/9 passed.
 - Local benchmark: all legal-move and exact-restart criteria passed; aggregate shaped-progress criterion passed.
-- GitHub Actions run 49000327713 initially failed because one new test asserted the wrong summary property name. The implementation and other eight tests passed; the assertion has since been corrected. A fresh remote run is still required before claiming GitHub CI success.
+- GitHub Actions run [49000476729](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49000476729) — **success**. Nine tests passed, the 20-seed benchmark passed its software and aggregate scientific criteria, and the 18.8 KB benchmark JSON artifact was retained.
 - No merge to `main`; no changes to E2E-1, E2E-2, or earlier chess experiment branches.
