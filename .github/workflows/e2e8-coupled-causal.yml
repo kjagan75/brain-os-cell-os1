@@ -1,0 +1,39 @@
+name: E2E-8 Coupled Causal Discovery
+
+on:
+  push:
+    branches: [brain-os-e2e-8-coupled-causal]
+    paths:
+      - 'brain-os-v1/e2e8/**'
+      - '.github/workflows/e2e8-coupled-causal.yml'
+  pull_request:
+    paths:
+      - 'brain-os-v1/e2e8/**'
+      - '.github/workflows/e2e8-coupled-causal.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+        working-directory: brain-os-v1/e2e8
+      - name: Run benchmark and enforce gates
+        working-directory: brain-os-v1/e2e8
+        run: |
+          node --input-type=module -e "import {runBenchmark} from './src/benchmark.mjs'; const r=runBenchmark(); console.log(JSON.stringify(r,null,2)); const failed=Object.entries(r.acceptance).filter(([,v])=>!v); if(failed.length){console.error('Failed gates:',failed);process.exit(1)}"
+      - name: Retain benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e8-coupled-causal-evidence
+          path: |
+            brain-os-v1/e2e8/docs/E2E-8-PLAN.md
+            brain-os-v1/e2e8/src/
+            brain-os-v1/e2e8/test/
