@@ -10,6 +10,14 @@ PID_FILE="$DATA_DIR/chess-api.pid"
 LOG_FILE="$DATA_DIR/chess-api.log"
 DB_FILE="$DATA_DIR/brain-os-krk-memory.sqlite"
 
+print_forwarded_url() {
+  if [[ -n "${CODESPACE_NAME:-}" ]]; then
+    echo "Codespaces API URL: https://${CODESPACE_NAME}-3000.app.github.dev"
+  else
+    echo "Codespaces API URL: unavailable (CODESPACE_NAME is not set in this environment)."
+  fi
+}
+
 mkdir -p "$DATA_DIR" "$CONFIG_DIR"
 chmod 700 "$CONFIG_DIR" "$DATA_DIR"
 
@@ -28,6 +36,7 @@ if [[ -f "$PID_FILE" ]]; then
   if [[ "$OLD_PID" =~ ^[0-9]+$ ]] && kill -0 "$OLD_PID" 2>/dev/null; then
     if curl --silent --fail http://127.0.0.1:3000/health >/dev/null; then
       echo "BRAIN-OS Chess API is already running on port 3000."
+      print_forwarded_url
       echo "API key (keep private): $API_KEY"
       exit 0
     fi
@@ -50,6 +59,7 @@ for _ in $(seq 1 20); do
     echo "BRAIN-OS Chess API started successfully."
     echo "Local health: http://localhost:3000/health"
     echo "Forwarded port: 3000 (private)"
+    print_forwarded_url
     echo "API key (enter this in the mobile chess page; keep private): $API_KEY"
     exit 0
   fi
