@@ -22,13 +22,11 @@ function numericSensors(key, lock) {
 
 // The environment returns only numeric sensors, action values and scalar outcome.
 // Pair IDs and the hidden family-matching rule stay in the evaluator/environment.
-export function keyLockObservation(key, lock, action) {
+export function keyLockObservation(key, lock) {
   if (!IDS.includes(key) || !IDS.includes(lock)) throw new Error('unknown key/lock identity');
-  if (!Array.isArray(action) || action.length !== 2) throw new Error('action must have two numeric values');
-  const interact = action[0] === 1 && action[1] === 0;
-  const wait = action[0] === 0 && action[1] === 1;
-  if (!interact && !wait) throw new Error('action must be interact [1,0] or wait [0,1]');
-  return { x: numericSensors(key, lock), action: action.slice(), y: interact && key % 2 === lock % 2 ? 1 : 0 };
+  // The learner predicts compatibility for a fixed numeric probe action.
+  // A separate policy maps the score to interact or wait.
+  return { x: numericSensors(key, lock), action: [1, 0], y: key % 2 === lock % 2 ? 1 : 0 };
 }
 
 function buildPartitions() {
@@ -57,8 +55,7 @@ function buildPartitions() {
 function makeRows(pairs) {
   const rows = [];
   for (const pair of pairs) {
-    rows.push(keyLockObservation(pair.key, pair.lock, [1, 0]));
-    rows.push(keyLockObservation(pair.key, pair.lock, [0, 1]));
+    rows.push(keyLockObservation(pair.key, pair.lock));
   }
   return rows;
 }
@@ -73,12 +70,11 @@ function policyAccuracy(model, pairs) {
   const decisions = [];
   for (const pair of pairs) {
     const x = numericSensors(pair.key, pair.lock);
-    const interactScore = model.predict(x, [1, 0]);
-    const waitScore = model.predict(x, [0, 1]);
-    const action = interactScore >= waitScore ? [1, 0] : [0, 1];
-    const outcome = action[0] === 1 && pair.key % 2 === pair.lock % 2 ? 1 : 0;
+    const compatibilityScore = model.predict(x, [1, 0]);
+    const action = compatibilityScore >= 0.5 ? 'interact' : 'wait';
+    const outcome = action === 'interact' && pair.key % 2 === pair.lock % 2 ? 1 : 0;
     successes += outcome;
-    decisions.push({ pairId: pair.id, action: action[0] === 1 ? 'interact' : 'wait', interactScore, waitScore, success: outcome === 1 });
+    decisions.push({ pairId: pair.id, action, compatibilityScore, success: outcome === 1 });
   }
   return { accuracy: successes / pairs.length, successes, total: pairs.length, decisions };
 }
@@ -169,7 +165,7 @@ export function runKeyLockEndToEnd({ databasePath = null } = {}) {
   const alwaysWaitAccuracy = heldOutPairs.filter(pair => pair.key % 2 !== pair.lock % 2).length / heldOutPairs.length;
 
   // Verify the restored model can still accept new feedback and update.
-  const feedbackRow = keyLockObservation(0, 0, [1, 0]);
+  const feedbackRow = keyLockObservation(0, 0);
   const preFeedbackPrediction = restored.predict(feedbackRow.x, feedbackRow.action);
   const feedback = restored.observe(feedbackRow.x, feedbackRow.action, feedbackRow.y);
   const postFeedbackPrediction = restored.predict(feedbackRow.x, feedbackRow.action);
