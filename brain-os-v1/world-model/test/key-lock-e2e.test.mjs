@@ -23,7 +23,9 @@ test('Key/Lock end-to-end lifecycle persists, restarts and evaluates balanced un
     assert.equal(result.partition.trainingPairCount, 12);
     assert.equal(result.partition.heldOutPairCount, 4);
     assert.equal(result.partition.identityCoverageVerified, true);
-    assert.equal(result.partition.uniqueTrainingRows, 24);\n    assert.equal(result.partition.trainingEpisodes, 20);\n    assert.equal(result.partition.trainingRows, 480);
+    assert.equal(result.partition.uniqueTrainingRows, 24);
+    assert.equal(result.partition.trainingEpisodes, 20);
+    assert.equal(result.partition.trainingRows, 480);
     assert.equal(result.partition.heldOutRows, 8);
     assert.equal(result.restart.predictionsExactlyRecovered, true);
     assert.equal(result.restart.maxAbsolutePredictionDifference, 0);
