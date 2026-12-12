@@ -73,9 +73,17 @@ This supports bounded nonlinear feature selection and held-out predictive transf
 - Full applicable CI run: [#48974822688 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48974822688).
 - Development report: [CLM v0.1.2 Development Results](CLM-REPRESENTATION-DISCOVERY-RESULTS-V0.1.2-DEV.md).
 
+## v0.1.2 calibration harness implementation
+
+- Added `src/clm-v012-calibration.mjs` with the frozen A/B configuration grids, seed-level one-standard-error selection, parsimony tie-break, calibration-block resampling stability, and per-fit CPU/elapsed/heap/solver diagnostics.
+- Added synthetic-fixture tests for the one-standard-error rule, calibration grid dimensions/alpha range, frozen seed-range declaration, and the separation of feature-identity from prediction stability.
+- Added the explicit manual command `clm:discovery:v012:calibrate`; it is not wired into CI. CI runs only the synthetic-fixture tests, not the calibration command.
+- Harness documentation: [CLM v0.1.2 Calibration Harness](CLM-CALIBRATION-HARNESS-V0.1.2.md).
+- **Execution boundary:** calibration seeds 2101–2120 have not been generated or evaluated. Confirmatory interaction/null seeds 3001–3020 and 4001–4020 remain untouched.
+
 ## Remaining v0.1.2 stages
 
-1. Implement and review the calibration/confirmatory harness, controls, stability reporting and resource measurements against the frozen protocol.
-2. Run calibration seeds 2101–2120 only after explicit authorisation to execute calibration; record and freeze one global configuration per candidate.
-3. Run confirmatory interaction seeds 3001–3020 and null seeds 4001–4020 only after separate explicit authorisation.
+1. Complete CI validation of the calibration harness helpers without invoking the calibration command.
+2. Run calibration seeds 2101–2120 only after explicit authorisation; record and freeze one global configuration per candidate.
+3. Build/verify confirmatory controls and reporting, then run confirmatory interaction seeds 3001–3020 and null seeds 4001–4020 only after separate explicit authorisation.
 4. Review every scientific acceptance gate before any PR, merge or integration.
