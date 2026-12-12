@@ -1,6 +1,6 @@
 # BRAIN-OS End-to-End Learning Benchmark — Key/Lock Transfer
 
-**Status:** Proposed first integrated vertical slice; design only  
+**Status:** Implemented and validated as a narrow integration/transfer demonstration; see [Key/Lock Results](BRAIN-OS-KEY-LOCK-E2E-RESULTS.md)  
 **Date:** 2026-12-12
 
 ## 1. Purpose
