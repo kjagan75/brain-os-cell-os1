@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { generateRows } from '../src/representation-discovery-world.mjs';
+import { candidateFeatures } from '../src/representation-discovery.mjs';
 import { elasticNetAlphaMax, elasticNetAlphaGrid } from '../src/clm-v012-selectors.mjs';
 import { buildClmV013ElasticProblem, fitElasticNetActiveSet } from '../src/clm-v013-active-set.mjs';
 
@@ -50,7 +51,14 @@ test('OSQP independently solves the exact seed-5001 elastic-net objective',()=>{
   assert.ok(reference.dualResidual<1e-6);
   assert.ok(Math.abs(model.objective-reference.objective)<1e-5,
     'coordinate and OSQP objective values should agree');
-  const diff=model.standardizedCoefficients.map((v,i)=>v-reference.beta[i]);
-  assert.ok(Math.sqrt(diff.reduce((s,v)=>s+v*v,0))<0.05,
-    'coefficient distance should remain bounded for this fixed development fixture');
+  const predictionErrors=rows.map(row=>{
+    const z=candidateFeatures(row.x,row.action).slice(1).map((v,j)=>
+      problem.standardization.activeColumns[j]?
+        (v-problem.standardization.means[j])/problem.standardization.scales[j]:0);
+    const refPrediction=rows.reduce((s,r)=>s+r.y,0)/rows.length+
+      z.reduce((s,v,j)=>s+v*reference.beta[j],0);
+    return model.predict(row.x,row.action)-refPrediction;
+  });
+  const predictionRmse=Math.sqrt(predictionErrors.reduce((s,v)=>s+v*v,0)/predictionErrors.length);
+  assert.ok(predictionRmse<1e-4,'coordinate and OSQP predictions should agree');
 });
