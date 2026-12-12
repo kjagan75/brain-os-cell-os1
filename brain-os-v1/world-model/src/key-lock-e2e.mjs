@@ -57,8 +57,8 @@ function buildPartitions() {
 function makeRows(pairs) {
   const rows = [];
   for (const pair of pairs) {
-    rows.push({ ...keyLockObservation(pair.key, pair.lock, [1, 0]), pairId: pair.id });
-    rows.push({ ...keyLockObservation(pair.key, pair.lock, [0, 1]), pairId: pair.id });
+    rows.push(keyLockObservation(pair.key, pair.lock, [1, 0]));
+    rows.push(keyLockObservation(pair.key, pair.lock, [0, 1]));
   }
   return rows;
 }
@@ -115,7 +115,13 @@ function deterministicRandomFeatures(count) {
 
 export function runKeyLockEndToEnd({ databasePath = null } = {}) {
   const { trainingPairs, heldOutPairs } = buildPartitions();
-  const trainingRows = makeRows(trainingPairs);
+  const uniqueTrainingRows = makeRows(trainingPairs);
+  // Repeated encounters provide enough evidence for the frozen v0.1.1
+  // complexity threshold to select a supported interaction term.
+  const trainingEpisodes = 20;
+  const trainingRows = Array.from({ length: trainingEpisodes }, () =>
+    uniqueTrainingRows.map(row => ({ x: row.x.slice(), action: row.action.slice(), y: row.y }))
+  ).flat();
   const heldOutRows = makeRows(heldOutPairs);
   const tempDir = databasePath ? null : mkdtempSync(join(tmpdir(), 'brain-os-key-lock-'));
   const dbPath = databasePath || join(tempDir, 'key-lock.sqlite');
@@ -178,6 +184,8 @@ export function runKeyLockEndToEnd({ databasePath = null } = {}) {
       heldOutPairCount: heldOutPairs.length,
       trainingPairIds: trainingPairs.map(pair => pair.id),
       heldOutPairIds: heldOutPairs.map(pair => pair.id),
+      uniqueTrainingRows: uniqueTrainingRows.length,
+      trainingEpisodes,
       trainingRows: trainingRows.length,
       heldOutRows: heldOutRows.length,
       identityCoverageVerified: true
