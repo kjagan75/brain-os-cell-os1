@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync,rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Chess } from 'chess.js';
+import { Chess } from '../src/krk-rules.mjs';
 import { ChessQBrain,KrkEnvironment,materialIsKrk,seeded } from '../src/krk.mjs';
 
 const FEN='7k/8/8/8/8/8/8/R3K3 w - - 0 1';
