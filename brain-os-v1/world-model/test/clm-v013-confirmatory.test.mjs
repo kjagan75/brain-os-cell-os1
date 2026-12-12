@@ -10,7 +10,7 @@ function calibrationFreeze() {
   const solver = { coefficientTolerance: 1e-8, kktTolerance: 1e-7, maxIterations: 20000, zeroCoefficientEpsilon: 1e-10 };
   return {
     experiment: 'CLM v0.1.3 calibration-only configuration selection',
-    protocol: { trainingRowsPerSeed: 740, calibrationBlocksPerSeed: 5, rowsPerCalibrationBlock: 60 },
+    protocol: { seeds: Array.from({ length: 20 }, (_, i) => 5101 + i), solver, trainingRowsPerSeed: 740, calibrationBlocksPerSeed: 5, rowsPerCalibrationBlock: 60 },
     freezeRecord: {
       protocolId: 'CLM-V0.1.3-FRESH-VALIDATION-PROTOCOL', sourceCommit: commit, solver,
       candidateA: { key: 'A:kappa=2', options: { kappa: 2 } },
@@ -47,4 +47,6 @@ test('confirmatory rejects wrong source commit, protocol and solver tolerance', 
   assert.throws(() => validateClmV013Freeze(wrongSolver), /solver tolerances/);
   const malformed = calibrationFreeze(); malformed.selection.candidateB.selected.options.alphaFraction = 0.0001;
   assert.throws(() => validateClmV013Freeze(malformed), /Candidate B/);
+  const wrongSeeds = calibrationFreeze(); wrongSeeds.protocol.seeds[0] = 2101;
+  assert.throws(() => validateClmV013Freeze(wrongSeeds), /fresh seed partition/);
 });
