@@ -104,6 +104,24 @@ export class ChessQBrain {
     for(let i=0;i<this.weights.length;i++) stmt.run(i,this.weights[i]);
     return error;
   }
+  learnFromFeedback(beforeFen, move, afterAgentFen, finalFen, reward) {
+    if (!Number.isFinite(reward)) throw new TypeError('reward must be finite');
+    const before = new Chess(beforeFen);
+    const afterAgent = new Chess(afterAgentFen);
+    const finalState = new Chess(finalFen);
+    const selectedFeatures = actionFeatures(before, afterAgent, move);
+    let nextMax = 0;
+    if (!finalState.isGameOver() && finalState.turn() === 'w') {
+      nextMax = Math.max(...finalState.moves({ verbose: true }).map(nextMove => {
+        const next = new Chess(finalState.fen());
+        next.move({ from: nextMove.from, to: nextMove.to });
+        return this.score(actionFeatures(finalState, next, nextMove));
+      }));
+    }
+    this.update(selectedFeatures, clamp(reward, -10, 10), nextMax, finalState.isGameOver());
+    this.db.prepare('INSERT INTO episodes(fen, move_uci, reward) VALUES(?, ?, ?)')
+      .run(beforeFen, move.from + move.to, clamp(reward, -10, 10));
+  }
   train({positions,games=160,maxPlies=120,epsilon=0.25,seed=701}={}) {
     const random=seeded(seed), reports=[];
     for(let g=0;g<games;g++) {
