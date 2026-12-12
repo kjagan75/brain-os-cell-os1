@@ -33,7 +33,7 @@ test('Key/Lock end-to-end lifecycle persists, restarts and evaluates balanced un
     assert.equal(result.transfer.alwaysInteractAccuracy, 0.5);
     assert.equal(result.transfer.alwaysWaitAccuracy, 0.5);
     assert.ok(result.learning.selectedFeatureCount > 11, 'learner should select at least one nonlinear sensor interaction');
-    assert.ok(result.transfer.policy.accuracy > 0.5, 'learned policy must beat both constant-action controls');
+    assert.ok(result.transfer.policy.accuracy > 0.5, `learned policy must beat both constant-action controls: ${JSON.stringify({ selected: result.learning.selectedFeatures, transfer: result.transfer })}`);
     assert.ok(Number.isFinite(result.transfer.heldOutMae));
     assert.ok(Number.isFinite(result.resources.elapsedMs));
     assert.ok(result.resources.sqliteBytes > 0);
