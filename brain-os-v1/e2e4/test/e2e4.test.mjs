@@ -37,5 +37,5 @@ test('goal-directed action selection returns a valid bounded action and learns f
  finally{rmSync(dir,{recursive:true,force:true});}
 });
 test('20-seed benchmark reports independent per-seed prediction, resource and goal metrics',()=>{
- const result=runE2E4Benchmark(3);assert.equal(result.perSeed.length,3);assert.ok(result.summary.discoveredMae.mean<result.summary.persistenceMae.mean);assert.ok(result.summary.discoveredParameters.mean<result.summary.rawLinearParameters.mean);
+ const result=runE2E4Benchmark(3);assert.equal(result.perSeed.length,3);assert.ok(result.summary.discoveredMae.mean<result.summary.persistenceMae.mean);assert.ok(result.summary.discoveredParameters.mean<result.summary.rawLinearParameters.mean);assert.ok(result.acceptance.threeComponentDiscovery);
 });
