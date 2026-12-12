@@ -2,7 +2,7 @@
 
 **Status:** Active; first isolated representation-discovery implementation and 20-seed validation completed.  
 **Branch:** `brain-os-core-learning-model-v0-1`  
-**Current stage:** CLM-0.2 prototype validated technically; scientific follow-up required before integration.
+**Current stage:** CLM v0.1.1 protocol frozen and implementation submitted to CI; confirmatory evidence pending.
 
 ## Direction
 
@@ -28,7 +28,7 @@ Unify the strongest existing BRAIN-OS learning capabilities into one small, doma
 - [x] Draft the Core Learning Model v0.1 mathematical specification.
 - [x] Define and implement an isolated representation-discovery test protocol.
 - [ ] Complete adapter-level alignment with the V0.3 cognitive engine, E004.1P/E004.2B memory/retrieval, and task-engine contracts.
-- [ ] Resolve the protocol gap: explicitly pre-register the null-world false-feature-selection tolerance.
+- [x] Freeze CLM v0.1.1 protocol with an operational null-world false-selection gate and fresh seeds.
 
 ### CLM-0.2 — Multi-variable end-to-end environment and representation discovery
 - [x] Create a hidden two-factor, eight-sensor environment with two action channels.
@@ -37,13 +37,13 @@ Unify the strongest existing BRAIN-OS learning capabilities into one small, doma
 - [x] Add SQLite model persistence, exact restart prediction restoration, and continued learning after restart.
 - [x] Compare against linear, random-feature, shuffled-outcome, and action-blind controls over 20 seeds.
 - [x] Demonstrate held-out prediction improvement on new state/action combinations.
-- [ ] Improve complexity control: the selector saturated its 16-feature budget in every interaction seed.
-- [ ] Demonstrate recovery of the explicit action-pair term; it was selected in 0/20 seeds.
-- [ ] Add resource accounting and a distinct calibration stream.
+- [ ] Confirm calibration-selected complexity control avoids v0.1 feature-budget saturation without losing held-out accuracy.
+- [ ] Quantify sensor-pair, sensor-action and action-pair selection/ablation evidence; direct action-pair recovery remains unproven.
+- [x] Implement distinct calibration stream, penalty-grid selection and resource instrumentation; confirmatory measurements pending.
 
 ### CLM-0.3 — Retention and changed-environment transfer
 - [x] Test transfer to new state values and joint-action combinations under the same hidden sensor mapping.
-- [ ] Test changed sensor mappings and changed dynamics without held-out leakage.
+- [ ] Evaluate changed-sensor-map adaptation and old-map retention under the frozen v0.1.1 protocol.
 - [ ] Measure old-environment retention after adaptation.
 
 ### CLM-0.4 — BRAIN-OS memory and cognitive-engine integration
@@ -73,3 +73,14 @@ Use a small, evidence-backed knowledge task (including the planned Thirukkural T
 - Preserve all historical code, plans, and result documents.
 - Do not modify `main`, merge branches, approve PRs, or promote an experiment without explicit user approval.
 - The current implementation is isolated on this branch. No EHN, V0.3 cognitive-engine, E004, or task-engine integration has been performed.
+
+
+### CLM v0.1.1 — Confirmatory validation increment
+- [x] Freeze protocol before code changes: fresh seeds 1001–1020, separate calibration and held-out streams, null-world tolerance, feature-family reporting, changed mapping and resource accounting.
+- [x] Add calibration-selected complexity penalty using the fixed grid and one-standard-error rule.
+- [x] Add persistence compatibility for existing v0.1 SQLite model state.
+- [x] Add benchmark reporting for feature-family selection/ablation, null controls, changed-map adaptation/retention, CPU time, heap delta and SQLite bytes.
+- [x] Add dedicated CI benchmark and regression tests.
+- [ ] Confirm unit tests and the v0.1.1 benchmark pass in GitHub Actions.
+- [ ] Review all pre-registered acceptance gates; preserve failures and neutral findings.
+- [ ] Only after scientific review, assess adapter alignment. No integration, PR promotion or merge is authorised by this stage.
