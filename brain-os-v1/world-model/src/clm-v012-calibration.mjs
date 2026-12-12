@@ -41,7 +41,7 @@ export function selectOneStandardError(configurations, complexity = item => item
   });
   const best = scored.reduce((current, item) => item.meanMae < current.meanMae ? item : current);
   const eligible = scored.filter(item => item.meanMae <= best.meanMae + best.standardError);
-  eligible.sort((a, b) => complexity(a) - complexity(b) || a.meanMae - b.meanMae || String(a.key).localeCompare(String(b.key)));
+  eligible.sort((a, b) => complexity(a) - complexity(b) || a.meanMae - b.meanMae || (a.gridOrder ?? 0) - (b.gridOrder ?? 0));
   return {
     selected: eligible[0],
     minimumErrorConfiguration: best,
@@ -53,14 +53,14 @@ export function selectOneStandardError(configurations, complexity = item => item
 
 export function buildClmV012CalibrationGrid(trainingRows) {
   if (!Array.isArray(trainingRows) || trainingRows.length === 0) throw new Error('trainingRows must be non-empty');
-  const candidateA = CLM_V012_A_KAPPAS.map(kappa => ({
-    key: `A:kappa=${kappa}`, method: 'A', options: { kappa }
+  const candidateA = CLM_V012_A_KAPPAS.map((kappa, gridOrder) => ({
+    key: `A:kappa=${kappa}`, method: 'A', gridOrder, options: { kappa }
   }));
   const candidateB = CLM_V012_B_RHOS.flatMap(rho => {
     const alphaMax = elasticNetAlphaMax(trainingRows, rho);
     return elasticNetAlphaGrid(alphaMax, 20).map((alpha, index) => ({
-      key: `B:rho=${rho}:alphaIndex=${index}`, method: 'B',
-      options: { rho, alpha, alphaIndex: index, alphaMax }
+      key: `B:rho=${rho}:alphaIndex=${index}`, method: 'B', gridOrder: CLM_V012_A_KAPPAS.length + CLM_V012_B_RHOS.indexOf(rho) * 20 + index,
+      options: { rho, alphaFraction: alpha / alphaMax, alphaIndex: index }
     }));
   });
   return [...candidateA, ...candidateB];
@@ -69,7 +69,10 @@ export function buildClmV012CalibrationGrid(trainingRows) {
 function fitConfiguration(trainingRows, configuration) {
   return configuration.method === 'A'
     ? fitConditionalForward(trainingRows, { kappa: configuration.options.kappa })
-    : fitElasticNet(trainingRows, { rho: configuration.options.rho, alpha: configuration.options.alpha });
+    : fitElasticNet(trainingRows, {
+      rho: configuration.options.rho,
+      alpha: elasticNetAlphaMax(trainingRows, configuration.options.rho) * configuration.options.alphaFraction
+    });
 }
 
 function generateCalibrationSeed(seed) {
@@ -147,6 +150,8 @@ export function runClmV012Calibration() {
         meanMae: mean(evaluation.blockMae),
         featureCount: evaluation.featureCount,
         selected: evaluation.selected,
+        alpha: evaluation.model.alpha ?? null,
+        alphaMax: configuration.method === 'B' ? elasticNetAlphaMax(trainingRows, configuration.options.rho) : null,
         resources: {
           elapsedMs: evaluation.elapsedMs, cpuUserMicros: evaluation.cpuUserMicros,
           cpuSystemMicros: evaluation.cpuSystemMicros, heapDeltaBytes: evaluation.heapDeltaBytes,
@@ -197,7 +202,8 @@ export function runClmV012Calibration() {
     },
     freezeRecord: {
       candidateA: { key: candidateA.selected.key, options: candidateA.selected.options },
-      candidateB: { key: candidateB.selected.key, options: candidateB.selected.options },
+      candidateB: { key: candidateB.selected.key, options: candidateB.selected.options,
+        alphaRule: 'alpha = alphaMax(training partition, rho) * alphaFraction' },
       selectedAt: new Date().toISOString(),
       note: 'Freeze this record and source commit before any confirmatory run.'
     },
