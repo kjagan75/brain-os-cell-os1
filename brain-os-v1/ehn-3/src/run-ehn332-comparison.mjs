@@ -80,7 +80,7 @@ function runOne(kind, scenario, seed) {
       for (let k = 0; k < 3 && t + k < TICKS; k++) if (spikeByTick[t + k]) { found = k; break; }
       // Detection is counted after the full window below.
     }
-    if (!f.event && !f.phase.includes('signal') && f.phase !== 'weak-recovery-probe' && f.phase !== 'sustained-stimulation') {
+    if (!f.event && ['background', 'persistent-single-channel-noise', 'common-mode-noise', 'irregular-burst-noise'].includes(f.phase)) {
       negativeTicks++;
       if (spike) falsePositiveTicks++;
     }
