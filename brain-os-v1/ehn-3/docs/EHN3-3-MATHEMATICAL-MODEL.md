@@ -1,6 +1,6 @@
 # EHN-3.3 — Mathematical Model Specification (Design v0.1)
 
-Status: proposed mathematical design; NOT approved for implementation.
+Status: user-approved mathematical design v0.1; prototype implementation authorised. Scientific validation remains pending.
 Branch: `brain-os-ehn-3-homeostasis`.
 Depends on: `EHN3-3-HYPOTHESIS-REVIEW.md`.
 
@@ -234,11 +234,11 @@ If correlated noise produces high G and false positives, or weak signals are sub
 
 ## 14. Design decision requested
 
-This v0.1 specification is ready for technical review, not implementation. Review must explicitly decide whether:
+This v0.1 specification was approved by the user for prototype implementation. The implementation must follow these equations; any material equation change requires a separately documented design revision. The following review questions remain scientific risks to be tested:
 - the background compensation equation is acceptable;
 - the two-feature evidence gate is sufficiently testable despite correlated-noise limitations;
 - the recovery-load update is distinct and measurable;
 - the O(N) state and compute budget is acceptable;
 - the ablations and acceptance gates are sufficient.
 
-No EHN-3.3 code should be created until this design is explicitly approved.
+Approval record: user approved design v0.1 and authorised the first isolated implementation increment. This approval does not constitute scientific acceptance, held-out validation approval, merge approval or promotion approval.
