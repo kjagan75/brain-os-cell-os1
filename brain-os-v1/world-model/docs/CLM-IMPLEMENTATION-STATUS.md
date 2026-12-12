@@ -1,10 +1,24 @@
 # CLM Representation Discovery — Implementation Status
 
 **Implementation branch:** `brain-os-core-learning-model-v0-1`  
-**v0.1 tested commit:** `2786fd8c9fa34e0e63c7b44c49e099324c277eeb`  \n**v0.1.1 implementation:** validated in CI run #48972223096  
+**v0.1 tested commit:** `2786fd8c9fa34e0e63c7b44c49e099324c277eeb`  
+**v0.1.1 implementation:** validated in CI run #48972223096  
 **CI:** [Run 48970616848 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48970616848)
 
-## v0.1 baseline (preserved)\n\nThe original v0.1 implementation, protocol, results and artifact remain the baseline. Its feature-budget saturation and null-world false-selection limitations are not erased by the follow-up.\n\n## v0.1.1 implementation submitted to CI\n\n- Frozen protocol: [CLM v0.1.1 validation protocol](CLM-REPRESENTATION-DISCOVERY-PROTOCOL-V0.1.1.md).\n- Added calibration-selected complexity penalty with fixed multipliers 1, 2, 4, 8 and 16 and the one-standard-error rule.\n- Added persisted penalty state while retaining compatibility with v0.1 model JSON/SQLite records.\n- Added feature-family selection and ablation reporting, null-world controls, changed-sensor-map adaptation/retention, and CPU/heap/SQLite measurements.\n- Added v0.1.1 regression tests, package command and CI benchmark/artifact.\n- Final CLM validation job: [CI run #48972223096](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48972223096), success. Both original v0.1 and v0.1.1 benchmark commands, unit/persistence tests and artifacts completed.\n\n## Implemented
+## v0.1 baseline (preserved)
+
+The original v0.1 implementation, protocol, results and artifact remain the baseline. Its feature-budget saturation and null-world false-selection limitations are not erased by the follow-up.
+
+## v0.1.1 implementation submitted to CI
+
+- Frozen protocol: [CLM v0.1.1 validation protocol](CLM-REPRESENTATION-DISCOVERY-PROTOCOL-V0.1.1.md).
+- Added calibration-selected complexity penalty with fixed multipliers 1, 2, 4, 8 and 16 and the one-standard-error rule.
+- Added persisted penalty state while retaining compatibility with v0.1 model JSON/SQLite records.
+- Added feature-family selection and ablation reporting, null-world controls, changed-sensor-map adaptation/retention, and CPU/heap/SQLite measurements.
+- Added v0.1.1 regression tests, package command and CI benchmark/artifact.
+- Final CLM validation job: [CI run #48972223096](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48972223096), success. Both original v0.1 and v0.1.1 benchmark commands, unit/persistence tests and artifacts completed.
+
+## Implemented
 
 - Bounded 64-feature candidate grammar from eight raw sensor channels and two action channels.
 - Online sufficient-statistic accumulation and greedy outcome-informed feature selection, capped at 16 features.
@@ -38,15 +52,11 @@ Full evidence: [CLM Representation Discovery Results v0.1](CLM-REPRESENTATION-DI
 
 This supports bounded nonlinear feature selection and held-out predictive transfer inside a designer-supplied feature grammar. It does not show full recovery of the planted interaction equation, arbitrary representation invention, semantic understanding, or AGI.
 
-## Next increment
-
-Freeze a new protocol before any further confirmatory run. Pre-register null-world false-selection tolerance; report feature-family recovery; address feature-budget saturation; add calibration, resource accounting and changed-sensor-map transfer. Use fresh seeds. Keep integration with V0.3, E004 and task engine out of scope until this follow-up passes.
-
-
 ## v0.1.2 mathematical review and protocol
 
 - Mathematical review: [CLM v0.1.2 Mathematical Review](CLM-MATHEMATICAL-REVIEW-V0.1.2.md).
 - Frozen validation protocol: [CLM v0.1.2 Validation Protocol](CLM-VALIDATION-PROTOCOL-V0.1.2.md).
 - Review identifies a conditional-gain correction for correlated features, an explicit complexity objective, and a comparison with elastic-net sparse readout.
 - Protocol defines disjoint development (2001–2010), calibration (2101–2120), confirmatory interaction (3001–3020) and confirmatory null (4001–4020) seed ranges.
-- **Status:** documentation committed; no v0.1.2 code changes, calibration, confirmatory evaluation, merge or integration have been performed or authorised.
+- **Document approval:** User approved both v0.1.2 documents on 2026-12-12. The mathematical review and frozen protocol are accepted as the specification for the next increment.
+- **Implementation status:** v0.1.2 code changes, calibration and confirmatory evaluation have not yet been performed. This approval does not authorise benchmark execution, held-out evaluation, merge or integration; implementation should begin as a separate explicitly requested step.
