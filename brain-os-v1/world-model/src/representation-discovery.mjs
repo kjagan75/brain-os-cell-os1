@@ -47,14 +47,17 @@ export class OnlineFeatureDiscovery {
     const f=candidateFeatures(x,action);
     return dot(this.selected.map(i=>f[i]),this.weights);
   }
-  observe(x,action,y) {
+  accumulate(x,action,y) {
     const f=candidateFeatures(x,action);
-    const prediction=this.predict(x,action);
     this.n++;this.updates++;this.y2+=y*y;
     for(let i=0;i<FEATURE_COUNT;i++){
       this.cross[i]+=f[i]*y;
       for(let j=0;j<=i;j++){this.gram[i][j]+=f[i]*f[j];if(i!==j)this.gram[j][i]=this.gram[i][j];}
     }
+  }
+  observe(x,action,y) {
+    const prediction=this.predict(x,action);
+    this.accumulate(x,action,y);
     this.lastPrediction=prediction;
     this.refit();
     return {prediction,error:y-prediction};
