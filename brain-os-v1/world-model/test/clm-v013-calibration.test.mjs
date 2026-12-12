@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { CLM_V013_DEVELOPMENT_SEEDS } from '../src/clm-v013-development.mjs';
 import {
   selectOneStandardError, buildClmV013CalibrationGrid,
   summariseClmV012Stability, CLM_V013_CALIBRATION_SEEDS, CLM_V013_SOLVER
@@ -58,4 +59,9 @@ test('resample stability reports feature identity and prediction variation separ
   assert.equal(result.resampleCount, 3);
   assert.ok(result.meanPairwiseJaccard > 0 && result.meanPairwiseJaccard < 1);
   assert.ok(Math.abs(result.meanPredictionRange - 0.05) < 1e-12);
+});
+
+test('v0.1.3 development seeds are disjoint from calibration and confirmatory partitions', () => {
+  assert.deepEqual(CLM_V013_DEVELOPMENT_SEEDS, Array.from({ length: 10 }, (_, i) => 5001 + i));
+  assert.ok(CLM_V013_DEVELOPMENT_SEEDS.every(seed => !CLM_V013_CALIBRATION_SEEDS.includes(seed)));
 });
