@@ -7,7 +7,7 @@ import { OnlineFeatureDiscovery, candidateFeatures } from './representation-disc
 import { ClmSqliteStore } from './clm-sqlite-store.mjs';
 
 const IDS = Object.freeze([0, 1, 2, 3]);
-const HELD_OUT = new Set(['0:1', '1:2', '2:3', '3:0']);
+const HELD_OUT = new Set(['0:2', '1:3', '2:3', '3:2']);
 const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
 
@@ -19,14 +19,14 @@ function numericSensors(key, lock) {
 }
 
 // The environment returns only numeric sensors, action values and scalar outcome.
-// Pair IDs and the hidden matching rule stay in the evaluator/environment.
+// Pair IDs and the hidden family-matching rule stay in the evaluator/environment.
 export function keyLockObservation(key, lock, action) {
   if (!IDS.includes(key) || !IDS.includes(lock)) throw new Error('unknown key/lock identity');
   if (!Array.isArray(action) || action.length !== 2) throw new Error('action must have two numeric values');
   const interact = action[0] === 1 && action[1] === 0;
   const wait = action[0] === 0 && action[1] === 1;
   if (!interact && !wait) throw new Error('action must be interact [1,0] or wait [0,1]');
-  return { x: numericSensors(key, lock), action: action.slice(), y: interact && key === lock ? 1 : 0 };
+  return { x: numericSensors(key, lock), action: action.slice(), y: interact && key % 2 === lock % 2 ? 1 : 0 };
 }
 
 function buildPartitions() {
@@ -41,8 +41,8 @@ function buildPartitions() {
   for (const identity of IDS) {
     const trainForKey = trainingPairs.filter(p => p.key === identity);
     const trainForLock = trainingPairs.filter(p => p.lock === identity);
-    if (!trainForKey.some(p => p.key === p.lock) || !trainForKey.some(p => p.key !== p.lock) ||
-        !trainForLock.some(p => p.key === p.lock) || !trainForLock.some(p => p.key !== p.lock)) {
+    if (!trainForKey.some(p => p.key % 2 === p.lock % 2) || !trainForKey.some(p => p.key % 2 !== p.lock % 2) ||
+        !trainForLock.some(p => p.key % 2 === p.lock % 2) || !trainForLock.some(p => p.key % 2 !== p.lock % 2)) {
       throw new Error(`training coverage failed for identity ${identity}`);
     }
     if (!heldOutPairs.some(p => p.key === identity) || !heldOutPairs.some(p => p.lock === identity)) {
@@ -74,7 +74,7 @@ function policyAccuracy(model, pairs) {
     const interactScore = model.predict(x, [1, 0]);
     const waitScore = model.predict(x, [0, 1]);
     const action = interactScore >= waitScore ? [1, 0] : [0, 1];
-    const outcome = action[0] === 1 && pair.key === pair.lock ? 1 : 0;
+    const outcome = action[0] === 1 && pair.key % 2 === pair.lock % 2 ? 1 : 0;
     successes += outcome;
     decisions.push({ pairId: pair.id, action: action[0] === 1 ? 'interact' : 'wait', interactScore, waitScore, success: outcome === 1 });
   }
@@ -157,8 +157,8 @@ export function runKeyLockEndToEnd({ databasePath = null } = {}) {
   const linearHeldOutMae = score(linear, heldOutRows).mae;
   const randomHeldOutMae = score(random, heldOutRows).mae;
   const shuffledHeldOutMae = score(shuffled, heldOutRows).mae;
-  const alwaysInteractAccuracy = heldOutPairs.filter(pair => pair.key === pair.lock).length / heldOutPairs.length;
-  const alwaysWaitAccuracy = heldOutPairs.filter(pair => pair.key !== pair.lock).length / heldOutPairs.length;
+  const alwaysInteractAccuracy = heldOutPairs.filter(pair => pair.key % 2 === pair.lock % 2).length / heldOutPairs.length;
+  const alwaysWaitAccuracy = heldOutPairs.filter(pair => pair.key % 2 !== pair.lock % 2).length / heldOutPairs.length;
 
   // Verify the restored model can still accept new feedback and update.
   const feedbackRow = keyLockObservation(0, 0, [1, 0]);
