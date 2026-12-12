@@ -159,3 +159,50 @@ test('both v0.1.2 models survive SQLite restart and continue learning without ra
     }
   }
 });
+
+
+test('elastic-net convergence requires a small KKT residual', () => {
+  const rows = generateRows({ seed: 2008, mapSeed: 2018, count: 260 });
+  const rho = 0.75;
+  const alpha = elasticNetAlphaMax(rows, rho) * 0.08;
+  const model = fitElasticNet(rows, { alpha, rho });
+  assert.equal(model.method, 'elastic-net-v013');
+  assert.equal(model.converged, true);
+  assert.ok(model.kktResidual <= 1e-7, `KKT residual was ${model.kktResidual}`);
+  assert.ok(Number.isFinite(model.objective));
+  assert.ok(Number.isFinite(model.maximumCoefficientChange));
+});
+
+test('warm-started alpha path agrees with cold-start objective and KKT solution', () => {
+  const rows = generateRows({ seed: 2009, mapSeed: 2019, count: 300 });
+  const rho = 0.75;
+  const alphaMax = elasticNetAlphaMax(rows, rho);
+  const high = fitElasticNet(rows, { alpha: alphaMax, rho });
+  const warm = fitElasticNet(rows, {
+    alpha: alphaMax * 0.1, rho,
+    initialCoefficients: high.standardizedCoefficients,
+    warmStartFromAlphaIndex: 0
+  });
+  const cold = fitElasticNet(rows, { alpha: alphaMax * 0.1, rho });
+  assert.equal(warm.warmStarted, true);
+  assert.equal(warm.warmStartFromAlphaIndex, 0);
+  assert.ok(Math.abs(warm.objective - cold.objective) < 1e-8);
+  assert.ok(warm.kktResidual <= 1e-7);
+  assert.ok(cold.kktResidual <= 1e-7);
+});
+
+test('elastic-net non-convergence exposes structured solver diagnostics', () => {
+  const rows = generateRows({ seed: 2010, mapSeed: 2020, count: 260 });
+  const rho = 1;
+  const alpha = elasticNetAlphaMax(rows, rho) * 1e-5;
+  assert.throws(() => fitElasticNet(rows, { alpha, rho, maxIterations: 1 }), error => {
+    assert.match(error.message, /did not converge/);
+    assert.equal(error.diagnostics.rho, rho);
+    assert.equal(error.diagnostics.alpha, alpha);
+    assert.equal(error.diagnostics.iterations, 1);
+    assert.ok(Number.isFinite(error.diagnostics.kktResidual));
+    assert.ok(Number.isFinite(error.diagnostics.objective));
+    assert.equal(error.diagnostics.warmStarted, false);
+    return true;
+  });
+});
