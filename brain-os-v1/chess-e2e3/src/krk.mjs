@@ -78,7 +78,9 @@ export class ChessQBrain {
   constructor({dbPath=':memory:',restore=true,alpha=0.08,gamma=0.92}={}) {
     this.db=new DatabaseSync(dbPath); this.alpha=alpha; this.gamma=gamma;
     this.db.exec('CREATE TABLE IF NOT EXISTS q_weights (feature INTEGER PRIMARY KEY, weight REAL NOT NULL); CREATE TABLE IF NOT EXISTS episodes (id INTEGER PRIMARY KEY, fen TEXT NOT NULL, move_uci TEXT NOT NULL, reward REAL NOT NULL);');
-    this.weights=Array(8).fill(0);\n    this.weightStatement=this.db.prepare('INSERT INTO q_weights(feature,weight) VALUES(?,?) ON CONFLICT(feature) DO UPDATE SET weight=excluded.weight');\n    this.experienceStatement=this.db.prepare('INSERT INTO episodes(fen,move_uci,reward) VALUES(?,?,?)');
+    this.weights=Array(8).fill(0);
+    this.weightStatement=this.db.prepare('INSERT INTO q_weights(feature,weight) VALUES(?,?) ON CONFLICT(feature) DO UPDATE SET weight=excluded.weight');
+    this.experienceStatement=this.db.prepare('INSERT INTO episodes(fen,move_uci,reward) VALUES(?,?,?)');
     if(restore) for(const row of this.db.prepare('SELECT feature,weight FROM q_weights').all()) this.weights[row.feature]=row.weight;
   }
   score(features) { return dot(this.weights,features); }
