@@ -7,19 +7,37 @@ This increment separates the phone UI from the actual BRAIN-OS chess learner.
 - **No learner code or weights run in the browser.**
 - Existing benchmark, frozen results and prior branches are unchanged.
 
-## Start the API in Codespaces
+## Start the API in Codespaces or Windows PowerShell
 
-Use Node.js >=22.13 (Node 24 recommended):
+Use Node.js >=22.13 (Node 24 recommended). From the repository root in PowerShell:
 
-```bash
+```powershell
 cd brain-os-v1/chess-e2e3
 npm test
-BRAIN_OS_API_KEY="$(node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))")" npm start
+.\scripts\start-api.ps1
 ```
 
-Keep the generated key available for the phone page. The API listens on `0.0.0.0:$PORT` (default 3000). In the Codespaces **Ports** tab, forward port 3000 and keep its visibility **Private**. Open the forwarded HTTPS URL on your phone. The API page calls `/health`; use that URL and the same API key in the HTML page.
+The PowerShell launcher generates a cryptographically random API key when one is not already set, prints it once for you to copy into the mobile HTML page, and starts the Node.js API. It defaults to port 3000 and stores learner state in `brain-os-krk-memory.sqlite`. You can override these values:
+
+```powershell
+.\scripts\start-api.ps1 -Port 3000 -Database ".\brain-os-krk-memory.sqlite"
+```
+
+The key is held in the PowerShell process environment; keep the terminal open while using the API. Stop the server with Ctrl+C.
+
+In the Codespaces **Ports** tab, forward port 3000 and keep its visibility **Private**. Open the forwarded HTTPS URL on your phone. The API health check is available at `/health`. Enter the forwarded URL and the key printed by the PowerShell script into the mobile page.
 
 For a separate mobile HTML file, download `ui/index.html` from this branch and open it in your mobile browser. Enter the Codespaces forwarded URL and API key, then tap **Connect / New game**.
+
+### Automated API integration test
+
+The standard-library Python test starts the actual Node API with a temporary SQLite database, then checks health, authentication, illegal-move rejection, a legal human move and the BRAIN-OS reply:
+
+```powershell
+python .\scripts\api-smoke-test.py
+```
+
+BRAIN-OS CI runs this Python test after the Node unit tests and before the held-out chess benchmark. The Python script launches and terminates its own isolated API process; it does not connect to your live Codespace.
 
 ## API
 
