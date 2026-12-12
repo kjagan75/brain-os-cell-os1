@@ -30,6 +30,7 @@ jobs:
       - name: Enforce predeclared acceptance gates
         run: node -e "const r=JSON.parse(require('node:fs').readFileSync(process.env.RUNNER_TEMP + '/e2e7-results.json','utf8')); console.log(JSON.stringify({summary:r.summary,acceptance:r.acceptance},null,2)); if(r.perSeed.length!==20 || Object.values(r.acceptance).some(v=>v!==true)) process.exit(1);"
       - name: Retain per-seed evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: brain-os-e2e7-results
