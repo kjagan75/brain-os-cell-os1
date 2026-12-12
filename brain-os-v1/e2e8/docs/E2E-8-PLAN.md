@@ -23,7 +23,7 @@ The agent receives only observed (A, B, C) and its chosen interventions. Ground-
 3. No-adaptation: retain the old model.
 
 ## Predeclared gates
-1. Pre-change held-out MAE for B and C each < 0.02.
+1. Pre-change A -> B coefficient error < 0.02 and held-out C MAE < 0.02. (B has an exogenous disturbance, so predicting its raw value from A alone is not a valid accuracy metric.)
 2. Changed edge B -> C is localised correctly in at least 18/20 seeded trials.
 3. Selective post-change held-out MAE for C < 0.03.
 4. Selective C MAE is at least 50% lower than global-reset C MAE.
