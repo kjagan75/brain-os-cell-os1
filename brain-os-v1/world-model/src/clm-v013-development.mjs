@@ -2,7 +2,8 @@ import { performance } from 'node:perf_hooks';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { generateRows } from './representation-discovery-world.mjs';
-import { fitElasticNet, elasticNetAlphaMax, elasticNetAlphaGrid } from './clm-v012-selectors.mjs';
+import { elasticNetAlphaMax, elasticNetAlphaGrid } from './clm-v012-selectors.mjs';
+import { fitElasticNetActiveSet } from './clm-v013-active-set.mjs';
 import { CLM_V013_SOLVER, CLM_V013_CALIBRATION_SEEDS } from './clm-v013-calibration.mjs';
 
 export const CLM_V013_DEVELOPMENT_SEEDS = Object.freeze(Array.from({ length: 10 }, (_, i) => 5001 + i));
@@ -30,9 +31,10 @@ export function runClmV013DevelopmentSweep() {
         const fitStarted = performance.now();
         let model;
         try {
-          model = fitElasticNet(trainingRows, {
+          model = fitElasticNetActiveSet(trainingRows, {
           alpha: alphas[alphaIndex], rho,
           tolerance: CLM_V013_SOLVER.coefficientChangeTolerance,
+          order: 'cyclic',
           kktTolerance: CLM_V013_SOLVER.kktTolerance,
           maxIterations: CLM_V013_SOLVER.maxIterations,
           initialCoefficients: coefficients,

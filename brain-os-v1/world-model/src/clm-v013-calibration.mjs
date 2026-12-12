@@ -2,7 +2,8 @@ import { performance } from 'node:perf_hooks';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { cpuUsage, memoryUsage } from 'node:process';
-import { fitConditionalForward, fitElasticNet, elasticNetAlphaMax, elasticNetAlphaGrid } from './clm-v012-selectors.mjs';
+import { fitConditionalForward, elasticNetAlphaMax, elasticNetAlphaGrid } from './clm-v012-selectors.mjs';
+import { fitElasticNetActiveSet } from './clm-v013-active-set.mjs';
 import { generateRows } from './representation-discovery-world.mjs';
 
 export const CLM_V013_CALIBRATION_SEEDS = Object.freeze(Array.from({ length: 20 }, (_, i) => 5101 + i));
@@ -72,7 +73,7 @@ export function buildClmV013CalibrationGrid(trainingRows) {
 function fitConfiguration(trainingRows, configuration, initialCoefficients = null, warmStartFromAlphaIndex = null) {
   return configuration.method === 'A'
     ? fitConditionalForward(trainingRows, { kappa: configuration.options.kappa })
-    : fitElasticNet(trainingRows, {
+    : fitElasticNetActiveSet(trainingRows, {
       rho: configuration.options.rho,
       alpha: elasticNetAlphaMax(trainingRows, configuration.options.rho) * configuration.options.alphaFraction,
       tolerance: CLM_V013_SOLVER.coefficientChangeTolerance,
