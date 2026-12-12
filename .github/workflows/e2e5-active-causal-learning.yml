@@ -1,0 +1,37 @@
+name: BRAIN-OS E2E-5 Active Causal Learning
+on:
+  push:
+    branches: [brain-os-e2e-5-active-causal-learning]
+  pull_request:
+    branches: [brain-os-e2e-4-self-discovering-world-model]
+    paths:
+      - "brain-os-v1/e2e5/**"
+      - ".github/workflows/e2e5-active-causal-learning.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e2e5-active-causal-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  e2e5-validation:
+    name: E2E-5 tests and 20-seed causal/transfer benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run E2E-5 automated tests
+        run: npm test --prefix brain-os-v1/e2e5
+      - name: Run 20-seed benchmark
+        run: SEEDS=20 node brain-os-v1/e2e5/src/benchmark.mjs > "$RUNNER_TEMP/e2e5-results.json"
+      - name: Enforce all acceptance gates
+        run: node -e "const r=JSON.parse(require('node:fs').readFileSync(process.env.RUNNER_TEMP + '/e2e5-results.json','utf8')); console.log(JSON.stringify({summary:r.summary,acceptance:r.acceptance},null,2)); if(r.perSeed.length!==20 || Object.values(r.acceptance).some(v=>typeof v==='boolean'&&!v)) process.exit(1);"
+      - name: Retain per-seed evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-e2e5-results
+          path: ${{ runner.temp }}/e2e5-results.json
+          retention-days: 90
