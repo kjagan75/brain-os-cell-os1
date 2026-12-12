@@ -1,0 +1,32 @@
+name: EHN-3 Independent Validation
+
+on:
+  push:
+    branches:
+      - brain-os-ehn-3-homeostasis
+    paths:
+      - 'brain-os-v1/ehn-1/src/engine.mjs'
+      - 'brain-os-v1/ehn-3/**'
+      - '.github/workflows/ehn-3-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ehn-3-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run EHN-3.1 unit tests
+        working-directory: brain-os-v1/ehn-3
+        run: npm test
+      - name: Run EHN-3.1 baseline experiment
+        working-directory: brain-os-v1/ehn-3
+        run: npm run experiment
+      - name: Run EHN-3.2 signal-preserving development and held-out validation
+        working-directory: brain-os-v1/ehn-3
+        run: npm run experiment:validation
