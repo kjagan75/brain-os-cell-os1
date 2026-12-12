@@ -96,3 +96,16 @@ Use a small, evidence-backed knowledge task (including the planned Thirukkural T
 - [ ] Review scientific gates before considering any PR, merge or integration.
 
 The v0.1.2 documents do not authorise implementation or held-out execution. The branch remains isolated and `main` is unchanged.
+
+
+### CLM v0.1.3 — Candidate B solver reliability
+
+- [x] Preserve v0.1.2 failure report and create isolated v0.1.3 branch.
+- [x] Specify KKT convergence conditions while retaining the same elastic-net objective.
+- [x] Implement KKT-residual validation and convergence diagnostics.
+- [x] Implement warm-started descending-alpha solver path in the calibration harness.
+- [x] Add development tests for convergence, warm/cold objective agreement and failure diagnostics.
+- [x] Block accidental reuse of the failed v0.1.2 one-shot calibration partition.
+- [ ] Re-run the isolated world-model CI suite on the latest v0.1.3 commit; first run found one persistence-tolerance assertion, subsequently corrected but not yet revalidated.
+- [ ] Complete fresh v0.1.3 calibration and confirmatory protocol with disjoint new seed ranges. No execution is authorised by implementation approval.
+- [ ] Obtain separate approval before any new calibration execution.
