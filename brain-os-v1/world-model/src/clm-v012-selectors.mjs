@@ -274,6 +274,7 @@ function fitElasticFromStats(stats, standardization, options) {
   const selected = [...Array(BASE_COUNT).keys(), ...activeNonlinear];
   return {
     method: 'elastic-net-v012', alpha, rho, tolerance, maxIterations, coefficientTolerance,
+    n: stats.n,
     intercept, coefficients, standardizedCoefficients: beta, selected,
     selectedNonlinear: activeNonlinear, iterations, converged,
     standardization, stats,
