@@ -39,3 +39,6 @@ jobs:
       - name: Run EHN-3.3.1 separate evidence pathway tests
         working-directory: brain-os-v1/ehn-3
         run: npm run test:ehn331
+      - name: Run EHN-3.3.2 matched development comparison
+        working-directory: brain-os-v1/ehn-3
+        run: npm run experiment:ehn332
