@@ -37,6 +37,8 @@ function shiftAdaptation(seed, budget = 100) {
   const cold = new NonlinearLearner();
   warm.covariance = warm.covariance.map((row, i) => row.map((_, j) => i === j ? 2 : 0));
   warm.forgetting = 0.97;
+  cold.covariance = cold.covariance.map((row, i) => row.map((_, j) => i === j ? 2 : 0));
+  cold.forgetting = 0.97;
   const changed = makeWorld(seed + 12000, true);
   const random = makeRng(seed + 15000);
   for (let i = 0; i < budget; i++) {
