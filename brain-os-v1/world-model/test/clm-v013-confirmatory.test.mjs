@@ -7,7 +7,7 @@ import {
 
 const commit = '0123456789abcdef0123456789abcdef01234567';
 function calibrationFreeze() {
-  const solver = { coefficientTolerance: 1e-8, kktTolerance: 1e-7, maxIterations: 20000, zeroCoefficientEpsilon: 1e-10 };
+  const solver = { coefficientChangeTolerance: 1e-7, kktTolerance: 1e-7, maxIterations: 20000, zeroCoefficientEpsilon: 1e-10 };
   return {
     experiment: 'CLM v0.1.3 calibration-only configuration selection',
     protocol: { seeds: Array.from({ length: 20 }, (_, i) => 5101 + i), solver, trainingRowsPerSeed: 740, calibrationBlocksPerSeed: 5, rowsPerCalibrationBlock: 60 },
@@ -35,7 +35,7 @@ test('confirmatory accepts valid v0.1.3 freeze and pins solver tolerances', () =
   assert.deepEqual(result.candidateA, { kappa: 2 });
   assert.deepEqual(result.candidateB, { rho: 0.75, alphaFraction: 0.1 });
   assert.equal(result.calibrationSourceCommit, commit);
-  assert.deepEqual(result.solver, { coefficientTolerance: 1e-8, kktTolerance: 1e-7, maxIterations: 20000, zeroCoefficientEpsilon: 1e-10 });
+  assert.deepEqual(result.solver, { coefficientChangeTolerance: 1e-7, kktTolerance: 1e-7, maxIterations: 20000, zeroCoefficientEpsilon: 1e-10 });
   assert.match(result.calibrationFreezeHash, /^[0-9a-f]{64}$/);
 });
 
