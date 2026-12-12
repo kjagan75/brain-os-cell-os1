@@ -9,7 +9,7 @@ This increment separates the phone UI from the actual BRAIN-OS chess learner.
 
 ## Automatic start in GitHub Codespaces
 
-The Codespace starts the API automatically on port 3000 after its container starts. The launcher creates a persistent random API key in `$HOME/.config/brain-os/chess-api-key` (permissions restricted to your user), stores SQLite learner memory under `$HOME/.local/share/brain-os/`, and keeps startup logs in that data directory. The key is printed by the startup hook so you can copy it into the mobile chess page. The key is not stored in Git. Port 3000 is configured as **Private**; keep it private.
+The Codespace starts the API automatically on port 3000 after its container starts. The startup output prints the actual forwarded URL using the Codespace-provided `CODESPACE_NAME` environment variable (for example, `https://<CODESPACE_NAME>-3000.app.github.dev`); use the exact URL printed there rather than the display name you gave the Codespace. The launcher creates a persistent random API key in `$HOME/.config/brain-os/chess-api-key` (permissions restricted to your user), stores SQLite learner memory under `$HOME/.local/share/brain-os/`, and keeps startup logs in that data directory. The key is printed by the startup hook so you can copy it into the mobile chess page. The key is not stored in Git. Port 3000 is configured as **Private**; keep it private.
 
 After changing to this branch, rebuild the Codespace once so the updated devcontainer configuration applies. On later starts, the API starts automatically. If the Codespace is stopped, the API is unavailable until it is started again.
 
@@ -31,7 +31,7 @@ The PowerShell launcher generates a cryptographically random API key when one is
 
 The key is held in the PowerShell process environment; keep the terminal open while using the API. Stop the server with Ctrl+C.
 
-In the Codespaces **Ports** tab, forward port 3000 and keep its visibility **Private**. Open the forwarded HTTPS URL on your phone. The API health check is available at `/health`. Enter the forwarded URL and the key printed by the PowerShell script into the mobile page.
+Port 3000 is configured to forward automatically and remain **Private**. Copy the exact `Codespaces API URL` printed by the startup hook; if no URL is printed, open the Codespaces Ports tab and copy the forwarded address for port 3000. Open that HTTPS URL on your phone. The API health check is available at `/health`. Enter the forwarded URL and the key printed by the PowerShell script into the mobile page.
 
 For a separate mobile HTML file, download `ui/index.html` from this branch and open it in your mobile browser. Enter the Codespaces forwarded URL and API key, then tap **Connect / New game**.
 
