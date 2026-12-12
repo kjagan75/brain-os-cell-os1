@@ -1,0 +1,11 @@
+{
+  "name": "brain-os-e2e4-self-discovering-world-model",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "test": "node --test",
+    "benchmark": "node src/benchmark.mjs"
+  }
+}
