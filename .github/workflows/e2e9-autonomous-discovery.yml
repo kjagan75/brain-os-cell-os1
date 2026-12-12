@@ -1,0 +1,39 @@
+name: E2E-9 Autonomous Relationship Discovery
+
+on:
+  push:
+    branches: [brain-os-e2e-9-autonomous-discovery]
+    paths:
+      - 'brain-os-v1/e2e9/**'
+      - '.github/workflows/e2e9-autonomous-discovery.yml'
+  pull_request:
+    paths:
+      - 'brain-os-v1/e2e9/**'
+      - '.github/workflows/e2e9-autonomous-discovery.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+        working-directory: brain-os-v1/e2e9
+      - name: Run benchmark and enforce gates
+        working-directory: brain-os-v1/e2e9
+        run: |
+          node --input-type=module -e "import {runBenchmark} from './src/benchmark.mjs'; const r=runBenchmark(); console.log(JSON.stringify(r,null,2)); const failed=Object.entries(r.acceptance).filter(([,v])=>!v); if(failed.length){console.error('Failed gates:',failed);process.exit(1)}"
+      - name: Retain benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e9-autonomous-discovery-evidence
+          path: |
+            brain-os-v1/e2e9/docs/*.md
+            brain-os-v1/e2e9/src/
+            brain-os-v1/e2e9/test/
