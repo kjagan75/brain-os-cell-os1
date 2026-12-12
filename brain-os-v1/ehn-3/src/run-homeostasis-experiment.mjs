@@ -20,10 +20,10 @@ function inputFor(scenario, tick, noise) {
 
 function makeModel(kind, seed) {
   const options = { leak: 0.8, threshold: 1, resetPotential: 0, adaptationDecay: 0.9, adaptationIncrement: 0.05, refractorySteps: 1 };
-  if (kind === 'EHN-1') return {
-    step: (input) => model.step(input),
-    threshold: () => model.threshold
-  };
+  if (kind === 'EHN-1') {
+    const model = new HybridNeuron(`ehn1-${seed}`, options);
+    return { step: (input) => model.step(input), threshold: () => model.threshold };
+  }
   if (kind === 'LIF') {
     const model = new HybridNeuron(`lif-${seed}`, { ...options, adaptationIncrement: 0 });
     return { step: (input) => model.step(input), threshold: () => model.threshold };
