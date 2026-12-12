@@ -71,12 +71,12 @@ export function runBenchmark(trials = 20) {
   const mean = key => rows.reduce((s, r) => s + r[key], 0) / rows.length;
   const meanNested = (strategy, key) =>
     rows.reduce((s, r) => s + r[strategy][key], 0) / rows.length;
-  const preB = meanNested("preScore", "bMae");
   const preC = meanNested("preScore", "cMae");
+  const preAToBError = rows.reduce((s, r) => s + Math.abs(r.before.aToB - PRE.aToB), 0) / rows.length;
   const selectiveC = meanNested("selectiveScore", "cMae");
   const globalC = meanNested("globalScore", "cMae");
   const summary = {
-    trials, preChangeBMae: preB, preChangeCMae: preC,
+    trials, preChangeAToBCoefficientError: preAToBError, preChangeCMae: preC,
     localisationRate: rows.filter(r => r.detectedEdge === "B->C").length / rows.length,
     selectivePostChangeCMae: selectiveC,
     globalResetPostChangeCMae: globalC,
@@ -86,7 +86,7 @@ export function runBenchmark(trials = 20) {
     maxPreservedACDrift: Math.max(...rows.map(r => r.preservedAC))
   };
   const acceptance = {
-    preChangeModelsAccurate: preB < 0.02 && preC < 0.02,
+    preChangeModelsAccurate: preAToBError < 0.02 && preC < 0.02,
     changedEdgeLocalised: summary.localisationRate >= 0.9,
     selectiveAdaptationAccurate: selectiveC < 0.03,
     selectiveBeatsGlobalReset: summary.selectiveImprovementOverGlobal >= 0.5,
