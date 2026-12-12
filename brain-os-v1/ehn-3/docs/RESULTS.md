@@ -62,3 +62,14 @@ Do not start EHN-3.3 yet. First retain this negative result and revisit the mech
 ## Limitations
 
 This is a synthetic single-neuron experiment. The confidence intervals are normal-approximation descriptive intervals across seed-level rates, not a complete inferential analysis. The protocol does not demonstrate biological realism, learned representations, network-level information processing, generalisation, intelligence or AGI.
+
+
+## EHN-3.3 homeostasis hypothesis review
+
+Review document: [EHN-3.3 Homeostasis Hypothesis and Mathematical Design Review](EHN3-3-HYPOTHESIS-REVIEW.md).
+
+The review concludes that the primary homeostatic target should be background activity / baseline excitability, not total firing. Useful-signal evidence should be considered separately using temporal coherence, cross-input agreement and learned relevance. Background regulation and post-stimulation sensitivity recovery should be independent processes with different time scales. Correlated noise, weak irregular signals and false-positive behaviour are explicit risks.
+
+This is a hypothesis and design direction, not a validated model. Final equations, parameter definitions, update order, complexity analysis and ablations remain to be specified. Lightweight bounded state and simple updates are design constraints.
+
+**Next permitted step:** EHN-3.3 mathematical model design specification and review. No EHN-3.3 implementation, EHN-1 changes, EHN-3.1/3.2 rewrites, main changes, merges or promotions are authorised by this review.
