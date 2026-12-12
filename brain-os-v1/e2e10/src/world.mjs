@@ -31,6 +31,7 @@ export function observeEpisode(rng, world, mode, count, condition) {
       ? rng() < condition.rate
       : rng() < condition.rate * (Math.abs(y) > 1.0 ? 1 : 0.25);
     rows.push({ x: missingX ? null : x, y: missingY ? null : y,
+      requestedX: mode === "intervention" ? x : undefined,
       intervention: mode === "intervention" });
   }
   return rows;
