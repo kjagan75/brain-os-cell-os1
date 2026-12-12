@@ -46,6 +46,15 @@ jobs:
           node-version: 24
       - name: Run world-model unit and persistence tests
         run: npm test --prefix brain-os-v1/world-model
+      - name: Run CLM v0.1.2 development-only selector sweep (seeds 2001-2010)
+        run: set -o pipefail; npm run clm:discovery:v012:dev --prefix brain-os-v1/world-model | tee clm-v012-development-results.json
+      - name: Retain CLM v0.1.2 development diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: clm-v012-development-diagnostics
+          path: clm-v012-development-results.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Run 20-seed CLM representation-discovery benchmark
         run: set -o pipefail; npm run clm:discovery --prefix brain-os-v1/world-model | tee clm-discovery-results.json
       - name: Retain CLM discovery results
