@@ -118,7 +118,7 @@ This supports bounded nonlinear feature selection and held-out predictive transf
 ## v0.1.3 execution pipeline — built, not authorised to execute
 
 - Frozen protocol: [CLM-VALIDATION-PROTOCOL-V0.1.3.md](CLM-VALIDATION-PROTOCOL-V0.1.3.md).
-- Frozen solver tolerances: coefficient-change (1e-8), KKT residual (1e-7), maximum 20,000 sweeps, zero-coefficient epsilon (1e-10).
+- Frozen solver tolerances: coefficient-change (1e-7), KKT residual (1e-7), maximum 20,000 sweeps, zero-coefficient epsilon (1e-10).
 - Added independent calibration module `src/clm-v013-calibration.mjs`, using fresh calibration seeds 5101–5120, 6 Candidate A and 80 Candidate B configurations, one-standard-error selection, warm starts and a source-commit freeze record.
 - Added independent confirmatory module `src/clm-v013-confirmatory.mjs`, using interaction seeds 6001–6020 and null seeds 7001–7020. It validates the calibration protocol, source commit, selected configurations and exact solver tolerances before any confirmatory data is generated.
 - Added package commands `clm:discovery:v013:calibrate` and `clm:discovery:v013:confirm`.
@@ -148,3 +148,16 @@ This supports bounded nonlinear feature selection and held-out predictive transf
 - Latest branch commit `eebe8df2f98bc4191287306a7bded5321fbbaa3b` adds a largest-KKT-violation-first development test and preserves the cyclic failure as an explicit diagnostic. Its CI result is pending.
 - Do not relax frozen tolerances. The next decision depends on whether greedy ordering converges and agrees with OSQP. If it does not, stop and revise the solver design rather than tuning against calibration.
 - No calibration seeds 5101–5120 or confirmatory seeds 6001–6020 / 7001–7020 have been generated. No calibration or confirmatory command has been run. No PR, merge, promotion or integration has occurred.
+
+
+## Active-set / OSQP increment — result and stop decision
+
+- Implemented and committed on the isolated v0.1.3 branch. Latest validated run: [#48993999209](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48993999209).
+- World-model unit, persistence and OSQP reference tests: **82/82 passed**. Shared-core and active-milestone validation passed.
+- The independent OSQP fixture successfully solved the exact seed-5001 pure-Lasso objective and passed its solver-status, primal/dual residual and KKT checks. OSQP remains test-only.
+- SQLite restart and continued-update tests passed for the active-set model. Confirmatory Candidate B fitting now calls the same active-set implementation as calibration/development.
+- **The production candidate solver has not passed the development gate.** On seed 5001, rho=1, alpha index 14, active-set cyclic reached the 20,000-sweep limit with KKT residual `3.1713e-7` and maximum coefficient change `3.1716e-7`, above the frozen `1e-7` limits. The active set contained 14 predictors after two KKT repairs, with 279,998 coordinate updates and 20,000 full scans.
+- Largest-KKT-violation-first also failed the same fit in its first tested implementation (KKT residual approximately `1.6208e-6` after 20,000 sweeps). Do not adopt it as the primary order.
+- The OSQP reference currently validates independently; a direct objective/prediction comparison with a converged coordinate solution remains blocked because neither coordinate order has met the convergence gate.
+- **Decision:** stop this solver increment. Do not loosen tolerances, extend iteration limits, change the objective, or start calibration. The next step is a separate mathematical solver review using OSQP as the independent oracle and evaluating a genuinely accelerated optimisation method (for example, proximal-gradient/FISTA with a full KKT stopping check) against the exact same sufficient statistics.
+- No calibration seeds 5101–5120 or confirmatory seeds 6001–6020 / 7001–7020 were generated. No calibration or confirmatory command was run. No PR, merge, promotion, main-branch change or integration occurred.
