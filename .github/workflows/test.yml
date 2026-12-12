@@ -138,9 +138,34 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  e2e-3-chess-endgame-validation:
+    name: E2E-3 K+R vs K learning and persistence
+    if: github.ref_name == 'brain-os-e2e-3-chess-endgame' || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-e2e-3-chess-endgame')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js with built-in SQLite
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run E2E-3 chess environment, learner and SQLite tests
+        run: npm test --prefix brain-os-v1/chess-e2e3
+      - name: Run E2E-3 held-out end-to-end benchmark
+        run: npm run benchmark --prefix brain-os-v1/chess-e2e3 | tee e2e-3-chess-results.json
+      - name: Retain E2E-3 chess benchmark results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-e2e-3-chess-results
+          path: e2e-3-chess-results.json
+          if-no-files-found: error
+          retention-days: 90
+
   core-validation:
     name: Shared-core and active-milestone validation
-    if: github.ref_name != 'brain-os-key-lock-e2e-v0-1' && !(github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-e2e-3-chess-endgame')
+    if: github.ref_name != 'brain-os-key-lock-e2e-v0-1' && github.ref_name != 'brain-os-e2e-3-chess-endgame' && !(github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-e2e-3-chess-endgame')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
