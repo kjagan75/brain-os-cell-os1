@@ -1,124 +1,137 @@
-# BRAIN-OS Core Learning Model — Agile Plan
+# BRAIN-OS Core Learning Model — Authoritative Agile Plan
 
-**Status:** Active; CLM v0.1.2 selectors implemented and development-only validation passed; calibration and confirmatory stages remain pending.  
-**Branch:** `brain-os-core-learning-model-v0-1`  
-**Current stage:** CLM v0.1.2 Candidate A/B implementation and development checks complete on the isolated branch; no calibration or confirmatory run has been executed.
+**Last updated:** 2026-12-12  
+**Current experiment branch:** `brain-os-core-learning-model-v0-1-3`  
+**Current increment:** v0.1.3 solver reliability — design review complete; implementation of the next solver strategy is awaiting explicit approval.  
+**Execution status:** calibration NOT run; confirmatory evaluation NOT run; no experiment code merged or integrated.
 
-## Direction
+## 1. Product and scientific objective
 
-Unify the strongest existing BRAIN-OS learning capabilities into one small, domain-neutral end-to-end architecture. Preserve the existing world-model experiments, EHN work, general cognitive engine, E004 memory/retrieval, task engine, and Qwen provider boundary. Do not rebuild these components or create a competing production memory store.
+Build a low-cost, low-resource, domain-neutral learning system that can:
 
-## Evidence already available
+1. learn from observations and actions;
+2. form useful internal representations from experience;
+3. discover and revise relationships;
+4. predict outcomes and measure prediction error;
+5. retain knowledge across restart;
+6. transfer learned relationships to genuinely unfamiliar combinations and tasks;
+7. improve without a pretrained LLM supplying the answer in the core learning loop.
 
-| Capability | Existing evidence | Decision |
+The central scientific question remains: **can the system construct useful internal representations from experience, rather than only select from a feature grammar supplied by its designers?**
+
+A passing software test proves implementation correctness, not autonomous representation discovery or AGI.
+
+## 2. Architecture direction
+
+Reuse existing BRAIN-OS components; do not build parallel subsystems.
+
+| Layer | Intended responsibility | Current position |
 |---|---|---|
-| End-to-end learn/predict/act | Scalar agent; 252 updates and SQLite restart equality; workflow #268 | Preserve as working vertical-slice baseline |
-| Additive composition | Held-out pair/triple action combinations; 20 seeds | Preserve validated baseline |
-| Nonlinear residual learning | Pairwise interaction learned from joint outcomes; 20 seeds | Preserve as narrow interaction baseline |
-| Representation compression | Streaming covariance/PCA; fixed-size statistics | Preserve as conventional representation baseline |
-| Context-indexed memory | Reuse observed, but duplicate creation and selection errors remain | Experimental; do not adopt as final |
-| EHN dynamic prediction | Underperformed linear and stateless controls in tested world | Keep separate; no dependency in core learner |
-| CLM feature discovery | 20 seeds; held-out MAE 0.14545 vs linear 0.32189; outperformed random, shuffled and action-blind controls; SQLite restart passed | Promising bounded feature/relationship learning; partial result, not yet integrated |
+| Experience interface | Observe state, action, outcome and feedback | Existing task/observation contracts |
+| Learning core | Learn representations and predictive relationships | CLM experimental; fixed feature grammar |
+| Prediction/error | Predict, compare outcome, update from error | Narrow synthetic evidence |
+| Persistent knowledge | Save learned state, provenance and relationships | SQLite/E004 components exist; CLM adapter integration pending |
+| Cognitive cycle | Retrieve, reason, plan, act, verify and recover | Existing V0.3 components and tests |
+| Language interface | Optional input/output and knowledge acquisition | Qwen remains outside core learning loop |
+| Transfer and abstraction | Reuse learned knowledge in unfamiliar domains | Not yet demonstrated |
 
-## Stages
+EHN-1 remains frozen and separate. EHN-3 remains an independent research track. Do not combine EHN and CLM until there is evidence and a clear interface reason.
 
-### CLM-0.1 — Mathematical model and architecture alignment
-- [x] Inspect existing world-model code, protocols, results, and end-to-end SQLite agent.
-- [x] Identify overlap and gaps; avoid duplicating existing learners.
-- [x] Draft the Core Learning Model v0.1 mathematical specification.
-- [x] Define and implement an isolated representation-discovery test protocol.
-- [ ] Complete adapter-level alignment with the V0.3 cognitive engine, E004.1P/E004.2B memory/retrieval, and task-engine contracts.
-- [x] Freeze CLM v0.1.1 protocol with an operational null-world false-selection gate and fresh seeds.
+## 3. Evidence baseline — preserve without overclaiming
 
-### CLM-0.2 — Multi-variable end-to-end environment and representation discovery
-- [x] Create a hidden two-factor, eight-sensor environment with two action channels.
-- [x] Implement a 64-feature generic candidate grammar and online outcome-informed selection, capped at 16 features.
-- [x] Keep only sufficient statistics in the active learner; retain zero raw observation rows.
-- [x] Add SQLite model persistence, exact restart prediction restoration, and continued learning after restart.
-- [x] Compare against linear, random-feature, shuffled-outcome, and action-blind controls over 20 seeds.
-- [x] Demonstrate held-out prediction improvement on new state/action combinations.
-- [x] Confirm calibration-selected complexity control in v0.1.1 did not resolve feature-budget saturation (16/16 in every seed); retain as a documented failed gate.\n- [x] Review conditional feature gain, collinearity, total-model complexity and sparse readout alternatives for v0.1.2.\n- [x] Freeze v0.1.2 protocol comparing conditional forward selection and elastic-net sparse readout using disjoint development, calibration and confirmatory seed ranges.\n- [ ] Obtain explicit authorisation before implementing v0.1.2; no code or benchmark changes are authorised yet.
-- [ ] Quantify sensor-pair, sensor-action and action-pair selection/ablation evidence; direct action-pair recovery remains unproven.
-- [x] Implement distinct calibration stream, penalty-grid selection and resource instrumentation; confirmatory measurements pending.
+- The earlier CLM v0.1 benchmark showed held-out improvement over linear and control models within a designer-supplied 64-feature grammar. It did not demonstrate autonomous representation invention.
+- v0.1.1 improved prediction and null-world behaviour but failed its compactness gate: selected feature count saturated at 16.
+- v0.1.2 implemented Candidate A (conditional forward selection) and Candidate B (elastic-net sparse readout), with development correctness and persistence tests. Its one-shot calibration attempt failed because an elastic-net fit did not converge. The v0.1.2 calibration claim remains consumed; do not retry or remove its marker.
+- v0.1.3 added KKT-based convergence checks, warm-started alpha paths, diagnostics, fresh protocol partitions and separate execution workflows. Unit tests passed, but the development alpha-path sweep still failed at seed 5001, pure Lasso, alpha index 14/20, after 20,000 sweeps (KKT residual approximately 3.17e-7 versus the frozen 1e-7 limit).
+- Latest known workflow #48989825928: shared-core validation passed; CLM development alpha-path validation failed. Unit tests passed before the path failure.
+- v0.1.3 protocol revision 1 remains frozen: coefficient-change tolerance 1e-7, KKT tolerance 1e-7, maximum 20,000 sweeps, zero-coefficient epsilon 1e-10.
+- No v0.1.3 calibration seeds 5101–5120 or confirmatory seeds 6001–6020 / 7001–7020 have been generated.
 
-### CLM-0.3 — Retention and changed-environment transfer
-- [x] Test transfer to new state values and joint-action combinations under the same hidden sensor mapping.
-- [ ] Evaluate changed-sensor-map adaptation and old-map retention under the frozen v0.1.1 protocol.
-- [ ] Measure old-environment retention after adaptation.
+Historical protocols, failure reports and result documents remain preserved. They are evidence records, not the current execution instructions.
 
-### CLM-0.4 — BRAIN-OS memory and cognitive-engine integration
-- [ ] Integrate predictive state through the existing persistence adapter and E004.1P SQLite knowledge store.
-- [ ] Reuse E004.2B associative retrieval and provenance-bearing knowledge records.
-- [ ] Connect the learner to the existing general cognitive cycle and task engine through explicit contracts.
-- [ ] Preserve authorization, evaluator, recovery, and task-completion boundaries.
-- [ ] Keep Qwen optional and outside the learning/prediction/action loop.
+## 4. Current increment — v0.1.3 solver reliability
 
-### CLM-0.5 — Real-world knowledge task
-Use a small, evidence-backed knowledge task (including the planned Thirukkural Tamil-to-English example) only after the core learning and memory contracts work. Reuse shared BRAIN-OS knowledge acquisition, provenance, review, and retrieval. Do not build a separate translation engine or claim translation quality without held-out evaluation.
+Design review: [CLM v0.1.3 Solver Design Review](CLM-V0.1.3-SOLVER-DESIGN-REVIEW.md).
 
-## Validation rules
+### Design decision
 
-- Every prediction is recorded or scored before its outcome is revealed.
-- Separate development, calibration, and held-out evaluation streams.
-- Freeze model and thresholds before held-out evaluation.
-- Use seeded repeated runs and report paired comparisons, confidence intervals, parameter count, memory use, and CPU time.
-- Compare against simple baselines and ablations; a more complex model must earn its complexity.
-- Test restart equality and continuation without replaying bootstrap observations.
-- Preserve negative and neutral results; do not tune against held-out results.
+- Primary candidate: active-set cyclic coordinate descent with periodic full KKT scans and repair.
+- Independent correctness reference: OSQP convex-QP formulation of the exact same elastic-net objective, same development observations and same training-only scaling.
+- Coordinate-order experiment: compare cyclic active-set updates with largest-current-KKT-violation-first as a development-only ablation.
+- Defer safe screening. Do not use heuristic strong rules to discard predictors. Revisit Gap Safe only after deriving and validating the correct dual certificate for the exact elastic-net objective and only if profiling justifies it.
+- Retain the objective, feature grammar, scaling, alpha/rho grid, seed partitions and frozen tolerances. Do not loosen tolerances, add hidden ridge regularisation, skip failed configurations or tune against held-out data.
+
+### Agile work items
+
+| Order | Work item | Exit condition | Status |
+|---|---|---|---|
+| 1 | Review and approve solver design | Mathematical formulation and comparison criteria accepted | **Design document created; awaiting approval** |
+| 2 | Implement OSQP reference fixture and active-set cyclic solver with full KKT repair | Reference agrees in objective/predictions; full KKT checks pass | Pending approval |
+| 3 | Validate exact development seed 5001 | Difficult pure-Lasso fit converges within frozen limits and agrees with reference | Pending |
+| 4 | Run development alpha paths for seeds 5001–5010 | All required paths complete deterministically; tests and CI pass | Pending |
+| 5 | Compare greedy coordinate order | Retain only if measured total runtime improves without loss of optimality | Pending |
+| 6 | Review development evidence and request calibration approval | No unresolved numerical failures; design/protocol unchanged or separately reviewed | Pending |
+
+**Immediate next action:** after explicit approval of the design, implement only work item 2. Do not run calibration as part of this increment.
+
+## 5. Frozen v0.1.3 validation boundaries
+
+| Partition | Seeds | Allowed use |
+|---|---:|---|
+| Development | 5001–5010 | Solver fixtures, debugging and development validation |
+| Calibration | 5101–5120 | Configuration selection only after separate authorisation |
+| Confirmatory interaction | 6001–6020 | One frozen evaluation after calibration review and separate authorisation |
+| Confirmatory null | 7001–7020 | One frozen null evaluation after calibration review and separate authorisation |
+
+The failed v0.1.2 calibration seeds 2101–2120 are permanently excluded from v0.1.3 calibration. Do not reuse the v0.1.2 one-shot marker or output. The v0.1.3 calibration and confirmatory workflows have separate one-shot guards and require separate approvals.
+
+Calibration procedure and acceptance gates are in [CLM v0.1.3 Validation Protocol](CLM-VALIDATION-PROTOCOL-V0.1.3.md). The frozen protocol does not itself authorise execution.
+
+## 6. After solver validation — short vertical increments
+
+### Increment A — Calibration and scientific decision
+- Run calibration seeds 5101–5120 once, only after explicit approval.
+- Review per-seed convergence, selected configurations, feature counts, stability and freeze metadata.
+- Obtain separate approval before confirmatory evaluation.
+- Run confirmatory interaction/null partitions once.
+- Decide pass, partial pass or fail against the pre-registered gates. Do not tune against confirmatory results.
+
+### Increment B — One integrated learning vertical slice
+After a candidate is scientifically acceptable:
+- Connect the learner through explicit adapters to the existing SQLite/E004 knowledge store and cognitive cycle.
+- Preserve provenance, authorization, evaluator and recovery boundaries.
+- Demonstrate observe → learn relationship → predict → receive outcome/error → update → persist → restart → transfer to an unfamiliar combination.
+- Keep the core learning loop independent of Qwen/LLM answers.
+
+### Increment C — Representation discovery beyond the fixed grammar
+Only after the vertical slice works:
+- Define a new mathematical hypothesis for learning internal representations from experience.
+- Measure whether representations are discovered rather than supplied.
+- Test false associations, abstraction, retention, changed-environment adaptation and transfer.
+- Compare against fixed-grammar CLM and simple baselines.
+- Introduce new model structures only when an experiment demonstrates a measurable benefit.
+
+### Increment D — Real-world knowledge task
+Use the planned Thirukkural Tamil-to-English example as an integrated knowledge/retrieval/reasoning task, not as a separate translation engine. Keep source knowledge, explanations, provenance and held-out evaluation visible. Do not use it to claim general language understanding without appropriate tests.
+
+## 7. Definition of done for every agile increment
+
+Every increment must produce:
+- one small code/document change set;
+- a runnable command or workflow;
+- a focused test and recorded output;
+- clear distinction between unit-test success and scientific evidence;
+- resource measurements where relevant;
+- updated status and this plan;
+- explicit statement of what was not run or not authorised.
+
+Do not spend multiple increments polishing plans. Once the design is approved, implement the smallest end-to-end change and test it.
+
+## 8. Repository hygiene and governance
+
+- Preserve all historical code, plans, protocols and results.
+- Keep experiment changes isolated from `main`; no PR, merge, promotion or integration without explicit approval.
+- The current v0.1.3 branch is highly divergent from `main` (latest comparison: 566 commits ahead, 11 behind, 222 changed files). Do not merge this branch wholesale. Before integration, create a clean branch from current `main` and selectively port only approved CLM files and tests, then validate.
+- The execution-only mobile dispatch workflows already installed on `main` are separate from experiment implementation. Do not alter them unless required and separately reviewed.
+- Keep EHN-1 unchanged and do not touch any held-out or confirmatory data before authorisation.
 - Technical CI success is not scientific acceptance.
-
-## Scope and governance
-
-- EHN-1 remains frozen; EHN-3 remains a separate experimental track.
-- Preserve all historical code, plans, and result documents.
-- Do not modify `main`, merge branches, approve PRs, or promote an experiment without explicit user approval.
-- The current implementation is isolated on this branch. No EHN, V0.3 cognitive-engine, E004, or task-engine integration has been performed.
-
-
-### CLM v0.1.1 — Confirmatory validation increment
-- [x] Freeze protocol before code changes: fresh seeds 1001–1020, separate calibration and held-out streams, null-world tolerance, feature-family reporting, changed mapping and resource accounting.
-- [x] Add calibration-selected complexity penalty using the fixed grid and one-standard-error rule.
-- [x] Add persistence compatibility for existing v0.1 SQLite model state.
-- [x] Add benchmark reporting for feature-family selection/ablation, null controls, changed-map adaptation/retention, CPU time, heap delta and SQLite bytes.
-- [x] Add dedicated CI benchmark and regression tests.
-- [x] Confirm unit tests and the v0.1.1 benchmark pass in GitHub Actions (CLM job in run #48972223096).
-- [x] Review all pre-registered gates: predictive, null-world and persistence/resource checks passed; median feature-count gate failed (16/16 in every seed). See CLM v0.1.1 results.
-- [ ] Revisit complexity control through a new mathematical review and protocol; do not integrate yet. No integration, PR promotion or merge is authorised by this stage.
-
-
-### CLM v0.1.2 — Mathematical review and frozen protocol
-- [x] Review current selector mathematics and identify conditional-gain, collinearity, complexity-objective and solver-stability issues.
-- [x] Add `CLM-MATHEMATICAL-REVIEW-V0.1.2.md`.
-- [x] Add `CLM-VALIDATION-PROTOCOL-V0.1.2.md` with frozen candidate methods, seed partitions, calibration procedure, acceptance gates, controls and stop conditions.
-- [ ] User approval to implement candidates A and B.
-- [ ] Implement and validate correctness fixtures on development data only.
-- [ ] Run calibration, freeze global configurations, then execute confirmatory interaction and null-world tests once.
-- [ ] Review scientific gates before considering any PR, merge or integration.
-
-The v0.1.2 documents do not authorise implementation or held-out execution. The branch remains isolated and `main` is unchanged.
-
-
-### CLM v0.1.3 — Candidate B solver reliability
-
-- [x] Preserve v0.1.2 failure report and create isolated v0.1.3 branch.
-- [x] Specify KKT convergence conditions while retaining the same elastic-net objective.
-- [x] Implement KKT-residual validation and convergence diagnostics.
-- [x] Implement warm-started descending-alpha solver path in the calibration harness.
-- [x] Add development tests for convergence, warm/cold objective agreement and failure diagnostics.
-- [x] Block accidental reuse of the failed v0.1.2 one-shot calibration partition.
-- [ ] Re-run the isolated world-model CI suite on the latest v0.1.3 commit; first run found one persistence-tolerance assertion, subsequently corrected but not yet revalidated.
-- [x] Draft fresh v0.1.3 validation protocol with disjoint new seed ranges; review and numerical tolerance freeze still required. No execution is authorised.
-- [ ] Obtain separate approval before any new calibration execution.
-
-
-### CLM v0.1.3 frozen validation and execution pipeline
-
-- [x] Freeze disjoint partitions: development 5001–5010, calibration 5101–5120, interaction confirmation 6001–6020, null confirmation 7001–7020.
-- [x] Freeze solver tolerances: coefficient-change 1e-8, KKT residual 1e-7, 20,000 maximum sweeps, zero-coefficient epsilon 1e-10.
-- [x] Implement separate v0.1.3 calibration and confirmatory modules and package commands.
-- [x] Validate the freeze protocol ID, exact solver tolerances, source commit and frozen Candidate A/B configuration before confirmation.
-- [x] Add separate one-shot issue-comment workflow definitions for calibration and confirmation.
-- [x] Validate latest branch CI after pipeline additions: 76/76 world-model tests passed; run #48989187710 succeeded.
-- [x] Install the two execution-only issue-comment dispatchers on `main` so mobile comment triggers are available; main CI run #48989202759 succeeded. Only workflow files were added to main; experiment implementation remains isolated.
-- [ ] Obtain separate approval to execute the one-shot v0.1.3 calibration.
-- [ ] Review calibration selections and freeze artifact before separately authorising confirmation.
