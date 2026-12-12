@@ -146,6 +146,7 @@ function evaluateConfiguration(trainingRows, blocks, configuration, seed, initia
  * calibration execution.
  */
 export function runClmV012Calibration() {
+  throw new Error('CLM v0.1.2 calibration is frozen after its one-shot failed attempt. Use a separately reviewed v0.1.3 protocol with fresh seed partitions.');
   const seedData = CLM_V012_CALIBRATION_SEEDS.map(generateCalibrationSeed);
   const configurations = buildClmV012CalibrationGrid(seedData[0].trainingRows);
   const warmStarts = new Map();
