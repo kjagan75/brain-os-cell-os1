@@ -71,10 +71,12 @@ function policyAccuracy(model, pairs) {
   for (const pair of pairs) {
     const x = numericSensors(pair.key, pair.lock);
     const compatibilityScore = model.predict(x, [1, 0]);
+    const compatible = pair.key % 2 === pair.lock % 2;
     const action = compatibilityScore >= 0.5 ? 'interact' : 'wait';
-    const outcome = action === 'interact' && pair.key % 2 === pair.lock % 2 ? 1 : 0;
-    successes += outcome;
-    decisions.push({ pairId: pair.id, action, compatibilityScore, success: outcome === 1 });
+    const outcome = action === 'interact' && compatible ? 1 : 0;
+    const correctDecision = (action === 'interact') === compatible;
+    successes += Number(correctDecision);
+    decisions.push({ pairId: pair.id, action, compatibilityScore, interactionOutcome: outcome, correctDecision });
   }
   return { accuracy: successes / pairs.length, successes, total: pairs.length, decisions };
 }
