@@ -134,3 +134,17 @@ This supports bounded nonlinear feature selection and held-out predictive transf
 - Protocol revision 1 aligns coefficient-change tolerance to (1e-7), retaining KKT (1e-7), max sweeps 20,000 and zero-coefficient epsilon (1e-10). The reason and values are recorded in the frozen protocol.
 - The fresh development sweep has been queued again under CI run [#48989723550](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48989723550). Its result is pending.
 - No calibration seed 5101–5120 or confirmatory seed 6001–6020 / 7001–7020 has been generated.
+
+
+## Active-set and OSQP implementation — development validation in progress
+
+- User approval received for the active-set and OSQP implementation. Work remains isolated on `brain-os-core-learning-model-v0-1-3`; `main` is unchanged.
+- Added `src/clm-v013-active-set.mjs`: active-set coordinate descent, deterministic cyclic and largest-KKT-violation order options, mandatory full 63-feature KKT scans and inactive-feature repair. The model stores sufficient statistics only and supports SQLite restore and continued online updates.
+- Updated v0.1.3 calibration and confirmatory Candidate B fitting to use the active-set implementation, so the solver under development is consistent across those stages.
+- Added a test-only Python OSQP reference using the exact same centred sufficient statistics and the same objective. OSQP is not a production dependency.
+- Added focused tests for KKT repair, deterministic paths, OSQP objective/prediction comparison and SQLite restart/continued learning.
+- Initial CI run [#48993365388](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48993365388) ran the first active-set implementation. Existing world-model tests passed; the seed-5001 pure-Lasso cyclic fit did not converge within 20,000 sweeps (KKT residual approximately `5.84e-7`, above the frozen `1e-7` limit). The OSQP comparison was blocked because the coordinate fit failed first.
+- CI run [#48993549415](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48993549415) included SQLite persistence/restore and confirmatory integration changes; the same cyclic-order convergence failure remained. Shared-core validation passed.
+- Latest branch commit `eebe8df2f98bc4191287306a7bded5321fbbaa3b` adds a largest-KKT-violation-first development test and preserves the cyclic failure as an explicit diagnostic. Its CI result is pending.
+- Do not relax frozen tolerances. The next decision depends on whether greedy ordering converges and agrees with OSQP. If it does not, stop and revise the solver design rather than tuning against calibration.
+- No calibration seeds 5101–5120 or confirmatory seeds 6001–6020 / 7001–7020 have been generated. No calibration or confirmatory command has been run. No PR, merge, promotion or integration has occurred.
