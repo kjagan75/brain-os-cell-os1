@@ -66,13 +66,13 @@ Design review: [CLM v0.1.3 Solver Design Review](CLM-V0.1.3-SOLVER-DESIGN-REVIEW
 | Order | Work item | Exit condition | Status |
 |---|---|---|---|
 | 1 | Review and approve solver design | Mathematical formulation and comparison criteria accepted | **Approved** |
-| 2 | Implement OSQP reference fixture and active-set solver with full KKT repair | Reference agrees in objective/predictions; SQLite persistence and full KKT checks pass | **Implemented; validation in progress** |
-| 3 | Validate exact development seed 5001 | Difficult pure-Lasso fit converges within frozen limits and agrees with reference | **Blocked on solver convergence** |
-| 4 | Run development alpha paths for seeds 5001–5010 | All required paths complete deterministically; tests and CI pass | Pending seed-5001 gate |
-| 5 | Compare greedy coordinate order | Retain only if measured total runtime improves without loss of optimality | **Test added; CI pending** |
+| 2 | Implement OSQP reference fixture and active-set solver with full KKT repair | Reference agrees in objective/predictions; SQLite persistence and full KKT checks pass | **Implemented; unit tests pass; solver gate failed** |
+| 3 | Validate exact development seed 5001 | Difficult pure-Lasso fit converges within frozen limits and agrees with reference | **Failed: cyclic KKT 3.1713e-7; greedy KKT 1.6208e-6** |
+| 4 | Run development alpha paths for seeds 5001–5010 | All required paths complete deterministically; tests and CI pass | **Blocked; do not run beyond failed seed-5001 gate** |
+| 5 | Compare greedy coordinate order | Retain only if measured total runtime improves without loss of optimality | **Tested; worse convergence; reject as primary** |
 | 6 | Review development evidence and request calibration approval | No unresolved numerical failures; design/protocol unchanged or separately reviewed | Pending |
 
-**Immediate next action:** finish development-only validation of work items 2–3. Do not run calibration as part of this increment.
+**Immediate next action:** review an accelerated solver (e.g. proximal-gradient/FISTA) against the same frozen objective and OSQP oracle. This is a new mathematical design decision; do not implement it until separately approved. Do not run calibration.
 
 ## 5. Frozen v0.1.3 validation boundaries
 
@@ -135,3 +135,8 @@ Do not spend multiple increments polishing plans. Once the design is approved, i
 - The execution-only mobile dispatch workflows already installed on `main` are separate from experiment implementation. Do not alter them unless required and separately reviewed.
 - Keep EHN-1 unchanged and do not touch any held-out or confirmatory data before authorisation.
 - Technical CI success is not scientific acceptance.
+
+
+### Solver increment decision (2026-12-12)
+
+The active-set/OSQP implementation is complete as an isolated experiment, but the solver acceptance gate is not met. The independent OSQP reference and all 82 unit/persistence/reference tests pass; the active-set coordinate solver still fails the seed-5001 pure-Lasso convergence limit. Cyclic ordering is closer to the required KKT tolerance than largest-violation-first. Stop here rather than loosening tolerances or extending the iteration budget. The next agile work item is a mathematical review of an accelerated proximal-gradient/FISTA candidate with full KKT verification and OSQP comparison. It requires separate approval before implementation. Calibration and confirmatory partitions remain untouched.
