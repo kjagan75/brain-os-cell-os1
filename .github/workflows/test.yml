@@ -55,6 +55,15 @@ jobs:
           path: clm-discovery-results.json
           if-no-files-found: error
           retention-days: 90
+      - name: Run frozen CLM v0.1.1 validation protocol
+        run: npm run clm:discovery:v011 --prefix brain-os-v1/world-model | tee clm-v011-results.json
+      - name: Retain CLM v0.1.1 validation results
+        uses: actions/upload-artifact@v4
+        with:
+          name: clm-v011-validation-results
+          path: clm-v011-results.json
+          if-no-files-found: error
+          retention-days: 90
 
   core-validation:
     name: Shared-core and active-milestone validation
