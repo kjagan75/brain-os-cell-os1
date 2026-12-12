@@ -26,7 +26,7 @@ try {
   for (const seed of seeds) {
     const dbPath = join(root, `seed-${seed}.sqlite`);
     const brain = new ChessQBrain({dbPath,restore:false});
-    const games = brain.train({positions:TRAIN,games:32,maxPlies:100,epsilon:0.3,seed});
+    const games = brain.train({positions:TRAIN,games:16,maxPlies:80,epsilon:0.3,seed});
     const untrained = new ChessQBrain();
     const trainedDelta=[], untrainedDelta=[], randomDelta=[], heuristicDelta=[];
     const probesBefore=[];
@@ -67,7 +67,7 @@ try {
   const result={
     experiment:'BRAIN-OS E2E-3 K+R vs K',
     protocol:'Frozen 20-seed evaluation; dedicated K+R vs K rules; learner controls White; seeded random-legal Black opponent; held-out positions receive no learning updates.',
-    configuration:{seeds,gamesPerSeed:32,maxPlies:100,epsilon:0.3,trainingPositions:TRAIN,heldOutPositions:HELD},
+    configuration:{seeds,gamesPerSeed:16,maxPlies:80,epsilon:0.3,trainingPositions:TRAIN,heldOutPositions:HELD},
     aggregate:{trainedMeanPotentialDelta:aggregate('trainedMean'),untrainedMeanPotentialDelta:aggregate('untrainedMean'),randomLegalMeanPotentialDelta:aggregate('randomMean'),heuristicMeanPotentialDelta:aggregate('heuristicMean'),totalGames:perSeed.reduce((s,r)=>s+r.games,0),totalAgentMoves:perSeed.reduce((s,r)=>s+r.agentMoves,0),storedExperiences:perSeed.reduce((s,r)=>s+r.storedExperiences,0),legalSelectionsAllSeeds:allLegal,exactSqliteRecoveryAllSeeds:allExact},
     acceptance:{allMovesLegal:allLegal,exactSqliteRecoveryAllSeeds:allExact,trainedBeatsUntrained,trainedBeatsRandom,scientificPass:allLegal&&allExact&&trainedBeatsUntrained&&trainedBeatsRandom},
     runtime:{elapsedMs:Number((performance.now()-started).toFixed(2)),node:process.version},
