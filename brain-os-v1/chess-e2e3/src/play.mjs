@@ -39,13 +39,13 @@ try {
       while (!chosen) {
         console.log('Your legal moves:', legal.map(m=>m.from+'-'+m.to).join(' '));
         const answer = (await rl.question('Your black-king move: ')).trim().toLowerCase();
-        if (answer === 'quit') return;
+        if (answer === 'quit') { turns = 100; break; }
         const match = answer.match(/^([a-h][1-8])-?([a-h][1-8])$/);
         if (!match) { console.log('Use a move such as h8-h7.'); continue; }
         chosen = legal.find(m=>m.from===match[1]&&m.to===match[2]);
         if (!chosen) console.log('That move is not legal. Try one from the list.');
       }
-      env.play(chosen);
+      if (turns >= 100) break;\n      env.play(chosen);
       turns++;
       const reward = env.result === 'white-win' ? 10 :
         env.result === 'draw' ? -3 :
