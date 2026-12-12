@@ -109,3 +109,16 @@ The v0.1.2 documents do not authorise implementation or held-out execution. The 
 - [ ] Re-run the isolated world-model CI suite on the latest v0.1.3 commit; first run found one persistence-tolerance assertion, subsequently corrected but not yet revalidated.
 - [x] Draft fresh v0.1.3 validation protocol with disjoint new seed ranges; review and numerical tolerance freeze still required. No execution is authorised.
 - [ ] Obtain separate approval before any new calibration execution.
+
+
+### CLM v0.1.3 frozen validation and execution pipeline
+
+- [x] Freeze disjoint partitions: development 5001–5010, calibration 5101–5120, interaction confirmation 6001–6020, null confirmation 7001–7020.
+- [x] Freeze solver tolerances: coefficient-change 1e-8, KKT residual 1e-7, 20,000 maximum sweeps, zero-coefficient epsilon 1e-10.
+- [x] Implement separate v0.1.3 calibration and confirmatory modules and package commands.
+- [x] Validate the freeze protocol ID, exact solver tolerances, source commit and frozen Candidate A/B configuration before confirmation.
+- [x] Add separate one-shot issue-comment workflow definitions for calibration and confirmation.
+- [ ] Validate latest branch CI after pipeline additions.
+- [ ] Obtain approval to install the issue-comment workflow dispatchers on `main` (GitHub requires issue_comment workflow files on the default branch for mobile comment triggers).
+- [ ] Obtain separate approval to execute the one-shot v0.1.3 calibration.
+- [ ] Review calibration selections and freeze artifact before separately authorising confirmation.
