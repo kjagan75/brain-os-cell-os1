@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { memoryUsage, cpuUsage } from 'node:process';
 import { OnlineFeatureDiscovery, candidateFeatures } from './representation-discovery.mjs';
@@ -222,6 +223,6 @@ export function runKeyLockEndToEnd({ databasePath = null } = {}) {
   return result;
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   console.log(JSON.stringify(runKeyLockEndToEnd(), null, 2));
 }
