@@ -23,6 +23,7 @@ on:
       - 'brain-os-v1/world-model/**'
       - 'brain-os-v1/neural-language/**'
       - 'brain-os-v1/ehn-2/**'
+      - 'brain-os-v1/ehn-3/**'
       - '.github/workflows/ehn-1-validation.yml'
   workflow_dispatch:
 
@@ -55,6 +56,9 @@ jobs:
       - name: Run preliminary EHN-3.1 firing-rate comparison
         working-directory: brain-os-v1/ehn-3
         run: npm run experiment
+      - name: Run EHN-3.2 signal-preserving held-out validation
+        working-directory: brain-os-v1/ehn-3
+        run: npm run experiment:validation
       - name: Run EHN-2 mathematical, candidate-synapse and sensitivity tests against frozen EHN-1
         working-directory: brain-os-v1/ehn-2
         run: npm test
