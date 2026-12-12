@@ -1,4 +1,4 @@
-name: EHN-1 and Chess Hypothesis Validation
+name: BRAIN-OS Core and Experiment Validation
 
 on:
   push:
@@ -6,14 +6,21 @@ on:
       - ehn-1-hybrid-neuron-prototype
       - brain-os-chess-hypothesis-e2e
       - brain-os-neuron-ablation-benchmark
+      - brain-os-world-model-generalisation
     paths:
       - 'brain-os-v1/ehn-1/**'
       - 'brain-os-v1/chess-hypothesis/**'
+      - 'brain-os-v1/world-model/**'
+      - 'brain-os-v1/neural-language/**'
+      - 'brain-os-v1/ehn-2/**'
       - '.github/workflows/ehn-1-validation.yml'
   pull_request:
     paths:
       - 'brain-os-v1/ehn-1/**'
       - 'brain-os-v1/chess-hypothesis/**'
+      - 'brain-os-v1/world-model/**'
+      - 'brain-os-v1/neural-language/**'
+      - 'brain-os-v1/ehn-2/**'
       - '.github/workflows/ehn-1-validation.yml'
   workflow_dispatch:
 
@@ -28,12 +35,45 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Run isolated EHN neural language tests
+        working-directory: brain-os-v1/neural-language
+        run: npm test
+      - name: Run held-out Thirukkural 1 neural probe
+        working-directory: brain-os-v1/neural-language
+        run: npm run demo
       - name: Run EHN-1 tests
         working-directory: brain-os-v1/ehn-1
         run: npm test
       - name: Run EHN-1 end-to-end learning sample
         working-directory: brain-os-v1/ehn-1
         run: npm run demo
+      - name: Run EHN-2 mathematical, candidate-synapse and sensitivity tests against frozen EHN-1
+        working-directory: brain-os-v1/ehn-2
+        run: npm test
+      - name: Run EHN-2 deterministic parameter-sensitivity sweep
+        working-directory: brain-os-v1/ehn-2
+        run: npm run sensitivity
+      - name: Run EHN-2 STDP timing-discrimination experiment
+        working-directory: brain-os-v1/ehn-2
+        run: npm run stdp:discrimination
+      - name: Run EHN-2 matched STDP candidate comparison
+        working-directory: brain-os-v1/ehn-2
+        run: npm run stdp:candidates
+      - name: Run EHN-2 held-out STDP event-distribution validation
+        working-directory: brain-os-v1/ehn-2
+        run: npm run stdp:heldout
+      - name: Run EHN-2 relevant-versus-distractor association task
+        working-directory: brain-os-v1/ehn-2
+        run: npm run stdp:association
+      - name: Run EHN-2 candidate synapse resource probe
+        working-directory: brain-os-v1/ehn-2
+        run: npm run stdp:resources
+      - name: Run EHN-2 A-B-A association retention experiment
+        working-directory: brain-os-v1/ehn-2
+        run: npm run stdp:retention
+      - name: Run EHN-2 candidate network end-to-end task
+        working-directory: brain-os-v1/ehn-2
+        run: npm run network:e2e
       - name: Install chess experiment dependency
         working-directory: brain-os-v1/chess-hypothesis
         run: npm install
@@ -46,3 +86,57 @@ jobs:
       - name: Run four-way neuron ablation benchmark
         working-directory: brain-os-v1/chess-hypothesis
         run: npm run ablation
+      - name: Run world-model tests
+        working-directory: brain-os-v1/world-model
+        run: npm test
+      - name: Run world-model baseline benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run demo
+      - name: Run 20-seed EHN world-model benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run benchmark
+      - name: Run batch representation discovery benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run representation
+      - name: Run incremental representation tests and 20-seed benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:incremental
+      - name: Run sensor-remapping and dynamics-shift adaptation benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:shift
+
+      - name: Run persistent representation adaptation tests and 20-seed comparison
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:persistent
+
+      - name: Run dual-timescale adaptation tests and 20-seed comparison
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:dual
+
+      - name: Run dynamics-only adaptation tests and 20-seed comparison
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:dynamics-only
+
+      - name: Run prediction-error dual-timescale tests and 20-seed comparison
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:error-dual
+
+      - name: Run context-memory recurrence tests and 20-seed benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:context-memory
+
+      - name: Run causal composition tests and 20-seed benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:causal-composition
+
+      - name: Run nonlinear interaction tests and 20-seed benchmark
+        working-directory: brain-os-v1/world-model
+        run: npm run representation:nonlinear-interaction
+
+      - name: Run BRAIN-OS end-to-end agent tests
+        working-directory: brain-os-v1/world-model
+        run: npm test -- --test-name-pattern='online model learns|SQLite restart|end-to-end agent|untrained model'
+
+      - name: Run BRAIN-OS end-to-end local demo
+        working-directory: brain-os-v1/world-model
+        run: npm run agent:e2e

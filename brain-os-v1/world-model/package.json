@@ -1,0 +1,25 @@
+{
+  "name": "brain-os-world-model-test",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/demo.mjs",
+    "benchmark": "node src/benchmark.mjs",
+    "representation": "node src/representation-benchmark.mjs",
+    "representation:incremental": "node src/incremental-representation-benchmark.mjs",
+    "representation:shift": "node src/shifted-representation-benchmark.mjs",
+    "representation:persistent": "node src/persistent-shift-benchmark.mjs",
+    "representation:dual": "node src/dual-timescale-benchmark.mjs",
+    "representation:dynamics-only": "node src/dynamics-only-benchmark.mjs",
+    "representation:error-dual": "node src/prediction-error-dual-benchmark.mjs",
+    "representation:context-memory": "node src/context-memory-benchmark.mjs",
+    "representation:causal-composition": "node src/causal-composition-benchmark.mjs",
+    "representation:nonlinear-interaction": "node src/nonlinear-interaction-benchmark.mjs",
+    "agent:e2e": "node src/end-to-end-demo.mjs"
+  }
+}

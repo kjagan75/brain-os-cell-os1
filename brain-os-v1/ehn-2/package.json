@@ -1,0 +1,20 @@
+{
+  "name": "brain-os-ehn-2-review",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node --test",
+    "sensitivity": "node src/sensitivity-sweep.mjs",
+    "stdp:discrimination": "node src/run-stdp-discrimination.mjs",
+    "stdp:candidates": "node src/run-stdp-candidate-comparison.mjs",
+    "stdp:heldout": "node src/run-stdp-heldout-validation.mjs",
+    "stdp:association": "node src/run-association-discrimination.mjs",
+    "stdp:resources": "node src/run-candidate-resource-probe.mjs",
+    "stdp:retention": "node src/run-association-retention.mjs",
+    "network:e2e": "node src/run-candidate-network-e2e.mjs"
+  }
+}

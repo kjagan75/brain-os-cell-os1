@@ -1,0 +1,31 @@
+import {generateShiftedWorld} from './shifted-representation-world.mjs';
+import {SENSOR_COUNT} from './representation-world.mjs';
+import {IncrementalPca} from './incremental-representation.mjs';
+import {MultiOutputLinear,evaluateRepresentationPredictor} from './representation-learning.mjs';
+import {PersistentRepresentationPredictor} from './persistent-representation-predictor.mjs';
+import {DualTimescalePredictor} from './dual-timescale-predictor.mjs';
+import {PredictionErrorDualPredictor} from './prediction-error-dual-predictor.mjs';
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const ci=a=>{const m=mean(a),sd=Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1));return {mean:m,ci95:[m-1.96*sd/Math.sqrt(a.length),m+1.96*sd/Math.sqrt(a.length)]}};
+function fit(rows){const pca=new IncrementalPca(SENSOR_COUNT,{energy:.97,maxComponents:8}).fit(rows);const model=new MultiOutputLinear(pca.componentCount+3,SENSOR_COUNT).fit(rows,x=>pca.transform(x));return {pca,model,feature:x=>pca.transform(x)}}
+const evalFrozen=(m,rows)=>evaluateRepresentationPredictor(m.model,m.feature,rows).mae;
+function evalStateful(m,rows){let sum=0,count=0;for(const r of rows){const p=m.predictRow(r.x,r.u);for(let i=0;i<p.length;i++){sum+=Math.abs(p[i]-r.y[i]);count++}}return sum/count}
+function calibrationThreshold(pca,model,rows,emaRate=.12){let ema=0;const scores=[];for(let n=0;n<rows.length;n++){const r=rows[n],p=model.predictRow(r.x,r.u,x=>pca.transform(x));let sum=0,scale=0;for(let i=0;i<r.y.length;i++){sum+=(p[i]-r.y[i])**2;scale+=r.y[i]**2}const score=Math.sqrt(sum/r.y.length)/Math.max(Math.sqrt(scale/r.y.length),1e-6);ema=n===0?score:emaRate*score+(1-emaRate)*ema;scores.push(ema)}scores.sort((a,b)=>a-b);return scores[Math.floor(.995*(scores.length-1))]*1.15}
+function sensorThreshold(pca,rows){const scores=rows.map(r=>{const d=r.x.map((v,i)=>v-pca.mean[i]),z=pca.transform(r.x),rec=pca.mean.slice();for(let k=0;k<z.length;k++)for(let i=0;i<rec.length;i++)rec[i]+=pca.components[k][i]*z[k];let e=0,t=0;for(let i=0;i<d.length;i++){e+=(r.x[i]-rec[i])**2;t+=d[i]**2}return e/Math.max(t,1e-12)}).sort((a,b)=>a-b);return scores[Math.floor(.99*(scores.length-1))]*1.15}
+function activationRate(model,rows){return mean(rows.map(r=>{model.predictRow(r.x,r.u);return model.gateOpen?1:0}))}
+export function runPredictionErrorDualBenchmark(seedCount=20){
+ const perSeed=[];
+ for(let seed=1;seed<=seedCount;seed++){
+  const a=generateShiftedWorld({seed:seed*11+1,steps:700,mappingSeed:101,regime:1}),aCalibration=generateShiftedWorld({seed:seed*11+5,steps:300,mappingSeed:101,regime:1}),aTest=generateShiftedWorld({seed:seed*11+2,steps:250,mappingSeed:101,regime:1}),b=generateShiftedWorld({seed:seed*11+3,steps:400,mappingSeed:101,regime:2}),bTest=generateShiftedWorld({seed:seed*11+4,steps:250,mappingSeed:101,regime:2}),aReturn=generateShiftedWorld({seed:seed*11+6,steps:400,mappingSeed:101,regime:1});
+  const original=fit(a),persistentBase=fit(a),sensorBase=fit(a),threshold=calibrationThreshold(original.pca,original.model,aCalibration),sensorGate=sensorThreshold(sensorBase.pca,a),sensorDual=new DualTimescalePredictor({slowPca:sensorBase.pca,slowReadout:sensorBase.model,noveltyThreshold:sensorGate}),persistent=new PersistentRepresentationPredictor(persistentBase.pca,persistentBase.model),errorDual=new PredictionErrorDualPredictor({slowPca:original.pca,slowReadout:original.model,errorThreshold:threshold});
+  const record={seed,errorThreshold:threshold,originalOnA:evalFrozen(original,aTest),frozenOnB:evalFrozen(original,bTest),checkpoints:{}};
+  for(let i=0;i<b.length;i++){const r=b[i];errorDual.observe(r);persistent.update(r);sensorDual.update(r);const n=i+1;if([50,100,200,400].includes(n)){const refit=fit(b.slice(0,n));record.checkpoints[n]={errorDualOnB:evalStateful(errorDual,bTest),errorDualOnA:evalStateful(errorDual,aTest),persistentOnB:evalStateful(persistent,bTest),persistentOnA:evalStateful(persistent,aTest),sensorDualOnB:evalStateful(sensorDual,bTest),sensorDualOnA:evalStateful(sensorDual,aTest),refitOnB:evalFrozen(refit,bTest),refitOnA:evalFrozen(refit,aTest),errorGateB:errorDual.gateOpen?1:0,errorEma:errorDual.errorEma,updates:errorDual.updates,gatedUpdates:errorDual.gatedUpdates,retainedRows:errorDual.retainedObservationCount}}}
+  const beforeReturn=errorDual.gateOpen;for(const r of aReturn)errorDual.observe(r);
+  record.switchBack={gateOpenBeforeA:beforeReturn,gateOpenAfterA:errorDual.gateOpen,errorEmaAfterA:errorDual.errorEma,heldOutAAfterReturn:evalStateful(errorDual,aTest),heldOutBAfterReturn:evalStateful(errorDual,bTest)};
+  perSeed.push(record);
+ }
+ const summary={originalOnA:ci(perSeed.map(x=>x.originalOnA)),frozenOnB:ci(perSeed.map(x=>x.frozenOnB)),errorDualOnB:{},errorDualOnA:{},persistentOnB:{},persistentOnA:{},sensorDualOnB:{},sensorDualOnA:{},refitOnB:{},refitOnA:{},switchBackA:ci(perSeed.map(x=>x.switchBack.heldOutAAfterReturn)),switchBackB:ci(perSeed.map(x=>x.switchBack.heldOutBAfterReturn)),gateClosedAfterReturn:mean(perSeed.map(x=>x.switchBack.gateOpenAfterA?0:1))};
+ for(const n of [50,100,200,400])for(const key of ['errorDualOnB','errorDualOnA','persistentOnB','persistentOnA','sensorDualOnB','sensorDualOnA','refitOnB','refitOnA'])summary[key][n]=ci(perSeed.map(x=>x.checkpoints[n][key]));
+ return {experiment:'prequential prediction-error-driven dual-timescale adaptation under dynamics-only shift',seeds:seedCount,trainingA:700,errorCalibrationA:300,adaptationB:400,switchBackA:400,heldOutPerRegime:250,checkpoints:[50,100,200,400],protocol:'Fit immutable slow A representation/readout on 700 A transitions. Calibrate an EWMA normalized prediction-error threshold on a separate 300-row A calibration stream; calibration changes no model weights. On B and switch-back A streams, predict each row before observing y, then update error monitor and, only while the gate is open, the fast Oja/residual-LMS pathway. Compare frozen, checkpoint refit, persistent Oja, sensor-novelty dual and prediction-error dual. Held-out sets are evaluation-only; they never update gate, threshold or weights. No replay or retained observation rows.',perSeed,summary};
+}
+if(import.meta.url===`file://${process.argv[1]}`)console.log(JSON.stringify(runPredictionErrorDualBenchmark(Number(process.env.SEEDS||20)),null,2));

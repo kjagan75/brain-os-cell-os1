@@ -1,1 +1,4 @@
 .brain-os/
+
+# Local BRAIN-OS SQLite memory
+brain-os-v1/world-model/brain-os.sqlite

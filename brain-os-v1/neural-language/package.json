@@ -1,0 +1,10 @@
+{
+  "name": "brain-os-neural-language-nle1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo": "node src/run-kural-1.mjs"
+  },
+  "engines": { "node": ">=24" }
+}
