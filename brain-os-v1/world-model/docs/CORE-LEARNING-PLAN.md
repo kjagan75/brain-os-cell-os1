@@ -65,14 +65,14 @@ Design review: [CLM v0.1.3 Solver Design Review](CLM-V0.1.3-SOLVER-DESIGN-REVIEW
 
 | Order | Work item | Exit condition | Status |
 |---|---|---|---|
-| 1 | Review and approve solver design | Mathematical formulation and comparison criteria accepted | **Design document created; awaiting approval** |
-| 2 | Implement OSQP reference fixture and active-set cyclic solver with full KKT repair | Reference agrees in objective/predictions; full KKT checks pass | Pending approval |
-| 3 | Validate exact development seed 5001 | Difficult pure-Lasso fit converges within frozen limits and agrees with reference | Pending |
-| 4 | Run development alpha paths for seeds 5001–5010 | All required paths complete deterministically; tests and CI pass | Pending |
-| 5 | Compare greedy coordinate order | Retain only if measured total runtime improves without loss of optimality | Pending |
+| 1 | Review and approve solver design | Mathematical formulation and comparison criteria accepted | **Approved** |
+| 2 | Implement OSQP reference fixture and active-set solver with full KKT repair | Reference agrees in objective/predictions; SQLite persistence and full KKT checks pass | **Implemented; validation in progress** |
+| 3 | Validate exact development seed 5001 | Difficult pure-Lasso fit converges within frozen limits and agrees with reference | **Blocked on solver convergence** |
+| 4 | Run development alpha paths for seeds 5001–5010 | All required paths complete deterministically; tests and CI pass | Pending seed-5001 gate |
+| 5 | Compare greedy coordinate order | Retain only if measured total runtime improves without loss of optimality | **Test added; CI pending** |
 | 6 | Review development evidence and request calibration approval | No unresolved numerical failures; design/protocol unchanged or separately reviewed | Pending |
 
-**Immediate next action:** after explicit approval of the design, implement only work item 2. Do not run calibration as part of this increment.
+**Immediate next action:** finish development-only validation of work items 2–3. Do not run calibration as part of this increment.
 
 ## 5. Frozen v0.1.3 validation boundaries
 
