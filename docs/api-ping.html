@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BRAIN-OS API Ping</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:640px;margin:36px auto;padding:0 18px;color:#172033}
+input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border:1px solid #aab4c3;border-radius:8px;font:inherit}
+button{background:#172033;color:white;font-weight:600}
+#result{white-space:pre-wrap;background:#f1f4f8;border-radius:8px;padding:14px;margin-top:16px;min-height:70px}
+small{color:#536174}
+</style>
+</head>
+<body>
+<h1>BRAIN-OS API Ping</h1>
+<p>Checks the Codespaces API health endpoint. This does not create a chess game and does not require the API key.</p>
+<label for="url">Codespaces API URL</label>
+<input id="url" type="url" placeholder="https://YOUR-CODESPACE-3000.app.github.dev" autocomplete="url">
+<button id="ping">Ping API</button>
+<div id="result" role="status">Enter your API URL, then tap Ping API.</div>
+<small>Use the exact URL printed by the Codespace startup output. Do not include /health; this page adds it.</small>
+<script>
+const urlInput=document.getElementById('url');
+const result=document.getElementById('result');
+document.getElementById('ping').addEventListener('click',async()=>{
+  let base=urlInput.value.trim().replace(/\/+$/,'');
+  if(!base){result.textContent='Please enter the Codespaces API URL.';return;}
+  try{
+    const parsed=new URL(base);
+    if(parsed.protocol!=='https:'&&parsed.hostname!=='localhost'){throw new Error('Use an https URL for the Codespaces API.');}
+    result.textContent='Checking '+base+'/health ...';
+    const start=performance.now();
+    const response=await fetch(base+'/health',{method:'GET',cache:'no-store'});
+    const elapsed=Math.round(performance.now()-start);
+    const body=await response.text();
+    let display=body;
+    try{display=JSON.stringify(JSON.parse(body),null,2);}catch{}
+    result.textContent=(response.ok?'API REACHABLE':'API RESPONDED WITH ERROR')+
+      '\nHTTP status: '+response.status+
+      '\nResponse time: '+elapsed+' ms'+
+      '\nResponse body:\n'+display;
+  }catch(error){
+    result.textContent='PING FAILED\n'+error.message+
+      '\n\nCheck that the Codespace is running, port 3000 is forwarded and Private, and the URL is exact. A browser CORS/network error may also prevent this page from reading the response.';
+  }
+});
+</script>
+</body>
+</html>
