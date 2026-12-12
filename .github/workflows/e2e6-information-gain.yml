@@ -1,0 +1,37 @@
+name: BRAIN-OS E2E-6 Information Gain
+on:
+  push:
+    branches: [brain-os-e2e-6-information-gain]
+  pull_request:
+    branches: [brain-os-e2e-5-active-causal-learning]
+    paths:
+      - "brain-os-v1/e2e6/**"
+      - ".github/workflows/e2e6-information-gain.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e2e6-information-gain-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  e2e6-validation:
+    name: E2E-6 tests and 20-seed information-gain benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run E2E-6 automated tests
+        run: npm test --prefix brain-os-v1/e2e6
+      - name: Run 20-seed benchmark
+        run: SEEDS=20 node brain-os-v1/e2e6/src/benchmark.mjs > "$RUNNER_TEMP/e2e6-results.json"
+      - name: Enforce all acceptance gates
+        run: node -e "const r=JSON.parse(require('node:fs').readFileSync(process.env.RUNNER_TEMP + '/e2e6-results.json','utf8')); console.log(JSON.stringify({summary:r.summary,acceptance:r.acceptance},null,2)); if(r.perSeed.length!==20 || Object.values(r.acceptance).some(v=>typeof v==='boolean'&&!v)) process.exit(1);"
+      - name: Retain per-seed evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-e2e6-results
+          path: ${{ runner.temp }}/e2e6-results.json
+          retention-days: 90
