@@ -1,0 +1,38 @@
+name: BRAIN-OS E2E-4 Self-Discovering World Model
+on:
+  push:
+    branches: [brain-os-e2e-4-self-discovering-world-model]
+  pull_request:
+    branches: [brain-os-world-model-generalisation]
+    paths:
+      - "brain-os-v1/e2e4/**"
+      - "brain-os-v1/world-model/src/incremental-representation.mjs"
+      - ".github/workflows/e2e4-self-discovering-world-model.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e2e4-world-model-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  e2e4-validation:
+    name: E2E-4 tests and 20-seed held-out benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run E2E-4 automated tests
+        run: npm test --prefix brain-os-v1/e2e4
+      - name: Run 20-seed held-out benchmark
+        run: SEEDS=20 node brain-os-v1/e2e4/src/benchmark.mjs > "$RUNNER_TEMP/e2e4-results.json"
+      - name: Validate benchmark evidence
+        run: node -e "const r=JSON.parse(require('node:fs').readFileSync(process.env.RUNNER_TEMP + '/e2e4-results.json','utf8')); if(r.perSeed.length!==20) process.exit(1); console.log(JSON.stringify(r.summary,null,2));"
+      - name: Retain per-seed E2E-4 results
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-e2e4-results
+          path: ${{ runner.temp }}/e2e4-results.json
+          retention-days: 90
