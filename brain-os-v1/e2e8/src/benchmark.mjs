@@ -17,7 +17,6 @@ function heldOut(seed, regime, count = 100) {
 
 function scores(model, rows) {
   return {
-    bMae: mae(rows, r => model.predictB(r.a) - r.b),
     cMae: mae(rows, r => model.predictC(r.a, r.b) - r.c)
   };
 }
