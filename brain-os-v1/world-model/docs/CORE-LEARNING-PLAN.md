@@ -81,6 +81,6 @@ Use a small, evidence-backed knowledge task (including the planned Thirukkural T
 - [x] Add persistence compatibility for existing v0.1 SQLite model state.
 - [x] Add benchmark reporting for feature-family selection/ablation, null controls, changed-map adaptation/retention, CPU time, heap delta and SQLite bytes.
 - [x] Add dedicated CI benchmark and regression tests.
-- [ ] Confirm unit tests and the v0.1.1 benchmark pass in GitHub Actions.
-- [ ] Review all pre-registered acceptance gates; preserve failures and neutral findings.
-- [ ] Only after scientific review, assess adapter alignment. No integration, PR promotion or merge is authorised by this stage.
+- [x] Confirm unit tests and the v0.1.1 benchmark pass in GitHub Actions (CLM job in run #48972223096).
+- [x] Review all pre-registered gates: predictive, null-world and persistence/resource checks passed; median feature-count gate failed (16/16 in every seed). See CLM v0.1.1 results.
+- [ ] Revisit complexity control through a new mathematical review and protocol; do not integrate yet. No integration, PR promotion or merge is authorised by this stage.
