@@ -33,7 +33,8 @@ if(process.argv[2]==='--evaluate'){
     tasks:rows.length,topologyFamilies:[...new Set(rows.map(r=>r.topology))],policyBudget:{maxActionsPerTask:6,pairedTaskSeeds:true},
     summary,byFamily:groupedSummary('family'),byTopology:groupedSummary('topology'),comparisons,rows,
     frozenModelUnchanged:modelHash(frozen.snapshot())===modelHash(snapshot),adaptiveEvidenceAfterEvaluation:mutable.snapshot().evidence},null,2));
-  // Let Node flush the complete machine-readable report before exiting.
+  await new Promise(resolve=>process.stdout.write('',resolve));
+  process.exit(0);
 }
 const model=new RobustRuleModel(),training=[];
 for(let i=0;i<TASK_FAMILIES.length;i++){const family=TASK_FAMILIES[i],result=model.discover(createRobustTask(family,3000+i*101),{seed:8100+i,maxActions:64});
