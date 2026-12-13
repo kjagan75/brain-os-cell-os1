@@ -20,6 +20,9 @@
     "audit:phase-c4": "node bench/phase-c4-audit.mjs",
     "test:phase-c5-1": "node --test test/phase-c5-1-unlabelled-sensor-environment.test.mjs",
     "test:phase-c5-2": "node --test test/phase-c5-2-representation-learning.test.mjs",
-    "test:phase-c5-3": "node --test test/phase-c5-3-unlabelled-causal-discovery.test.mjs"
+    "test:phase-c5-3": "node --test test/phase-c5-3-unlabelled-causal-discovery.test.mjs",
+    "test:phase-c5-4": "node --test test/phase-c5-4-compositional-planner.test.mjs",
+    "benchmark:phase-c5": "node bench/phase-c5-compositional-benchmark.mjs",
+    "audit:phase-c5": "node bench/phase-c5-audit.mjs"
   }
 }
