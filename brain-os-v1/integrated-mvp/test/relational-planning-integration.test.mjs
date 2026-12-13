@@ -66,3 +66,19 @@ test("relational model and validation evidence survive BrainOS SQLite restart",(
  assert.throws(()=>brain.learnRelationalTransition(locked,"unlock",open),/frozen/);
  brain.close();
 }));
+
+test("each predicted step must be confirmed by a fresh observation; mismatch forces replanning",()=>withDb(path=>{
+ const brain=new BrainOS(path),locked=state("locked"),open=state("open"),goal=state("goal"),unexpected=state("unexpected");
+ trainValidated(brain,locked,"unlock",open,"confirm-unlock");
+ trainValidated(brain,open,"cross",goal,"confirm-cross");
+ brain.observeRelational(locked);
+ const plan=brain.planRelational(locked,["unlock","cross"],s=>s.environment.phase==="goal");
+ const mismatch=brain.confirmRelationalPlanStep(plan,1,unexpected);
+ assert.equal(mismatch.accepted,false);
+ assert.equal(mismatch.reason,"prediction-mismatch");
+ assert.equal(mismatch.replanRequired,true);
+ assert.equal(brain.isRelationalPlanCurrent(plan),false);
+ const replacement=brain.planRelational(unexpected,["unlock","cross"],()=>false);
+ assert.equal(replacement,null);
+ brain.close();
+}));
