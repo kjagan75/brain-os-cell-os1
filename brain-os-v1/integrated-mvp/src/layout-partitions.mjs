@@ -10,7 +10,7 @@ function take(count,start,used){
  if(layouts.length!==count)throw new Error("insufficient unique Key-Lock layouts");
  return layouts;
 }
-export function createDisjointLayoutPartitions({testStart=4000}={}){
+export function createDisjointLayoutPartitions({testStart=5000}={}){
  const used=new Set();
  const training=take(100,1000,used),validation=take(30,2000,used),test=take(50,testStart,used);
  const all=[...training,...validation,...test];
