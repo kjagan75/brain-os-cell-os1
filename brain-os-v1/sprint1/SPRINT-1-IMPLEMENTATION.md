@@ -284,4 +284,16 @@ Next: diagnose multi-step target noise and the under-scaled uncertainty model. D
 - Reports within-pair continuation variance separately from between-pair variation in pair means; population variance is used and documented.
 - Adds automated tests for determinism, seed uniqueness, fixed-pair protocol, finite variance and invalid inputs.
 - This is diagnostic instrumentation only. It does not modify the value estimator, planner, gate, memory retrieval or action policy.
-- Status: code and tests committed to the Sprint 1 feature branch. Awaiting exact-head CI/E2E and full runner artifact inspection; no measured variance conclusion yet.
+- Status: exact-head CI and E2E passed on commit `4dc306d27e511593fc8d3992eeea9f4d709b53d1`; retained JSON was downloaded and independently checked (24 pairs × 20 repeats = 480 returns, all five first actions represented, all per-pair variances finite/nonzero, and aggregate variance recomputed from raw returns). Between-pair variance was approximately 11.48× mean within-pair continuation variance. This is a finite-horizon synthetic diagnostic, not a causal decomposition or planner result.
+
+
+## Sprint 1.1.5-B — state/action representation diagnostic (implementation; validation pending)
+
+- Added `src/state-action-representation-diagnostic.mjs` and wired the complete diagnostic object into `src/run.mjs`.
+- Compares three predeclared candidates using identical training examples: current latent quadratic features fitted per discrete action; goal-relative displacement/curvature/radial features fitted per action; and a pooled action-conditioned representation with explicit state/action interactions.
+- Fits feature standardisation on training seeds only and ridge-regularises non-intercept coefficients. Candidate selection uses only the model-selection partition; the selected model is refit on training data before untouched evaluation.
+- Reports per-action MAE/RMSE, overall MAE/RMSE, parameter counts, sample counts, selected candidate and predeclared feature-group ablation. Ablation is interpreted as predictive association, not causal explanation.
+- Uses disjoint new seed ranges: training 16000–16031, model selection 16100–16115, untouched evaluation 16200–16223. The 1.1.5-A seeds 14000–14023 are not reused.
+- Only public observations and the existing learned latent encoder are used. Hidden simulator state is not exposed. The existing estimator, planner, memory gate and action selection remain unchanged.
+- Automated tests cover disjoint-seed enforcement, all three candidate representations, finite untouched metrics and the no-planner/no-estimator-change contract.
+- Status: implementation and tests committed to the Sprint 1 feature branch. Exact-head CI/E2E and retained runner artifact inspection are pending.
