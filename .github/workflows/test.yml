@@ -317,7 +317,10 @@ jobs:
       - name: Run Sprint 1.1.9 C.6 held-out active-learning benchmark
         run: node brain-os-v1/integrated-mvp/bench/phase-c6-active-learning.mjs > ${{ runner.temp }}/brain-os-phase-c6-benchmark.json
       - name: Run Sprint 1.1.9 C.6 independent methodology audit
-        run: node brain-os-v1/integrated-mvp/bench/phase-c6-audit.mjs ${{ runner.temp }}/brain-os-phase-c6-benchmark.json > ${{ runner.temp }}/brain-os-phase-c6-audit.json
+        run: |
+          node brain-os-v1/integrated-mvp/bench/phase-c6-audit.mjs ${{ runner.temp }}/brain-os-phase-c6-benchmark.json > ${{ runner.temp }}/brain-os-phase-c6-audit.json || status=$?
+          cat ${{ runner.temp }}/brain-os-phase-c6-audit.json
+          exit ${status:-0}
       - name: Retain C.6 benchmark and audit evidence
         uses: actions/upload-artifact@v4
         with:
