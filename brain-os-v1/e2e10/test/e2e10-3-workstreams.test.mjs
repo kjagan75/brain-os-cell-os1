@@ -23,6 +23,11 @@ test("held-out calibration evaluation fits only on calibration seeds and reports
   assert.ok(Number.isFinite(result.calibrated.brierScore));
   assert.ok(Number.isFinite(result.paired.brierDeltaBootstrap95.lower));
   assert.equal(result.finalCases.length,600);
+  // A one-class calibration set is not sufficient evidence of calibrated probabilities,
+  // even when its held-out Brier score appears to improve.
+  assert.equal(result.calibrationLabelBalance.hasBothClasses,false);
+  assert.equal(result.paired.improvementSupported,false);
+  assert.match(result.interpretation,/not identifiable/);
 });
 
 test("MNAR sensitivity reports arm-specific missingness and abstains when conclusions vary",()=>{
