@@ -61,7 +61,7 @@ const novelty={known:noveltyRows.filter(r=>r.kind==='known').length,novel:novelt
 const seeds=Array.from({length:80},(_,i)=>9000+i);
 const policies={active:seeds.map(seed=>runPolicy(seed,'active')),random:seeds.map(seed=>runPolicy(seed,'random')),uncertainty:seeds.map(seed=>runPolicy(seed,'uncertainty'))};
 const comparisons={activeVsRandom:bootstrapDifference(policies.active,policies.random),activeVsUncertainty:bootstrapDifference(policies.active,policies.uncertainty)};
-const elapsedMs=performance.now()-started,cpu=process.cpuUsage(cpuStart),memoryEnd=process.memoryUsage();
+
 const sensorScaling=[];
 for(const objects of [32,64,128,256]) for(const dimensions of [2,8,16,32]) {
  const vectors=Array.from({length:objects},(_,i)=>Array.from({length:dimensions},(_,k)=>Math.sin(i*0.17+k*0.31)+(i%4)*2.5));
@@ -75,6 +75,7 @@ for(const count of [4,8,16,32]) for(const experimentCount of [4,8,16]) {
  const t0=performance.now();selectInformativeExperiment(predictions,probes);const selectionMs=performance.now()-t0;
  hypothesisScaling.push({hypotheses:count,candidateExperiments:experimentCount,selectionMs});
 }
+const elapsedMs=performance.now()-started,cpu=process.cpuUsage(cpuStart),memoryEnd=process.memoryUsage();
 const models=hypothesesFor();
 const modelBytes=Buffer.byteLength(JSON.stringify({detector:detector.snapshot(),hypotheses:models}));
 const evidenceBytes=Buffer.byteLength(JSON.stringify({noveltyRows,policies,seeds}));
