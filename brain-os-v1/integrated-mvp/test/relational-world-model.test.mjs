@@ -21,19 +21,20 @@ test("observation model predicts only complete observed next states and requires
  model.learn(before,"unlock",after);
  assert.equal(model.predict(before,"unlock").supported,true);
  assert.equal(model.canUseForMultiStep(before,"unlock"),false);
- for(let i=0;i<3;i++)assert.equal(model.validate(before,"unlock",after).correct,true);
+ for(let i=0;i<3;i++)assert.equal(model.validate(before,"unlock",after,{evidenceId:"validation-"+i}).correct,true);
+ assert.throws(()=>model.validate(before,"unlock",after,{evidenceId:"validation-0"}),/duplicate/);
  assert.equal(model.canUseForMultiStep(before,"unlock"),true);
 });
 test("incorrect observations prevent validation threshold and contradictory learning is rejected",()=>{
  const model=new RelationalObservationModel(),before=obs(),after=obs("agent","door",true);
  model.learn(before,"unlock",after);
- for(let i=0;i<4;i++)model.validate(before,"unlock",obs());
+ for(let i=0;i<4;i++)model.validate(before,"unlock",obs(),{evidenceId:"bad-validation-"+i});
  assert.equal(model.canUseForMultiStep(before,"unlock"),false);
  assert.throws(()=>model.learn(before,"unlock",obs()),/conflicting/);
 });
 test("frozen observation model rejects writes and persists validation exactly",()=>{
  const model=new RelationalObservationModel(),before=obs(),after=obs("agent","door",true);
- model.learn(before,"unlock",after);for(let i=0;i<3;i++)model.validate(before,"unlock",after);
+ model.learn(before,"unlock",after);for(let i=0;i<3;i++)model.validate(before,"unlock",after,{evidenceId:"persist-"+i});
  const frozen=model.freeze(),restored=restoreRelationalObservationModel(frozen.snapshot());
  assert.deepEqual(restored.snapshot(),frozen.snapshot());
  assert.equal(restored.canUseForMultiStep(before,"unlock"),true);
