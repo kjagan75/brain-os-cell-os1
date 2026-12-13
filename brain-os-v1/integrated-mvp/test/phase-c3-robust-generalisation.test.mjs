@@ -20,6 +20,12 @@ test('training independently discovers all four action schemas from intervention
   const model=new RobustRuleModel();for(let i=0;i<TASK_FAMILIES.length;i++)
     assert.equal(model.discover(createRobustTask(TASK_FAMILIES[i],400+i),{seed:500+i}).discovered,true,TASK_FAMILIES[i]);
   assert.equal(model.snapshot().schemas.length,4);
+  for(const [,schema] of model.snapshot().schemas){
+    assert.equal(schema.selector,'object-on-start-goal-articulation-door');
+    assert.equal(schema.selectorEvidence.candidateCount,5);
+    assert.equal(schema.selectorEvidence.positiveCount,1);
+    assert.equal(schema.selectorEvidence.negativeCount,4);
+  }
 });
 test('frozen structural transfer identifies the causal object among same-type distractors',()=>{
   const model=new RobustRuleModel();for(let i=0;i<TASK_FAMILIES.length;i++)model.discover(createRobustTask(TASK_FAMILIES[i],600+i),{seed:700+i});model.freeze();
