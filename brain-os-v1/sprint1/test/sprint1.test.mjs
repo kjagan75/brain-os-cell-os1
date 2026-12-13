@@ -80,3 +80,19 @@ test("memory reliability shrinks contradictory local episodes more than consiste
  assert.ok(consistent.memoryReliability>conflicting.memoryReliability,JSON.stringify({consistent,conflicting}));
  assert.ok(conflicting.residualDispersion>consistent.residualDispersion);
 });
+
+import { runRetrievalExperiment } from "../src/retrieval-experiment.mjs";
+test("retrieval experiment freezes calibration before disjoint policy and transfer tests",()=>withDb(path=>{
+ const a=new Sprint1Agent(path);a.bootstrap(createBootstrapSequence({seed:41,steps:260}));
+ const r=runRetrievalExperiment(a,{calibrationMemorySeeds:[13001,13002],calibrationQuerySeeds:[13101,13102],
+  validationSeeds:[13201,13202],testSeeds:[13301,13302,13303],dynamicsSeeds:[13401,13402],sensorSeeds:[13501,13502]});
+ assert.equal(r.protocol.settingsFrozenBeforeFinalTest,true);
+ assert.equal(r.protocol.testSeedsDisjoint,true);
+ assert.equal(r.memoryBank.insertedExperiences,80);
+ assert.ok(r.selected.config.maxDistance>0);
+ assert.equal(r.finalPolicies.episodes,3);
+ assert.equal(r.changedDynamics.episodes,2);
+ assert.equal(r.changedSensorMapping.episodes,2);
+ assert.equal(r.finalPolicies.totalActionSteps,3*35);
+ a.close();
+}));

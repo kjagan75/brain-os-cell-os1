@@ -49,8 +49,8 @@ export class Sprint1Memory {
     try {const r=this.insert.run(episode,phase,JSON.stringify(trace));this.save.run(JSON.stringify(snapshot));this.db.exec("COMMIT");return Number(r.lastInsertRowid);}
     catch(e){this.db.exec("ROLLBACK");throw e;}
   }
-  retrieveSimilar(z,a,limit=5) {
-    return this.recent.all().map(row=>{const e=JSON.parse(row.payload);return {id:Number(row.id),distance:distance2(z,e.z)+0.15*(a-e.action)**2,z:e.z,action:e.action,nextZ:e.nextZ,phase:e.phase};})
+  retrieveSimilar(z,a,limit=5,{stateWeights=[1,1],actionWeight=0.15}={}) {
+    return this.recent.all().map(row=>{const e=JSON.parse(row.payload);return {id:Number(row.id),distance:stateWeights[0]*(z[0]-e.z[0])**2+stateWeights[1]*(z[1]-e.z[1])**2+actionWeight*(a-e.action)**2,z:e.z,action:e.action,nextZ:e.nextZ,phase:e.phase};})
       .sort((a,b)=>a.distance-b.distance||a.id-b.id).slice(0,limit);
   }
   get experienceCount(){return Number(this.count.get().count);}
@@ -70,9 +70,9 @@ export class Sprint1Agent {
     this.model=new OnlineLatentDynamics();
     transitions.forEach((r,i)=>this.learnTransition(r.observation,r.action,r.nextObservation,{episode:0,phase:"bootstrap",step:i}));
   }
-  predictWithMemory(z,action,{limit=5,bandwidth=0.04,maxDistance=0.10,correctionCap=0.15}={}) {
+  predictWithMemory(z,action,{limit=5,bandwidth=0.04,maxDistance=0.10,correctionCap=0.15,stateWeights=[1,1],actionWeight=0.15}={}) {
     const base=this.model.predict(z,action);
-    const neighbors=this.memory.retrieveSimilar(z,action,limit).filter(item=>item.distance<=maxDistance*maxDistance);
+    const neighbors=this.memory.retrieveSimilar(z,action,limit,{stateWeights,actionWeight}).filter(item=>item.distance<=maxDistance*maxDistance);
     if(!neighbors.length) return {...base,baseMean:[...base.mean],correction:[0,0],memoryUsed:0,memoryWeight:0};
     let totalWeight=0,totalWeightSquared=0;const residual=[0,0],weightedResidualSquares=[0,0],weightedResiduals=[];
     for(const item of neighbors){
@@ -101,9 +101,9 @@ export class Sprint1Agent {
     const id=this.memory.commitExperience({episode,phase,trace,snapshot:this.snapshot()});
     return {id,trace};
   }
-  chooseAction(observation,goalZ,{uncertaintyWeight=0.015,useMemory=true}={}) {
+  chooseAction(observation,goalZ,{uncertaintyWeight=0.015,useMemory=true,memoryOptions={}}={}) {
     const z=this.encode(observation);
-    const candidates=ACTIONS.map(action=>{const p=useMemory?this.predictWithMemory(z,action):this.model.predict(z,action),goalCost=distance2(p.mean,goalZ),uncertainty=p.variance.reduce((s,v)=>s+v,0);return {action,predictedNext:p.mean,uncertainty,memoryUsed:p.memoryUsed??0,memoryCorrection:p.correction??[0,0],score:goalCost+uncertaintyWeight*uncertainty};})
+    const candidates=ACTIONS.map(action=>{const p=useMemory?this.predictWithMemory(z,action,memoryOptions):this.model.predict(z,action),goalCost=distance2(p.mean,goalZ),uncertainty=p.variance.reduce((s,v)=>s+v,0);return {action,predictedNext:p.mean,uncertainty,memoryUsed:p.memoryUsed??0,memoryCorrection:p.correction??[0,0],score:goalCost+uncertaintyWeight*uncertainty};})
       .sort((a,b)=>a.score-b.score||Math.abs(a.action)-Math.abs(b.action));
     return {...candidates[0],candidatesEvaluated:candidates.length,useMemory};
   }

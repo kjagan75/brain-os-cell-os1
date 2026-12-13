@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { Sprint1Agent, evaluateGoalPolicy, evaluatePredictionError, evaluateRandomPolicy, evaluateGoalTransfer } from "./agent.mjs";
 import { createBootstrapSequence, observeWorld } from "./world.mjs";
+import { runRetrievalExperiment } from "./retrieval-experiment.mjs";
 
 const databasePath = resolve(process.env.BRAIN_OS_SPRINT1_DB ?? "./brain-os-sprint1.sqlite");
 const goalObservation = observeWorld([0, 0]);
@@ -20,6 +21,7 @@ const memorySweep = [
 ].map(config => ({ name: config.name, ...evaluatePredictionError(agent, { seed: 9001, steps: 100, memoryOptions: config }) }));
 const policy = [];
 const goalTransfer = evaluateGoalTransfer(agent);
+const rigorousRetrieval = runRetrievalExperiment(agent);
 for (let seed = 9100; seed < 9120; seed += 1) {
   const learned = evaluateGoalPolicy(agent, { seed, steps: 35, goalObservation });
   const random = evaluateRandomPolicy(agent, { seed, steps: 35, goalObservation });

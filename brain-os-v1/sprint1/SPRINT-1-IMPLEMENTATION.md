@@ -127,3 +127,23 @@ This is goal transfer within the same synthetic dynamics, not transfer to change
 - Goal-transfer policies remain identical between memory and model-only on all 40 paired episodes. No memory-driven action benefit was demonstrated.
 
 Status: partial implementation and regression validation passed; the performance gate has NOT passed. The test seed above is a diagnostic reproduction of the existing held-out benchmark, not an independent calibration/test protocol. Disjoint calibration and untouched test seeds, equal-budget action comparisons, changed-dynamics transfer and home-machine profiling remain open. This sprint must not be marked complete or promoted as a performance improvement.
+
+
+## Sprint 1.1.1 — disjoint calibration, frozen retrieval and transfer evaluation
+
+### Experimental protocol implemented
+- Candidate retrieval metrics independently vary latent-dimension weights, action-distance weight, maximum retrieval radius and kernel bandwidth (81 configurations).
+- Retrieval memory is populated only from a declared calibration-memory seed set. Separate calibration-query seeds rank candidates; a disjoint validation seed set selects among the top 12. The selected configuration is frozen before final testing.
+- Untouched test seeds evaluate prediction MAE and paired goal-directed policies. Memory-assisted, model-only and random policies use the same episode seeds and action-step budget.
+- Each paired rollout records whether memory changes the selected action, how many steps memory is active, and the difference in final goal-distance improvement.
+- Adds synthetic changed-dynamics and alternate-sensor-mapping stress tests. These are reported separately from same-environment held-out tests.
+- Candidate action scoring and prediction use the same frozen retrieval configuration; model-only disables memory for the chosen action. Random uses the same episode length and environment interaction budget.
+
+### Interpretation rules
+- The calibration memory bank, calibration queries, validation and final test use non-overlapping seed ranges.
+- Final test results do not feed back into candidate selection.
+- A memory prediction improvement alone is insufficient: memory must change actions and improve paired task outcomes to establish a planning benefit.
+- Changed-dynamics and changed-sensor tests are synthetic transfer tests, not evidence of real-world generalisation.
+- If the frozen configuration abstains or loses to model-only, report the negative result; do not retune on final test seeds.
+
+Status: implementation added; awaiting exact-head CI and experiment artifacts. Do not mark the performance gate complete until results are inspected.
