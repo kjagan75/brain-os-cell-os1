@@ -73,16 +73,20 @@ function collectAlignmentPairs(agent, seeds, steps = 80) {
 function makeRegionPool(agent, goal, region, count, seed) {
   const rng = createRandom(seed);
   const states = [];
-  let attempts = 0;
-  const maxAttempts = Math.max(100000, count * 10000);
-  while (states.length < count && attempts < maxAttempts) {
-    attempts++;
-    const hidden = [rng() * 1.4 - 0.7, rng() * 1.4 - 0.7];
-    const z = agent.encode(observeWorld(hidden, "base"));
-    if (regionOf(z, goal) === region) states.push(hidden);
+  let episodes = 0;
+  const maxEpisodes = Math.max(1000, count * 100);
+  while (states.length < count && episodes < maxEpisodes) {
+    episodes++;
+    let hidden = [rng() * 1.4 - 0.7, rng() * 1.4 - 0.7];
+    for (let step = 0; step < 80 && states.length < count; step++) {
+      const z = agent.encode(observeWorld(hidden, "base"));
+      if (regionOf(z, goal) === region) states.push([...hidden]);
+      const action = ACTIONS[Math.floor(rng() * ACTIONS.length)];
+      hidden = transitionWorld(hidden, action);
+    }
   }
   if (states.length !== count) {
-    throw new Error(\`E1.2.1 could collect only \${states.length}/\${count} initial states for \${region} after \${attempts} attempts\`);
+    throw new Error(`E1.2.1 could collect only ${states.length}/${count} reachable states for ${region} after ${episodes} exploratory episodes`);
   }
   return states;
 }
