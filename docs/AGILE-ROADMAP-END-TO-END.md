@@ -1,6 +1,6 @@
 # BRAIN-OS Agile Roadmap — End-to-End First
 
-Status: active delivery plan, updated 2026-12-13.
+Status: active delivery plan, updated 2026-12-13. Exact-head CI now includes all three E2E-10.3 experiment modules.
 Current integration point: PR #132, branch `brain-os-e2e-10-3-calibration-missingness`.
 Baseline: E2E-10 v0.1 and E2E-10.2 are frozen historical evidence. Do not rewrite or duplicate them.
 
@@ -15,13 +15,14 @@ Prefer one working end-to-end cognitive loop over many disconnected demonstratio
 - PR #132 fixes the isotonic PAVA test expectation, raw-probability ECE/Brier calculation, log-loss boundary clipping, and tied-confidence pooling.
 - Exact-head GitHub Actions run #29 for commit `078c6a8ba184ab7e96377c5862c724e56b8161ef` passed the existing unit/integration, benchmark, held-out validation and evidence-retention workflow. This is branch CI success, not completion of the new E2E-10.3 statistical gates.
 
-### Remaining workstream A — Calibration
+### Workstream A — Calibration (implementation staged; evidence gate not passed)
+- The first calibration/final split produced only correct predictions in both sets (600/600 each). The resulting one-class isotonic mapping is degenerate and cannot establish probability calibration. A test now blocks this false-positive claim. Add a predeclared difficulty-stratified stress slice with independent calibration/final seeds before accepting this workstream.
 - Use calibration seeds 2001–2200 and untouched final evaluation seeds 3001–3200.
 - Fit isotonic calibration only on calibration outcomes; preserve raw confidence.
 - Evaluate raw and calibrated predictions on identical final cases using ECE, Brier score, log loss, reliability bins, class balance, Wilson accuracy intervals and paired uncertainty for Brier-score change.
 - Do not claim success unless the predeclared proper-score gate passes. Retain a negative result if calibration worsens or is unstable.
 
-### Remaining workstream B — MNAR missing-outcome robustness
+### Workstream B — MNAR missing-outcome robustness (implementation and pilot report staged)
 - Keep the existing MCAR and value-dependent missingness worlds as comparators.
 - Report observation rates by intervention arm, world and condition.
 - Quantify complete-case effect-estimate bias against simulator truth in evaluator-only output.
@@ -41,7 +42,8 @@ Prefer one working end-to-end cognitive loop over many disconnected demonstratio
 - No held-out leakage or oracle leakage.
 - MNAR sensitivity and abstention tests pass.
 - Bayesian and random policies use exactly equal budgets.
-- Exact-head CI and evidence artifact pass.
+- Exact-head CI and evidence artifact pass, including the dedicated E2E-10.3 runner. Machine-readable evidence JSON is required.
+- Calibration set has both correct and incorrect labels and demonstrates held-out proper-score improvement with paired uncertainty.
 - E2E-10.2 evidence is unchanged.
 - PR #132 remains draft until all gates and evidence review are complete.
 
