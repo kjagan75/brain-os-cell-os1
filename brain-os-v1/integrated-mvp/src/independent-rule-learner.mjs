@@ -17,19 +17,16 @@ export class IndependentRuleLearner{
       const effects=observationDelta(before,observation);
       if(!effects.length)continue;
       const target=before.entities.find(e=>e.id===action.targetId);
+      const schemaKey=key(target.type,action.verb),old=this.schemas.get(schemaKey);
       const enabling=environment.step("move-to-goal");
       used++;
-      if(enabling.done){
-        const schemaKey=key(target.type,action.verb);
-        const old=this.schemas.get(schemaKey);
-        const evidence={entityType:target.type,verb:action.verb,effects,goalVerified:true};
-        this.schemas.set(schemaKey,{entityType:target.type,verb:action.verb,effects:old?.effects??effects,
-          observations:(old?.observations??0)+1,goalVerifiedCount:(old?.goalVerifiedCount??0)+1});
-        this.discoveryEvidence++;
-        return {discovered:true,schemaKey,evidence,interventions:used,observation};
-      }
-      // A state-changing action that did not enable the goal is retained as a causal
-      // observation but is not promoted to a reusable goal-enabling rule.
+      const evidence={entityType:target.type,verb:action.verb,effects,goalVerified:enabling.done};
+      this.schemas.set(schemaKey,{entityType:target.type,verb:action.verb,effects:old?.effects??effects,
+        observations:(old?.observations??0)+1,goalVerifiedCount:(old?.goalVerifiedCount??0)+(enabling.done?1:0)});
+      this.discoveryEvidence++;
+      if(enabling.done)return {discovered:true,schemaKey,evidence,interventions:used,observation};
+      // Keep observed causal effects even when they are not themselves sufficient
+      // for goal completion (e.g. leaving a pressure plate closes the door).
     }
     return {discovered:false,interventions:used,observation};
   }
