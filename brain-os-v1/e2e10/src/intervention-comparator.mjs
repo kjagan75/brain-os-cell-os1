@@ -32,6 +32,35 @@ function intervalMean(xs){
   return {lower:m-half,upper:m+half};
 }
 
+function pairedSeedClusterSummary(cases){
+  const seeds=[...new Set(cases.map(x=>x.seed))].sort((a,b)=>a-b);
+  const strata=[...new Set(cases.map(x=>`${x.world}/${x.condition}`))].sort();
+  const differences=seeds.map(seed=>{
+    const perStratum=strata.map(key=>{
+      const [world,condition]=key.split("/");
+      const random=cases.find(x=>x.seed===seed&&x.world===world&&x.condition===condition&&x.policy==="random");
+      const adaptive=cases.find(x=>x.seed===seed&&x.world===world&&x.condition===condition&&x.policy==="adaptive-balance");
+      if(!random||!adaptive||random.absoluteEffectError===null||adaptive.absoluteEffectError===null)
+        throw new Error(`Incomplete paired seed cluster: ${seed}/${key}`);
+      return random.absoluteEffectError-adaptive.absoluteEffectError;
+    });
+    return mean(perStratum);
+  });
+  if(differences.length!==20) throw new Error(`Expected 20 independent seed clusters, received ${differences.length}`);
+  const center=mean(differences);
+  const variance=differences.reduce((s,x)=>s+(x-center)**2,0)/(differences.length-1);
+  const standardError=Math.sqrt(variance/differences.length);
+  // Two-sided 95% Student-t critical value for 19 degrees of freedom.
+  const criticalValue=2.093024054;
+  return {
+    clusterCount:differences.length,strataPerCluster:strata.length,
+    meanDifference: center,standardError,degreesOfFreedom:differences.length-1,
+    criticalValue,
+    confidenceInterval95:{lower:center-criticalValue*standardError,upper:center+criticalValue*standardError},
+    perSeedMeanDifferences:differences
+  };
+}
+
 function runOne(seed,world,condition,policy){
   const rows=[];
   const worldIndex=WORLDS.indexOf(world),conditionIndex=CONDITIONS.indexOf(condition);
@@ -85,12 +114,16 @@ export function runInterventionPolicyComparison(){
     if(r.absoluteEffectError!==null&&g.absoluteEffectError!==null)
       paired.push(r.absoluteEffectError-g.absoluteEffectError);
   }
+  const seedCluster=pairedSeedClusterSummary(cases);
   return {
     design:"Adaptive sample-balance allocation: choose the arm with fewer observed non-missing outcomes; random baseline chooses either arm with probability 0.5. This is a simple adaptive allocation heuristic, not Bayesian information-gain optimization.",
     equalBudget:random.totalInterventionBudget===adaptiveBalance.totalInterventionBudget&&random.perCaseBudget===adaptiveBalance.perCaseBudget,
     random,adaptiveBalance,
     pairedMeanErrorDifferenceRandomMinusAdaptive:mean(paired),
-    pairedMeanErrorDifference95Normal:intervalMean(paired),
+    pairedCaseLevelNaive95Normal:intervalMean(paired),
+    pairedSeedClusterCount:seedCluster.clusterCount,
+    pairedSeedClusterMeanErrorDifferenceRandomMinusAdaptive:seedCluster.meanDifference,
+    pairedSeedClusterMeanErrorDifference95T:seedCluster,
     adaptiveWins:paired.filter(x=>x>0).length,
     randomWins:paired.filter(x=>x<0).length,
     ties:paired.filter(x=>x===0).length,
