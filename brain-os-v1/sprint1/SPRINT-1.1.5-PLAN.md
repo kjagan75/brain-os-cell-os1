@@ -205,3 +205,27 @@ Untouched-seed results (24 seeds; 1,920 state/action targets):
 - No estimator, planner, memory gate or action-selection behavior was changed. No AGI, real-world transfer or improved-control claim is supported.
 
 Status: Sprint 1.1.5-B diagnostic implementation and exact-head validation are complete. Treat goal-relative representation as a promising research candidate only; do not replace/freeze the production estimator based on this single synthetic diagnostic. Next experiment should add per-seed paired metrics/uncertainty and test the compact goal-relative representation on a fresh preregistered seed set before any estimator change.
+
+
+## Sprint 1.1.5-C — frozen goal-relative representation validation
+
+### Preregistered design
+- Freeze the 10-feature goal-relative per-action ridge candidate from Sprint 1.1.5-B as an evaluation-only model family. Feature map: intercept, goal-relative dx/dy, dx²/dy²/dx·dy, radius/radius², dx·radius and dy·radius. Ridge coefficient 0.1; standardisation is fitted on training rows only.
+- Baseline: six-feature latent quadratic ridge fitted separately for each discrete action. Both models receive identical training examples and identical evaluation targets.
+- Training seeds: 18000–18031. Same-dynamics evaluation: 18100–18123. Changed-dynamics evaluation: 18200–18223. Alternate-observation evaluation: 18300–18323. These partitions are mutually disjoint and do not reuse Sprint 1.1.5-A/B seeds.
+- Each seed contributes 80 exploratory transitions; target horizon 6; discount 0.85. Same-dynamics, changed-dynamics and alternate-observation comparisons are paired by seed within their own condition.
+- Report each seed's MAE and RMSE, paired candidate-minus-baseline deltas, mean paired delta, standard error, win/tie/loss counts, and deterministic 10,000-resample seed-level percentile bootstrap 95% intervals.
+- Changed dynamics and alternate observations are separate transfer stress tests. They are not pooled with same-dynamics results.
+- No test result may be used to change features, ridge strength, seed ranges, model family, or acceptance thresholds.
+
+### Preregistered decision rule
+- Same-dynamics reproducibility requires the upper endpoint of the paired 95% bootstrap interval to be below zero for both MAE and RMSE, and the candidate must win on MAE for at least 60% of paired seeds.
+- Transfer non-regression requires the upper 95% bootstrap endpoint to be no greater than +0.01 for both MAE and RMSE under each stress condition.
+- Only if both same-dynamics reproducibility and both transfer non-regression checks pass is the candidate eligible for a separate estimator-promotion review. This sprint itself never changes the production estimator.
+- If any gate fails, retain the existing estimator and record the result without retuning on these evaluation seeds.
+
+### Implementation status
+- Added `src/goal-relative-validation.mjs`, which fits both frozen model families on the same training rows and evaluates all three predeclared conditions.
+- Added `test/goal-relative-validation.test.mjs` for paired per-seed evidence, bootstrap interval shape, disjoint seed enforcement, and the no-production-change contract.
+- Wired `goalRelativeValidation` into the existing runner JSON output.
+- Exact-head tests, CI/E2E, full-run artifact inspection and numerical results are pending. Do not infer success from the earlier Sprint 1.1.5-B pooled metrics.
