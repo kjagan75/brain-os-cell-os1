@@ -241,3 +241,26 @@ Exact implementation head: `988a189554ebbab5ff7f069ebf8a127245b8cd2b`.
 - Gated memory beat random on the same-dynamics set, but so did model-only. It did not beat model-only, and it did not accept a single memory-driven action.
 
 Interpretation: the conservative gate prevented the measured degradation caused by ungated memory, but it did so by abstaining on every proposed action. Sprint 1.1.2's memory-utility benefit gate has NOT passed. The experiment demonstrates safe fallback to the base controller, not useful memory-driven planning. A next increment must learn a separate action-value/utility estimator from observed action outcomes rather than rely only on base-model regret. E2E Research Validation remains a separate required regression check; do not merge.
+
+
+## Sprint 1.1.3 — Multi-step action utility (measured; acceptance failed)
+
+- Replaced one-step utility targets with discounted six-step goal-distance return, conditioning on the first action and using exploratory continuation.
+- Added per-action local support and held-out uncertainty calibration. The calibrated multiplier was approximately 9.78; empirical coverage was approximately 90%.
+- On 30 untouched same-dynamics episodes, the gate accepted 0 of 150 proposals and reproduced model-only. Ungated memory underperformed model-only. Changed-dynamics and alternate-sensor tests also used model-only fallback.
+- Conclusion: the gate remained safe through abstention, but multi-step targets did not produce useful memory-driven planning. Preserve as a negative result.
+
+## Sprint 1.1.4 — Action-value estimator comparison (measured; acceptance failed)
+
+- Fixed training-seed retention and added per-action state-coverage diagnostics. Added a quadratic ridge value estimator and compared it with the local-kernel estimator on a dedicated model-selection split. Uncertainty calibration and untouched paired tests use separate seed partitions.
+- Exact-head implementation: `8b6779adb00c1764b3c983623c78f6b4afdabb5e`. BRAIN-OS CI #49100326381 and E2E Research Validation #49100326375 passed; full runner evidence was retained.
+- Training: 1,920 multi-step returns across 24 seeds; each discrete action had 342–407 samples and appeared in all 24 seeds. Broad action coverage is therefore not the main source of abstention on the base distribution.
+- Model-selection MAE: local kernel 0.128854 (selected); quadratic ridge 0.130778. The 0.001924 difference is small.
+- Independent calibration: 960/960 supported; 89.90% empirical coverage for a 90% target required a 9.903 uncertainty multiplier. Nominal standard errors remain severely under-scaled relative to held-out return errors.
+- Untouched same-dynamics test (30 paired episodes): gated memory 1.935793, model-only 1.935793, ungated memory 1.903895, random 1.491631. The gate rejected all 144 proposals; ungated memory applied 214 action changes and lost to model-only on all 30 episodes (paired delta -0.031898; 95% interval [-0.036274, -0.027521]).
+- Changed dynamics (16 episodes): gated/model-only 1.249751, ungated memory 1.162635, random 1.181634; 33 gated proposals, zero accepted.
+- Alternate sensors (16 episodes): gated/model-only 1.318572, ungated memory 1.229333, random 0.728344; 66 gated proposals, zero accepted. Ungated memory was worse than model-only (paired delta -0.089238; 95% interval [-0.129076, -0.049400]).
+- Acceptance gate failed: no meaningful gain over model-only and no accepted memory action. Transfer non-regression is achieved only by model-only fallback, not by memory transfer. Model-only remains authoritative.
+- Full protocol, per-action coverage, calibration and paired outcomes: [Sprint 1.1.4 results](SPRINT-1.1.4-RESULTS.md).
+
+Next: diagnose multi-step target noise and the under-scaled uncertainty model. Do not tune a confidence threshold to force action acceptance. Keep PR #135 draft/unmerged until a fresh untouched paired experiment demonstrates actual planning benefit and the user explicitly approves merge.
