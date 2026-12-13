@@ -297,6 +297,21 @@ jobs:
         run: npm run test:phase-c5-2 --prefix brain-os-v1/integrated-mvp
       - name: Run Sprint 1.1.8 Phase C.5.3 unlabelled causal discovery tests
         run: npm run test:phase-c5-3 --prefix brain-os-v1/integrated-mvp
+      - name: Run Sprint 1.1.8 Phase C.5.4 compositional planner tests
+        run: npm run test:phase-c5-4 --prefix brain-os-v1/integrated-mvp
+      - name: Run Sprint 1.1.8 Phase C.5.5 held-out compositional benchmark
+        run: node brain-os-v1/integrated-mvp/bench/phase-c5-compositional-benchmark.mjs > ${{ runner.temp }}/brain-os-phase-c5-benchmark.json
+      - name: Run Sprint 1.1.8 Phase C.5.6 independent methodology audit
+        run: node brain-os-v1/integrated-mvp/bench/phase-c5-audit.mjs ${{ runner.temp }}/brain-os-phase-c5-benchmark.json > ${{ runner.temp }}/brain-os-phase-c5-audit.json
+      - name: Retain C.5.5 benchmark and C.5.6 audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-phase-c5-evidence
+          path: |
+            ${{ runner.temp }}/brain-os-phase-c5-benchmark.json
+            ${{ runner.temp }}/brain-os-phase-c5-audit.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Run Sprint 1.1.7 Phase C.4.3 generated-environment integration tests
         run: npm run test:phase-c4-3-integration --prefix brain-os-v1/integrated-mvp
       - name: Run Sprint 1.1.7 Phase C.4.4 compositional planner tests
