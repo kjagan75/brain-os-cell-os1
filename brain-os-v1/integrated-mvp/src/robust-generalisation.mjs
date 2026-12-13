@@ -45,6 +45,7 @@ export function createRobustTask(family,seed,{distractors=4}={}){
   const blockerNode=()=>family==='blocker'?observation.objects.find(o=>o.id===targetId)?.node:null;
   return {
     observe:()=>clone(observation),
+    fork:()=>createRobustTask(family,seed,{distractors}),
     metadata:()=>({topologyKind:kind}),
     step(action){
       if(terminal)return {observation:clone(observation),done:true,changed:false,reward:1};
@@ -74,11 +75,27 @@ export function createRobustTask(family,seed,{distractors=4}={}){
     }
   };
 }
-function objectsOnCriticalDoors(observation,type){
-  const articulation=new Set(startGoalArticulationNodes(observation));
-  const criticalDoorNodes=new Set(observation.doors.filter(door=>articulation.has(door.node)).map(door=>door.node));
-  return observation.objects.filter(object=>object.type===type&&criticalDoorNodes.has(object.node));
+function selectorFeatures(observation){
+  const articulation=new Set(startGoalArticulationNodes(observation)),doorNodes=new Set(observation.doors.map(door=>door.node)),graph=new Map();
+  for(const [a,b] of observation.edges){if(!graph.has(a))graph.set(a,new Set());if(!graph.has(b))graph.set(b,new Set());graph.get(a).add(b);graph.get(b).add(a);}
+  return [
+    {name:'object-on-any-candidate-door',specificity:1,matches:object=>doorNodes.has(object.node)},
+    {name:'object-on-start-neighbor-door',specificity:1,matches:object=>doorNodes.has(object.node)&&graph.get(observation.start)?.has(object.node)},
+    {name:'object-on-goal-neighbor-door',specificity:1,matches:object=>doorNodes.has(object.node)&&graph.get(observation.goal)?.has(object.node)},
+    {name:'object-on-leaf-door',specificity:1,matches:object=>doorNodes.has(object.node)&&(graph.get(object.node)?.size??0)===1},
+    {name:'object-on-start-goal-articulation-node',specificity:2,matches:object=>articulation.has(object.node)},
+    {name:'object-on-start-goal-articulation-door',specificity:3,matches:object=>articulation.has(object.node)&&doorNodes.has(object.node)}
+  ];
 }
+function inferSelector(observation,outcomes){
+  const positives=outcomes.filter(item=>item.goalVerified).map(item=>item.object),negatives=outcomes.filter(item=>!item.goalVerified).map(item=>item.object);
+  const features=selectorFeatures(observation),valid=features.filter(feature=>positives.length>0&&positives.every(feature.matches)&&negatives.every(object=>!feature.matches(object)));
+  valid.sort((a,b)=>b.specificity-a.specificity||a.name.localeCompare(b.name));
+  if(!valid.length)return null;
+  return {name:valid[0].name,evidence:{candidateCount:outcomes.length,positiveCount:positives.length,negativeCount:negatives.length,
+    separatingFeatures:valid.map(feature=>feature.name)}};
+}
+function selectorMatches(observation,object,selector){const feature=selectorFeatures(observation).find(item=>item.name===selector);return Boolean(feature?.matches(object));}
 function interventions(observation,random){const actions=[];for(const object of observation.objects)for(const verb of verbs)actions.push({targetId:object.id,verb});return shuffle(actions,random);}
 export class RobustRuleModel{
   constructor(snapshot=null){this.schemas=new Map((snapshot?.schemas??[]).map(([k,v])=>[k,clone(v)]));this.frozen=Boolean(snapshot?.frozen);this.evidence=snapshot?.evidence??0;}
@@ -87,10 +104,19 @@ export class RobustRuleModel{
     for(const action of interventions(environment.observe(),seededRandom(seed))){
       if(used>=maxActions)break;const before=environment.observe(),result=environment.step(action);used++;
       if(!result.changed)continue;const object=before.objects.find(item=>item.id===action.targetId),goal=environment.step('move-to-goal');used++;
-      if(goal.done){if(!objectsOnCriticalDoors(before,object.type).some(candidate=>candidate.id===object.id))throw new Error('Causal object was not colocated with a start-goal articulation door');
-        this.schemas.set(object.type,{entityType:object.type,verb:action.verb,selector:'object-on-start-goal-articulation-door',
+      if(goal.done){
+        const contrastive=before.objects.filter(candidate=>candidate.type===object.type).map(candidate=>{
+          const probe=environment.fork(),intervention=probe.step({targetId:candidate.id,verb:action.verb}),probeGoal=probe.step('move-to-goal');
+          used+=2;return {object:candidate,changed:intervention.changed,goalVerified:probeGoal.done};
+        });
+        const selector=inferSelector(before,contrastive);
+        if(!selector)throw new Error('No structural selector separated causal object from distractors');
+        this.schemas.set(object.type,{entityType:object.type,verb:action.verb,selector:selector.name,selectorEvidence:selector.evidence,
           evidenceCount:(this.schemas.get(object.type)?.evidenceCount??0)+1});this.evidence++;
-        return {discovered:true,entityType:object.type,verb:action.verb,actionsUsed:used};}
+        return {discovered:true,entityType:object.type,verb:action.verb,selector:selector.name,contrastiveCandidates:contrastive.length,
+          positiveInterventions:contrastive.filter(item=>item.goalVerified).length,
+          negativeInterventions:contrastive.filter(item=>!item.goalVerified).length,actionsUsed:used};
+      }
     }return {discovered:false,actionsUsed:used};
   }
   freeze(){this.frozen=true;return this.snapshot();}
@@ -98,7 +124,7 @@ export class RobustRuleModel{
   static restore(snapshot){if(snapshot?.schemaVersion!==1||!Array.isArray(snapshot.schemas))throw new TypeError('Invalid robust model snapshot');return new RobustRuleModel(snapshot);}
   solveFrozen(environment,{maxActions=6}={}){
     if(!this.frozen)throw new Error('Frozen transfer requires a frozen model');const observation=environment.observe();
-    for(const [type,schema] of this.schemas){const candidates=objectsOnCriticalDoors(observation,type);
+    for(const [type,schema] of this.schemas){const candidates=observation.objects.filter(object=>object.type===type&&selectorMatches(observation,object,schema.selector));
       if(candidates.length!==1)continue;if(maxActions<2)return {success:false,actionsUsed:0,reason:'budget-too-small'};
       environment.step({targetId:candidates[0].id,verb:schema.verb});const goal=environment.step('move-to-goal');
       return {success:goal.done,actionsUsed:2,reason:goal.done?'frozen-structural-transfer':'selected-candidate-failed'};}
