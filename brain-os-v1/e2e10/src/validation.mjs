@@ -1,6 +1,7 @@
 import { WORLDS, CONDITIONS, observeEpisode } from "./world.mjs";
 import { makeRng } from "./rng.mjs";
 import { learnInterventionalEffect } from "./learner.mjs";
+import { runInterventionPolicyComparison } from "./intervention-comparator.mjs";
 
 export const TRAIN_SEEDS = Object.freeze(Array.from({length:20},(_,i)=>i+1));
 export const HELD_OUT_SEEDS = Object.freeze(Array.from({length:20},(_,i)=>i+1001));
@@ -85,6 +86,7 @@ export function runHeldOutEvaluation() {
   const answered=primary.filter(x=>x.status!=="undetermined");
   const correct=answered.filter(x=>x.correct).length;
   const calibration=expectedCalibrationError(answered.map(x=>({confidence:x.confidence,correct:x.correct})));
+  const interventionPolicyComparison=runInterventionPolicyComparison();
   return {
     protocol:{trainSeeds:TRAIN_SEEDS,heldOutSeeds:HELD_OUT_SEEDS,interventionBudget:INTERVENTION_BUDGET},
     heldOutCases:cases.length,
@@ -99,7 +101,7 @@ export function runHeldOutEvaluation() {
         accuracy95Wilson:wilsonInterval(cell.filter(x=>x.correct).length,cell.length)}];
     }))),
     learnerInputAudit:"passed",
-    comparator:{status:"NOT_IMPLEMENTED",reason:"No evidence-guided intervention-selection policy exists in v0.1; equal-budget comparison is intentionally not fabricated."}
+    comparator:interventionPolicyComparison
   };
 }
 
