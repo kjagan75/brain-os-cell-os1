@@ -38,7 +38,7 @@ test("E1 compares frozen goal-relative candidate with selected local-kernel on d
       const condition=result[key];
       assert.equal(condition.protocol.observationsOnly,true);
       assert.equal(condition.paired.nSeeds,3);
-      assert.equal(condition.paired.pairs.length,3);
+      assert.equal(condition.paired.pairs.length,3);\n      for(const row of condition.perSeed)assert.equal(row.candidateWithFallback.samples,row.production.samples);
       assert.ok(condition.support.candidateRate>=0&&condition.support.candidateRate<=1);
       assert.ok(condition.support.candidateFallbackRate>=0&&condition.support.candidateFallbackRate<=1);
       assert.ok(condition.support.candidateFallback+condition.support.candidateSupported===condition.support.total);
