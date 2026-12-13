@@ -60,7 +60,7 @@ function evaluate(model,rows,goal,multiplier){
   const seeds=new Map(),byAction={};let supported=0,covered=0,widths=[],residuals=[];
   for(const r of rows){const e=model.estimate(r.z,r.action,goal);if(!e.supported)continue;
     supported++;const error=r.value-e.mean,abs=Math.abs(error),isCovered=abs<=multiplier*e.standardError;
-    if(isCovered)covered++;widths.push(2*multiplier*e.standardError);residuals.push({abs,error,se:e.standardError,action:r.action,radius:Math.sqrt(d2(r.z,goal))});
+    if(isCovered)covered++;widths.push(2*multiplier*e.standardError);residuals.push({abs,error,se:e.standardError,covered:isCovered,action:r.action,radius:Math.sqrt(d2(r.z,goal))});
     if(!seeds.has(r.seed))seeds.set(r.seed,[]);seeds.get(r.seed).push(error);
     (byAction[r.action]??=[]).push({abs,covered:isCovered});
   }
