@@ -32,6 +32,12 @@ const multiStepActionValue = runMultiStepActionValueExperiment(agent);
 const repeatedRolloutTargetVariance = runRepeatedRolloutTargetVarianceDiagnostic(agent);
 const stateActionRepresentation = runStateActionRepresentationDiagnostic(agent);
 const goalRelativeValidation = runGoalRelativeValidation(agent);
+const goalRelativeIndependentReplication = runGoalRelativeValidation(agent,{
+  trainingSeeds:Array.from({length:32},(_,i)=>18400+i),
+  sameDynamicsSeeds:Array.from({length:24},(_,i)=>18500+i),
+  changedDynamicsSeeds:Array.from({length:24},(_,i)=>18600+i),
+  alternateObservationSeeds:Array.from({length:24},(_,i)=>18700+i)
+});
 for (let seed = 9100; seed < 9120; seed += 1) {
   const learned = evaluateGoalPolicy(agent, { seed, steps: 35, goalObservation });
   const random = evaluateRandomPolicy(agent, { seed, steps: 35, goalObservation });
@@ -80,6 +86,7 @@ console.log(JSON.stringify({
   repeatedRolloutTargetVariance,
   stateActionRepresentation,
   goalRelativeValidation,
+  goalRelativeIndependentReplication,
   heldOutPolicyComparison: evaluation,
   onlineLearning: { before: beforeOnline, after: afterOnline },
   restart: { ...afterRestart, continued },
