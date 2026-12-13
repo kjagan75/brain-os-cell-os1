@@ -2,6 +2,7 @@ import { performance } from 'node:perf_hooks';
 import { createHash } from 'node:crypto';
 import { OpenSetNoveltyDetector,selectInformativeExperiment,updateHypotheses } from '../src/active-exploration.mjs';
 
+const hashSeed=n=>{let x=n|0;x=Math.imul(x^(x>>>16),0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);x=x^(x>>>16);return x>>>0;};
 const rng=seed=>{let s=seed>>>0;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296;}};
 const normal=random=>{const a=Math.max(1e-12,random()),b=random();return Math.sqrt(-2*Math.log(a))*Math.cos(2*Math.PI*b);};
 const hypothesesFor=()=>[
@@ -13,9 +14,8 @@ const hypothesesFor=()=>[
 const experiments=['p0','p1','p2','noise'].map(id=>({id,cost:1}));
 const entropyPosterior=hs=>-hs.filter(h=>h.weight>0).reduce((sum,h)=>sum+h.weight*Math.log2(h.weight),0);
 function runPolicy(seed,strategy) {
- const random=rng(seed*31+(strategy==='active'?11:strategy==='random'?23:37));
- const taskRandom=rng(seed*31+5);
- const truth='h'+Math.floor(taskRandom()*4);
+ const random=rng(hashSeed(seed*31+(strategy==='active'?11:strategy==='random'?23:37)));
+ const truth='h'+(hashSeed(seed)%4);
  let posterior=hypothesesFor(),used=[],explorationActions=0;
  while(explorationActions<2) {
   const selected=selectInformativeExperiment(posterior,experiments,{strategy:strategy==='active'?'information-gain':strategy,seed:seed+explorationActions,used});
@@ -92,6 +92,7 @@ for(const count of [4,8,16,32]) for(const experimentCount of [4,8,16]) {
 const elapsedMs=performance.now()-started,cpu=process.cpuUsage(cpuStart),memoryEnd=process.memoryUsage();
 const models=hypothesesFor();
 const modelBytes=Buffer.byteLength(JSON.stringify({detector:detector.snapshot(),hypotheses:models}));
+const programCounts=Object.fromEntries(['h0','h1','h2','h3'].map(id=>[id,policies.active.filter(row=>row.hiddenForEvaluator===id).length]));
 const pairedOutcomes=seeds.map((seed,index)=>({
  seed,
  evaluatorProgram:policies.active[index].hiddenForEvaluator,
@@ -104,7 +105,7 @@ const pairedOutcomes=seeds.map((seed,index)=>({
 const evidenceBytes=Buffer.byteLength(JSON.stringify({noveltyRows,pairedOutcomes,seeds}));
 const report={
  schemaVersion:1,stage:'C.6',method:'synthetic numeric sensor novelty plus Bayesian hypothesis-discrimination and anonymous-token plan-transfer benchmark',
- partitions:{representationTrainingSeeds:[8811],noveltyEvaluationSeed:8822,heldOutTaskSeeds:seeds},
+ partitions:{representationTrainingSeeds:[8811],noveltyEvaluationSeed:8822,heldOutTaskSeeds:seeds,programCounts},
  novelty:{...novelty,calibration:detector.calibration(),detectorHash:detector.hash()},
  policies:Object.fromEntries(Object.entries(policies).map(([name,rows])=>[name,summarize(rows)])),
  pairedOutcomes,pairedComparisons:comparisons,actionBudget:2,pairedTaskCount:80,
