@@ -287,6 +287,8 @@ jobs:
           path: ${{ runner.temp }}/brain-os-phase-c2-independent-discovery.json
           if-no-files-found: error
           retention-days: 90
+      - name: Run Sprint 1.1.7 Phase C.4 environment and evidence contract tests
+        run: npm run test:phase-c4 --prefix brain-os-v1/integrated-mvp
       - name: Run Sprint 1.1.7 Phase C.3 robust generalisation contract tests
         run: node --test brain-os-v1/integrated-mvp/test/phase-c3-robust-generalisation.test.mjs
       - name: Run Sprint 1.1.7 Phase C.3 robust generalisation benchmark
