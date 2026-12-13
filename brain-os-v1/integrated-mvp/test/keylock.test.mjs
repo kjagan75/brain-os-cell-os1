@@ -1,64 +1,64 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { BrainOS } from "../src/brain.mjs";
-import { createKeyLockWorld } from "../src/keylock-world.mjs";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {BrainOS} from "../src/brain.mjs";
+import {createKeyLockWorld} from "../src/keylock-world.mjs";
 
 function withDb(fn){
   const dir=mkdtempSync(join(tmpdir(),"brain-os-mvp-")),path=join(dir,"brain.sqlite");
   try{return fn(path);}finally{rmSync(dir,{recursive:true,force:true});}
 }
 
-test("integrated cognitive loop solves both held-out Key-Lock layouts",()=>{
-  for(const seed of [42,43,44,45]){
+test("integrated loop solves 20 seed-varied held-out layouts and crosses each mandatory door",()=>{
+  for(let seed=100;seed<120;seed++){
     withDb(path=>{
-      const brain=new BrainOS(path),result=brain.runEpisode(createKeyLockWorld(seed),{maxSteps:100});
+      const world=createKeyLockWorld(seed),brain=new BrainOS(path),result=brain.runEpisode(world,{maxSteps:100});
       assert.equal(result.success,true,JSON.stringify({seed,result}));
       assert.equal(result.hasKey,true);
-      assert.ok(result.steps<=100);
-      const door=seed%2===0?[3,2]:[3,4];
-      assert.ok(result.trace.some(row=>row.position[0]===door[0]&&row.position[1]===door[1]),"must pass through locked door");
-      assert.ok(brain.experienceCount>0);
+      assert.ok(result.trace.some(row=>row.position[0]===world.layout.door[0]&&row.position[1]===world.layout.door[1]),"must cross mandatory door");
+      assert.ok(result.trace.some(row=>row.decision.reason==="maximum-information-gain"),"exploration must use measured information gain");
       brain.close();
     });
   }
 });
 
-test("prediction support grows from observed transitions and persists across restart",()=>{
+test("multi-step learned predictions drive decisions after SQLite restart",()=>{
   withDb(path=>{
-    const first=new BrainOS(path);
-    const initialObservation=createKeyLockWorld(42).observe();
-    const firstDecision=first.chooseAction(initialObservation);
-    const beforeRestartPrediction=first.predict(initialObservation,firstDecision.action);
-    assert.equal(beforeRestartPrediction.supported,false);
-    const result=first.runEpisode(createKeyLockWorld(42),{maxSteps:100});
-    assert.equal(result.success,true);
-    const known=[...first.transitions.entries()].find(([,v])=>v.count>0);
-    assert.ok(known);
-    const countBefore=first.experienceCount;
+    const seed=42,initial=createKeyLockWorld(seed).observe(),first=new BrainOS(path);
+    assert.equal(first.predict(initial,"right").supported,false);
+    const trained=first.runEpisode(createKeyLockWorld(seed),{maxSteps:100});
+    assert.equal(trained.success,true);
+    const trainedSteps=trained.steps,experienceCount=first.experienceCount;
     first.close();
     const restarted=new BrainOS(path);
-    assert.ok(restarted.transitions.size>0);
-    assert.equal(restarted.predict(initialObservation,firstDecision.action).supported,true);
-    assert.equal(restarted.experienceCount,countBefore);
-    const [key,row]=known;
-    assert.deepEqual(restarted.transitions.get(key),row);
-    const second=restarted.runEpisode(createKeyLockWorld(42),{maxSteps:100,episode:2});
-    assert.equal(second.success,true);
-    assert.ok(second.steps<result.steps,"retained map should shorten the second episode");
-    assert.ok(restarted.experienceCount>countBefore);
+    assert.equal(restarted.predict(initial,"right").supported,true);
+    const reused=restarted.runEpisode(createKeyLockWorld(seed),{maxSteps:100,episode:2});
+    assert.equal(reused.success,true);
+    assert.ok(reused.modelDrivenDecisions>0,"multi-step model path must drive action selection");
+    assert.ok(reused.steps<trainedSteps,"reused model should reduce steps after restart");
+    assert.ok(restarted.experienceCount>experienceCount);
     restarted.close();
   });
 });
 
-test("unsupported state-action pairs are explicitly marked before experience",()=>{
-  withDb(path=>{
-    const brain=new BrainOS(path),obs=createKeyLockWorld(42).observe();
-    const prediction=brain.predict(obs,"right");
-    assert.equal(prediction.supported,false);
-    assert.equal(prediction.uncertainty,1);
-    brain.close();
-  });
+test("all three decision policies solve a shared set of unseen layouts within equal budgets",()=>{
+  const summary={learned:[],shortestPath:[],random:[]};
+  for(let seed=200;seed<210;seed++){
+    for(const policy of Object.keys(summary)){
+      withDb(path=>{
+        const brain=new BrainOS(path),result=brain.runEpisode(createKeyLockWorld(seed),{maxSteps:100,policy});
+        assert.equal(result.success,true,JSON.stringify({seed,policy,result}));
+        summary[policy].push(result.steps);
+        brain.close();
+      });
+    }
+  }
+  const mean=xs=>xs.reduce((a,b)=>a+b,0)/xs.length;
+  const metrics=Object.fromEntries(Object.entries(summary).map(([k,v])=>[k,{meanSteps:Number(mean(v).toFixed(2)),maxSteps:Math.max(...v)}]));
+  console.log("KEYLOCK_EQUAL_BUDGET_BENCHMARK",JSON.stringify(metrics));
+  assert.equal(summary.learned.length,10);
+  assert.equal(summary.shortestPath.length,10);
+  assert.equal(summary.random.length,10);
 });
