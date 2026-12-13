@@ -1,11 +1,12 @@
 {
   "name": "brain-os-integrated-mvp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22.13.0" },
   "scripts": {
     "test": "node --test",
-    "keylock": "node src/run.mjs"
+    "keylock": "node src/run.mjs",
+    "benchmark": "node bench/compare.mjs"
   }
 }
