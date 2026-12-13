@@ -98,7 +98,7 @@ function calibrate(model,rows,{goal,targetCoverage=0.9}={}){
 }
 function summarizeBySeed(rows,baselineModel,candidateModel,{goal,baselineMultiplier,candidateMultiplier}){
   const bySeed=new Map(),byAction={};
-  let baseSupported=0,candidateSupported=0,candidateFallback=0,baseWidth=[],candidateWidth=[];
+  let baseSupported=0,candidateSupported=0,candidateFallback=0,productionUnsupported=0,baseWidth=[],candidateWidth=[];
   for(const row of rows){
     const b=baselineModel.estimate(row.z,row.action),c=candidateModel.estimate(row.z,row.action,goal);
     const key=row.seed;if(!bySeed.has(key))bySeed.set(key,{base:[],candidate:[],candidateSupported:[],baseCovered:[],candidateCovered:[]});
