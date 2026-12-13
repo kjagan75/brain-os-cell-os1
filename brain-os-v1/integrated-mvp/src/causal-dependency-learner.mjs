@@ -7,14 +7,16 @@ function objectMap(observation) {
 }
 
 function featureRows(record) {
-  const rows = [];
+  const grouped = new Map();
   for (const object of record.context ?? []) {
     if (object.entityId === record.entityId) continue;
     for (const [property, value] of Object.entries(object.state ?? {})) {
-      rows.push({ key: object.type + '.' + property, objectType: object.type, property, value });
+      const key = object.type + '.' + property;
+      if (!grouped.has(key)) grouped.set(key, { key, objectType: object.type, property, values: [] });
+      grouped.get(key).values.push(value);
     }
   }
-  return rows;
+  return [...grouped.values()].map(row => ({ ...row, value: row.values.sort((a,b) => valueKey(a).localeCompare(valueKey(b))) }));
 }
 
 function targetStateKey(record) {
@@ -91,7 +93,7 @@ export class CausalDependencyLearner {
         const strata = new Map();
         for (const record of records) {
           const rows = featureRows(record);
-          const values = selected.map(key => rows.find(row => row.key === key)?.value ?? null);
+          const values = selected.map(key => rows.find(row => row.key === key)?.value ?? []);
           const base = baseSignature(record, excluded);
           const stratumKey = base + '|' + JSON.stringify(values);
           if (!strata.has(stratumKey)) strata.set(stratumKey, { base, values, rows, records: [] });
@@ -104,7 +106,7 @@ export class CausalDependencyLearner {
         }
         for (const cells of byBase.values()) {
           if (cells.length < 2) continue;
-          const allValues = selected.map(key => [...new Map(cells.map(cell => [valueKey(cell.values[selected.indexOf(key)]), cell.values[selected.indexOf(key)]])).values()]);
+          const allValues = selected.map((key, index) => [...new Map(cells.map(cell => [valueKey(cell.values[index]), cell.values[index]])).values()]);
           if (allValues.some(values => values.length < 2)) continue;
           const expectedCells = allValues.reduce((n, values) => n * values.length, 1);
           if (cells.length !== expectedCells) continue;
