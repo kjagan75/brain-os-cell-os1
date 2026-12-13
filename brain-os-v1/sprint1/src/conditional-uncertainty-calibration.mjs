@@ -72,7 +72,9 @@ function evaluate(model,rows,goal,calibration){
     all.push(record);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(record);
   }
   const summarize=xs=>({samples:xs.length,coverage:xs.length?xs.filter(x=>x.covered).length/xs.length:null,
-    meanIntervalWidth:mean(xs.map(x=>x.width)),pooledOnlyMeanIntervalWidth:mean(xs.map(x=>x.pooledWidth)),\n    conditionalToPooledWidthRatio:mean(xs.map(x=>x.width))/Math.max(mean(xs.map(x=>x.pooledWidth))??0,1e-12),\n    meanAbsoluteError:mean(xs.map(x=>x.absError))});
+    meanIntervalWidth:mean(xs.map(x=>x.width)),pooledOnlyMeanIntervalWidth:mean(xs.map(x=>x.pooledWidth)),
+    conditionalToPooledWidthRatio:mean(xs.map(x=>x.width))/Math.max(mean(xs.map(x=>x.pooledWidth))??0,1e-12),
+    meanAbsoluteError:mean(xs.map(x=>x.absError))});
   const byCell={};for(const action of ACTIONS)for(const region of ["near","middle","far"]){
     const key=cellKey(action,region),xs=grouped.get(key)??[];
     byCell[key]={...summarize(xs),calibrationSource:calibration.cells[key].source,
