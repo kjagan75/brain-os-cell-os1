@@ -229,3 +229,31 @@ Status: Sprint 1.1.5-B diagnostic implementation and exact-head validation are c
 - Added `test/goal-relative-validation.test.mjs` for paired per-seed evidence, bootstrap interval shape, disjoint seed enforcement, and the no-production-change contract.
 - Wired `goalRelativeValidation` into the existing runner JSON output.
 - Exact-head tests, CI/E2E, full-run artifact inspection and numerical results are pending. Do not infer success from the earlier Sprint 1.1.5-B pooled metrics.
+
+
+### Sprint 1.1.5-C — exact-head validation results (2026-12-13)
+
+Validated head: `6fe9cc99da156d37869b0302fa60be734da19c22`.
+- BRAIN-OS CI run #49109449831: completed successfully; Sprint 1 integration tests, end-to-end restart experiment and evidence retention all passed.
+- E2E Research Validation run #49109449856: completed successfully; all eight E2E jobs passed.
+- Retained artifact: `brain-os-sprint1-evidence`, artifact ID `16674233212`; parsed `goalRelativeValidation` from the JSON.
+- Sample counts: 2,560 training targets (32 seeds); 1,920 targets in each evaluation condition (24 seeds × 80 steps). All four seed partitions are disjoint. Both models use the same per-condition targets. No hidden simulator state is used by the learner.
+
+| Evaluation condition | Metric | Goal-relative | Baseline | Paired delta (candidate − baseline) | Seed-bootstrap 95% CI |
+|---|---:|---:|---:|---:|---:|
+| Same dynamics | MAE | 0.118436 | 0.144114 | -0.025678 | [-0.031430, -0.020426] |
+| Same dynamics | RMSE | 0.147399 | 0.194676 | -0.047277 | [-0.063030, -0.033550] |
+| Changed dynamics | MAE | 0.134893 | 0.160163 | -0.025270 | [-0.028787, -0.021876] |
+| Changed dynamics | RMSE | 0.169633 | 0.198442 | -0.028809 | [-0.033587, -0.024015] |
+| Alternate observations | MAE | 0.258115 | 0.356580 | -0.098465 | [-0.120420, -0.078681] |
+| Alternate observations | RMSE | 0.372763 | 0.554118 | -0.181355 | [-0.222813, -0.140191] |
+
+- Same dynamics: candidate won on MAE for all 24/24 seeds. Mean MAE improvement was 17.82%; RMSE improvement was 24.29%.
+- Changed dynamics: candidate won on MAE for all 24/24 seeds. Mean MAE improvement was 15.78%; RMSE improvement was 14.52%.
+- Alternate observations: candidate won on MAE for all 24/24 seeds. Mean MAE improvement was 27.61%; RMSE improvement was 32.73%.
+- All preregistered numeric gates are reported as passing, including both metric CIs and the +0.01 transfer non-regression bounds.
+
+### Independent design audit / promotion hold
+Code review found an important qualification in the alternate-observation stress test: the candidate model's goal vector is encoded once using the base sensor mapping, while alternate-observation evaluation targets are constructed using the alternate sensor mapping. Therefore the candidate's goal-relative coordinates are not expressed relative to the alternate condition's own encoded goal. The alternate-observation scores are a useful fixed-model sensor-shift stress result, but they do not cleanly establish goal-relative representation transfer under a correctly transformed goal reference.
+
+Decision: Sprint 1.1.5-C implementation and exact-head automated validation pass. Same-dynamics and changed-dynamics results are encouraging and reproducible within this preregistered synthetic experiment. Do **not** replace the production estimator yet. Before promotion, run a small follow-up with condition-correct goal encoding for alternate observations and an independent fresh replication (new seed ranges); keep the candidate frozen and do not tune against the already-opened evaluation seeds. No planner improvement, real-world transfer, or AGI claim is established.
