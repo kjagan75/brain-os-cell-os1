@@ -88,3 +88,12 @@ Also add a principled, explicitly bounded information-gain intervention policy c
 - Artifact from the earlier run included npm's informational preamble before JSON. The workflow now invokes the Node entry point directly so the next artifact is machine-readable JSON.
 
 - Current calibration evaluation protocol therefore contains 1,200 cases per split (200 seeds × 3 worlds × 2 difficulty strata). The stress stratum is a separate declared difficulty slice; it does not alter historical E2E-10/E2E-10.2 simulator defaults or evidence.
+
+
+## Expanded Bayesian comparison update — 2026-12-13
+
+- Expanded the initial 20-seed pilot to 200 independent seed clusters (4001–4200), preserving the same three worlds, two missingness conditions, candidate doses and 600 interventions per case.
+- Exact-head CI run #49077614316 passed, including all 24 unit/integration tests, existing benchmark and held-out checks, E2E-10.3 runner, and evidence retention.
+- Across 1,200 cases per policy (720,000 interventions per policy), mean absolute effect error was 0.029482 for random and 0.028988 for Bayesian information gain.
+- Paired seed-cluster error difference (random minus Bayesian) was +0.000494; 95% t interval [+0.000182, +0.000807], based on 200 clusters. This is a small but consistently positive advantage within the supplied finite hypothesis family; do not generalize beyond this task family.
+- The full numerical results are retained in `RESULTS-E2E-10.3-PILOT.md` and the workflow artifact.
