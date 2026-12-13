@@ -180,3 +180,28 @@ Interpretation guardrails:
 - This is a finite-horizon synthetic value-prediction diagnostic. It does not establish improved planning, real-world transfer, autonomous representation discovery or AGI.
 
 Status: implementation committed to the Sprint 1 branch; exact-head tests, CI/E2E and retained runner artifact inspection are pending.
+
+
+### Sprint 1.1.5-B — exact-head validation and retained evidence
+
+- Validated PR head `ba17c77384e6889c213cd80852ee12d8ef9637b6`.
+- BRAIN-OS CI run #49108295444 completed successfully. Sprint 1 integration tests, the end-to-end restart experiment and machine-readable evidence retention all passed.
+- E2E Research Validation run #49108295443 completed successfully; all eight E2E test jobs passed.
+- Downloaded and inspected artifact `brain-os-sprint1-evidence` (ID `16674105994`); the `stateActionRepresentation` object is present and includes the declared disjoint partitions and 5,760 observations (2,560 train; 1,280 selection; 1,920 untouched).
+
+Untouched-seed results (24 seeds; 1,920 state/action targets):
+| Representation | Features | MAE | RMSE |
+|---|---:|---:|---:|
+| Existing latent quadratic, per-action | 6 | 0.119658 | 0.150517 |
+| Goal-relative, per-action | 10 | **0.105997** | **0.133482** |
+| Pooled action-conditioned | 20 | 0.106551 | 0.134462 |
+
+- Goal-relative reduced untouched MAE by about 11.4% and RMSE by about 11.3% versus the existing latent quadratic baseline.
+- Action-conditioned reduced MAE by about 11.0% and RMSE by about 10.7% versus baseline, but did not outperform goal-relative on untouched seeds.
+- Selection partition had marginally selected action-conditioned (MAE 0.107982 vs 0.108944 for goal-relative); untouched results reversed that small ordering. Do not select or promote a model using the untouched partition.
+- Ablation of the selected action-conditioned model increased untouched MAE by 0.082813 when the goal-distance/radial feature group was zeroed, and by 0.014156 when state/action interaction features were zeroed. Removing the action main-effect alone changed MAE by only 0.000024. These are coefficient-zeroing predictive associations, not causal attribution or refitted ablation estimates.
+- Diagnostic interpretation: goal-relative distance/radial structure is the clearest predictive signal for this task; action effects appear more useful through state/action interactions than as a constant action main effect. The richer action-conditioned model did not justify its extra feature count over the simpler goal-relative candidate on untouched data.
+- The artifact reports pooled sample metrics, not per-seed paired confidence intervals. Therefore the numerical differences are descriptive; no statistical-significance claim is made.
+- No estimator, planner, memory gate or action-selection behavior was changed. No AGI, real-world transfer or improved-control claim is supported.
+
+Status: Sprint 1.1.5-B diagnostic implementation and exact-head validation are complete. Treat goal-relative representation as a promising research candidate only; do not replace/freeze the production estimator based on this single synthetic diagnostic. Next experiment should add per-seed paired metrics/uncertainty and test the compact goal-relative representation on a fresh preregistered seed set before any estimator change.
