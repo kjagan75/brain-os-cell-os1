@@ -46,6 +46,103 @@ Minimum acceptance:
 
 Key-Lock is the first compact test because it exercises perception, state representation, action consequences, memory, planning and feedback in one observable loop. Chess is a later scaling test, not the first acceptance gate.
 
+
+## 3A. Integrated-first implementation specification
+
+This section controls delivery. It supersedes any interpretation of M1/M2 as prerequisites that must finish before the first integrated program. Focused diagnostics such as E1.2.2 remain useful, but must not delay the thin end-to-end MVP.
+
+### Product shape
+- One TypeScript/Node.js application and one command-line entry point.
+- One embedded SQLite database; no network service, distributed runtime, GPU, Neo4j or LLM requirement.
+- One shared cognitive loop used by every task adapter.
+- One experiment/evaluation runner recording seeds, budgets, metrics and artifacts.
+- Modules are in-process components with explicit interfaces, not separately deployed agents.
+- Reuse existing code only after inspecting its contracts and tests. Do not wholesale merge historical branches or make the MVP depend on a stacked PR.
+
+### Minimal repository shape
+
+    src/
+      app.ts
+      core/contracts.ts
+      core/cognitive-loop.ts
+      core/runtime.ts
+      cognition/encoder.ts
+      cognition/representation.ts
+      cognition/episodic-memory.ts
+      cognition/knowledge-store.ts
+      cognition/world-model.ts
+      cognition/uncertainty.ts
+      cognition/curiosity.ts
+      cognition/planner.ts
+      cognition/learner.ts
+      storage/sqlite.ts
+      tasks/task-adapter.ts
+      tasks/key-lock/
+      evaluation/runner.ts
+      evaluation/metrics.ts
+    tests/unit/
+    tests/integration/
+    tests/e2e/
+
+This is a guide, not a file-count target. Combine files if that simplifies the first implementation. Do not create empty abstractions or speculative frameworks.
+
+### Shared data contracts
+Every module uses common, versioned contracts:
+- Observation: taskId, episodeId, step, raw observation, observedAt, provenance.
+- Representation: observationId, feature values, learned factor identifiers, encoderVersion.
+- ActionOption: actionId, parameters, environment-supplied legality, estimated cost.
+- Prediction: actionId, predicted next representation/outcome, uncertainty, support score, modelVersion.
+- Experience: observation, representation, selected action, observed result, goal progress, prediction error, seed, provenance.
+- Goal: observable success condition, constraints and budget.
+- Decision: selected action, alternatives considered, predicted outcomes, uncertainty and reason codes.
+
+No learner may read hidden simulator state, future observations, test labels or the task solution. The adapter exposes only the current observation, legal actions and result of an executed action.
+
+### SQLite persistence
+Use migrations and transactions. Initial tables cover episodes, observations, representations, actions, experiences, predictions, prediction errors, entities, relations, knowledge items, model versions and experiment runs. Persist provenance sufficient to reproduce a decision and identify which experiences updated a model. Keep experience history append-only; summaries may be rebuilt. A restart test must prove retained knowledge changes later predictions or decisions, not merely that database rows remain.
+
+### One shared cognitive cycle
+1. Receive and validate the current observation.
+2. Encode it using the current representation model.
+3. Retrieve relevant episodic and semantic knowledge.
+4. Enumerate legal actions from the environment.
+5. Predict each action's likely multi-step consequence using the world model and bounded planner.
+6. Estimate uncertainty and support; flag novelty, contradiction or distribution shift.
+7. Select an action balancing goal progress, cost, risk and information value. Weak support triggers a declared safe exploration/abstention rule.
+8. Execute only through the task adapter.
+9. Compare the observed result with the prediction and calculate prediction error.
+10. Update representation, world model, memory and confidence using only the verified outcome.
+11. Persist the complete experience and decision trace.
+12. Repeat until goal, budget or safety stop; report outcome and resource use.
+
+The first version may use online statistics, nearest-neighbour retrieval, linear/action-conditioned predictors and shallow bounded search. Prefer transparent baselines over sophisticated unvalidated models. Represent multi-step consequences even if the initial planning horizon is short.
+
+### First Key-Lock acceptance contract
+1. Clean start: initialise a new database and solve an unfamiliar generated instance without a task-specific answer, hand-authored route or hidden-state access.
+2. Complete loop: log observation, representation, prediction, action, result, update and stop reason.
+3. Learning: prediction error or task performance improves with experience on held-out instances relative to a declared no-learning baseline.
+4. Decision value: outcomes beat random and at least one simple conventional baseline under the same observation/action/compute budget. Prediction improvement alone does not count as decision improvement.
+5. Transfer: test held-out layouts and at least one changed combination/rule with no task-specific code change.
+6. Uncertainty: report calibration and support separately; unsupported states trigger declared safe behavior. Aggregate coverage alone is insufficient.
+7. Restart/reuse: restart the process; retained experience measurably affects a later prediction or decision.
+8. Reproducibility: fixed seeds, disjoint training/validation/untouched test sets, machine-readable results and exact commit recorded.
+9. Efficiency: report wall time, CPU, peak RAM, database size and interactions on the declared home machine.
+10. Regression: unit, integration and end-to-end suites pass on the exact candidate commit.
+
+A single successful episode is not acceptance. Report per-seed outcomes and confidence intervals where sample size permits. Keep claims limited to the tested synthetic environment.
+
+### Build order inside the single MVP
+A. Contracts, CLI, task adapter and SQLite migration.
+B. One cognitive loop with memory, simple predictor, uncertainty and action selection.
+C. Outcome-driven updates and restart/reuse.
+D. Bounded multi-step planning and information-seeking choice.
+E. Held-out evaluation, baselines, artifact and resource report.
+
+Every step lands in the same integrated application and keeps the previous end-to-end path runnable. This is implementation order, not a sequence of separate products.
+
+### Explicit non-goals for the first MVP
+No chess, Thirukkural, general web research, autonomous code modification, multi-agent swarm, deep neural network, biologically inspired neuron substrate, GPU, LLM dependency or AGI claim. Add these only after the same core passes the first task and the next task can use the shared adapter/contracts.
+
 ## 4. Shared cognitive architecture
 
 Keep each component small, explicit and replaceable. All components must exchange typed observations, predictions, actions, outcomes, provenance and uncertainty.
@@ -100,34 +197,44 @@ At plan creation, PR #135 is open/draft/unmerged at head `897f3806f5fb030c33bb37
 
 **Exit:** one plan identifies the target outcome, shared architecture, evidence status, gates and ordered research increments.
 
-### M1 — Finish the current Sprint 1 uncertainty/support diagnosis
-**Next increment: E1.2.2 continuous uncertainty and support diagnostic.**
-- Refresh PR #135 head and exact-head CI/E2E status before work.
-- Inspect and parse the latest retained E1.2.1 artifact.
-- Freeze production and candidate estimators, planner, memory gate and action policy.
+### M1 — Build the integrated Key-Lock MVP (highest priority)
+
+Build the first complete program according to Section 3A. This is the earliest user-visible outcome and must not wait for E1.2.2, E2 or E3 to finish.
+
+- Inspect existing runtime, SQLite, memory and Sprint 1 code for reusable components and their exact contracts; reuse selectively.
+- Define shared contracts and one task adapter; implement all core modules as thin in-process components.
+- Connect the complete cognitive loop, outcome-driven updates and persistent restart.
+- Include a simple predictor, explicit uncertainty/support behavior and bounded multi-step action evaluation.
+- Run a clean-start Key-Lock end-to-end episode, then a reproducible held-out suite with random and conventional baselines.
+- Retain the full decision trace, machine-readable metrics and resource profile.
+- Keep existing PRs/branches untouched; implement on a fresh, clearly scoped branch from a chosen stable base after checking its exact-head tests.
+
+**Exit:** all acceptance criteria in Section 3A pass, or the failure is precisely measured and retained as the next improvement target. Do not call a partial pass an integrated success.
+
+### M2 — Improve the weakest measured capability in the integrated loop
+
+Use M1 evidence to select one bottleneck only: representation, prediction, support/uncertainty, planning, exploration, memory retrieval or persistence. Make one controlled change at a time.
+
+- Preserve a frozen baseline and untouched test partition.
+- Compare equal experience/action/compute budgets against the baseline and simple alternatives.
+- Require improvement in end-to-end task outcome or transfer, not only an internal metric.
+- Keep regression tests and the original end-to-end benchmark runnable.
+
+**Exit:** reproducible improvement in the chosen capability without material regression elsewhere. Otherwise reject or revise the candidate.
+
+### M3 — Complete targeted uncertainty and decision-value diagnostics (parallel, non-blocking)
+
+E1.2.2 remains valuable, but it no longer blocks the integrated MVP.
+
+- Refresh PR #135 head and exact-head CI/E2E status before any experiment based on it.
+- Keep production and candidate estimators, planner, memory gate and action policy frozen for the diagnostic.
 - Measure residuals against continuous goal-relative radius, nearest-neighbour distance, effective local support, action, predicted uncertainty and interval width.
-- Report calibration only on supported queries separately from support-envelope/abstention rates.
-- Separate naturally distributed evaluation from deliberately region-stratified diagnostic sampling.
-- Use fresh, disjoint calibration, validation and untouched test seeds.
-- Add tests, reproducible runner, retained artifact and plan/results notes.
+- Report natural-distribution evaluation separately from region-stratified diagnostic sampling.
+- Separate calibration on supported queries from support-envelope/abstention rates.
+- Use fresh, disjoint calibration, validation and untouched seeds.
+- Record how findings apply to the MVP uncertainty module; do not automatically transplant a candidate estimator.
 
-**Exit:** a reproducible explanation of where uncertainty is miscalibrated and where estimates lack support. This diagnostic alone cannot promote a model.
-
-### M2 — Demonstrate decision value, not just prediction accuracy
-- After M1 identifies and resolves the measurement issue, run E2 shadow evaluation and E3 equal-budget intervention/policy comparison.
-- Compare model-only, memory-assisted, random and simple conventional baselines on paired untouched seeds.
-- Measure action changes, task outcomes, sample efficiency, uncertainty, abstentions and transfer stress.
-- Keep the existing production policy authoritative unless a predeclared promotion gate passes.
-
-**Exit:** a statistically meaningful decision improvement on held-out cases, no material regression under declared shifts, and reproducible evidence. If it fails, retain the negative result and revise the hypothesis.
-
-### M3 — Deliver the first small end-to-end Key-Lock system
-- Reuse the strongest validated runtime, memory and learning components; do not merge whole diverged branches by default.
-- Implement the minimum shared loop in Section 3, with SQLite persistence and restart.
-- Keep the task environment small and observable; do not add chess or language complexity yet.
-- Include a baseline suite, held-out instances and equal-budget comparisons.
-
-**Exit:** a user can give a new bounded Key-Lock task, observe the system learn and act, inspect why it acted, restart it, and verify that learned experience changes subsequent behavior.
+**Exit:** reproducible evidence explaining calibration and support failure modes. No estimator promotion without the normal scientific gates.
 
 ### M4 — Test representation discovery, causal learning and transfer
 - Remove supplied latent features/rules where feasible; learner sees only observations and actions.
@@ -217,6 +324,8 @@ Do not run several overlapping research tracks merely to show activity. Parallel
 
 ## 11. Immediate next action
 
-Start **M1 / E1.2.2 continuous uncertainty and support diagnostic** on the current Sprint 1 research branch after refreshing its head, exact-head checks and latest artifact. Keep all estimators and policy frozen. Do not start E2/E3 until the diagnostic explains the support/calibration failure and a predeclared decision gate is agreed.
+Start **M1: integrated Key-Lock MVP**. First audit the current stable runtime/SQLite/Sprint 1 foundations and choose a clean base commit; then create one implementation branch and build the single application to the Section 3A contracts. Do not wait for E1.2.2 or complete E2/E3 research first. Keep E1.2.2 as a separate frozen diagnostic that can inform the uncertainty module without blocking the MVP. No existing PR is merged, closed, retargeted or approved without explicit user approval.
 
-**The near-term success measure is not “AGI achieved.” It is one small, reproducible, restartable learning system that improves on fair baselines and then transfers to a second structurally different task.**
+The first demo should run with one documented command from a clean database, print decisions and outcomes, save experience, restart and show retained learning being reused. The first report must include baseline comparisons and actual held-out metrics, not just a successful demonstration.
+
+**The near-term success measure is one small, reproducible, restartable integrated learner that improves on fair baselines. Only then expand the same core to a second structurally different task. AGI remains the research ambition, not a current claim.**
