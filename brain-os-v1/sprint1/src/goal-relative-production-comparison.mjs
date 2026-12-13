@@ -31,7 +31,7 @@ function feature(z,goal){
 }
 function quadratic(x,m){return x.reduce((s,v,i)=>s+v*m[i],0);}
 
-class FrozenGoalRelativeModel{
+export class FrozenGoalRelativeModel{
   constructor(rows,{goal,ridge=0.1,stateBandwidth=0.22,limit=48,maxNormalizedDistance=3,minEffectiveSupport=3}={}){
     this.goal=[...goal];this.ridge=ridge;this.stateBandwidth=stateBandwidth;this.limit=limit;
     this.maxNormalizedDistance=maxNormalizedDistance;this.minEffectiveSupport=minEffectiveSupport;
