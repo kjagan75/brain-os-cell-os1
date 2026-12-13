@@ -1,6 +1,6 @@
 # Sprint 0 stable-baseline consolidation status
 
-Date: 2026-12-13
+Date: 2026-12-13\n\nFinal status: merged to main as PR #134. Main commit: dbfe9019b064be7f3d26e0fe8cc183470c5b1054. Fresh BRAIN-OS CI run #49080454112 and E2E Research Validation run #49080454134 both completed successfully.
 
 ## Scope
 

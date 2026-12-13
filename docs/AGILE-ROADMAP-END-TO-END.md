@@ -1,14 +1,14 @@
 # BRAIN-OS Agile Roadmap — End-to-End First
 
-Status: active delivery plan, updated 2026-12-13. All three E2E-10.3 experimental modules are implemented and have passed their pilot empirical gates. Latest 200-seed policy validation is recorded in `RESULTS-E2E-10.3-PILOT.md`.
-Current integration point: PR #132, branch `brain-os-e2e-10-3-calibration-missingness`.
-Baseline: E2E-10 v0.1 and E2E-10.2 are frozen historical evidence. Do not rewrite or duplicate them.
+Status: active delivery plan, updated 2026-12-13. Sprint 0 is complete: PR #134 was merged to main at dbfe9019b064be7f3d26e0fe8cc183470c5b1054; fresh BRAIN-OS CI and E2E research validation both passed. Sprint 1 implementation is on branch sprint-1/integrated-learning-loop and awaits exact-head CI review. The earlier PR #132 references below are historical experiment records, not current integration status.
+Current integration point: sprint-1/integrated-learning-loop.
+Baseline: E2E-4 through E2E-10.3 are retained as the stable research baseline. E2E-10 v0.1 and E2E-10.2 remain frozen historical evidence; do not rewrite or duplicate them.
 
 ## Delivery principle
 
 Prefer one working end-to-end cognitive loop over many disconnected demonstrations. Reuse stable E2E-10 mechanisms and tests; add only the missing E2E-10.3 capabilities. Keep experiments isolated, reproducible, low-resource, and runnable locally on a normal home machine. Preserve failed runs and negative findings. No merge to the parent branch or main without explicit approval.
 
-## Sprint 0 — Close E2E-10.3 experimental gaps
+## Sprint 0 — Historical E2E-10.3 experimental closeout (completed by PR #134)
 
 ### Existing evidence / completed
 - E2E-10 v0.1 and E2E-10.2 benchmark, learner, synthetic worlds, intervention API, SQLite restart test, held-out evaluation and evidence remain the baseline.
@@ -89,5 +89,5 @@ Acceptance: the integrated loop works without manually stitching separate demos;
 - Do not restart BRAIN-OS or replace the current stable E2E-10 baseline.
 - Do not duplicate existing causal learner, three-world simulator, intervention API, SQLite restart, seed audit, abstention, held-out evaluation or reporting. Extend/reuse them.
 - Do not claim open-world discovery, human-level intelligence, AGI, or real-world causal validity from bounded synthetic experiments.
-- Do not merge PR #132, PR #133, parent PRs, or change main without explicit approval.
-- Keep PR #133 documentation-only and stacked on PR #132; reconcile it after the roadmap is committed.
+- Do not merge the Sprint 1 feature branch without exact-head CI, evidence review and explicit user approval.
+- Keep Sprint 1 changes isolated until the end-to-end loop and restart evidence are reviewed.
