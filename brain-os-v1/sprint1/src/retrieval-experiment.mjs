@@ -17,7 +17,7 @@ function addMemoryBank(agent,seeds,steps=40){
 }
 function predictionScore(agent,seeds,config,steps=40,environment={}){
  let model=0,memory=0,retrieved=0,n=0;
- for(const seed of seeds){const env=createEpisode(seed);let obs=env.observe();
+ for(const seed of seeds){const env=createEpisode(seed,environment);let obs=env.observe();
   for(let i=0;i<steps;i++){const action=ACTIONS[(i*3+seed)%ACTIONS.length],next=env.step(action),z=agent.encode(obs),target=agent.encode(next);
    const b=agent.model.predict(z,action).mean,m=agent.predictWithMemory(z,action,config);
    model+=b.reduce((s,v,j)=>s+Math.abs(v-target[j]),0)/2;
