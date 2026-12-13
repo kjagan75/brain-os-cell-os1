@@ -13,6 +13,10 @@ function canonicalEntities(entities){
 /** Canonical relational state. Entity IDs are used only to resolve edges and are never encoded. */
 export function encodeRelationalObservation(observation){
  if(!observation||typeof observation!=="object")throw new TypeError("observation is required");
+ // Canonical predictions are valid future inputs to the same model.
+ if(observation.schemaVersion===1&&Array.isArray(observation.entities)&&Array.isArray(observation.relations)&&Array.isArray(observation.constraints)){
+  return clone({schemaVersion:1,entities:observation.entities,relations:observation.relations,constraints:observation.constraints,environment:observation.environment??{}});
+ }
  const entities=observation.entities??[];
  requireArray(entities,"entities");
  const idToIndex=new Map();
@@ -35,7 +39,7 @@ export function encodeRelationalObservation(observation){
   if(!c||typeof c.type!=="string"||!c.type)throw new TypeError("constraints require a type");
   return {type:c.type,subject:c.subject==null?null:remap.get(idToIndex.get(c.subject)),attributes:sorted(c.attributes??{})};
  }).sort((a,b)=>stable(a).localeCompare(stable(b)));
- return {entities:normalizedEntities,relations:normalizedRelations,constraints:normalizedConstraints,
+ return {schemaVersion:1,entities:normalizedEntities,relations:normalizedRelations,constraints:normalizedConstraints,
   environment:sorted(observation.environment??{})};
 }
 export function relationalStateKey(observation){return stable(encodeRelationalObservation(observation));}
