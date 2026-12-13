@@ -39,7 +39,8 @@ export function createRobustTask(family,seed,{distractors=4}={}){
   const targetId=ids[targetIndex];
   const objects=ids.map((id,i)=>({id,type:spec.type,node:i===targetIndex?targetNode:decoys[i<targetIndex?i:i-1],
     attributes:family==='key'?{collected:false}:family==='switch'?{active:false}:family==='pressure'?{occupied:false}:{pushed:false}}));
-  const observation={start,goal,edges,gate:{open:false},objects:shuffle(objects,random)};
+  const orderedObjects=shuffle(objects,random),doors=shuffle(orderedObjects.map(object=>({id:'door-'+object.id,node:object.node,open:false})),random);
+  const observation={start,goal,edges,doors,objects:orderedObjects};
   const gateNode=targetNode;let terminal=false;
   const blockerNode=()=>family==='blocker'?observation.objects.find(o=>o.id===targetId)?.node:null;
   return {
@@ -48,8 +49,8 @@ export function createRobustTask(family,seed,{distractors=4}={}){
     step(action){
       if(terminal)return {observation:clone(observation),done:true,changed:false,reward:1};
       if(action==='move-to-goal'){
-        const blocked=new Set();if(family==='blocker'){const node=blockerNode();if(node===gateNode)blocked.add(node);}
-        else if(!observation.gate.open)blocked.add(gateNode);
+        const blocked=new Set(),criticalDoor=observation.doors.find(door=>door.node===gateNode);
+        if(!criticalDoor?.open||(family==='blocker'&&blockerNode()===gateNode))blocked.add(gateNode);
         terminal=reachable(observation.edges,observation.start,observation.goal,blocked);
         return {observation:clone(observation),done:terminal,changed:false,reward:terminal?1:0};
       }
@@ -66,12 +67,17 @@ export function createRobustTask(family,seed,{distractors=4}={}){
               !observation.objects.some(other=>other.id!==object.id&&other.node===node));
             object.node=leaves[0]??object.node;object.attributes.pushed=true;
           }
-          if(family!=='blocker')observation.gate.open=true;changed=true;
+          const criticalDoor=observation.doors.find(door=>door.node===gateNode);if(criticalDoor)criticalDoor.open=true;changed=true;
         }
       }
       return {observation:clone(observation),done:false,changed,reward:0};
     }
   };
+}
+function objectsOnCriticalDoors(observation,type){
+  const articulation=new Set(startGoalArticulationNodes(observation));
+  const criticalDoorNodes=new Set(observation.doors.filter(door=>articulation.has(door.node)).map(door=>door.node));
+  return observation.objects.filter(object=>object.type===type&&criticalDoorNodes.has(object.node));
 }
 function interventions(observation,random){const actions=[];for(const object of observation.objects)for(const verb of verbs)actions.push({targetId:object.id,verb});return shuffle(actions,random);}
 export class RobustRuleModel{
@@ -81,8 +87,8 @@ export class RobustRuleModel{
     for(const action of interventions(environment.observe(),seededRandom(seed))){
       if(used>=maxActions)break;const before=environment.observe(),result=environment.step(action);used++;
       if(!result.changed)continue;const object=before.objects.find(item=>item.id===action.targetId),goal=environment.step('move-to-goal');used++;
-      if(goal.done){if(!startGoalArticulationNodes(before).includes(object.node))throw new Error('Causal object was not on a start-goal articulation node');
-        this.schemas.set(object.type,{entityType:object.type,verb:action.verb,selector:'object-on-start-goal-articulation-node',
+      if(goal.done){if(!objectsOnCriticalDoors(before,object.type).some(candidate=>candidate.id===object.id))throw new Error('Causal object was not colocated with a start-goal articulation door');
+        this.schemas.set(object.type,{entityType:object.type,verb:action.verb,selector:'object-on-start-goal-articulation-door',
           evidenceCount:(this.schemas.get(object.type)?.evidenceCount??0)+1});this.evidence++;
         return {discovered:true,entityType:object.type,verb:action.verb,actionsUsed:used};}
     }return {discovered:false,actionsUsed:used};
@@ -92,7 +98,7 @@ export class RobustRuleModel{
   static restore(snapshot){if(snapshot?.schemaVersion!==1||!Array.isArray(snapshot.schemas))throw new TypeError('Invalid robust model snapshot');return new RobustRuleModel(snapshot);}
   solveFrozen(environment,{maxActions=6}={}){
     if(!this.frozen)throw new Error('Frozen transfer requires a frozen model');const observation=environment.observe();
-    for(const [type,schema] of this.schemas){const candidates=observation.objects.filter(o=>o.type===type&&startGoalArticulationNodes(observation).includes(o.node));
+    for(const [type,schema] of this.schemas){const candidates=objectsOnCriticalDoors(observation,type);
       if(candidates.length!==1)continue;if(maxActions<2)return {success:false,actionsUsed:0,reason:'budget-too-small'};
       environment.step({targetId:candidates[0].id,verb:schema.verb});const goal=environment.step('move-to-goal');
       return {success:goal.done,actionsUsed:2,reason:goal.done?'frozen-structural-transfer':'selected-candidate-failed'};}
