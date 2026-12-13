@@ -83,7 +83,7 @@ test("Sprint 1 runner retains the complete repeated-rollout per-seed JSON eviden
       cwd: sprintDir,
       env: { ...process.env, BRAIN_OS_SPRINT1_DB: database },
       encoding: "utf8",
-      timeout: 120000
+      timeout: 300000
     });
     const output = JSON.parse(stdout);
     const diagnostic = output.repeatedRolloutTargetVariance;
@@ -94,6 +94,12 @@ test("Sprint 1 runner retains the complete repeated-rollout per-seed JSON eviden
     assert.equal(diagnostic.perSeed.length, 24);
     assert.ok(diagnostic.perSeed.every(pair => pair.returns.length === 20));
     assert.ok(diagnostic.perSeed.every(pair => Number.isFinite(pair.continuationVariance)));
+    const replication = output.goalRelativeIndependentReplication;
+    assert.ok(replication, "runner JSON must include the fresh C.1 replication");
+    assert.deepEqual(replication.protocol.trainingSeeds, Array.from({ length: 32 }, (_, i) => 18400 + i));
+    assert.deepEqual(replication.protocol.sameDynamicsSeeds, Array.from({ length: 24 }, (_, i) => 18500 + i));
+    assert.deepEqual(replication.protocol.changedDynamicsSeeds, Array.from({ length: 24 }, (_, i) => 18600 + i));
+    assert.deepEqual(replication.protocol.alternateObservationSeeds, Array.from({ length: 24 }, (_, i) => 18700 + i));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
