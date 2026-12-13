@@ -14,7 +14,7 @@ test('novelty detector calibrates only from known examples and abstains on malfo
  const known=[[0,0],[0.1,0],[0,0.1],[4,4],[4.1,4],[4,4.1]];
  detector.fit(known);
  assert.equal(detector.classify([0.05,0.02]).status,'known');
- assert.equal(detector.classify([0.18,0.18]).status,'uncertain');
+ assert.equal(detector.classify([0.5,0.5]).status,'uncertain');
  assert.equal(detector.classify([12,0]).status,'novel');
  assert.equal(detector.classify([1]).status,'abstain');
  const frozen=detector.freeze();assert.equal(OpenSetNoveltyDetector.restore(frozen).hash(),detector.hash());

@@ -1,4 +1,4 @@
-import { expectedInformationGain, updateHypotheses } from './active-exploration.mjs';
+import { expectedInformationGain } from './active-exploration.mjs';
 
 const clone=value=>JSON.parse(JSON.stringify(value));
 export class CausalExperimentDesigner {
@@ -31,12 +31,21 @@ export class CausalExperimentDesigner {
   observeMatchedResult({pair,controlOutcome,treatmentOutcome,episodeId,contextKey}) {
     if(this.#frozen) throw new Error('Causal experiment designer is frozen');
     if(!pair?.control||!pair?.treatment||pair.control.contextKey!==pair.treatment.contextKey||contextKey!==pair.control.contextKey||episodeId==null) throw new TypeError('Matched intervention context and episode provenance are required');
-    const experiment={id:pair.id};
     const outcome=controlOutcome+'|'+treatmentOutcome;
-    const update=updateHypotheses(this.#hypotheses,experiment,outcome);
-    this.#evidence.push({pairId:pair.id,controlId:pair.control.id,treatmentId:pair.treatment.id,controlOutcome,treatmentOutcome,contextKey,episodeId:String(episodeId),informative:update.status==='updated'});
-    this.#hypotheses=update.hypotheses;
-    return {status:update.status,hypotheses:clone(this.#hypotheses),evidenceCount:this.#evidence.length};
+    const posterior=this.#hypotheses.map(h=>{
+      const control=h.predictions?.[pair.control.id],treatment=h.predictions?.[pair.treatment.id];
+      if(control===undefined||treatment===undefined) throw new TypeError('Hypothesis lacks matched intervention predictions');
+      const distribution=value=>typeof value==='string'?{[value]:1}:value;
+      const likelihood=Object.entries(distribution(control)).reduce((sum,[c,cp])=>{
+        return sum+cp*(distribution(treatment)[treatmentOutcome]??0)*(c===controlOutcome?1:0);
+      },0);
+      return {...h,weight:h.weight*likelihood};
+    });
+    const total=posterior.reduce((sum,h)=>sum+h.weight,0);
+    const status=total>0?'updated':'inconsistent-evidence';
+    if(total>0) this.#hypotheses=posterior.map(h=>({...h,weight:h.weight/total}));
+    this.#evidence.push({pairId:pair.id,controlId:pair.control.id,treatmentId:pair.treatment.id,controlOutcome,treatmentOutcome,contextKey,episodeId:String(episodeId),informative:status==='updated'});
+    return {status,hypotheses:clone(this.#hypotheses),evidenceCount:this.#evidence.length};
   }
   get posterior() { return clone(this.#hypotheses); }
   get evidence() { return clone(this.#evidence); }

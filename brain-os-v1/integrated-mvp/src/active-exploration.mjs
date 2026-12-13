@@ -36,14 +36,11 @@ export function expectedInformationGain(hypotheses,experiment) {
   const prior=normalize(hypotheses);
   const distribution=outcomeDistribution(prior,experiment);
   const predictiveEntropy=entropy([...distribution.values()]);
-  let expectedConditional=0;
-  for(const [outcome,p] of distribution) {
-    if(p===0) continue;
-    const posterior=prior.map(h=>({...h,weight:h.weight*likelihood(h,experiment,outcome)}));
-    const total=posterior.reduce((sum,h)=>sum+h.weight,0);
-    if(total===0) continue;
-    expectedConditional+=p*entropy(posterior.map(h=>h.weight/total));
-  }
+  const expectedConditional=prior.reduce((sum,h)=>{
+    const model=h.predictions?.[experiment.id];
+    if(model===undefined) throw new TypeError('Missing hypothesis prediction');
+    return sum+h.weight*(typeof model==='string'?0:entropy(Object.values(model)));
+  },0);
   return Math.max(0,predictiveEntropy-expectedConditional);
 }
 export function predictiveUncertainty(hypotheses,experiment) {
