@@ -1,6 +1,6 @@
 # Sprint 1.1.5 — Value representation and uncertainty decomposition
 
-Status: Sprint 1.1.5-A is implemented and its exact-head CI/E2E plus retained JSON evidence were inspected and accepted. Sprint 1.1.5-B implementation is now wired into the runner with automated tests; exact-head CI/E2E and full-artifact review are pending. Sprint 1.1.4 remains a diagnostic milestone, not a planner improvement. Keep PR #135 draft/open and model-only planning authoritative.
+Status: Sprint 1.1.5-A/B and E1.1 have validated exact-head evidence; E1 failed its promotion gate, E1.1 validated paired affine normalization with subgroup calibration caveats, and E1.2 conditional calibration implementation is submitted for exact-head validation. Sprint 1.1.4 remains diagnostic, not a planner improvement. Keep PR #135 draft/open and model-only planning authoritative.
 
 ## Research question
 
@@ -343,3 +343,13 @@ See `SPRINT-1.1.5-E-PLAN.md` for the preregistered staged plan.
 - Aggregate held-out coverage was 88.96% candidate vs 90.00% production. Some action/region subgroups remain around 86.70%; conditional uncertainty calibration remains open.
 - E1.1 validates paired affine normalization only for this synthetic linear sensor transformation. Unpaired/nonlinear sensor shift is untested. E2/E3 remain blocked. No production estimator or action-selection changes.
 - Next: E1.2 conditional calibration using fresh calibration and untouched confirmatory seed partitions, frozen before test.
+
+
+## Sprint 1.1.5-E1.2 — conditional uncertainty calibration (13 Dec 2026)
+
+- Added action × goal-relative-region uncertainty scales for the five actions and near/middle/far regions, calibrated independently for production and candidate.
+- Fixed region boundaries: near <0.5, middle 0.5–<1.0, far >=1.0. Cells with fewer than 60 calibration samples use the global pooled 90% residual quantile; every cell records its sample count and source.
+- Frozen E1.1 training/alignment partitions are deterministically reused only to reconstruct the unchanged estimators and affine map. Fresh E1.2 calibration seeds 20000–20023, validation 20050–20065 and untouched test 20100–20123 are disjoint.
+- New code, tests, runner and exact-head artifact job are committed on PR #135. Exact-head CI/E2E and untouched artifact review are pending; no E1.2 calibration result is claimed yet.
+- Required evidence: aggregate, action, region and all 15 action-region subgroup coverage and mean interval width; support/sample counts; pooled fallback frequency; candidate vs production; compare interval widths against pooled-only fallback.
+- Estimator weights/features, planner, memory gate and action selection remain unchanged. E2/E3 remain blocked pending E1.2 review; PR #135 remains draft/unmerged.
