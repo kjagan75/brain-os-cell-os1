@@ -11,9 +11,19 @@ function validateItems(items) {
 export function fitIsotonicCalibrator(items) {
   validateItems(items);
   const sorted = [...items].sort((a,b) => a.confidence - b.confidence);
-  const blocks = [];
+  const tied = [];
   for (const item of sorted) {
-    blocks.push({ upper: item.confidence, count: 1, positives: item.correct ? 1 : 0 });
+    const previous = tied[tied.length - 1];
+    if (previous && previous.upper === item.confidence) {
+      previous.count += 1;
+      previous.positives += item.correct ? 1 : 0;
+    } else {
+      tied.push({upper:item.confidence,count:1,positives:item.correct ? 1 : 0});
+    }
+  }
+  const blocks = [];
+  for (const item of tied) {
+    blocks.push({...item});
     while (blocks.length > 1) {
       const right = blocks[blocks.length - 1];
       const left = blocks[blocks.length - 2];
