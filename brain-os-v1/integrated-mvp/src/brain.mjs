@@ -23,7 +23,7 @@ export class BrainOS {
   }
   observe(observation) {
     for(const cell of observation.visible) this.map.set(keyOf(cell.x,cell.y),cell.type);
-    this.map.set(keyOf(...observation.position),observation.hasKey?"floor":"start");
+    const currentKey=keyOf(...observation.position);\n    if(this.map.get(currentKey)!=="key") this.map.set(currentKey,observation.hasKey?"floor":"start");
   }
   neighbors(position) {
     return ACTIONS.map(action=>{const [dx,dy]=delta[action];return {action,position:[position[0]+dx,position[1]+dy]};});
