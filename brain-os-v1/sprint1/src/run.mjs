@@ -12,7 +12,8 @@ if (!agent.restore()) {
 }
 const explainedVariance = agent.pca.explainedVariance;
 const prediction = evaluatePredictionError(agent, { seed: 9001, steps: 100 });
-const policy = [];\nconst goalTransfer = evaluateGoalTransfer(agent);
+const policy = [];
+const goalTransfer = evaluateGoalTransfer(agent);
 for (let seed = 9100; seed < 9120; seed += 1) {
   const learned = evaluateGoalPolicy(agent, { seed, steps: 35, goalObservation });
   const random = evaluateRandomPolicy(agent, { seed, steps: 35, goalObservation });
