@@ -46,6 +46,28 @@ The audit checks:
 
 Machine-readable benchmark and audit JSON files are retained by CI for 90 days.
 
+## Measured result on exact benchmark run
+
+Run #49169586957 (head `c7bf7f97af271e8ab4a5018c04bd3971f3d239d4`) completed the C.4.3 integration, C.4.4 planner, C.4.5 benchmark and C.4.6 audit steps successfully.
+
+- Training: 16 repeated episodes on one fixed layout; 304 intervention records.
+- Discovered dependencies: `key|interact → switch|activate → lever|pull`.
+- Held-out evaluation: 80 disjoint seeds across all four topology generators.
+- Learned planner: 80/80 successes (100%); mean 7.1125 actions.
+- Random ordering: 15/80 (18.75%); mean 11.5625 actions.
+- Shortest-path-distance-ordered intervention baseline: 15/80 (18.75%); mean 11.5875 actions.
+- Paired success advantage: +0.8125 over each baseline; bootstrap 95% CI [0.725, 0.900].
+- Paired action difference: −4.45 vs random (95% CI [−5.00, −3.8875]); −4.475 vs shortest-path ordering (95% CI [−5.00, −3.9375]).
+- Every held-out task had multiple enumerated routes; mean enumerated routes 2.75.
+- Frozen model SHA-256 remained `fa3a25143c4558dd869c834f0ef6759141e53a6b7d6c880f598baa39808cc6b4` across a separate-process restore and held-out evaluation.
+- Independent audit passed seed separation, paired evaluation, budget, hidden-program separation, frozen-model immutability and restart checks.
+
+### Interpretation boundary
+
+The learner saw supplied symbolic object categories, visible states, entity references and node locations. It was trained on repeated episodes from one layout, then transferred to unseen seeds and four generated topology families. This is a finite symbolic compositional transfer result, not open-world causal discovery.
+
+The shortest-path comparator is graph-distance-ordered intervention selection. Because the environment has no physical movement actions, it is not a full navigation baseline. Route enumeration is verified independently; route choice does not currently constrain the environment's action execution.
+
 ## Acceptance and interpretation
 
 C.4 is complete only if the generated-environment causal-discovery tests, three-step planner integration tests, held-out benchmark, restart verification, methodology audit, and all required CI jobs pass.
