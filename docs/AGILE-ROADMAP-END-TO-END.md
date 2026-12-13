@@ -1,6 +1,6 @@
 # BRAIN-OS Agile Roadmap — End-to-End First
 
-Status: active delivery plan, updated 2026-12-13. Exact-head CI now includes all three E2E-10.3 experiment modules.
+Status: active delivery plan, updated 2026-12-13. All three E2E-10.3 experimental modules are implemented and have passed their pilot empirical gates. Latest 200-seed policy validation is recorded in `RESULTS-E2E-10.3-PILOT.md`.
 Current integration point: PR #132, branch `brain-os-e2e-10-3-calibration-missingness`.
 Baseline: E2E-10 v0.1 and E2E-10.2 are frozen historical evidence. Do not rewrite or duplicate them.
 
@@ -13,27 +13,31 @@ Prefer one working end-to-end cognitive loop over many disconnected demonstratio
 ### Existing evidence / completed
 - E2E-10 v0.1 and E2E-10.2 benchmark, learner, synthetic worlds, intervention API, SQLite restart test, held-out evaluation and evidence remain the baseline.
 - PR #132 fixes the isotonic PAVA test expectation, raw-probability ECE/Brier calculation, log-loss boundary clipping, and tied-confidence pooling.
-- Exact-head GitHub Actions run #29 for commit `078c6a8ba184ab7e96377c5862c724e56b8161ef` passed the existing unit/integration, benchmark, held-out validation and evidence-retention workflow. This is branch CI success, not completion of the new E2E-10.3 statistical gates.
+- Exact-head GitHub Actions run #49077614316 for commit `a2778cf11a450ded1bb80d0ee2b73d54698125b2` passed all 24 unit/integration tests, the existing benchmark, E2E-10.2 held-out validation, the E2E-10.3 runner and evidence retention.
 
-### Workstream A — Calibration (implementation staged; evidence gate not passed)
-- The first calibration/final split produced only correct predictions in both sets (600/600 each). The resulting one-class isotonic mapping is degenerate and cannot establish probability calibration. A test now blocks this false-positive claim. Add a predeclared difficulty-stratified stress slice with independent calibration/final seeds before accepting this workstream.
+### Workstream A — Calibration (implemented; pilot evidence gate passed)
+- The baseline-only stratum had no errors, so a predeclared high-noise stress stratum (120 interventions, noise scale 5) was added alongside the unchanged baseline stratum (600 interventions, noise scale 1). Both use disjoint calibration/final seeds.
+- Calibration set: 1,180 correct / 20 incorrect. Final set: 1,182 correct / 18 incorrect. Raw-to-calibrated Brier: 0.196341 → 0.014666; paired bootstrap 95% delta interval [-0.200729, -0.163184].
+- The calibration claim is limited to this declared synthetic difficulty mixture; do not generalize to real-world calibration.
 - Use calibration seeds 2001–2200 and untouched final evaluation seeds 3001–3200.
 - Fit isotonic calibration only on calibration outcomes; preserve raw confidence.
 - Evaluate raw and calibrated predictions on identical final cases using ECE, Brier score, log loss, reliability bins, class balance, Wilson accuracy intervals and paired uncertainty for Brier-score change.
 - Do not claim success unless the predeclared proper-score gate passes. Retain a negative result if calibration worsens or is unstable.
 
-### Workstream B — MNAR missing-outcome robustness (implementation and pilot report staged)
+### Workstream B — MNAR missing-outcome robustness (implemented; pilot sensitivity gate passed)
+- All six world/condition cells report arm-specific observation rates and complete-case bias. Under the predeclared ±0.5 pattern-mixture range, 100% of pilot conclusions remained stable; the abstention-on-sign-change unit test also passes.
 - Keep the existing MCAR and value-dependent missingness worlds as comparators.
 - Report observation rates by intervention arm, world and condition.
 - Quantify complete-case effect-estimate bias against simulator truth in evaluator-only output.
 - Add a predeclared pattern-mixture sensitivity range for unobserved outcomes. If the causal conclusion changes inside that range, return sensitivity-dependent / undetermined.
 - Keep missing outcomes, latent variables, simulator truth and missingness equations out of learner inputs. MCAR is the negative control.
 
-### Remaining workstream C — Bounded Bayesian information-gain selection
+### Workstream C — Bounded Bayesian information-gain selection (implemented; expanded 200-seed pilot passed)
 - Replace the existing adaptive sample-balancing heuristic as the E2E-10.3 target; do not rename it Bayesian.
 - Define and document the finite three-world hypothesis family and likelihood/noise assumptions.
 - Maintain a posterior using learner-visible observations only. Calculate expected posterior entropy reduction for candidate interventions, including missing-outcome probability.
-- Compare with seeded random selection using identical candidate sets, intervention counts, paired seeds and common random numbers where valid.
+- Compare with seeded random selection using identical candidate sets, 600 interventions per case, 200 paired seed clusters (4001–4200) and common random numbers where valid.
+- Expanded result: 1,200 cases per policy; mean absolute effect error 0.029482 random vs 0.028988 Bayesian. Paired random-minus-Bayesian difference +0.000494; 95% t interval [+0.000182, +0.000807]. This is a small advantage within the supplied finite family, not a general active-learning claim.
 - Report posterior classification, effect error, coverage, calibration, paired differences and uncertainty. No assumed policy superiority.
 
 ### Sprint 0 exit gate
@@ -45,7 +49,7 @@ Prefer one working end-to-end cognitive loop over many disconnected demonstratio
 - Exact-head CI and evidence artifact pass, including the dedicated E2E-10.3 runner. Machine-readable evidence JSON is required.
 - Calibration set has both correct and incorrect labels and demonstrates held-out proper-score improvement with paired uncertainty.
 - E2E-10.2 evidence is unchanged.
-- PR #132 remains draft until all gates and evidence review are complete.
+- All current E2E-10.3 pilot gates and exact-head CI pass. Keep PR #132 draft and do not merge until the user explicitly approves after reviewing the retained results.
 
 ## Sprint 1 — One integrated, continuously learning cognitive system
 
