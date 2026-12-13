@@ -33,9 +33,7 @@ if(process.argv[2]==='--evaluate'){
     tasks:rows.length,topologyFamilies:[...new Set(rows.map(r=>r.topology))],policyBudget:{maxActionsPerTask:6,pairedTaskSeeds:true},
     summary,byFamily:groupedSummary('family'),byTopology:groupedSummary('topology'),comparisons,rows,
     frozenModelUnchanged:modelHash(frozen.snapshot())===modelHash(snapshot),adaptiveEvidenceAfterEvaluation:mutable.snapshot().evidence},null,2));
-  await new Promise(resolve=>process.stdout.write('',resolve));
-  process.exit(0);
-}
+} else {
 const model=new RobustRuleModel(),training=[];
 for(let i=0;i<TASK_FAMILIES.length;i++){const family=TASK_FAMILIES[i],result=model.discover(createRobustTask(family,3000+i*101),{seed:8100+i,maxActions:64});
   training.push({family,...result});if(!result.discovered)throw new Error('Failed to discover '+family+' schema');}
@@ -54,3 +52,4 @@ const report={schemaVersion:1,experiment:'sprint-1.1.7-phase-c3-robust-generalis
     'The benchmark uses four known rule families and a finite set of three topology generators; it does not establish open-world general intelligence.',
     'The adaptive policy has learned action schemas but must identify the causal instance by interaction; cold start has neither schemas nor a selector.']};
 console.log(JSON.stringify(report,null,2));fs.rmSync(directory,{recursive:true,force:true});
+
