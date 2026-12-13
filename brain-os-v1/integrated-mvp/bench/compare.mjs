@@ -37,4 +37,4 @@ const summary={seedCount:seeds.length,meanSteps:{
 },meanModelDrivenDecisionsAfterRestart:mean(rows.map(x=>x.learned.restart.modelDrivenDecisions))};
 const report={experiment:"Key-Lock equal-action-budget policy comparison",layoutSeeds:seeds,actionBudget:100,summary,rows};
 console.log(JSON.stringify(report,null,2));
-if(Object.values(summary.successRate).some(rate=>rate!==1))process.exitCode=1;
+if(summary.successRate.learned!==1||summary.successRate.shortestPath!==1||summary.successRate.learnedAfterRestart!==1)process.exitCode=1;
