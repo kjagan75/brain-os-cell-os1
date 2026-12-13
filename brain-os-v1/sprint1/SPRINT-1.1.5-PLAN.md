@@ -279,4 +279,27 @@ Decision: Sprint 1.1.5-C implementation and exact-head automated validation pass
 - E2E Research Validation run #49111478970 succeeded (all eight E2E suites); its artifact is historical E2E evidence and does not contain the Sprint 1 C.1 replication.
 - BRAIN-OS CI run #49111478938 failed in the pre-existing full-runner integration test: 23/24 tests passed, while `repeated-rollout-target-variance.test.mjs` hit its hard-coded 120-second child-process timeout. The failure was ETIMEDOUT, not an assertion failure in the new goal-reference test.
 - The full runner now performs both the original C evaluation and fresh C.1 replication; the runner integration-test timeout is increased to 300 seconds and now asserts the independent seed partitions are present in JSON. The Sprint 1 CI job has a 10-minute limit.
-- C.1 replication remains unverified until the next exact-head Sprint 1 runner artifact is uploaded and independently inspected. No estimator promotion.
+- C.1 replication is verified on exact head `b0679aeebb66d144ba76b19162477d9f261ff1b7`; see the completed evidence section below. No estimator promotion.
+
+
+## Sprint 1.1.5-C.1 — exact-head replication verified
+
+- Exact code head: `b0679aeebb66d144ba76b19162477d9f261ff1b7`.
+- BRAIN-OS CI #49111925865 and E2E Research Validation #49111925851 completed successfully. Sprint 1 integration tests, full restart experiment, machine-readable evidence retention, and all eight E2E suites passed.
+- Inspected Sprint 1 artifact `brain-os-sprint1-evidence`, ID `16675366689`, SHA-256 `750577451c0f3aa2483ff979dc59846eaf5c9c463aaaf1785e2ca36d795fcd5b`. Both C and C.1 result objects are present.
+- Independent C.1 seed partitions: training 18400–18431; same dynamics 18500–18523; changed dynamics 18600–18623; alternate observations 18700–18723. Each evaluation condition contains 1,920 targets (24 seeds × 80 steps); partitions are disjoint.
+- Independent replication paired deltas (candidate minus latent-quadratic ridge) and seed-bootstrap 95% CIs:
+  - Same dynamics: MAE -0.019424 [-0.023066, -0.015849]; RMSE -0.025181 [-0.029701, -0.020546].
+  - Changed dynamics: MAE -0.032166 [-0.037543, -0.026756]; RMSE -0.043953 [-0.053007, -0.035968].
+  - Alternate observations: MAE -0.050036 [-0.060958, -0.039357]; RMSE -0.093400 [-0.119294, -0.069800].
+- Candidate MAE wins: 24/24 same dynamics, 24/24 changed dynamics, 23/24 alternate observations. All six paired intervals are below zero. Condition-specific goal encoding is corrected and covered by a non-origin-goal regression test.
+- C.1 is an offline predictive comparison only; production estimator, planner and action selection remain unchanged.
+
+## Sprint 1.1.5-D — estimator promotion review
+
+- Review document: [Sprint 1.1.5-D estimator promotion review](SPRINT-1.1.5-D-ESTIMATOR-PROMOTION-REVIEW.md).
+- Decision: **CONDITIONAL — DO NOT PROMOTE**. The goal-relative candidate reproducibly beats the latent-quadratic ridge comparator on held-out predictive metrics, but that is not the selected production comparator. The existing action-value path selected local-kernel (selection MAE 0.128854 vs ridge 0.130778).
+- The goal-relative candidate currently has no validated uncertainty calibration, local-support/abstention interface, or candidate-vs-production equal-budget policy evaluation. The existing multi-step estimator required a 9.903 uncertainty multiplier to reach 89.90% coverage against a 90% target; that multiplier must not be blindly reused.
+- Existing policy evidence remains a caution: on 30 same-dynamics episodes, the production gate rejected all 144 proposals, reproducing model-only; ungated memory was worse. C.1 has not tested whether goal-relative predictions improve actions.
+- No production code, estimator, planner, memory gate, or action-selection behavior changed. PR #135 remains draft/unmerged.
+- Next: Sprint 1.1.5-E — direct frozen goal-relative vs selected local-kernel comparison, dedicated uncertainty/support calibration, then fresh equal-budget paired policy evaluation. No promotion until every gate is passed.
