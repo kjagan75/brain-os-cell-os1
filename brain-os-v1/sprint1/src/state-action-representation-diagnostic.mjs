@@ -30,7 +30,7 @@ function featureSpec(name,z,action,goal) {
   throw new Error("unknown representation");
 }
 
-function fit(rows,name,goal,ridge=0.1) {
+function fitOne(rows,name,goal,ridge=0.1) {
   const first=featureSpec(name,rows[0].z,rows[0].action,goal), p=first.x.length;
   const raw=rows.map(row=>featureSpec(name,row.z,row.action,goal).x);
   const means=Array(p).fill(0),scales=Array(p).fill(1);
@@ -39,10 +39,21 @@ function fit(rows,name,goal,ridge=0.1) {
   const xtx=Array.from({length:p},()=>Array(p).fill(0)),xty=Array(p).fill(0);
   for(let i=0;i<rows.length;i++)for(let j=0;j<p;j++){xty[j]+=xs[i][j]*rows[i].value;for(let k=0;k<p;k++)xtx[j][k]+=xs[i][j]*xs[i][k];}
   for(let j=1;j<p;j++)xtx[j][j]+=ridge;
-  return {name,goal:[...goal],means,scales,beta:solve(xtx,xty),featureCount:p,groups:first.groups,
+  return {means,scales,beta:solve(xtx,xty),featureCount:p,groups:first.groups,
     predict(row){const f=featureSpec(name,row.z,row.action,goal).x.map((v,j)=>j===0?1:(v-means[j])/scales[j]);return f.reduce((s,v,j)=>s+v*this.beta[j],0);}};
 }
-
+function fit(rows,name,goal,ridge=0.1) {
+  if(name==="action-conditioned"){
+    const joint=fitOne(rows,name,goal,ridge);
+    return {name,goal:[...goal],featureCount:joint.featureCount,groups:joint.groups,
+      means:joint.means,scales:joint.scales,beta:joint.beta,predict:joint.predict};
+  }
+  const byAction=new Map(ACTIONS.map(action=>[action,fitOne(rows.filter(row=>row.action===action),name,goal,ridge)]));
+  const first=byAction.get(ACTIONS[0]);
+  return {name,goal:[...goal],featureCount:first.featureCount,groups:first.groups,byAction,
+    means:first.means,scales:first.scales,beta:first.beta,
+    predict(row){return byAction.get(row.action).predict(row);}};
+}
 function evaluate(model,rows) {
   const errors=rows.map(row=>row.value-model.predict(row));
   return {mae:mae(errors),rmse:Math.sqrt(mse(errors)),samples:rows.length,
