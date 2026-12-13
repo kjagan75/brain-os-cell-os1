@@ -303,3 +303,14 @@ Decision: Sprint 1.1.5-C implementation and exact-head automated validation pass
 - Existing policy evidence remains a caution: on 30 same-dynamics episodes, the production gate rejected all 144 proposals, reproducing model-only; ungated memory was worse. C.1 has not tested whether goal-relative predictions improve actions.
 - No production code, estimator, planner, memory gate, or action-selection behavior changed. PR #135 remains draft/unmerged.
 - Next: Sprint 1.1.5-E — direct frozen goal-relative vs selected local-kernel comparison, dedicated uncertainty/support calibration, then fresh equal-budget paired policy evaluation. No promotion until every gate is passed.
+
+
+## Sprint 1.1.5-E — started
+
+See `SPRINT-1.1.5-E-PLAN.md` for the preregistered staged plan.
+
+- E1 directly compares the frozen 10-feature goal-relative ridge candidate (ridge 0.1) against the selected local-kernel production estimator using identical training rows, target definitions, action coverage and seed budgets. Latent-quadratic ridge is secondary only.
+- Fresh partitions: training 18800–18831; model selection 18900–18915; uncertainty calibration 19000–19023; validation 19100–19115; untouched same dynamics 19200–19223; changed dynamics 19300–19323; alternate observations 19400–19423. All are required to be disjoint from prior sprint seeds.
+- Both models receive separate held-out uncertainty calibration. Candidate must expose action-specific local support and abstain/fallback when unsupported.
+- E2 shadow evaluation and E3 equal-budget paired policy evaluation are gated on E1 results. Prediction accuracy alone cannot promote the estimator.
+- No production estimator, planner, memory gate, or action-selection behavior changes. PR #135 remains draft/unmerged.
