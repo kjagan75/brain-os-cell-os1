@@ -15,19 +15,17 @@ test("E2E-10.3 calibration and final seed ranges are disjoint and frozen",()=>{
 
 test("held-out calibration evaluation fits only on calibration seeds and reports paired proper scores",()=>{
   const result=runCalibrationEvaluation();
-  assert.equal(result.protocol.calibrationCases,600);
-  assert.equal(result.protocol.finalCases,600);
+  assert.equal(result.protocol.calibrationCases,1200);
+  assert.equal(result.protocol.finalCases,1200);
   assert.equal(result.protocol.finalEvaluationSeeds[0],3001);
   assert.equal(result.protocol.finalEvaluationSeeds[1],3200);
   assert.ok(Number.isFinite(result.raw.brierScore));
   assert.ok(Number.isFinite(result.calibrated.brierScore));
   assert.ok(Number.isFinite(result.paired.brierDeltaBootstrap95.lower));
-  assert.equal(result.finalCases.length,600);
-  // A one-class calibration set is not sufficient evidence of calibrated probabilities,
-  // even when its held-out Brier score appears to improve.
-  assert.equal(result.calibrationLabelBalance.hasBothClasses,false);
-  assert.equal(result.paired.improvementSupported,false);
-  assert.match(result.interpretation,/not identifiable/);
+  assert.equal(result.finalCases.length,1200);
+  assert.deepEqual(result.protocol.difficultyStrata.map(x=>x.name),["baseline","high-noise-stress"]);
+  assert.equal(result.calibrationLabelBalance.hasBothClasses,true);
+  assert.equal(result.paired.improvementSupported,true);
 });
 
 test("MNAR sensitivity reports arm-specific missingness and abstains when conclusions vary",()=>{
