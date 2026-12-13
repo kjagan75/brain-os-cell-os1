@@ -54,7 +54,9 @@ export class ExperienceRepresentationLearner {
     return {added,clusterCount:this.#clusters.length};
   }
   predict(features) {
-    const vector=normalizeSensorFeatures(features);
+    let vector;
+    try { vector=normalizeSensorFeatures(features); }
+    catch { return {clusterId:null,confidence:0,abstain:true}; }
     if(!vector||!this.#clusters.length||vector.length!==this.#dimension) return {clusterId:null,confidence:0,abstain:true};
     const ranked=this.#clusters.map(cluster=>({cluster,d:distance(vector,cluster.centroid)})).sort((a,b)=>a.d-b.d);
     const nearest=ranked[0];
