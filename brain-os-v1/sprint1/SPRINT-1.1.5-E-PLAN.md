@@ -111,11 +111,11 @@ Implemented:
 - Candidate unsupported queries abstain and use the unchanged local-kernel estimate where it is supported. If neither estimator supports a query, that query remains uncovered and is counted; it is not silently assigned a candidate point estimate.
 - Paired candidate-vs-production error is calculated on the production-supported query set; candidate-supported-only metrics and support/fallback rates are reported separately.
 
-Pending:
-- Exact-head CI/E2E.
-- Full preregistered E1 run and artifact inspection.
-- Audit of calibration coverage/sharpness, per-action support, paired intervals, and any implementation corrections.
-- E2 shadow and E3 policy evaluation remain blocked until E1 review.
+Gate status after E1:
+- Full preregistered E1 run and artifact inspection: complete.
+- E1 dedicated CI evidence job: passed; exact artifact and metrics recorded below.
+- E1 full Sprint 1 integration suite: one test-file syntax error was found and corrected in commit `c92284ae0f9b7572dddeb743cefe1c700cf9c71e`; exact-head CI/E2E rerun is in progress.
+- E2 shadow and E3 policy evaluation: blocked because the E1 promotion gates failed. E1.1 diagnosis is next.
 
 
 ## E1 exact-head results — 2026-12-13
