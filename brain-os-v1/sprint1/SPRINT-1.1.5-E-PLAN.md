@@ -300,3 +300,14 @@ E2 shadow evaluation and E3 policy evaluation remain blocked until the E1 predic
 - No adequately sampled action-region cell under-covered below 87%. All five far-region cells used pooled fallback because calibration counts were only 13–32; their test counts were 8–19 per cell and are inconclusive.
 - **Decision: E1.2 conditional-calibration gate not fully passed.** Aggregate and interval-width checks passed, but the strict 87–93% subgroup gate failed from over-coverage, and far-region calibration remains underpowered. E2/E3 remain blocked. Do not tune against E1.2 untouched seeds.
 - Next: a fresh E1.2 follow-up should increase far-region calibration support and investigate middle-region over-coverage, keeping both estimators frozen and using new calibration/untouched partitions.
+
+
+## E1.2.1 — conditional calibration refinement (implemented; exact-head evidence pending)
+
+- Plan: [`SPRINT-1.1.5-E1.2.1-PLAN.md`](./SPRINT-1.1.5-E1.2.1-PLAN.md).
+- E1.2 showed two middle-region over-coverage cells per estimator and insufficient far-region samples. E1.2.1 uses region-stratified conditional rollouts and 95% Wilson coverage intervals; E1.2 untouched seeds remain closed.
+- Both estimators and the affine sensor map are reconstructed from the same frozen E1.1 training/alignment partitions. No coefficients, features, support thresholds, planner, memory gate or action-selection behavior change.
+- New independent calibration/validation/test state pools use seed bases 21000/31000/41000, with 800/200/800 requested samples per action-region cell. Initial-state stratification is performed by the experiment harness; hidden state is not exposed to the learner.
+- Added the E1.2.1 experiment module, runner, tests and exact-head CI evidence job. The runner reports per-cell support, calibration source, multipliers, coverage, Wilson intervals and interval-width comparison against pooled-only calibration.
+- A cell passes only if its 95% Wilson interval lies entirely within 87–93%, with at least 700 supported calibration and test samples and at least 95% per-cell support. Borderline cells are inconclusive, not passes.
+- Latest exact-head CI/E2E and artifact review are pending. E2/E3 remain blocked; no production change or merge is implied.
