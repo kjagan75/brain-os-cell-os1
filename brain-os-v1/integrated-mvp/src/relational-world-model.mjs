@@ -54,7 +54,7 @@ export class RelationalObservationModel{
   if(typeof action!=="string"||!action)throw new TypeError("action is required");
   const key=relationalStateKey(observation)+"|"+action,row=this.rows.get(key);
   if(!row)return {supported:false,observation:null,count:0,confidence:0,validated:false};
-  const validation=this.validation.get(key),validated=Boolean(validation&&validation.correct>=3&&validation.accuracy>=0.95);
+  const validation=this.validation.get(key),validated=Boolean(validation&&validation.correctCount>=3&&validation.accuracy>=0.95);
   return {supported:true,observation:clone(row.next),count:row.count,confidence:row.count/(row.count+2),validated};
  }
  learn(before,action,after){
@@ -69,10 +69,10 @@ export class RelationalObservationModel{
   const key=relationalStateKey(before)+"|"+action,row=this.rows.get(key);
   if(!row)return {evaluated:false,correct:false,accuracy:0};
   const correct=stable(row.next)===stable(encodeRelationalObservation(actualAfter));
-  const old=this.validation.get(key)??{correct:0,total:0,evidenceIds:[]};
+  const old=this.validation.get(key)??{correctCount:0,total:0,evidenceIds:[]};
   if(old.evidenceIds.includes(evidenceId))throw new Error("duplicate validation evidenceId");
-  const evidenceIds=[...old.evidenceIds,evidenceId],correctCount=old.correct+(correct?1:0),total=old.total+1;
-  const next={correct:correctCount,total,accuracy:correctCount/total,evidenceIds};
+  const evidenceIds=[...old.evidenceIds,evidenceId],correctCount=old.correctCount+(correct?1:0),total=old.total+1;
+  const next={correctCount,total,accuracy:correctCount/total,evidenceIds};
   this.validation.set(key,next);
   return {evaluated:true,correct,...next};
  }
