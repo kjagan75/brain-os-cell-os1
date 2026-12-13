@@ -79,12 +79,14 @@ class FrozenGoalRelativeModel{
 }
 
 function calibrate(model,rows,{goal,targetCoverage=0.9}={}){
-  const ratios=[],byAction={};
+  const ratios=[],byAction={},byRegion={near:[],middle:[],far:[]};
   for(const row of rows){
     const e=model.estimate(row.z,row.action,goal);
     if(!e.supported||!Number.isFinite(e.standardError))continue;
     const ratio=Math.abs(row.value-e.mean)/Math.max(e.standardError,1e-8);
-    ratios.push(ratio);(byAction[row.action]??=[]).push({ratio,error:Math.abs(row.value-e.mean),se:e.standardError});
+    ratios.push(ratio);const record={ratio,error:Math.abs(row.value-e.mean),se:e.standardError};
+    (byAction[row.action]??=[]).push(record);
+    const radius=distance(row.z,goal);const region=radius<0.5?"near":radius<1.0?"middle":"far";byRegion[region].push(record);
   }
   const multiplier=quantile(ratios,targetCoverage);
   const covered=ratios.filter(x=>x<=multiplier).length;
@@ -94,7 +96,10 @@ function calibrate(model,rows,{goal,targetCoverage=0.9}={}){
     perAction:Object.fromEntries(ACTIONS.map(a=>{
       const g=byAction[a]??[];return [a,{samples:g.length,coverage:g.length?g.filter(x=>x.ratio<=multiplier).length/g.length:null,
         meanIntervalWidth:g.length?mean(g.map(x=>2*multiplier*x.se)):null}];
-    }))};
+    })),
+    perRegion:Object.fromEntries(Object.entries(byRegion).map(([region,g])=>[region,{samples:g.length,
+      coverage:g.length?g.filter(x=>x.ratio<=multiplier).length/g.length:null,
+      meanIntervalWidth:g.length?mean(g.map(x=>2*multiplier*x.se)):null}]))};
 }
 function summarizeBySeed(rows,baselineModel,candidateModel,{goal,baselineMultiplier,candidateMultiplier}){
   const bySeed=new Map(),byAction={};
@@ -170,15 +175,9 @@ export function runGoalRelativeProductionComparison(agent,{
   const calibration=collectMultiStepValueExperience(agent,{seeds:uncertaintyCalibrationSeeds,steps,horizon,gamma,goalState});
   const baseline=new MultiStepActionValueModel(train);
   const candidate=new FrozenGoalRelativeModel(train,{goal:agent.encode(observeWorld(goalState,"base")),ridge:0.1});
-  const baselineCalibrationRows=calibration.map(r=>({ratio:(()=>{const e=baseline.estimate(r.z,r.action);return e.supported?Math.abs(r.value-e.mean)/Math.max(e.standardError,1e-8):null;})()})).filter(x=>x.ratio!==null).map(x=>x.ratio);
-  const baselineMultiplier=quantile(baselineCalibrationRows,targetCoverage);
+  const baselineCalibration=calibrate(baseline,calibration,{goal:candidate.goal,targetCoverage});
+  const baselineMultiplier=baselineCalibration.multiplier;
   const candidateCalibration=calibrate(candidate,calibration,{goal:candidate.goal,targetCoverage});
-  const baselineCalibration={
-    targetCoverage,multiplier:baselineMultiplier,
-    supportedCalibrationSamples:baselineCalibrationRows.length,totalCalibrationSamples:calibration.length,
-    supportRate:baselineCalibrationRows.length/calibration.length,
-    empiricalCoverage:baselineCalibrationRows.length?baselineCalibrationRows.filter(x=>x<=baselineMultiplier).length/baselineCalibrationRows.length:null
-  };
   const evaluate=(seeds,condition,index)=>{
     const rows=collectMultiStepValueExperience(agent,{seeds,steps,horizon,gamma,goalState,
       dynamicsVariant:condition.dynamicsVariant,sensorVariant:condition.sensorVariant});
