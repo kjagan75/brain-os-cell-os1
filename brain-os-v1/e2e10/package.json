@@ -1,0 +1,12 @@
+{
+  "name":"brain-os-e2e10-hidden-variables",
+  "version":"0.1.0",
+  "private":true,
+  "type":"module",
+  "engines":{"node":">=22.13.0"},
+  "scripts":{
+    "test":"node --test",
+    "benchmark":"node src/benchmark.mjs",
+    "e2e10-3":"node src/e2e10-3-validation.mjs"
+  }
+}
