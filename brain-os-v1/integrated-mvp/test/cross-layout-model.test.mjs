@@ -45,5 +45,5 @@ test("frozen shared model rejects writes and round-trips deterministically",()=>
 test("same relational state/action cannot silently accumulate contradictory outcomes",()=>{
   const model=new SharedTransitionModel(),before=observation();
   model.learn(before,"right",{...before,position:[3,3]});
-  assert.throws(()=>model.learn(before,"right",{...before,position:[2,3]}),/conflicting transition/);
+  assert.throws(()=>model.learn(before,"right",{...before,position:[2,3]}),/conflicting relational transition/);
 });
