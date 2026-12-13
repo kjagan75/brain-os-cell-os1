@@ -137,3 +137,13 @@ Keep this run as the immutable v1 baseline. Do not tune against these 50 test la
 - SQLite restart must preserve the frozen model hash.
 - The prior v1 negative result remains immutable. Any v2 result is a separate confirmatory experiment. No test-set tuning.
 - Cross-layout transfer is supported only if frozen transfer beats cold-start on pre-registered paired metrics with confidence intervals excluding zero; otherwise retain the negative finding.
+### Phase 3 protocol audit and v3 confirmatory correction
+The first phase-3 run used a fresh 4000-series test partition and showed 50/50 frozen-transfer success with a paired action improvement over cold-start. During artifact audit, a validation leakage defect was found: validation episodes had updated the trainer before freeze. That result is exploratory only and is not accepted as confirmatory evidence.
+
+Corrected protocol:
+- Train shared parameters on the 100 training layouts only, then freeze and hash the model.
+- Evaluate validation on a separate SQLite copy of the training checkpoint with shared writes frozen and episode-local maps/transitions cleared. Require zero validation shared writes.
+- Evaluate frozen transfer, adaptive transfer and cold-start on a new untouched 5000-series 50-layout test partition. The previously inspected 4000-series layouts are not reused.
+- Record shared-prior decision counts separately from episode-local multi-step planning counts.
+- Fail the benchmark if either validation or frozen test performs any shared-model writes; verify model hash after SQLite restart.
+- Report paired action and success differences with bootstrap intervals and Wilson success-rate intervals.
