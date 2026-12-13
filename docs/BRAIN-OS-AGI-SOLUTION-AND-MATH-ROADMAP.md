@@ -192,7 +192,7 @@ A neuron/model is promoted only if it wins a paired, multi-seed, held-out test o
 Use one active integration objective at a time. Every increment ends in a runnable task, a held-out test, persisted knowledge, and a concise result. Keep experiments isolated and merge only after explicit approval.
 
 ### Sprint 0 — Stabilise current evidence (immediate)
-- [ ] Inspect and fix the failing unit/integration test in PR #132 at exact head `191ecc82353fcb9ddf14efce3f6123f6b6a9f3` (verify the exact SHA from GitHub before editing; recorded branch head is `191ecc82353fcb9ddf14efce3f6123f6b6a9f3`).
+- [ ] Inspect and fix the failing unit/integration test in PR #132 at exact head `191ecc82353fcb9ddf14efce3f6123f6b1a9f3` (verify the exact SHA from GitHub before editing; recorded branch head is `191ecc82353fcb9ddf14efce3f6123f6b1a9f3`).
 - [ ] Rerun exact-head CI; do not interpret skipped benchmark steps as passes.
 - [ ] Audit isotonic calibration for edge cases, ties, empty/imbalanced bins and out-of-range confidence.
 - [ ] Complete MNAR sensitivity analysis and Bayesian EIG only after the calibration tests pass.
