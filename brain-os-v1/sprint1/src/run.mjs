@@ -73,6 +73,7 @@ console.log(JSON.stringify({
   rigorousRetrieval,
   actionUtility,
   multiStepActionValue,
+  repeatedRolloutTargetVariance,
   heldOutPolicyComparison: evaluation,
   onlineLearning: { before: beforeOnline, after: afterOnline },
   restart: { ...afterRestart, continued },
