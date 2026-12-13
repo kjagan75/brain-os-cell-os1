@@ -7,7 +7,7 @@ export function runE2E103Experiments() {
   const missingOutcome=runMissingOutcomeSensitivity();
   const interventionPolicy=runBayesianInformationGainComparison();
   return {
-    protocol:"E2E-10.3 frozen workstreams; calibration seeds 2001-2200, final seeds 3001-3200, policy seeds 4001-4020",
+    protocol:"E2E-10.3 frozen workstreams; calibration seeds 2001-2200, final seeds 3001-3200, policy seeds 4001-4200",
     calibration,
     missingOutcome,
     interventionPolicy,
