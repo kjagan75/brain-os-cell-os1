@@ -64,6 +64,7 @@ console.log(JSON.stringify({
   heldOutPrediction: prediction,
   memorySweep,
   goalTransfer,
+  rigorousRetrieval,
   heldOutPolicyComparison: evaluation,
   onlineLearning: { before: beforeOnline, after: afterOnline },
   restart: { ...afterRestart, continued },
