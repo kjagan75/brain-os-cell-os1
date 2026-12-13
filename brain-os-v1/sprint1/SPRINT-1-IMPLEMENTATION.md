@@ -226,3 +226,18 @@ Sprint 1.1.1 showed that lower one-step prediction error did not translate into 
 
 ### Current status
 Implementation and regression tests have been added to the existing PR #135 branch. Exact-head BRAIN-OS CI, E2E Research Validation, and full runner evidence are pending. Threshold and policy outcome numbers must be populated from the completed exact-head run; until then the Sprint 1.1.2 performance gate remains unproven.
+
+
+### Sprint 1.1.2 — measured outcome (exact-head BRAIN-OS CI)
+
+Exact implementation head: `988a189554ebbab5ff7f069ebf8a127245b8cd2b`.
+- BRAIN-OS CI #49088218276: success. Sprint 1 tests passed; the full Sprint 1 runner completed and retained the machine-readable evidence artifact.
+- The calibration/validation/test/stress seed partitions are disjoint; the threshold was frozen before test. The runner used equal 35-step episode budgets.
+- Calibration ranked threshold 0.0025 first (mean improvement 2.257879); validation selected threshold 0 (mean improvement 1.032246). The frozen threshold was therefore zero.
+- Untouched same-dynamics test (20 paired seeds): gated memory mean improvement 1.861250; model-only 1.861250; ungated memory 1.847991; equal-budget random 1.468666.
+- The gate rejected all 88 proposed memory action changes (0 accepted); gated memory therefore exactly reproduced model-only outcomes. Ungated memory changed 123/700 actions and lost to model-only on all 20 episodes; mean paired delta -0.013259, 95% t interval [-0.017520, -0.008998].
+- Changed dynamics (12 seeds): ungated memory 0.927232 vs model-only/gated 1.107496; the gate rejected all 22 proposed changes.
+- Alternate sensors (12 seeds): ungated memory 1.058140 vs model-only/gated 1.137424; the gate rejected all 52 proposed changes.
+- Gated memory beat random on the same-dynamics set, but so did model-only. It did not beat model-only, and it did not accept a single memory-driven action.
+
+Interpretation: the conservative gate prevented the measured degradation caused by ungated memory, but it did so by abstaining on every proposed action. Sprint 1.1.2's memory-utility benefit gate has NOT passed. The experiment demonstrates safe fallback to the base controller, not useful memory-driven planning. A next increment must learn a separate action-value/utility estimator from observed action outcomes rather than rely only on base-model regret. E2E Research Validation remains a separate required regression check; do not merge.
