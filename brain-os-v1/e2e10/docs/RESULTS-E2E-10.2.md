@@ -1,6 +1,6 @@
 # E2E-10.2 Results — Held-out Validation and Intervention Allocation
 
-Status: implementation validated on CI run #49044425522; a final naming/documentation-only rerun is in progress.
+Status: validated on exact-head CI run #49044572993.
 Branch: `brain-os-e2e-10-2-validation`
 PR: #131, draft, unmerged.
 Base: `brain-os-e2e-10-hidden-variables` (E2E-10 v0.1).
@@ -46,10 +46,10 @@ This is a simple adaptive allocation heuristic, not Bayesian information-gain op
 
 ## Evidence and CI
 
-- CI run #49044425522: [GitHub Actions](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49044425522)
-- Artifact: [E2E-10.2 evidence](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49044425522/artifacts/16646975302)
-- Run passed unit/integration tests, original benchmark, held-out evaluation and artifact retention.
-- Final cosmetic naming/test update is being re-run on the branch; no merge has occurred.
+- CI run #49044572993: [GitHub Actions](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49044572993)
+- Artifact: [E2E-10.2 evidence](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49044572993/artifacts/16646651032)
+- Exact-head run passed unit/integration tests, original benchmark, held-out evaluation and artifact retention.
+- 7 automated tests passed in this increment; no merge has occurred.
 
 ## Scope boundaries
 
