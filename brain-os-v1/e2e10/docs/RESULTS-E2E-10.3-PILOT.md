@@ -1,9 +1,9 @@
 # E2E-10.3 Pilot Results — Calibration, MNAR and Bayesian Intervention Selection
 
-Run: GitHub Actions #49077413761  
-Validated PR head: `81303b4ee733469b662cee42b648051deafd574e`  
+Run: GitHub Actions #49077614316  
+Validated PR head: `a2778cf11a450ded1bb80d0ee2b73d54698125b2`  
 Workflow: E2E-10 Hidden Variables and Partial Observations  
-Artifact ID: `16660583419`  
+Artifact ID: `16661170008`  
 Date: 2026-12-13
 
 ## CI status
@@ -59,9 +59,9 @@ This does not identify arbitrary MNAR mechanisms or establish point identificati
 Protocol:
 - Hypotheses: DIRECT, LATENT_CONFOUNDING, HIDDEN_MEDIATION.
 - Candidate doses: -1, 0, +1.
-- Seeds: 4001–4020.
-- Three worlds × two missingness conditions × 20 seeds = 120 cases per policy.
-- 600 interventions per case; 72,000 total interventions per policy.
+- Seeds: 4001–4200.
+- Three worlds × two missingness conditions × 200 seeds = 1,200 cases per policy.
+- 600 interventions per case; 720,000 total interventions per policy.
 - Expected posterior entropy reduction includes the probability of a missing outcome.
 - Posterior updates use only assigned dose and observed/missing outcome.
 - Random and Bayesian policies use the same candidate set and equal intervention budgets.
@@ -69,14 +69,16 @@ Protocol:
 | Metric | Random | Bayesian information gain |
 |---|---:|---:|
 | Classification accuracy | 100% | 100% |
-| Mean absolute effect error | 0.030734 | 0.029893 |
-| Mean interventions at -1 | 200.575 | 213.125 |
-| Mean interventions at 0 | 198.392 | 173.367 |
-| Mean interventions at +1 | 201.033 | 213.508 |
+| Mean absolute effect error | 0.029482 | 0.028988 |
+| Mean posterior Brier score | 0 | 0 |
+| Mean posterior ECE | ~0 | ~0 |
+| Mean interventions at -1 | 200.422 | 213.180 |
+| Mean interventions at 0 | 199.628 | 174.088 |
+| Mean interventions at +1 | 199.950 | 212.732 |
 
-Paired seed-cluster mean error difference (random minus Bayesian): +0.000841; 95% t interval [+0.000044, +0.001638], based on 20 seed clusters.
+Paired seed-cluster mean error difference (random minus Bayesian): +0.000494; 95% t interval [+0.000182, +0.000807], based on 200 independent seed clusters.
 
-The pilot favours Bayesian selection on effect error, but the absolute improvement is small and the interval is close to zero. This is preliminary evidence for this supplied finite hypothesis family only, not a general claim that active learning beats random experimentation. Posterior classification was perfect in this finite evaluation set; probability calibration outside this known family remains untested.
+The expanded comparison continues to favour Bayesian selection on effect error. The absolute improvement remains small (about 1.7% relative to the random-policy error). This is evidence for this supplied finite hypothesis family only, not a general claim that active learning beats random experimentation. Posterior classification was perfect in this finite evaluation set; probability calibration outside this known family remains untested.
 
 ## Acceptance and limitations
 
