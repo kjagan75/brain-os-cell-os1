@@ -27,6 +27,7 @@ Also add a principled, explicitly bounded information-gain intervention policy c
 
 - Calibration seeds: 2001–2200.
 - Final evaluation seeds: 3001–3200.
+- Each seed/world contributes a baseline stratum (600 interventions, noise scale 1) and a predeclared high-noise stress stratum (120 interventions, noise scale 5). This difficulty mixture is identical across calibration and final sets; only the seed ranges differ.
 - Use calibration data only to fit the calibration mapping. Do not tune it on final evaluation outcomes.
 - Preserve raw confidence and add a separately reported calibrated confidence.
 - Evaluate with ECE, Brier score, log loss, reliability bins, and Wilson intervals for classification.
@@ -85,3 +86,5 @@ Also add a principled, explicitly bounded information-gain intervention policy c
 - MNAR sensitivity output covered all six world/condition cells. Under the declared ±0.5 pattern-mixture range, all pilot cases retained their conclusion; complete-case bias and arm-specific observation rates are retained in the artifact.
 - The initial bounded Bayesian selector used 20 paired seeds, three candidate doses (-1, 0, +1), and 600 interventions per case. The equal-budget comparison passed its invariant; its preliminary effect-error difference favoured Bayesian selection by a small amount. Treat this as pilot evidence, not a general policy-superiority claim.
 - Artifact from the earlier run included npm's informational preamble before JSON. The workflow now invokes the Node entry point directly so the next artifact is machine-readable JSON.
+
+- Current calibration evaluation protocol therefore contains 1,200 cases per split (200 seeds × 3 worlds × 2 difficulty strata). The stress stratum is a separate declared difficulty slice; it does not alter historical E2E-10/E2E-10.2 simulator defaults or evidence.
