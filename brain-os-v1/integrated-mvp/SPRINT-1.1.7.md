@@ -1,7 +1,7 @@
 # Sprint 1.1.7 — Relational World Model Expansion
 
 ## Status
-Initial architecture slice implemented on `agi/relational-world-model-expansion`, stacked on PR #141. Draft until integration, cross-rule benchmark and exact-head CI evidence are complete. No dependency PR is merged.
+Phases A and B implemented on `agi/relational-world-model-expansion`, stacked on PR #141. Exact-head CI passed on commit `0aeae6b7b2dc6b7502ebdf4051852cc2c544ae8d` (workflow run [#49157348782](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49157348782)). PR #142 remains draft and unmerged. No dependency PR is merged.
 
 ## Objective
 Expand the learned world model from movement/goal-relative action effects into a structured representation of objects, relationships, constraints and changing environment state. Establish a validated observation-prediction contract before shared knowledge can support multi-step planning.
@@ -21,17 +21,24 @@ Expand the learned world model from movement/goal-relative action effects into a
 - Added complete-observation one-step model, independent validation counters, eligibility gate, freeze/snapshot/restore.
 - Added tests for identifier invariance, relational/state sensitivity, prediction validation, conflict detection, malformed input and persistence.
 
-## Phase B — integration (pending)
-- Connect the relational observation model to the BrainOS decision/learning loop without bypassing the Sprint 1.1.6 local-transition isolation.
-- Shared relational predictions must remain one-step until the observation model has passed validation.
-- Any future multi-step rollout must consume predicted complete observations, never position-only synthetic states.
-- Add stale-observation leakage tests: predicted observations must be invalidated when an intervening real observation changes the relevant entity/relation/constraint state.
+## Phase B delivered and verified
+- Integrated relational observation, learning, validation and planning into BrainOS.
+- Multi-step plans chain only complete observations whose individual transitions pass the validation gate.
+- Plans are bound to a real-observation key and revision; every new real observation invalidates prior plans.
+- Actual-vs-predicted observation confirmation rejects mismatches and requires replanning.
+- Tests cover validated two-step planning, unvalidated-prior rejection, stale roots, observation mismatch and SQLite restart.
+- Existing episode-local coordinate planner remains separate and unchanged.
+- Updated the parent branch's BRAIN-OS CI pull-request base-branch allowlist so this stacked PR receives integrated Key-Lock validation.
 
-## CI wiring
-- Updated the parent branch's BRAIN-OS CI pull-request base-branch allowlist so this stacked PR receives the integrated Key-Lock test job.
-- Exact-head CI is still required; no test result is claimed until GitHub reports completion.
+### Exact-head CI evidence
+- Workflow run: [#49157348782](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49157348782)
+- Tested head: `0aeae6b7b2dc6b7502ebdf4051852cc2c544ae8d`
+- Sprint 1 integrated learning loop: success.
+- Integrated Key-Lock cognitive MVP: success, including unit/restart tests, held-out policy benchmark, clean-database end-to-end episode and Sprint 1.1.6 transfer experiment.
+- Shared-core and active-milestone validation: success, including planner, cognitive-cycle, persistent-memory, recovery, SQLite startup and baseline benchmark checks.
+- Optional evidence jobs were skipped as configured; no required job failed.
 
-## Phase C — task-rule and topology diversity (pending)
+## Phase C — task-rule and topology diversity (next)
 - Add task variants that alter object relations and constraints, not just coordinate seeds.
 - Candidate Key-Lock variants: key opens door; switch opens door; door opens only while a pressure plate is occupied; movable blocker must be displaced before crossing.
 - Training, validation and test manifests must be pairwise disjoint by full task signature (geometry + objects + rules + constraints), not seed alone.
