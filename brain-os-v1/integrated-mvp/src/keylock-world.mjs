@@ -16,7 +16,7 @@ export function createKeyLockWorld(seed = 1) {
   let position = [...start], hasKey = false, steps = 0;
   const tileAt = (x,y) => {
     if (x<0 || y<0 || x>=width || y>=height || walls.has(keyOf(x,y))) return "wall";
-    if (x===key[0] && y===key[1]) return hasKey ? "floor" : "key";
+    if (x===key[0] && y===key[1]) return "key";
     if (x===door[0] && y===door[1]) return "door";
     if (x===goal[0] && y===goal[1]) return "goal";
     return "floor";
