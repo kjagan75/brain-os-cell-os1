@@ -117,6 +117,9 @@ export function runSensorShiftNormalizationExperiment(agent,{
   const prodRaw=evaluate(production,rawRows,alignRows.goal,prodCal.multiplier);
   const candRaw=evaluate(candidate,rawRows,alignRows.goal, candCal.multiplier);
   const baseZ=train.map(r=>r.z),rawZ=test.rows.map(r=>r.rawZ),alignedZ=test.rows.map(r=>r.z);
+  const alignmentErrors=test.rows.map(r=>Math.sqrt(d2(r.z,r.baseZ)));
+  const heldOutAlignment={pairedObservations:alignmentErrors.length,mae:mean(alignmentErrors),
+    rmse:Math.sqrt(mean(alignmentErrors.map(x=>x*x))),p95:quantile(alignmentErrors,.95)};
   const perActionRaw={},perActionAligned={};
   for(const a of ACTIONS){perActionRaw[a]=rawRows.filter(r=>r.action===a).length;perActionAligned[a]=test.rows.filter(r=>r.action===a).length;}
   return {experiment:"SPRINT-1.1.5-E1.1 sensor-shift affine normalization diagnostic",
@@ -130,7 +133,7 @@ export function runSensorShiftNormalizationExperiment(agent,{
       steps,horizon,gamma,productionEstimatorChanged:false,plannerChanged:false,actionSelectionChanged:false},
     samples:{training:train.length,alignmentPairs:alignRows.pairs.length,calibration:calibration.length,
       validation:validation.length,test:test.rows.length},
-    alignment:{...fitted.diagnostics,coefficients:fitted.beta},
+    alignment:{...fitted.diagnostics,coefficients:fitted.beta,heldOut:heldOutAlignment},
     distributionShift:distributionShift(baseZ,test.rows.map(r=>r.baseZ),rawZ,alignedZ),
     support:{productionRaw:prodRaw.supportRate,candidateRaw:candRaw.supportRate,
       productionAligned:prodTest.supportRate,candidateAligned:candTest.supportRate},
@@ -139,7 +142,7 @@ export function runSensorShiftNormalizationExperiment(agent,{
     test:{productionRaw:prodRaw.aggregate,candidateRaw:candRaw.aggregate,
       productionAligned:prodTest,candidateAligned:candTest,
       pairedAligned:pairedBootstrap(candTest,prodTest,{samples:bootstrapSamples})},
-    gates:{alignmentFitRmseAcceptable:fitted.diagnostics.fitRmse<.05,
+    gates:{alignmentFitRmseAcceptable:fitted.diagnostics.fitRmse<.05,alignmentHeldOutRmseAcceptable:heldOutAlignment.rmse<.05,
       candidateAlignedNoRegression:pairedBootstrap(candTest,prodTest,{samples:bootstrapSamples}).mae.ci95[1]<=.01&&
         pairedBootstrap(candTest,prodTest,{samples:bootstrapSamples}).rmse.ci95[1]<=.01,
       candidateCalibrationAcceptable:candCal.empiricalCoverage>=.87&&candCal.empiricalCoverage<=.93,
