@@ -1,6 +1,6 @@
 # Sprint 1.1.5 — Value representation and uncertainty decomposition
 
-Status: Sprint 1.1.5-A/B and E1.1 have validated exact-head evidence; E1 failed its promotion gate, E1.1 validated paired affine normalization with subgroup calibration caveats, and E1.2 conditional calibration implementation is submitted for exact-head validation. Sprint 1.1.4 remains diagnostic, not a planner improvement. Keep PR #135 draft/open and model-only planning authoritative.
+Status: Sprint 1.1.5-A/B and E1.1 have validated exact-head evidence; E1 failed its promotion gate, E1.1 validated paired affine normalization with subgroup calibration caveats, and E1.2 conditional calibration implementation, exact-head CI/E2E and untouched evidence are validated; its strict subgroup gate did not fully pass. Sprint 1.1.4 remains diagnostic, not a planner improvement. Keep PR #135 draft/open and model-only planning authoritative.
 
 ## Research question
 
@@ -353,3 +353,15 @@ See `SPRINT-1.1.5-E-PLAN.md` for the preregistered staged plan.
 - New code, tests, runner and exact-head artifact job are committed on PR #135. Exact-head CI/E2E and untouched artifact review are pending; no E1.2 calibration result is claimed yet.
 - Required evidence: aggregate, action, region and all 15 action-region subgroup coverage and mean interval width; support/sample counts; pooled fallback frequency; candidate vs production; compare interval widths against pooled-only fallback.
 - Estimator weights/features, planner, memory gate and action selection remain unchanged. E2/E3 remain blocked pending E1.2 review; PR #135 remains draft/unmerged.
+
+
+## Sprint 1.1.5-E1.2 — exact-head decision (13 Dec 2026)
+
+- Detailed evidence: [`SPRINT-1.1.5-E1.2-RESULTS.md`](./SPRINT-1.1.5-E1.2-RESULTS.md).
+- Exact head `371a6ca23e5e72ae90c49ea54182629cc83f2501`: BRAIN-OS CI #49118275364 and E2E Research Validation #49118275325 both succeeded.
+- E1.2 artifact ID `16677891836`; SHA-256 `98592057763e2bad07010f431cace1fd8885086545cdc99b1bc7175c8a9487c1`.
+- Aggregate coverage passed (91.39% production, 91.60% candidate); candidate mean interval width 0.45762 versus production 0.47777. Candidate conditional width was only 1.54% above its pooled-only counterfactual.
+- Conditional subgroup gate did not fully pass: two adequately sampled middle-region cells over-covered above 93% for each estimator. All five far cells used pooled fallback due to sparse calibration samples (13–32); untouched counts per far cell were 8–19.
+- No adequately sampled cell fell below 87%; however over-coverage and far-region underpowering mean conditional calibration is not yet resolved. Do not tune on E1.2 untouched seeds.
+- E2 shadow and E3 policy evaluation remain blocked. No estimator, planner, memory-gate or action-selection changes; PR #135 remains draft/unmerged.
+- Next: collect fresh far-region calibration data and investigate middle-region over-coverage with both estimators frozen, then freeze calibration before another untouched evaluation.
