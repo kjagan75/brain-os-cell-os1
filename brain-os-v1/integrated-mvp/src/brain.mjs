@@ -132,7 +132,7 @@ export class BrainOS {
   learn(before,action,after,episode,step) {
     const prediction=this.predict(before,action),k=this.stateKey(before)+"|"+action,old=this.transitions.get(k);
     const next={position:after.position,hasKey:after.hasKey},consistent=old?same(old.next,next):true;
-    this.sharedModel.learn(before,action,after);
+    if(!this.sharedModel.frozen)this.sharedModel.learn(before,action,after);
     this.transitions.set(k,{next,count:(old?.count??0)+1,consistent:old?old.consistent&&consistent:true});
     const trace={before:{position:before.position,hasKey:before.hasKey},action,prediction,actual:next,
       predictionCorrect:prediction.supported?same(prediction.next,next):null,transitionConsistent:consistent};
