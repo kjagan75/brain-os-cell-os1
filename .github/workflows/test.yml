@@ -4,7 +4,7 @@ on:
   push:
     branches: [agi/keylock-cross-layout-learning, agi/keylock-layout-diversity, agi/model-driven-keylock-planning, main, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention]
   pull_request:
-    branches: [agi/model-driven-keylock-planning, main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, sprint-1/integrated-learning-loop]
+    branches: [agi/keylock-layout-diversity, agi/model-driven-keylock-planning, main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, sprint-1/integrated-learning-loop]
   workflow_dispatch:
 
 permissions:
@@ -250,7 +250,7 @@ jobs:
   integrated-keylock-mvp:
     name: Integrated Key-Lock cognitive MVP
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -274,6 +274,15 @@ jobs:
           BRAIN_OS_DB: ${{ runner.temp }}/brain-os-integrated.sqlite
           BRAIN_OS_SEED: 42
         run: npm run keylock --prefix brain-os-v1/integrated-mvp > ${{ runner.temp }}/brain-os-integrated-result.json
+      - name: Run Sprint 1.1.6 cross-layout transfer experiment
+        run: node brain-os-v1/integrated-mvp/bench/cross-layout-transfer.mjs > ${{ runner.temp }}/brain-os-cross-layout-transfer.json
+      - name: Retain cross-layout partitions, paired outcomes and model evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-cross-layout-transfer
+          path: ${{ runner.temp }}/brain-os-cross-layout-transfer.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Retain integrated MVP decision trace
         uses: actions/upload-artifact@v4
         with:
