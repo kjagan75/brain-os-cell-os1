@@ -1,4 +1,6 @@
 import test from "node:test";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -67,6 +69,32 @@ test("repeated-rollout diagnostic rejects invalid repeat counts and actions", ()
     );
   } finally {
     agent.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+
+test("Sprint 1 runner retains the complete repeated-rollout per-seed JSON evidence", () => {
+  const dir = mkdtempSync(join(tmpdir(), "brain-os-target-variance-runner-"));
+  const database = join(dir, "runner.sqlite");
+  const sprintDir = fileURLToPath(new URL("..", import.meta.url));
+  try {
+    const stdout = execFileSync(process.execPath, ["src/run.mjs"], {
+      cwd: sprintDir,
+      env: { ...process.env, BRAIN_OS_SPRINT1_DB: database },
+      encoding: "utf8",
+      timeout: 120000
+    });
+    const output = JSON.parse(stdout);
+    const diagnostic = output.repeatedRolloutTargetVariance;
+    assert.ok(diagnostic, "runner JSON must include repeatedRolloutTargetVariance");
+    assert.equal(diagnostic.protocol.pairCount, 24);
+    assert.equal(diagnostic.protocol.repeatsPerPair, 20);
+    assert.equal(diagnostic.protocol.totalRollouts, 480);
+    assert.equal(diagnostic.perSeed.length, 24);
+    assert.ok(diagnostic.perSeed.every(pair => pair.returns.length === 20));
+    assert.ok(diagnostic.perSeed.every(pair => Number.isFinite(pair.continuationVariance)));
+  } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
