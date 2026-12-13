@@ -35,7 +35,7 @@ export function collectMultiStepValueExperience(agent,{
 export class MultiStepActionValueModel {
   constructor(rows,{stateBandwidth=0.22,limit=48,maxNormalizedDistance=3.0,minEffectiveSupport=3}={}){
     if(!Array.isArray(rows)||rows.length<30) throw new Error("multi-step value model requires at least 30 observed returns");
-    this.rows=rows.map(r=>({z:[...r.z],action:r.action,value:r.value}));
+    this.rows=rows.map(r=>({z:[...r.z],action:r.action,value:r.value,seed:r.seed,step:r.step,horizon:r.horizon}));
     this.byAction=new Map();
     for(const r of this.rows){if(!this.byAction.has(r.action))this.byAction.set(r.action,[]);this.byAction.get(r.action).push(r);}
     this.stateBandwidth=stateBandwidth;this.limit=limit;this.maxNormalizedDistance=maxNormalizedDistance;this.minEffectiveSupport=minEffectiveSupport;
@@ -55,10 +55,87 @@ export class MultiStepActionValueModel {
   }
   diagnostics(){
     const actions={};
-    for(const a of ACTIONS){const n=this.byAction.get(a)??[];actions[a]={samples:n.length,uniqueSeeds:new Set(n.map(x=>x.seed)).size};}
-    return {totalSamples:this.rows.length,actions,stateBandwidth:this.stateBandwidth,limit:this.limit,
-      maxNormalizedDistance:this.maxNormalizedDistance,minEffectiveSupport:this.minEffectiveSupport};
+    for(const a of ACTIONS){
+      const n=this.byAction.get(a)??[];
+      const sorted=n.map(r=>r.z).sort((x,y)=>x[0]-y[0]);
+      const nearest=n.map((r,i)=>Math.min(...n.filter((_,j)=>i!==j).map(q=>Math.sqrt(d2(r.z,q.z))),Infinity)).sort((x,y)=>x-y);
+      const q=p=>nearest.length?nearest[Math.min(nearest.length-1,Math.floor(p*(nearest.length-1)))]:null;
+      actions[a]={samples:n.length,uniqueSeeds:new Set(n.map(x=>x.seed).filter(x=>x!==undefined)).size,
+        latentBounds:n.length?[[Math.min(...n.map(x=>x.z[0])),Math.max(...n.map(x=>x.z[0]))],
+          [Math.min(...n.map(x=>x.z[1])),Math.max(...n.map(x=>x.z[1]))]]:null,
+        nearestNeighbourDistance:{p50:q(0.5),p90:q(0.9),p99:q(0.99)}};
+    }
+    return {totalSamples:this.rows.length,uniqueTrainingSeeds:new Set(this.rows.map(x=>x.seed).filter(x=>x!==undefined)).size,
+      actions,stateBandwidth:this.stateBandwidth,limit:this.limit,maxNormalizedDistance:this.maxNormalizedDistance,
+      minEffectiveSupport:this.minEffectiveSupport};
   }
+}
+
+function solveLinear(matrix,vector){
+  const n=vector.length,a=matrix.map((row,i)=>[...row,vector[i]]);
+  for(let col=0;col<n;col++){
+    let pivot=col;for(let r=col+1;r<n;r++)if(Math.abs(a[r][col])>Math.abs(a[pivot][col]))pivot=r;
+    if(Math.abs(a[pivot][col])<1e-10)throw new Error("singular ridge system");
+    [a[col],a[pivot]]=[a[pivot],a[col]];
+    const div=a[col][col];for(let j=col;j<=n;j++)a[col][j]/=div;
+    for(let r=0;r<n;r++)if(r!==col){const factor=a[r][col];for(let j=col;j<=n;j++)a[r][j]-=factor*a[col][j];}
+  }
+  return a.map(row=>row[n]);
+}
+function invertMatrix(matrix){
+  const n=matrix.length,cols=[];
+  for(let j=0;j<n;j++){const e=Array(n).fill(0);e[j]=1;cols.push(solveLinear(matrix,e));}
+  return matrix.map((_,i)=>cols.map(col=>col[i]));
+}
+const valueFeatures=z=>[1,z[0],z[1],z[0]*z[0],z[1]*z[1],z[0]*z[1]];
+const quadratic=(x,m)=>x.reduce((s,v,i)=>s+v*m[i],0);
+
+export class RidgeActionValueModel{
+  constructor(rows,{ridge=0.05,minActionSamples=20,maxNormalizedDistance=3.0,stateBandwidth=0.22}={}){
+    if(!Array.isArray(rows)||rows.length<30)throw new Error("ridge value model requires at least 30 observed returns");
+    this.rows=rows.map(r=>({z:[...r.z],action:r.action,value:r.value,seed:r.seed}));
+    this.ridge=ridge;this.minActionSamples=minActionSamples;this.maxNormalizedDistance=maxNormalizedDistance;this.stateBandwidth=stateBandwidth;
+    this.byAction=new Map();this.fits=new Map();
+    for(const a of ACTIONS){
+      const group=this.rows.filter(r=>r.action===a);this.byAction.set(a,group);
+      if(group.length<6)continue;
+      const p=6,xtx=Array.from({length:p},()=>Array(p).fill(0)),xty=Array(p).fill(0);
+      for(const r of group){const x=valueFeatures(r.z);for(let i=0;i<p;i++){xty[i]+=x[i]*r.value;for(let j=0;j<p;j++)xtx[i][j]+=x[i]*x[j];}}
+      for(let i=1;i<p;i++)xtx[i][i]+=ridge;
+      const inverse=invertMatrix(xtx),beta=solveLinear(xtx,xty);
+      const residuals=group.map(r=>r.value-quadratic(valueFeatures(r.z),beta));
+      const sigma2=Math.max(1e-6,residuals.reduce((s,e)=>s+e*e,0)/Math.max(1,group.length-p));
+      this.fits.set(a,{beta,inverse,sigma2});
+    }
+  }
+  estimate(z,action){
+    const group=this.byAction.get(action)??[],fit=this.fits.get(action);
+    if(!fit||group.length<this.minActionSamples)return {supported:false,mean:0,standardError:Infinity,effectiveSupport:0,nearestNormalizedDistance:Infinity,samples:group.length,actionSamples:group.length};
+    const nearest=Math.min(...group.map(r=>Math.sqrt(d2(z,r.z))))/this.stateBandwidth;
+    if(nearest>this.maxNormalizedDistance)return {supported:false,mean:0,standardError:Infinity,effectiveSupport:0,nearestNormalizedDistance:nearest,samples:0,actionSamples:group.length};
+    const x=valueFeatures(z),leverage=Math.max(0,quadratic(x,fit.inverse.map(row=>row.reduce((s,v,j)=>s+v*x[j],0))));
+    const se=Math.sqrt(fit.sigma2*Math.max(1e-8,leverage));
+    return {supported:true,mean:quadratic(x,fit.beta),standardError:se,effectiveSupport:group.length,
+      nearestNormalizedDistance:nearest,samples:group.length,actionSamples:group.length};
+  }
+  diagnostics(){
+    const actions={};for(const a of ACTIONS){const g=this.byAction.get(a)??[];
+      actions[a]={samples:g.length,uniqueSeeds:new Set(g.map(r=>r.seed).filter(x=>x!==undefined)).size,
+        latentBounds:g.length?[[Math.min(...g.map(r=>r.z[0])),Math.max(...g.map(r=>r.z[0]))],
+          [Math.min(...g.map(r=>r.z[1])),Math.max(...g.map(r=>r.z[1]))]]:null};}
+    return {type:"quadratic-ridge-per-discrete-action",ridge:this.ridge,totalSamples:this.rows.length,
+      uniqueTrainingSeeds:new Set(this.rows.map(r=>r.seed).filter(x=>x!==undefined)).size,actions};
+  }
+}
+function predictionQuality(model,rows){
+  const errors=[],byAction={};
+  for(const r of rows){const e=model.estimate(r.z,r.action);if(!e.supported)continue;
+    const abs=Math.abs(r.value-e.mean);errors.push({abs,se:e.standardError});
+    (byAction[r.action]??=[]).push(abs);
+  }
+  const mae=errors.length?mean(errors.map(x=>x.abs)):Infinity;
+  return {mae,supported:errors.length,total:rows.length,supportRate:errors.length/Math.max(1,rows.length),
+    perAction:Object.fromEntries(ACTIONS.map(a=>[a,{samples:(byAction[a]??[]).length,mae:(byAction[a]?.length?mean(byAction[a]):null)}]))};
 }
 
 function calibrateMultiplier(model,rows,targetCoverage=0.9){
@@ -111,24 +188,27 @@ const summarize=xs=>{const m=avg(xs),v=xs.reduce((s,x)=>s+(x-m)**2,0)/Math.max(1
 
 export function runMultiStepActionValueExperiment(agent,{
   trainSeeds=Array.from({length:24},(_,i)=>14600+i),
-  uncertaintyCalibrationSeeds=Array.from({length:12},(_,i)=>14700+i),
-  validationSeeds=Array.from({length:12},(_,i)=>14800+i),
-  testSeeds=Array.from({length:30},(_,i)=>14900+i),
-  changedDynamicsSeeds=Array.from({length:16},(_,i)=>15000+i),
-  alternateSensorSeeds=Array.from({length:16},(_,i)=>15100+i),
+  modelSelectionSeeds=Array.from({length:12},(_,i)=>14700+i),
+  uncertaintyCalibrationSeeds=Array.from({length:12},(_,i)=>14800+i),
+  validationSeeds=Array.from({length:12},(_,i)=>14900+i),
+  testSeeds=Array.from({length:30},(_,i)=>15000+i),
+  changedDynamicsSeeds=Array.from({length:16},(_,i)=>15100+i),
+  alternateSensorSeeds=Array.from({length:16},(_,i)=>15200+i),
   steps=80,horizon=6,gamma=0.85,confidenceCoverage=0.9
 }={}){
   const train=collectMultiStepValueExperience(agent,{seeds:trainSeeds,steps,horizon,gamma});
-  const model=new MultiStepActionValueModel(train);
+  const selectionRows=collectMultiStepValueExperience(agent,{seeds:modelSelectionSeeds,steps,horizon,gamma});
   const calibrationRows=collectMultiStepValueExperience(agent,{seeds:uncertaintyCalibrationSeeds,steps,horizon,gamma});
-  const uncertainty=calibrateMultiplier(model,calibrationRows,confidenceCoverage);
-  const candidates=[2,3,4].map(minEffectiveSupport=>{
-    const candidate=new MultiStepActionValueModel(train,{minEffectiveSupport});
-    const v=runPolicy(agent,validationSeeds,candidate,{mode:"gated",calibrationMultiplier:uncertainty.multiplier});
-    return {minEffectiveSupport,meanImprovement:v.meanImprovement,accepted:v.totalAccepted,unsupported:v.totalUnsupported};
-  });
-  candidates.sort((a,b)=>b.meanImprovement-a.meanImprovement);
-  const selected=candidates[0],frozen=new MultiStepActionValueModel(train,{minEffectiveSupport:selected.minEffectiveSupport});
+  const kernel=new MultiStepActionValueModel(train);
+  const ridge=new RidgeActionValueModel(train);
+  const comparison=[
+    {name:"local-kernel",model:kernel,quality:predictionQuality(kernel,selectionRows)},
+    {name:"quadratic-ridge",model:ridge,quality:predictionQuality(ridge,selectionRows)}
+  ];
+  comparison.sort((a,b)=>a.quality.mae-b.quality.mae);
+  const selected=comparison[0],frozen=selected.model;
+  const uncertainty=calibrateMultiplier(frozen,calibrationRows,confidenceCoverage);
+  const validation=runPolicy(agent,validationSeeds,frozen,{mode:"gated",calibrationMultiplier:uncertainty.multiplier});
   const evaluate=(seeds,extra={})=>{
     const opts={calibrationMultiplier:uncertainty.multiplier,...extra};
     return {
@@ -142,22 +222,28 @@ export function runMultiStepActionValueExperiment(agent,{
     alternate=evaluate(alternateSensorSeeds,{sensorVariant:"alternate"});
   const vsModel=summarize(delta(test.gated,test.modelOnly)),vsRandom=summarize(delta(test.gated,test.random));
   const changedDelta=summarize(delta(changed.gated,changed.modelOnly)),alternateDelta=summarize(delta(alternate.gated,alternate.modelOnly));
-  const all=[trainSeeds,uncertaintyCalibrationSeeds,validationSeeds,testSeeds,changedDynamicsSeeds,alternateSensorSeeds].flat();
-  const disjoint=new Set(all).size===all.length;
+  const partitions=[trainSeeds,modelSelectionSeeds,uncertaintyCalibrationSeeds,validationSeeds,testSeeds,changedDynamicsSeeds,alternateSensorSeeds];
+  const all=partitions.flat(),disjoint=new Set(all).size===all.length;
   const stressNonRegression=changedDelta.interval95[0]>=-0.02&&alternateDelta.interval95[0]>=-0.02;
   return {
-    protocol:{trainSeeds,uncertaintyCalibrationSeeds,validationSeeds,testSeeds,changedDynamicsSeeds,alternateSensorSeeds,
+    protocol:{trainSeeds,modelSelectionSeeds,uncertaintyCalibrationSeeds,validationSeeds,testSeeds,changedDynamicsSeeds,alternateSensorSeeds,
       seedSplitsDisjoint:disjoint,frozenBeforeTest:true,equalActionBudgets:true,steps,horizon,gamma,
       target:"discounted cumulative goal-distance reduction over the next H transitions; first action conditioned, subsequent actions exploratory",
-      uncertaintyCalibration:"held-out absolute standardized residual quantile; calibration seeds disjoint from value-model training and policy tests"},
-    model:frozen.diagnostics(),uncertaintyCalibration:uncertainty,selection:{selected,candidates},
+      modelSelection:"choose lower held-out action-value MAE on model-selection seeds; no policy threshold grid search",
+      uncertaintyCalibration:"held-out absolute standardized residual quantile on a separate seed partition"},
+    modelComparison:comparison.map(x=>({name:x.name,quality:x.quality,diagnostics:x.model.diagnostics()})),
+    selectedModel:selected.name,model:frozen.diagnostics(),uncertaintyCalibration:uncertainty,
+    validation:{meanImprovement:validation.meanImprovement,proposed:validation.totalProposed,accepted:validation.totalAccepted,
+      unsupported:validation.totalUnsupported,lowValue:validation.totalLowValue},
     test,changedDynamics:changed,alternateSensors:alternate,
     pairedEvidence:{gatedVsModelOnly:vsModel,gatedVsRandom:vsRandom,changedVsModelOnly:changedDelta,alternateVsModelOnly:alternateDelta},
     acceptance:{meaningfulSameDynamicsGain:vsModel.interval95[0]>0.01,beatsRandom:vsRandom.interval95[0]>0,
       nonzeroMemoryUse:test.gated.totalAccepted>0,changedDynamicsNonRegression:changedDelta.interval95[0]>=-0.02,
       alternateSensorNonRegression:alternateDelta.interval95[0]>=-0.02,stressNonRegression,gatePass:vsModel.interval95[0]>0.01&&vsRandom.interval95[0]>0&&test.gated.totalAccepted>0&&stressNonRegression},
     diagnosis:{trainActionCounts:Object.fromEntries(ACTIONS.map(a=>[a,train.filter(r=>r.action===a).length])),
+      trainingUniqueSeeds:new Set(train.map(r=>r.seed)).size,
+      selectionPredictionQuality:predictionQuality(frozen,selectionRows),
       calibrationSupportRate:uncertainty.supportRate,calibrationCoverage:uncertainty.empiricalCoverage,
-      interpretation:"A negative estimated advantage is counted separately from unsupported state-action coverage; interval multiplier is calibrated on independent held-out action outcomes."},
+      interpretation:"Coverage and per-action sample diversity are reported independently from positive/negative utility advantage."},
     limitations:["Synthetic environment only; no real-world validity is implied.","Multi-step return follows an exploratory continuation policy; it is not an optimal long-horizon value function.","Intervals are approximate paired summaries; independent replication is required."]};
 }
