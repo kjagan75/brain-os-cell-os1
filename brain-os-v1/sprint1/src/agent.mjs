@@ -105,14 +105,15 @@ export class Sprint1Agent {
   }
   close(){this.memory.close();}
 }
-export function evaluatePredictionError(agent,{seed=9001,steps=100}={}) {
-  const env=createEpisode(seed);let observation=env.observe(),modelError=0,memoryError=0,persistenceError=0,memoryUsed=0;
-  for(let i=0;i<steps;i++){const action=ACTIONS[(i*3+1)%ACTIONS.length],actual=env.step(action),z=agent.encode(observation),nextZ=agent.encode(actual),prediction=agent.model.predict(z,action).mean,memoryPrediction=agent.predictWithMemory(z,action);
+export function evaluatePredictionError(agent,{seed=9001,steps=100,memoryOptions={}}={}) {
+  const env=createEpisode(seed);let observation=env.observe(),modelError=0,memoryError=0,persistenceError=0,memoryUsed=0,nearestDistance=0;
+  for(let i=0;i<steps;i++){const action=ACTIONS[(i*3+1)%ACTIONS.length],actual=env.step(action),z=agent.encode(observation),nextZ=agent.encode(actual),prediction=agent.model.predict(z,action).mean,memoryPrediction=agent.predictWithMemory(z,action,memoryOptions),nearest=agent.memory.retrieveSimilar(z,action,1)[0];
     modelError+=prediction.reduce((s,v,j)=>s+Math.abs(v-nextZ[j]),0)/2;
     memoryError+=memoryPrediction.mean.reduce((s,v,j)=>s+Math.abs(v-nextZ[j]),0)/2;
     memoryUsed+=memoryPrediction.memoryUsed;
+    nearestDistance+=nearest?.distance??Infinity;
     persistenceError+=nextZ.reduce((s,v,j)=>s+Math.abs(v-z[j]),0)/2;observation=actual;}
-  return {modelMae:modelError/steps,memoryMae:memoryError/steps,persistenceMae:persistenceError/steps,meanRetrievedPerStep:memoryUsed/steps,samples:steps};
+  return {modelMae:modelError/steps,memoryMae:memoryError/steps,persistenceMae:persistenceError/steps,meanRetrievedPerStep:memoryUsed/steps,meanNearestSquaredDistance:nearestDistance/steps,samples:steps,memoryOptions};
 }
 export function evaluateGoalPolicy(agent,{seed,steps=35,goalObservation,useMemory=true}) {
   const env=createEpisode(seed),goal=agent.encode(goalObservation);let observation=env.observe(),initial=Math.sqrt(distance2(agent.encode(observation),goal));

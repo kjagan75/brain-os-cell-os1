@@ -12,6 +12,12 @@ if (!agent.restore()) {
 }
 const explainedVariance = agent.pca.explainedVariance;
 const prediction = evaluatePredictionError(agent, { seed: 9001, steps: 100 });
+const memorySweep = [
+  { name: "wide", maxDistance: 0.45, bandwidth: 0.18 },
+  { name: "medium", maxDistance: 0.20, bandwidth: 0.08 },
+  { name: "tight", maxDistance: 0.10, bandwidth: 0.04 },
+  { name: "very-tight", maxDistance: 0.05, bandwidth: 0.02 }
+].map(config => ({ name: config.name, ...evaluatePredictionError(agent, { seed: 9001, steps: 100, memoryOptions: config }) }));
 const policy = [];
 const goalTransfer = evaluateGoalTransfer(agent);
 for (let seed = 9100; seed < 9120; seed += 1) {
@@ -53,7 +59,7 @@ console.log(JSON.stringify({
   experiment: "SPRINT-1 integrated multi-sensor observe-represent-remember-predict-experiment-act-evaluate-learn loop",
   databasePath, bootstrapped,
   representation: { rawSensorChannels: 4, learnedFactors: 2, explainedVariance },
-  heldOutPrediction: prediction,
+  heldOutPrediction: prediction,\n  memorySweep,
   goalTransfer,
   heldOutPolicyComparison: evaluation,
   onlineLearning: { before: beforeOnline, after: afterOnline },
