@@ -314,3 +314,13 @@ See `SPRINT-1.1.5-E-PLAN.md` for the preregistered staged plan.
 - Both models receive separate held-out uncertainty calibration. Candidate must expose action-specific local support and abstain/fallback when unsupported.
 - E2 shadow evaluation and E3 equal-budget paired policy evaluation are gated on E1 results. Prediction accuracy alone cannot promote the estimator.
 - No production estimator, planner, memory gate, or action-selection behavior changes. PR #135 remains draft/unmerged.
+
+
+## Sprint 1.1.5-E — E1 completed; E1.1 follow-up required
+
+- Full direct comparison against selected local-kernel production estimator completed; detailed results and artifact reference are in `SPRINT-1.1.5-E-PLAN.md`.
+- Exact E1 source head `d4bd8e5b069751ba1e306d43ae763164fd7d2826`; CI #49113446641 E1 job passed; E2E #49113446637 all suites and evidence retention passed. Artifact ID 16675971735.
+- Same-dynamics MAE improved with paired 95% CI below zero, but RMSE CI crossed zero. Changed-dynamics MAE/RMSE improved. Alternate-observation MAE/RMSE materially worsened.
+- Candidate support matched production exactly (99.74%, 98.85%, 89.58%); it did not extend support. Candidate uncertainty achieved 90.05% on calibration but held-out coverage fell to 78.56% changed-dynamics and 63.78% alternate observations.
+- **E1 gate failed; do not promote.** E2 and E3 are blocked.
+- Next: E1.1 diagnose sensor-shift feature/residual distribution and uncertainty-transfer failure on new seeds. Preserve the frozen candidate and production estimator; any new variant requires new disjoint partitions.
