@@ -70,7 +70,7 @@ export class Sprint1Agent {
     this.model=new OnlineLatentDynamics();
     transitions.forEach((r,i)=>this.learnTransition(r.observation,r.action,r.nextObservation,{episode:0,phase:"bootstrap",step:i}));
   }
-  predictWithMemory(z,action,{limit=5,bandwidth=0.18,maxDistance=0.45,correctionCap=0.15}={}) {
+  predictWithMemory(z,action,{limit=5,bandwidth=0.04,maxDistance=0.10,correctionCap=0.15}={}) {
     const base=this.model.predict(z,action);
     const neighbors=this.memory.retrieveSimilar(z,action,limit).filter(item=>item.distance<=maxDistance*maxDistance);
     if(!neighbors.length) return {...base,baseMean:[...base.mean],correction:[0,0],memoryUsed:0,memoryWeight:0};

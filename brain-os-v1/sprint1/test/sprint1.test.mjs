@@ -13,7 +13,7 @@ test("learns two latent factors from four raw sensor channels",()=>withDb(path=>
 }));
 test("learned latent dynamics beat persistence on held-out transitions",()=>withDb(path=>{
  const a=new Sprint1Agent(path);a.bootstrap(createBootstrapSequence({seed:41,steps:260}));
- const r=evaluatePredictionError(a,{seed:9001,steps:100});assert.ok(r.modelMae<r.persistenceMae,JSON.stringify(r));a.close();
+ const r=evaluatePredictionError(a,{seed:9001,steps:100});assert.ok(r.modelMae<r.persistenceMae,JSON.stringify(r));assert.ok(r.memoryMae<=r.modelMae+1e-12,JSON.stringify(r));a.close();
 }));
 test("retrieves episodic memories and keeps actions bounded",()=>withDb(path=>{
  const a=new Sprint1Agent(path);a.bootstrap(createBootstrapSequence({seed:41,steps:260}));
