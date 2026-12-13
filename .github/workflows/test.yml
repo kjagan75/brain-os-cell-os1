@@ -295,6 +295,8 @@ jobs:
         run: npm run test:phase-c5-1 --prefix brain-os-v1/integrated-mvp
       - name: Run Sprint 1.1.8 Phase C.5.2 representation learning tests
         run: npm run test:phase-c5-2 --prefix brain-os-v1/integrated-mvp
+      - name: Run Sprint 1.1.8 Phase C.5.3 unlabelled causal discovery tests
+        run: npm run test:phase-c5-3 --prefix brain-os-v1/integrated-mvp
       - name: Run Sprint 1.1.7 Phase C.4.3 generated-environment integration tests
         run: npm run test:phase-c4-3-integration --prefix brain-os-v1/integrated-mvp
       - name: Run Sprint 1.1.7 Phase C.4.4 compositional planner tests
