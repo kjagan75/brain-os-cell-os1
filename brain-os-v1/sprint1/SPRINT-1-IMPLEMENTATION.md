@@ -120,4 +120,10 @@ This is goal transfer within the same synthetic dynamics, not transfer to change
 - Exposes effective sample size, residual dispersion, support reliability, consistency reliability and final memory reliability.
 - Adds a regression test requiring contradictory local episodes to receive lower reliability than consistent episodes.
 
-Evidence status: implementation awaits exact-head CI. This unit test checks estimator behavior only; it does not prove held-out performance or AGI. Disjoint calibration and untouched test seeds, policy comparisons and changed-dynamics transfer remain open.
+### Exact-head validation and measured outcome
+- BRAIN-OS CI run #49085848091: success. Sprint 1 integration tests, including the new contradictory-memory reliability test, passed; the end-to-end restart experiment and evidence artifact passed. Shared-core regression and E005.1 baseline report also passed.
+- E2E Research Validation run #49085848093: success; all eight E2E-4 through E2E-10 test suites and benchmark evidence job passed.
+- On the same 100-transition held-out seed (9001), model-only MAE remained 0.037276. Reliability-aware memory MAE was 0.049790 with the wide gate (4.93 retrieved/step) and 0.049468 with the medium gate (2.85 retrieved/step); tight and very-tight gates abstained on all cases and matched model-only. Thus the new shrinkage slightly reduced the wide-gate error versus the prior 0.050091, but the medium-gate error became worse than the prior 0.042366. Neither beats model-only.
+- Goal-transfer policies remain identical between memory and model-only on all 40 paired episodes. No memory-driven action benefit was demonstrated.
+
+Status: partial implementation and regression validation passed; the performance gate has NOT passed. The test seed above is a diagnostic reproduction of the existing held-out benchmark, not an independent calibration/test protocol. Disjoint calibration and untouched test seeds, equal-budget action comparisons, changed-dynamics transfer and home-machine profiling remain open. This sprint must not be marked complete or promoted as a performance improvement.

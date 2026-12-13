@@ -111,6 +111,9 @@ Acceptance: the integrated loop works without manually stitching separate demos;
 ## Sprint 1.1.1 — Reliability-aware retrieval (in progress)
 - Existing episodic SQLite store and memory-informed action path are retained.
 - Implemented local residual-dispersion and effective-support reliability shrinkage; contradictory memories should exert less influence than mutually consistent memories.
-- Added a regression test for consistency-sensitive reliability.
-- Still required: disjoint retrieval calibration and untouched held-out seed evaluation; model-only and equal-budget policy comparisons; memory-driven action changes with measurable outcome benefit; changed-dynamics transfer; CPU/RAM profiling.
-- Do not widen retrieval thresholds based on held-out test data. Do not mark the sprint complete or merge without exact-head CI and evidence review.
+- Added a regression test for consistency-sensitive reliability; all Sprint 1 integration tests passed.
+- Exact-head BRAIN-OS CI #49085848091 and E2E Research Validation #49085848093 passed.
+- On the 100-transition held-out diagnostic (seed 9001), model-only MAE was 0.037276; reliability-aware memory MAE was 0.049790 (wide gate) and 0.049468 (medium gate). Tight gates abstained on all cases. Neither memory setting beat model-only.
+- Memory and model-only policies remained identical on all 40 paired new-goal episodes. The benefit gate remains failed; this is a useful negative result, not a performance improvement.
+- Still required: disjoint retrieval calibration and untouched test seeds; equal-budget action comparisons; memory-driven action changes with measurable outcome benefit; changed-dynamics transfer; CPU/RAM profiling.
+- Do not widen retrieval thresholds based on held-out test data. Do not mark the sprint complete or merge without further evidence and explicit user approval.
