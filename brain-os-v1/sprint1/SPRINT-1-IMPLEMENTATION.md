@@ -322,3 +322,16 @@ Next: add per-seed paired metrics and uncertainty to a fresh preregistered evalu
 - Acceptance requires both same-dynamics metric intervals to favour the candidate, at least 60% MAE seed wins, and no more than +0.01 upper-bound degradation on either metric in either transfer stress test.
 - The module is evaluation-only: no estimator, planner, gate, memory, or action-selection changes. The existing estimator remains authoritative.
 - Status: implementation and runner wiring committed; automated tests, exact-head CI/E2E, full runner artifact inspection and result interpretation are pending.
+
+
+## Sprint 1.1.5-C — exact-head results and review (2026-12-13)
+
+- Validated code head: `6fe9cc99da156d37869b0302fa60be734da19c22`.
+- CI #49109449831 succeeded: Sprint 1 integration tests, restart experiment and evidence-retention steps passed. E2E Research Validation #49109449856 succeeded, all eight jobs passed.
+- Artifact `brain-os-sprint1-evidence` ID `16674233212` contains `goalRelativeValidation`; inspected the full JSON.
+- 32 training seeds / 2,560 targets; each of three test conditions has 24 seeds / 1,920 targets. Partitions are disjoint.
+- Same dynamics: goal-relative MAE/RMSE 0.118436/0.147399 vs baseline 0.144114/0.194676; paired deltas -0.025678 [-0.031430, -0.020426] and -0.047277 [-0.063030, -0.033550]. 24/24 MAE seed wins.
+- Changed dynamics: 0.134893/0.169633 vs 0.160163/0.198442; deltas -0.025270 [-0.028787, -0.021876] and -0.028809 [-0.033587, -0.024015]. 24/24 MAE seed wins.
+- Alternate observations: 0.258115/0.372763 vs 0.356580/0.554118; deltas -0.098465 [-0.120420, -0.078681] and -0.181355 [-0.222813, -0.140191]. 24/24 MAE seed wins.
+- All predeclared numeric gates pass. However, audit found alternate-observation evaluation uses a base-sensor encoded goal vector for candidate features while its evaluation target is computed using the alternate-sensor encoded goal. Treat this as a fixed-model sensor-shift stress result, not a clean goal-relative transfer validation.
+- Decision: no estimator promotion. Preserve the existing estimator. Follow up with condition-correct goal encoding for alternate observations and an independent fresh replication using new seeds before a separate promotion review.
