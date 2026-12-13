@@ -161,7 +161,7 @@ function calibrationRecords(model, rows, goal) {
   return byCell;
 }
 
-function fitCellCalibration(records, { targetCoverage, minCalibrationSamples }) {
+function fitCellCalibration(records, { targetCoverage, minCalibrationSamples, requestedSamplesPerCell }) {
   const all = Object.values(records).flat();
   if (!all.length) throw new Error("E1.2.1 has no supported calibration records");
   const pooledMultiplier = quantile(all.map(record => record.ratio), targetCoverage);
@@ -172,6 +172,8 @@ function fitCellCalibration(records, { targetCoverage, minCalibrationSamples }) 
     const cellSpecific = group.length >= minCalibrationSamples;
     cells[key] = {
       samples: group.length,
+      requestedSamples: requestedSamplesPerCell,
+      supportRate: group.length / Math.max(1, requestedSamplesPerCell),
       source: cellSpecific ? "action-region" : "pooled",
       multiplier: cellSpecific ? quantile(group.map(record => record.ratio), targetCoverage) : pooledMultiplier
     };
@@ -186,7 +188,7 @@ function fitCellCalibration(records, { targetCoverage, minCalibrationSamples }) 
   };
 }
 
-function evaluate(model, rows, goal, calibration, { minTestSamples }) {
+function evaluate(model, rows, goal, calibration, { minTestSamples, requestedSamplesPerCell }) {
   const grouped = Object.fromEntries(ACTIONS.flatMap(action => REGIONS.map(region => [cellKey(action, region), []])));
   for (const row of rows) {
     const estimate = model.estimate(row.z, row.action, goal);
@@ -214,8 +216,12 @@ function evaluate(model, rows, goal, calibration, { minTestSamples }) {
     const interval95 = wilsonInterval(covered, group.length);
     cells[key] = {
       calibrationSamples: calibration.cells[key].samples,
+      calibrationRequestedSamples: calibration.cells[key].requestedSamples,
+      calibrationSupportRate: calibration.cells[key].supportRate,
       calibrationSource: calibration.cells[key].source,
       testSupportedSamples: group.length,
+      testRequestedSamples: requestedSamplesPerCell,
+      testSupportRate: group.length / Math.max(1, requestedSamplesPerCell),
       coverage,
       coverageWilson95: interval95,
       coverageStatus: group.length >= minTestSamples
@@ -251,8 +257,11 @@ function evaluate(model, rows, goal, calibration, { minTestSamples }) {
 function gates(result, { minTestSamples, minCalibrationSamples }) {
   const cells = Object.values(result.byActionRegion);
   return {
-    allCellsAdequatelyCalibrated: cells.every(cell => cell.calibrationSamples >= minCalibrationSamples),
+    allCellsAdequatelyCalibrated: cells.every(cell =>
+      cell.calibrationSamples >= minCalibrationSamples && cell.calibrationSupportRate >= 0.95),
+    allCellsCalibrationSupportAtLeast95Percent: cells.every(cell => cell.calibrationSupportRate >= 0.95),
     allCellsAdequatelyTested: cells.every(cell => cell.testSupportedSamples >= minTestSamples),
+    allCellsTestSupportAtLeast95Percent: cells.every(cell => cell.testSupportRate >= 0.95),
     allCellConfidenceIntervalsWithinTarget: cells.every(cell => cell.coverageStatus === "pass"),
     aggregateConfidenceIntervalWithinTarget: result.aggregate.coverageStatus === "pass",
     supportRateAtLeast95Percent: result.supportRate >= 0.95,
@@ -295,16 +304,17 @@ export function runConditionalUncertaintyCalibrationRefinement(agent, {
 
   const productionCalibration = fitCellCalibration(
     calibrationRecords(production, calibrationRows, goal),
-    { targetCoverage, minCalibrationSamples }
+    { targetCoverage, minCalibrationSamples, requestedSamplesPerCell: countPerCell }
   );
   const candidateCalibration = fitCellCalibration(
     calibrationRecords(candidate, calibrationRows, goal),
-    { targetCoverage, minCalibrationSamples }
+    { targetCoverage, minCalibrationSamples, requestedSamplesPerCell: countPerCell }
   );
-  const productionTest = evaluate(production, testRows, goal, productionCalibration, { minTestSamples });
-  const candidateTest = evaluate(candidate, testRows, goal, candidateCalibration, { minTestSamples });
-  const productionValidation = evaluate(production, validationRows, goal, productionCalibration, { minTestSamples: 1 });
-  const candidateValidation = evaluate(candidate, validationRows, goal, candidateCalibration, { minTestSamples: 1 });
+  const productionTest = evaluate(production, testRows, goal, productionCalibration, { minTestSamples, requestedSamplesPerCell: countPerCell });
+  const candidateTest = evaluate(candidate, testRows, goal, candidateCalibration, { minTestSamples, requestedSamplesPerCell: countPerCell });
+  const validationPerCell = Math.max(100, Math.floor(countPerCell / 4));
+  const productionValidation = evaluate(production, validationRows, goal, productionCalibration, { minTestSamples: 1, requestedSamplesPerCell: validationPerCell });
+  const candidateValidation = evaluate(candidate, validationRows, goal, candidateCalibration, { minTestSamples: 1, requestedSamplesPerCell: validationPerCell });
   const productionGates = gates(productionTest, { minTestSamples, minCalibrationSamples });
   const candidateGates = gates(candidateTest, { minTestSamples, minCalibrationSamples });
 
