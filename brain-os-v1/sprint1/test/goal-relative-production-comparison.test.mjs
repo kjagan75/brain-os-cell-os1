@@ -30,7 +30,8 @@ test("E1 compares frozen goal-relative candidate with selected local-kernel on d
     assert.equal(result.protocol.productionEstimatorChanged,false);
     assert.equal(result.protocol.actionSelectionChanged,false);
     assert.equal(result.models.candidate.features,10);
-    assert.equal(result.models.production.type,"multi-step-local-kernel-per-discrete-action");
+    assert.equal(result.models.production.stateBandwidth,0.22);
+    assert.equal(result.models.production.minEffectiveSupport,3);
     assert.ok(result.uncertainty.candidate.supportedCalibrationSamples>0);
     assert.ok(result.uncertainty.production.supportedCalibrationSamples>0);
     for(const key of ["sameDynamics","changedDynamics","alternateObservations"]){
