@@ -1,6 +1,6 @@
 # Sprint 1.1.5 — Value representation and uncertainty decomposition
 
-Status: protocol defined; implementation and validation pending. Sprint 1.1.4 remains a valid diagnostic milestone, not a planner improvement. Keep PR #135 draft/open and keep model-only planning authoritative.
+Status: Sprint 1.1.5-A diagnostic implemented and wired into the Sprint 1 runner; automated tests added. Exact-head execution, retained JSON evidence review and CI/E2E validation are pending. Sprint 1.1.4 remains a valid diagnostic milestone, not a planner improvement. Keep PR #135 draft/open and keep model-only planning authoritative.
 
 ## Research question
 
@@ -137,3 +137,18 @@ A failed or neutral result is useful: retain the simplest model and report which
 ## Scientific boundary
 
 This is a finite-horizon value-prediction experiment in a bounded synthetic environment. It is not an optimal long-horizon value function, real-world transfer evidence, autonomous representation invention, or AGI evidence.
+
+
+## Sprint 1.1.5-A — repeated-rollout target-variance diagnostic
+
+Implementation added on the existing Sprint 1 branch:
+- `src/repeated-rollout-target-variance.mjs` recreates each environment from the same initial-state seed for every repeat and fixes the first action within each pair.
+- Only the continuation action sequence changes, driven by a distinct deterministic continuation seed per repeat.
+- The learner receives observations only; no hidden simulator state, transition equation or future observation is exposed.
+- Each pair retains its seed, fixed first action, continuation seeds, every discounted return, mean return and population continuation variance.
+- Aggregate evidence reports mean within-pair continuation variance, between-pair variance of pair means and pooled return variance. These are descriptive variance components; the output explicitly avoids claiming an exact causal decomposition.
+- Default run: 24 initial-state/action pairs, 20 independent continuations per pair, six-step horizon, gamma 0.85 (480 rollouts total).
+- The existing Sprint 1 runner now includes the full diagnostic object, including per-seed/per-repeat JSON evidence, in its machine-readable output. The planner, value estimators and action-selection path are unchanged.
+- Automated tests cover fixed-seed reproducibility, repeated continuation seed uniqueness, finite/non-negative variance, output counts and invalid input rejection.
+
+Status: implementation committed; exact-head CI/E2E and full runner artifact have not yet been inspected. No numerical target-variance result is claimed until that run completes.
