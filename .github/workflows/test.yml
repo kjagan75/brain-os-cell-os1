@@ -260,6 +260,15 @@ jobs:
           node-version: 24
       - name: Run integrated Key-Lock unit and restart tests
         run: npm test --prefix brain-os-v1/integrated-mvp
+      - name: Run equal-budget held-out policy benchmark
+        run: npm run benchmark --prefix brain-os-v1/integrated-mvp > ${{ runner.temp }}/brain-os-keylock-benchmark.json
+      - name: Retain held-out policy benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-keylock-policy-benchmark
+          path: ${{ runner.temp }}/brain-os-keylock-benchmark.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Run clean-database Key-Lock end-to-end episode
         env:
           BRAIN_OS_DB: ${{ runner.temp }}/brain-os-integrated.sqlite
