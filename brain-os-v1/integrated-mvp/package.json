@@ -10,6 +10,7 @@
     "test": "node --test",
     "keylock": "node src/run.mjs",
     "benchmark": "node bench/compare.mjs",
-    "benchmark:independent-discovery": "node bench/independent-rule-discovery.mjs"
+    "benchmark:independent-discovery": "node bench/independent-rule-discovery.mjs",
+    "benchmark:robust-generalisation": "node bench/phase-c3-robust-generalisation.mjs"
   }
 }
