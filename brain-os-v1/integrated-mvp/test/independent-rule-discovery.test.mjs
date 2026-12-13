@@ -51,3 +51,14 @@ test("cold-start cannot claim transfer without a discovered schema",()=>{
   const cold=new IndependentRuleLearner();
   assert.equal(cold.solve(createHiddenRuleEnvironment("blocker",999)).success,false);
 });
+
+test("learner discovers the pressure-plate release effect as well as activation",()=>{
+  const learner=new IndependentRuleLearner();
+  const result=learner.discover(createHiddenRuleEnvironment("pressure",77,{initialPlateOccupied:true}));
+  assert.equal(result.discovered,false);
+  const release=learner.snapshot().schemas.find(([schemaKey])=>schemaKey==="pressure-plate|leave");
+  assert.ok(release);
+  assert.equal(release[1].goalVerifiedCount,0);
+  assert.ok(release[1].effects.some(effect=>effect.entityType==="door"&&effect.property==="open"&&effect.after===false));
+  assert.ok(release[1].effects.some(effect=>effect.entityType==="pressure-plate"&&effect.property==="occupied"&&effect.after===false));
+});
