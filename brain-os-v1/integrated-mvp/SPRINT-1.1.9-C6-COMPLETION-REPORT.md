@@ -30,3 +30,8 @@ This experiment uses synthetic low-dimensional numeric sensors and a finite, sup
 ## Acceptance rule
 
 CI must pass all C.6 contract tests, the held-out benchmark and all independent audit checks. If the measured active policy does not beat both baselines, C.6 is not considered successful even if code tests pass.
+
+
+## Validation revisions
+
+The first CI attempt exposed and corrected two issues before acceptance: information gain now uses predictive entropy minus expected conditional outcome entropy, and matched-intervention posterior updates now evaluate the control/treatment outcome pair against each hypothesis. The final acceptance result is the exact-head CI run and its retained benchmark artifact.
