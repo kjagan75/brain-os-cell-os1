@@ -224,3 +224,22 @@ Each seed uses 80 exploratory transitions, horizon 6, gamma 0.85. All partitions
 - Added src/run-sensor-shift-normalization.mjs and test/sensor-shift-normalization.test.mjs.
 - Added exact-PR-head CI job retaining artifact brain-os-sprint1-e1-1-evidence.
 - Exact-head CI/E2E and artifact review are pending. No E1.1 performance result is claimed yet.
+
+
+## E1.1 — exact-head verification and decision
+
+- Exact experiment head: `5188ba228dfc560c5fc61f4b67803be7f0c8dc78`.
+- BRAIN-OS CI run #49116086769: **success**. E1.1 paired sensor normalization evidence job, E1 estimator comparison, Sprint 1 integration tests, and Sprint 1 end-to-end restart experiment all passed.
+- BRAIN-OS E2E Research Validation run #49116086760: **success** (all eight E2E suites and retained evidence).
+- E1.1 artifact: `brain-os-sprint1-e1-1-evidence`, ID `16676847695`, SHA-256 `9ce306e599dc62ccf4cd5d333221ec3ac37c0687998b5f5ce2bf3d4979aa8866`.
+- Raw alternate latent scale ratios versus paired base latents were 2.265 and 0.345. The affine map fitted on 16 alignment seeds achieved fit RMSE approximately `1.16e-10`; held-out alignment RMSE on 24 untouched seeds was approximately `1.26e-10`.
+- On the untouched alternate-sensor test, candidate MAE/RMSE improved from 0.220298/0.284099 before alignment to 0.118731/0.150769 after alignment. Aligned production MAE/RMSE were 0.123140/0.154376.
+- Paired candidate-minus-production deltas: MAE -0.004410 (95% CI [-0.007250, -0.001336]); RMSE -0.003796 (95% CI [-0.006822, -0.000423]).
+- Held-out aggregate uncertainty coverage: candidate 88.96%, production 90.00%; candidate was 1.04 percentage points lower, inside the preregistered 3-point tolerance.
+- **Residual caveat:** candidate action/region coverage remains uneven (lowest reported subgroup coverage approximately 86.70%). Aggregate coverage passing is not sufficient to declare conditional calibration solved.
+- E1.1 therefore passes the paired synthetic affine-sensor alignment and aggregate predictive/uncertainty gates, but does not demonstrate unpaired, nonlinear, or real-world sensor robustness. Do not unblock E2/E3 yet.
+- Production estimator, planner, memory gate and action selection remain unchanged. PR #135 remains draft and unmerged.
+
+### Next: E1.2 — conditional uncertainty calibration
+
+Use a fresh calibration partition to estimate uncertainty scales by action and goal-relative region, with a conservative pooled fallback for sparse cells. Freeze the calibration before a new untouched confirmatory partition. Report subgroup sample counts, coverage and interval width; require aggregate and adequately powered subgroup coverage gates. Keep the candidate and production model frozen. If conditional calibration fails, investigate residual heteroscedasticity or abstention rather than widening every interval indiscriminately.
