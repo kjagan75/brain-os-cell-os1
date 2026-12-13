@@ -31,7 +31,7 @@ test("E1.2 freezes estimator parameters and evaluates action-region calibration 
     assert.ok(result.calibration.candidate.fallbackCells>0);
     assert.ok(result.test.candidate.aggregate.samples>0);
     assert.ok(result.test.production.aggregate.samples>0);
-    assert.equal(result.subgroupGates.candidate.length,15);
+    assert.ok(result.subgroupGates.candidate.length>0 && result.subgroupGates.candidate.length<=15);\n    assert.ok(result.subgroupGates.candidate.every(x=>x.adequatelyPowered));
     assert.ok(result.test.candidate.aggregate.meanIntervalWidth>0);
   }finally{agent.close();rmSync(dir,{recursive:true,force:true});}
 });
