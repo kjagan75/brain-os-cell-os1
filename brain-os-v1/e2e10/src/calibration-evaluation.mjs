@@ -18,7 +18,7 @@ export function assertCalibrationSeedProtocol(calibration=CALIBRATION_SEEDS, eva
 
 function casesForSeeds(seeds) {
   const cases=[];
-  const condition=CONDITIONS[0]; // MCAR_15 is the predeclared primary calibration condition.
+  const condition=CONDITIONS[0];
   for (const world of WORLDS) for (const seed of seeds) {
     const rng=makeRng(seed*1009+WORLDS.indexOf(world)*97+CONDITIONS.indexOf(condition)*17);
     const rows=observeEpisode(rng,world,"intervention",600,condition);
@@ -58,26 +58,40 @@ export function runCalibrationEvaluation() {
   assertCalibrationSeedProtocol();
   const training=casesForSeeds(CALIBRATION_SEEDS);
   const finalRaw=casesForSeeds(FINAL_EVALUATION_SEEDS);
+  const trainingCorrect=training.filter(x=>x.correct).length;
+  const trainingIncorrect=training.length-trainingCorrect;
+  const finalCorrect=finalRaw.filter(x=>x.correct).length;
+  const finalIncorrect=finalRaw.length-finalCorrect;
+  const labelsDiverse=trainingCorrect>0&&trainingIncorrect>0;
   const calibrator=fitIsotonicCalibrator(training.map(x=>({confidence:x.confidence,correct:x.correct})));
   const finalCalibrated=calibrateItems(calibrator,finalRaw);
   const rawMetrics=calibrationMetrics(finalRaw);
   const calibratedMetrics=calibrationMetrics(finalCalibrated);
-  const rawCorrect=finalRaw.filter(x=>x.correct).length;
-  const calibratedCorrect=finalCalibrated.filter(x=>x.correct).length;
+  const rawAccuracy=finalCorrect/finalRaw.length;
+  const calibratedAccuracy=finalCalibrated.filter(x=>x.correct).length/finalCalibrated.length;
   const delta=calibratedMetrics.brierScore-rawMetrics.brierScore;
   const pairedCI=pairedBootstrapBrierDelta(finalRaw,finalCalibrated);
+  const improvementSupported=labelsDiverse&&pairedCI.upper<0;
+  let interpretation;
+  if(!labelsDiverse) interpretation="not identifiable: calibration training labels contain only one class; do not claim calibrated confidence";
+  else if(pairedCI.upper<0) interpretation="calibration improves held-out Brier score";
+  else if(pairedCI.lower>0) interpretation="calibration worsens held-out Brier score";
+  else interpretation="no supported Brier improvement; retain raw confidence";
   return {
     protocol:{calibrationSeeds:[2001,2200],finalEvaluationSeeds:[3001,3200],
       calibrationSeedCount:CALIBRATION_SEEDS.length,finalSeedCount:FINAL_EVALUATION_SEEDS.length,
       primaryCondition:"MCAR_15",worlds:WORLDS,calibrationCases:training.length,finalCases:finalRaw.length},
+    calibrationLabelBalance:{correct:trainingCorrect,incorrect:trainingIncorrect,
+      correctRate:trainingCorrect/training.length,hasBothClasses:labelsDiverse},
+    finalLabelBalance:{correct:finalCorrect,incorrect:finalIncorrect,
+      correctRate:rawAccuracy,hasBothClasses:finalCorrect>0&&finalIncorrect>0},
     calibrator:{method:calibrator.method,blocks:calibrator.blocks},
-    raw:{...rawMetrics,accuracy:rawCorrect/finalRaw.length,accuracy95Wilson:wilson(rawCorrect,finalRaw.length)},
-    calibrated:{...calibratedMetrics,accuracy:calibratedCorrect/finalCalibrated.length,
-      accuracy95Wilson:wilson(calibratedCorrect,finalCalibrated.length)},
+    raw:{...rawMetrics,accuracy:rawAccuracy,accuracy95Wilson:wilson(finalCorrect,finalRaw.length)},
+    calibrated:{...calibratedMetrics,accuracy:calibratedAccuracy,
+      accuracy95Wilson:wilson(finalCalibrated.filter(x=>x.correct).length,finalCalibrated.length)},
     paired:{brierDeltaCalibratedMinusRaw:delta,brierDeltaBootstrap95:pairedCI,
-      improved:delta<0,improvementSupported:pairedCI.upper<0},
-    interpretation:pairedCI.upper<0?"calibration improves held-out Brier score":
-      pairedCI.lower>0?"calibration worsens held-out Brier score":"no supported Brier improvement; retain raw confidence",
+      observedBrierImprovement:delta<0,improvementSupported,calibrationIdentifiable:labelsDiverse},
+    interpretation,
     finalCases:finalRaw.map((item,index)=>({...item,calibratedConfidence:finalCalibrated[index].confidence}))
   };
 }
