@@ -40,7 +40,7 @@ export function createRuleTask(family,layoutId=0){
   if(!RULE_FAMILIES[family])throw new RangeError("unknown rule family: "+family);
   const n=Number(layoutId);
   if(!Number.isInteger(n)||n<0)throw new TypeError("layoutId must be a non-negative integer");
-  const offset=n%7;
+  const offset=n;
   const layout={agent:[0,0],goal:[4+offset,0],key:[1+offset,0],switch:[1+offset,0],plate:[2+offset,0],door:[3+offset,0],blocker:[2+offset,0],displaced:[2+offset,1]};
   const taskSignature=JSON.stringify({family,layoutId:n,layout,rule:RULE_FAMILIES[family].id});
   return {family,layoutId:n,taskSignature,initial:makeObservation(family,family==="key"?"locked":family==="blocker"?"blocked":family==="pressure"?"clear":"inactive",layout),layout};
