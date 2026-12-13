@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { ACTIONS } from "./keylock-world.mjs";
 import { SharedTransitionModel, restoreSharedTransitionModel } from "./cross-layout-model.mjs";
+import { RelationalObservationModel, restoreRelationalObservationModel, relationalStateKey } from "./relational-world-model.mjs";
 
 const keyOf=(x,y)=>x+","+y;
 const cellKey=(worldId,x,y)=>worldId+"|"+keyOf(x,y);
@@ -19,9 +20,67 @@ export class BrainOS {
     this.loadState=this.db.prepare("SELECT payload FROM brain_state WHERE id=1");
     this.insertExperience=this.db.prepare("INSERT INTO experiences(episode,step,payload) VALUES(?,?,?)");
     this.countExperiences=this.db.prepare("SELECT COUNT(*) AS n FROM experiences");
-    this.map=new Map(); this.transitions=new Map(); this.sharedModel=new SharedTransitionModel(); this.episode=0;
+    this.map=new Map(); this.transitions=new Map(); this.sharedModel=new SharedTransitionModel();
+    this.relationalModel=new RelationalObservationModel(); this.currentRelationalKey=null; this.relationalObservationRevision=0; this.episode=0;
     const saved=this.loadState.get();
-    if(saved){const s=JSON.parse(saved.payload);this.map=new Map(s.map);this.transitions=new Map(s.transitions);this.sharedModel=s.sharedModel?restoreSharedTransitionModel(s.sharedModel):new SharedTransitionModel();this.episode=s.episode??0;}
+    if(saved){const s=JSON.parse(saved.payload);this.map=new Map(s.map);this.transitions=new Map(s.transitions);this.sharedModel=s.sharedModel?restoreSharedTransitionModel(s.sharedModel):new SharedTransitionModel();
+      this.relationalModel=s.relationalModel?restoreRelationalObservationModel(s.relationalModel):new RelationalObservationModel();
+      this.currentRelationalKey=s.currentRelationalKey??null;this.relationalObservationRevision=s.relationalObservationRevision??0;this.episode=s.episode??0;}
+  }
+  /**
+   * Register a real relational observation. Every observation advances the revision,
+   * invalidating plans created from any earlier observation, even if the state repeats.
+   */
+  observeRelational(observation) {
+    const key=relationalStateKey(observation);
+    this.currentRelationalKey=key;
+    this.relationalObservationRevision++;
+    return {key,revision:this.relationalObservationRevision};
+  }
+  learnRelationalTransition(before,action,after,episode=this.episode,step=0) {
+    const prediction=this.relationalModel.predict(before,action);
+    const learned=this.relationalModel.learn(before,action,after);
+    const trace={kind:"relational-observation-transition",beforeKey:relationalStateKey(before),action,
+      prediction,actual:learned.observation,predictionCorrect:prediction.supported?relationalStateKey(prediction.observation)===relationalStateKey(after):null};
+    this.insertExperience.run(episode,step,JSON.stringify(trace));
+    return trace;
+  }
+  validateRelationalTransition(before,action,actualAfter,{evidenceId}={}) {
+    return this.relationalModel.validate(before,action,actualAfter,{evidenceId});
+  }
+  planRelational(observation,actions,goalPredicate,{maxDepth=6}={}) {
+    if(!Array.isArray(actions)||!actions.length||typeof goalPredicate!=="function")throw new TypeError("actions and goalPredicate are required");
+    const rootKey=relationalStateKey(observation);
+    if(this.currentRelationalKey===null)throw new Error("a real observation must be registered before planning");
+    if(this.currentRelationalKey!==rootKey)throw new Error("planning observation is stale; register the latest real observation");
+    const revision=this.relationalObservationRevision,queue=[{state:observation,actions:[],predictedStates:[observation]}],seen=new Set([rootKey]);
+    while(queue.length){
+      const item=queue.shift();
+      if(item.actions.length&&goalPredicate(item.state))return {actions:item.actions,predictedStates:item.predictedStates,rootKey,revision,terminalKey:relationalStateKey(item.state),validated:true};
+      if(item.actions.length>=maxDepth)continue;
+      for(const action of actions){
+        if(!this.relationalModel.canUseForMultiStep(item.state,action))continue;
+        const prediction=this.relationalModel.predict(item.state,action);
+        if(!prediction.validated||!prediction.observation)continue;
+        const nextKey=relationalStateKey(prediction.observation);
+        if(seen.has(nextKey))continue;
+        seen.add(nextKey);
+        queue.push({state:prediction.observation,actions:[...item.actions,action],predictedStates:[...item.predictedStates,prediction.observation]});
+      }
+    }
+    return null;
+  }
+  isRelationalPlanCurrent(plan) {
+    return Boolean(plan&&plan.validated&&plan.revision===this.relationalObservationRevision&&
+      plan.rootKey===this.currentRelationalKey);
+  }
+  confirmRelationalPlanStep(plan,stepIndex,actualObservation) {
+    if(!this.isRelationalPlanCurrent(plan))return {accepted:false,reason:"stale-plan"};
+    if(!Number.isInteger(stepIndex)||stepIndex<1||stepIndex>=plan.predictedStates.length)throw new RangeError("stepIndex must identify a predicted future observation");
+    const expectedKey=relationalStateKey(plan.predictedStates[stepIndex]),actualKey=relationalStateKey(actualObservation);
+    this.observeRelational(actualObservation);
+    if(expectedKey!==actualKey)return {accepted:false,reason:"prediction-mismatch",expectedKey,actualKey,replanRequired:true};
+    return {accepted:true,reason:"prediction-confirmed",replanRequired:true};
   }
   observe(observation) {
     const id=observation.worldId??"default";
@@ -155,7 +214,9 @@ export class BrainOS {
       predictionCorrect:prediction.supported?same(prediction.next,next):null,transitionConsistent:consistent};
     this.insertExperience.run(episode,step,JSON.stringify(trace));return trace;
   }
-  persist(){this.saveState.run(JSON.stringify({schemaVersion:3,map:[...this.map],transitions:[...this.transitions],sharedModel:this.sharedModel.snapshot(),episode:this.episode}));}
+  persist(){this.saveState.run(JSON.stringify({schemaVersion:4,map:[...this.map],transitions:[...this.transitions],
+    sharedModel:this.sharedModel.snapshot(),relationalModel:this.relationalModel.snapshot(),
+    currentRelationalKey:this.currentRelationalKey,relationalObservationRevision:this.relationalObservationRevision,episode:this.episode}));}
   runEpisode(world,{maxSteps=100,episode=this.episode+1,policy="learned"}={}) {
     let observation=world.observe(),done=false;const trace=[];this.observe(observation);
     for(let step=0;step<maxSteps&&!done;step++){
@@ -173,6 +234,7 @@ export class BrainOS {
       learnedTransitions:this.transitions.size,modelDrivenDecisions:modelDriven,totalInformationGain:informationGain,trace};
   }
   freezeSharedModel(){this.sharedModel.freeze();this.persist();return this.sharedModel.snapshot();}
+  freezeRelationalModel(){this.relationalModel.freeze();this.persist();return this.relationalModel.snapshot();}
   get experienceCount(){return Number(this.countExperiences.get().n);}
   close(){this.persist();this.db.close();}
 }
