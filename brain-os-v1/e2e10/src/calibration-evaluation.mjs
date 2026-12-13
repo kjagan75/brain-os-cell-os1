@@ -5,6 +5,10 @@ import { fitIsotonicCalibrator, calibrateItems, calibrationMetrics } from "./cal
 
 export const CALIBRATION_SEEDS = Object.freeze(Array.from({length:200},(_,i)=>2001+i));
 export const FINAL_EVALUATION_SEEDS = Object.freeze(Array.from({length:200},(_,i)=>3001+i));
+export const CALIBRATION_DIFFICULTY = Object.freeze([
+  {name:"baseline",budget:600,noiseScale:1},
+  {name:"high-noise-stress",budget:120,noiseScale:5}
+]);
 
 export function assertCalibrationSeedProtocol(calibration=CALIBRATION_SEEDS, evaluation=FINAL_EVALUATION_SEEDS) {
   if (new Set(calibration).size!==calibration.length || new Set(evaluation).size!==evaluation.length)
@@ -19,15 +23,16 @@ export function assertCalibrationSeedProtocol(calibration=CALIBRATION_SEEDS, eva
 function casesForSeeds(seeds) {
   const cases=[];
   const condition=CONDITIONS[0];
-  for (const world of WORLDS) for (const seed of seeds) {
-    const rng=makeRng(seed*1009+WORLDS.indexOf(world)*97+CONDITIONS.indexOf(condition)*17);
-    const rows=observeEpisode(rng,world,"intervention",600,condition);
-    const learned=learnInterventionalEffect(rows);
-    const expected=world!=="LATENT_CONFOUNDING";
-    const predicted=learned.status==="causal-effect-supported";
-    cases.push({seed,world,confidence:learned.confidence,correct:expected===predicted,
-      status:learned.status,expected,predicted});
-  }
+  for (const [difficultyIndex,difficulty] of CALIBRATION_DIFFICULTY.entries())
+    for (const world of WORLDS) for (const seed of seeds) {
+      const rng=makeRng(seed*1009+WORLDS.indexOf(world)*97+CONDITIONS.indexOf(condition)*17+difficultyIndex*100003);
+      const rows=observeEpisode(rng,world,"intervention",difficulty.budget,condition,{noiseScale:difficulty.noiseScale});
+      const learned=learnInterventionalEffect(rows);
+      const expected=world!=="LATENT_CONFOUNDING";
+      const predicted=learned.status==="causal-effect-supported";
+      cases.push({seed,world,difficulty:difficulty.name,budget:difficulty.budget,
+        confidence:learned.confidence,correct:expected===predicted,status:learned.status,expected,predicted});
+    }
   return cases;
 }
 
@@ -61,7 +66,6 @@ export function runCalibrationEvaluation() {
   const trainingCorrect=training.filter(x=>x.correct).length;
   const trainingIncorrect=training.length-trainingCorrect;
   const finalCorrect=finalRaw.filter(x=>x.correct).length;
-  const finalIncorrect=finalRaw.length-finalCorrect;
   const labelsDiverse=trainingCorrect>0&&trainingIncorrect>0;
   const calibrator=fitIsotonicCalibrator(training.map(x=>({confidence:x.confidence,correct:x.correct})));
   const finalCalibrated=calibrateItems(calibrator,finalRaw);
@@ -72,6 +76,13 @@ export function runCalibrationEvaluation() {
   const delta=calibratedMetrics.brierScore-rawMetrics.brierScore;
   const pairedCI=pairedBootstrapBrierDelta(finalRaw,finalCalibrated);
   const improvementSupported=labelsDiverse&&pairedCI.upper<0;
+  const byDifficulty=Object.fromEntries(CALIBRATION_DIFFICULTY.map(difficulty=>{
+    const raw=finalRaw.filter(x=>x.difficulty===difficulty.name);
+    const calibrated=finalCalibrated.filter(x=>x.difficulty===difficulty.name);
+    return [difficulty.name,{budget:difficulty.budget,noiseScale:difficulty.noiseScale,
+      cases:raw.length,correct:raw.filter(x=>x.correct).length,incorrect:raw.filter(x=>!x.correct).length,
+      raw:calibrationMetrics(raw),calibrated:calibrationMetrics(calibrated)}];
+  }));
   let interpretation;
   if(!labelsDiverse) interpretation="not identifiable: calibration training labels contain only one class; do not claim calibrated confidence";
   else if(pairedCI.upper<0) interpretation="calibration improves held-out Brier score";
@@ -80,15 +91,17 @@ export function runCalibrationEvaluation() {
   return {
     protocol:{calibrationSeeds:[2001,2200],finalEvaluationSeeds:[3001,3200],
       calibrationSeedCount:CALIBRATION_SEEDS.length,finalSeedCount:FINAL_EVALUATION_SEEDS.length,
-      primaryCondition:"MCAR_15",worlds:WORLDS,calibrationCases:training.length,finalCases:finalRaw.length},
+      primaryCondition:"MCAR_15",worlds:WORLDS,difficultyStrata:CALIBRATION_DIFFICULTY,
+      calibrationCases:training.length,finalCases:finalRaw.length},
     calibrationLabelBalance:{correct:trainingCorrect,incorrect:trainingIncorrect,
       correctRate:trainingCorrect/training.length,hasBothClasses:labelsDiverse},
-    finalLabelBalance:{correct:finalCorrect,incorrect:finalIncorrect,
-      correctRate:rawAccuracy,hasBothClasses:finalCorrect>0&&finalIncorrect>0},
+    finalLabelBalance:{correct:finalCorrect,incorrect:finalRaw.length-finalCorrect,
+      correctRate:rawAccuracy,hasBothClasses:finalCorrect>0&&finalCorrect<finalRaw.length},
     calibrator:{method:calibrator.method,blocks:calibrator.blocks},
     raw:{...rawMetrics,accuracy:rawAccuracy,accuracy95Wilson:wilson(finalCorrect,finalRaw.length)},
     calibrated:{...calibratedMetrics,accuracy:calibratedAccuracy,
       accuracy95Wilson:wilson(finalCalibrated.filter(x=>x.correct).length,finalCalibrated.length)},
+    byDifficulty,
     paired:{brierDeltaCalibratedMinusRaw:delta,brierDeltaBootstrap95:pairedCI,
       observedBrierImprovement:delta<0,improvementSupported,calibrationIdentifiable:labelsDiverse},
     interpretation,
