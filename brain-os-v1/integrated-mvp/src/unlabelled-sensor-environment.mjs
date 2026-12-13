@@ -68,14 +68,14 @@ export function createUnlabelledSensorTask({seed=1,program,distractorsPerRule=3,
     observe(){return clone(observation);},
     reset(){runtime.facts.clear();runtime.terminal=false;runtime.steps=0;for(const object of observation.objects)object.state=[0,0,0];return clone(observation);},
     step(action){
-      if(runtime.terminal)return{observation:clone(observation),changed:false,goalReached:true,steps:runtime.steps};
       if(!action||typeof action.entityId!=='string'||typeof action.actionToken!=='string')throw new TypeError('Action requires entityId and anonymous actionToken');
       runtime.steps++;
       const rule=hiddenRules.find(item=>item.targetId===action.entityId&&item.actionToken===action.actionToken);
       let changed=false;
-      if(rule&&rule.requires.every(fact=>runtime.facts.has(fact))&&!runtime.facts.has(rule.fact)){
-        runtime.facts.add(rule.fact);
-        observation.objects.find(item=>item.entityId===action.entityId).state[rule.effectChannel]=1;
+      if(rule&&rule.requires.every(fact=>runtime.facts.has(fact))){
+        const active=runtime.facts.has(rule.fact);
+        if(active) runtime.facts.delete(rule.fact); else runtime.facts.add(rule.fact);
+        observation.objects.find(item=>item.entityId===action.entityId).state[rule.effectChannel]=active?0:1;
         changed=true;
       }
       runtime.terminal=hiddenRules.every(item=>runtime.facts.has(item.fact));
