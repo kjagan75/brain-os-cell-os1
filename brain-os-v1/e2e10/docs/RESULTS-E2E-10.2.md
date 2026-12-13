@@ -39,6 +39,19 @@ This is a genuine sequential allocation-policy comparison, not a comparison of t
 | Mean observed -1 arm outcomes | 261.775 | 262.558 |
 | Mean observed +1 arm outcomes | 264.108 | 262.633 |
 
+Mean absolute effect error by world and missingness condition (20 paired seeds per cell):
+
+| World / condition | Random | Adaptive sample-balance |
+|---|---:|---:|
+| DIRECT / MCAR | 0.003562 | 0.012528 |
+| DIRECT / value-dependent | 0.014904 | 0.056919 |
+| LATENT_CONFOUNDING / MCAR | 0.013249 | 0.015748 |
+| LATENT_CONFOUNDING / value-dependent | 0.013013 | 0.021574 |
+| HIDDEN_MEDIATION / MCAR | 0.004357 | 0.021447 |
+| HIDDEN_MEDIATION / value-dependent | 0.021050 | 0.049106 |
+
+Random allocation has lower mean absolute effect error in all six cells.
+
 Both policies classified all cases correctly, so classification accuracy does not distinguish them. Estimation error does:
 - Paired mean error difference (random minus adaptive): -0.0178645.
 - Paired seed-cluster 95% Student-t interval: [-0.0208100, -0.0149190], across 20 independent seed clusters (19 degrees of freedom). Each seed cluster averages its six world/condition paired differences.
