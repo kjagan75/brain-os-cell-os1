@@ -1,9 +1,10 @@
-# E2E-10.2 Results — Held-out Validation and Intervention Allocation
+# E2E-10.2 Results — Held-out Validation and Equal-Budget Intervention Allocation
 
-Status: validated on exact-head CI run #49044572993.
+Status: exact-head CI passed; evidence artifact inspected.
 Branch: `brain-os-e2e-10-2-validation`
 PR: #131, draft, unmerged.
 Base: `brain-os-e2e-10-hidden-variables` (E2E-10 v0.1).
+Exact-head commit: `91ba89ec4ba71cb18dcf361779f639e3ee42d10b`.
 
 ## Held-out evaluation
 
@@ -11,7 +12,7 @@ Base: `brain-os-e2e-10-hidden-variables` (E2E-10 v0.1).
 - Held-out evaluation seeds: 1001–1020; disjoint from the reserved range.
 - 3 worlds × 2 missingness conditions × 20 held-out seeds = 120 cases.
 - Each case receives 600 randomized intervention requests.
-- Learner-input audit passed; hidden world labels, latent variables and oracle fields are not present in the learner-facing rows.
+- Learner-input audit passed; hidden world labels, latent variables and oracle fields are not present in learner-facing rows.
 - Primary MCAR classification: 60/60 correct (100%); Wilson 95% interval 93.98%–100%.
 - All six world/condition cells were 20/20 correct; per-cell Wilson 95% interval 83.89%–100%.
 - Coverage: 60/60 answered (100%); selective accuracy 100%.
@@ -20,7 +21,12 @@ Base: `brain-os-e2e-10-hidden-variables` (E2E-10 v0.1).
 
 ## Equal-budget intervention policy comparison
 
-120 paired cases (3 worlds × 2 missingness conditions × 20 seeds), 600 intervention requests per case and policy. Total: 72,000 requests per policy.
+This is a genuine sequential allocation-policy comparison, not a comparison of two estimators given different sample budgets:
+- Random policy independently selects -1 or +1 with probability 0.5 at each request.
+- Adaptive sample-balance policy selects the arm with fewer observed non-missing outcomes; ties are broken randomly.
+- Both policies receive exactly 600 requests in every case. Missing outcomes still consume budget.
+- Common random-number streams are paired by held-out seed, world, condition and step.
+- 120 paired cases (3 worlds × 2 missingness conditions × 20 seeds), 600 requests per case and policy. Total: 72,000 requests per policy (144,000 combined).
 
 | Metric | Random allocation | Adaptive sample-balance |
 |---|---:|---:|
@@ -33,23 +39,24 @@ Base: `brain-os-e2e-10-hidden-variables` (E2E-10 v0.1).
 | Mean observed -1 arm outcomes | 261.775 | 262.558 |
 | Mean observed +1 arm outcomes | 264.108 | 262.633 |
 
-Paired error difference is defined as random-policy absolute error minus adaptive-policy absolute error:
-- Mean difference: -0.0178645.
-- Approximate paired 95% normal interval: [-0.0218691, -0.0138599].
-- Adaptive policy wins: 29/120.
-- Random policy wins: 91/120.
-- Ties: 0.
+Both policies classified all cases correctly, so classification accuracy does not distinguish them. Estimation error does:
+- Paired mean error difference (random minus adaptive): -0.0178645.
+- Paired seed-cluster 95% Student-t interval: [-0.0208100, -0.0149190], across 20 independent seed clusters (19 degrees of freedom). Each seed cluster averages its six world/condition paired differences.
+- Adaptive allocation had lower error in 29/120 paired cases; random allocation had lower error in 91/120; ties: 0.
+- Adaptive allocation equalized observed arm counts more closely, but its effect estimates were worse on this benchmark.
 
-**Interpretation:** the adaptive policy selects the arm with fewer observed non-missing outcomes, using seeded random tie-breaks. It equalizes observed arm counts more closely, but its effect estimates were worse on this benchmark. Random allocation is the winner on mean absolute effect error. Preserve this negative result; do not claim an advantage for adaptive allocation.
+**Interpretation:** random allocation is the winner on mean absolute effect error for this benchmark. The negative result is retained. The adaptive policy is only a sample-balance heuristic; it is not Bayesian information-gain optimization, causal hypothesis selection, or a learned experiment planner. Do not claim an adaptive-policy advantage.
 
-This is a simple adaptive allocation heuristic, not Bayesian information-gain optimization. The paired interval is a normal approximation over 120 paired case-level differences. The benchmark remains synthetic, with two treatment levels, known simulator families, and value-dependent missingness. The learner's simple complete-case estimator is not corrected for non-random missingness.
+The learner's complete-case estimator is not corrected for value-dependent missingness. The benchmark remains synthetic, with two treatment levels and supplied simulator families. These results do not establish real-world robustness.
 
 ## Evidence and CI
 
-- CI run #49044572993: [GitHub Actions](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49044572993)
-- Artifact: [E2E-10.2 evidence](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49044572993/artifacts/16646651032)
-- Exact-head run passed unit/integration tests, original benchmark, held-out evaluation and artifact retention.
-- 7 automated tests passed in this increment; no merge has occurred.
+- Exact-head CI run #49045887211: [GitHub Actions](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49045887211)
+- Evidence artifact ID 16646738264: [E2E-10.2 evidence ZIP](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49045887211/artifacts/16646738264)
+- Exact-head workflow passed unit/integration tests, original benchmark, held-out evaluation and artifact retention.
+- 14 automated tests passed when independently rerun from the downloaded exact-head artifact under Node 22.
+- The artifact's `held-out-validation.json` was inspected directly and reproduced locally.
+- No merge has occurred.
 
 ## Scope boundaries
 
