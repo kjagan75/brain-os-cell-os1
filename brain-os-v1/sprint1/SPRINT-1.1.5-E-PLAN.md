@@ -1,6 +1,6 @@
 # Sprint 1.1.5-E — Goal-relative vs Production Estimator Head-to-Head
 
-Status: **STARTED — E1 protocol and implementation design; no estimator promotion.**
+Status: **STARTED — E1 evaluator and automated tests implemented; exact-head CI and full-seed evidence pending. No estimator promotion.**
 Date: 2026-12-13
 Parent: PR #135, `sprint-1/integrated-learning-loop`
 
@@ -101,3 +101,18 @@ These are proposed criteria and must be recorded before the corresponding untouc
 ## Current decision
 
 **No promotion. No production code change.** E1 is the active increment. E2 and E3 remain gated on E1 evidence.
+
+
+## E1 implementation status (initial)
+
+Implemented:
+- `src/goal-relative-production-comparison.mjs`: fits the frozen goal-relative ridge candidate and the selected local-kernel estimator on the same training rows; calibrates each on separate held-out calibration rows; reports candidate support/fallback and paired per-seed prediction metrics.
+- `test/goal-relative-production-comparison.test.mjs`: checks disjoint seed enforcement, frozen feature/ridge contract, shared training rows, independent calibration presence, paired output and fallback accounting.
+- Candidate unsupported queries abstain and use the unchanged local-kernel estimate where it is supported. If neither estimator supports a query, that query remains uncovered and is counted; it is not silently assigned a candidate point estimate.
+- Paired candidate-vs-production error is calculated on the production-supported query set; candidate-supported-only metrics and support/fallback rates are reported separately.
+
+Pending:
+- Exact-head CI/E2E.
+- Full preregistered E1 run and artifact inspection.
+- Audit of calibration coverage/sharpness, per-action support, paired intervals, and any implementation corrections.
+- E2 shadow and E3 policy evaluation remain blocked until E1 review.
