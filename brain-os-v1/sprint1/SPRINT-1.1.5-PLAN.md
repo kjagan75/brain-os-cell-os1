@@ -257,3 +257,18 @@ Validated head: `6fe9cc99da156d37869b0302fa60be734da19c22`.
 Code review found an important qualification in the alternate-observation stress test: the candidate model's goal vector is encoded once using the base sensor mapping, while alternate-observation evaluation targets are constructed using the alternate sensor mapping. Therefore the candidate's goal-relative coordinates are not expressed relative to the alternate condition's own encoded goal. The alternate-observation scores are a useful fixed-model sensor-shift stress result, but they do not cleanly establish goal-relative representation transfer under a correctly transformed goal reference.
 
 Decision: Sprint 1.1.5-C implementation and exact-head automated validation pass. Same-dynamics and changed-dynamics results are encouraging and reproducible within this preregistered synthetic experiment. Do **not** replace the production estimator yet. Before promotion, run a small follow-up with condition-correct goal encoding for alternate observations and an independent fresh replication (new seed ranges); keep the candidate frozen and do not tune against the already-opened evaluation seeds. No planner improvement, real-world transfer, or AGI claim is established.
+
+
+## Sprint 1.1.5-C.1 — condition-correct goal reference and independent replication
+
+### Preregistered correction and protocol
+- Correct the alternate-observation evaluation so the frozen goal-relative model computes its feature reference by encoding the goal through the same sensor mapping used to produce that evaluation condition's observations and targets.
+- Keep the 10-feature candidate coefficients, feature map, ridge strength (0.1), baseline, training data, and evaluation seed ranges from C unchanged for the correction-only reproduction. No fitting or tuning on evaluation seeds.
+- Add a non-origin goal unit test. The default origin goal maps to a zero observation under both sensor mappings and would not expose a reference-mapping regression.
+- Independent replication uses fresh, disjoint seed ranges: training 18400–18431; same dynamics 18500–18523; changed dynamics 18600–18623; alternate observations 18700–18723. Use the same fixed horizon (6), discount (0.85), 80 exploratory transitions per seed, paired per-seed metrics, and 10,000 seed-level bootstrap resamples.
+- The independent replication is diagnostic only. No estimator/planner/action-selection changes and no promotion based on these results.
+
+### Decision safeguards
+- Report correction-only and fresh replication results separately; do not combine the old and new evaluation seeds.
+- A passing corrected alternate-observation result is necessary for the earlier transfer claim to be considered, but it does not establish real-world transfer.
+- Keep the production estimator unchanged pending a separate review.
