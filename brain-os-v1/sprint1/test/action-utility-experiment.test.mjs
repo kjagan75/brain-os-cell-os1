@@ -37,7 +37,7 @@ test("Sprint 1.1.2 freezes utility threshold before disjoint paired tests", () =
     assert.equal(r.protocol.frozenBeforeTest, true);
     assert.equal(r.protocol.seedSplitsDisjoint, true);
     assert.equal(r.test.gated.episodes, 3);
-    assert.equal(r.test.modelOnly.meanImprovement, r.test.modelOnly.meanImprovement);
+    assert.equal(r.test.modelOnly.changedActionSteps, 0);
     assert.ok(Number.isFinite(r.acceptance.gatePass ? 1 : 0));
     assert.equal(r.changedDynamics.gated.episodes, 2);
     assert.equal(r.alternateSensors.gated.episodes, 2);
