@@ -21,10 +21,10 @@ Strengthen E2E-10 v0.1 without changing its simulator, learner, results, or hist
 - [x] Create isolated E2E-10.2 branch from E2E-10 v0.1.
 - [x] Add reusable statistical reporting primitives: Wilson intervals, ECE, coverage and selective accuracy.
 - [x] Add train/held-out seed split contract and learner-input leakage audit.
-- [ ] Integrate held-out evaluation into the executable benchmark.
-- [x] Add an equal-budget random vs uncertainty-guided intervention policy comparator; policy chooses the arm with fewer observed non-missing outcomes, with seeded random tie-breaks.
-- [ ] Run paired held-out benchmark and publish complete per-world/per-condition results.
-- [ ] Review calibration, coverage, confidence intervals and leakage audit from exact-head CI.
+- [x] Integrate held-out evaluation into the CI workflow as a separate executable validation step and retained JSON artifact.
+- [x] Add an equal-budget random vs adaptive sample-balance intervention allocation comparator; policy chooses the arm with fewer observed non-missing outcomes, with seeded random tie-breaks.
+- [x] Run paired held-out benchmark and publish complete per-world/per-condition results.\n- [x] Add seed-clustered paired uncertainty intervals so six related world/condition cases per seed are not treated as 120 independent replicates.
+- [x] Review calibration, coverage, confidence intervals and leakage audit from exact-head CI; calibration is weak (ECE 0.2084) and remains a limitation.
 
 ## Acceptance gates
 1. Train and held-out seed sets are disjoint and deterministic.
@@ -37,5 +37,11 @@ Strengthen E2E-10 v0.1 without changing its simulator, learner, results, or hist
 ## Guardrails and limitations
 - The current learner is a difference-in-means estimator, not a learned general latent-variable model.
 - Its confidence score is heuristic. ECE must be reported as a diagnostic; passing a small synthetic ECE gate does not establish real-world calibration.
-- The evidence-guided policy is an adaptive allocation heuristic, not Bayesian optimal experimental design: it selects the intervention arm with fewer observed non-missing outcomes to reduce imbalance in estimator precision. The random baseline selects either arm with probability 0.5. Both receive exactly 600 intervention requests per case; missing outcomes still consume budget.
+- The adaptive sample-balance policy is an allocation heuristic, not Bayesian optimal experimental design or a model-based evidence-gathering strategy: it selects the intervention arm with fewer observed non-missing outcomes to reduce imbalance in estimator precision. The random baseline selects either arm with probability 0.5. Both receive exactly 600 intervention requests per case; missing outcomes still consume budget.
 - No merge to main, no merge of E2E-10.2, and no AGI claim without explicit approval and appropriate evidence.
+
+## Current comparator interpretation
+- The comparator is a real sequential allocation-policy comparison: random assignment versus adaptive arm balancing, each with 600 requests per case.
+- It does not compare Bayesian information gain, causal hypothesis selection, or a learned experiment planner.
+- Policy performance is reported on the held-out seeds. Paired differences are additionally averaged within seed and a Student-t interval is calculated across 20 seed clusters (19 degrees of freedom), avoiding treating six cases sharing a seed as independent replicates.
+- Initial held-out result: random allocation has lower mean absolute effect error than adaptive balancing. Preserve this negative result; do not promote adaptive balancing as better.
