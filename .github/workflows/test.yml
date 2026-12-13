@@ -261,7 +261,7 @@ jobs:
       - name: Run integrated Key-Lock unit and restart tests
         run: npm test --prefix brain-os-v1/integrated-mvp
       - name: Run equal-budget held-out policy benchmark
-        run: npm run benchmark --prefix brain-os-v1/integrated-mvp > ${{ runner.temp }}/brain-os-keylock-benchmark.json
+        run: node brain-os-v1/integrated-mvp/bench/compare.mjs > ${{ runner.temp }}/brain-os-keylock-benchmark.json
       - name: Retain held-out policy benchmark report
         uses: actions/upload-artifact@v4
         with:
