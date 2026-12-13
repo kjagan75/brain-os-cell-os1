@@ -60,9 +60,11 @@ function pairedSummary(candidate,baseline,metric,{bootstrapSamples=10000,bootstr
 }
 function evaluateCondition(agent,models,seeds,{steps,horizon,gamma,goalState,dynamicsVariant,sensorVariant,bootstrapSeed,bootstrapSamples}){
   const rows=collectMultiStepValueExperience(agent,{seeds,steps,horizon,gamma,goalState,dynamicsVariant,sensorVariant});
-  const conditionGoal=agent.encode(observeWorld(goalState,sensorVariant));\n  const perSeed=Object.fromEntries(models.map(m=>[m.kind,perSeedMetrics(m,rows,m.kind==="goal-relative"?conditionGoal:undefined)]));
+  const conditionGoal=agent.encode(observeWorld(goalState,sensorVariant));
+  const perSeed=Object.fromEntries(models.map(m=>[m.kind,perSeedMetrics(m,rows,m.kind==="goal-relative"?conditionGoal:undefined)]));
   const baseline=perSeed["latent-quadratic"],candidate=perSeed["goal-relative"];
-  return {protocol:{seeds,stepsPerSeed:steps,horizon,gamma,dynamicsVariant,sensorVariant,\n      goalReference:{sensorVariant,encodedGoal:conditionGoal},
+  return {protocol:{seeds,stepsPerSeed:steps,horizon,gamma,dynamicsVariant,sensorVariant,
+      goalReference:{sensorVariant,encodedGoal:conditionGoal},
       observationsOnly:true,hiddenSimulatorStateUsed:false},
     samples:rows.length,perSeed,
     paired:{mae:pairedSummary(candidate,baseline,"mae",{bootstrapSeed}),
@@ -117,6 +119,7 @@ export function runGoalRelativeValidation(agent,{
       promotionEligible:sameDynamicsReproducible&&stressTransferAcceptable},
     limitations:["Synthetic finite-horizon value prediction only; not a planner or AGI result.",
       "Bootstrap intervals resample independent seeds, not individual transitions.",
-      "Each evaluation condition recomputes the goal reference through that condition’s sensor mapping; the frozen candidate coefficients are not refit.",\n      "Changed dynamics and alternate observations are separate transfer stress tests; passing them does not establish real-world transfer.",
+      "Each evaluation condition recomputes the goal reference through that condition’s sensor mapping; the frozen candidate coefficients are not refit.",
+      "Changed dynamics and alternate observations are separate transfer stress tests; passing them does not establish real-world transfer.",
       "The 10-feature candidate remains evaluation-only; production estimator is unchanged."]};
 }
