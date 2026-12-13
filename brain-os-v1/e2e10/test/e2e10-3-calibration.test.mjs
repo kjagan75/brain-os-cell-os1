@@ -15,6 +15,17 @@ test("isotonic calibrator is monotone and pools violating adjacent blocks",()=>{
   assert.equal(applyIsotonicCalibrator(fit,0.4),applyIsotonicCalibrator(fit,0.2));
 });
 
+test("identical confidence values are pooled even when their labels differ",()=>{
+  const fit=fitIsotonicCalibrator([
+    {confidence:0.5,correct:false},
+    {confidence:0.5,correct:true},
+    {confidence:0.5,correct:false},
+    {confidence:0.5,correct:true}
+  ]);
+  assert.equal(fit.blocks.length,1);
+  assert.equal(applyIsotonicCalibrator(fit,0.5),0.5);
+});
+
 test("calibration metrics report ECE, Brier, log loss and reliability bins",()=>{
   const metrics=calibrationMetrics([
     {confidence:1,correct:true},
