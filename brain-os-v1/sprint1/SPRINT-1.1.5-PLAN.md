@@ -1,0 +1,139 @@
+# Sprint 1.1.5 — Value representation and uncertainty decomposition
+
+Status: protocol defined; implementation and validation pending. Sprint 1.1.4 remains a valid diagnostic milestone, not a planner improvement. Keep PR #135 draft/open and keep model-only planning authoritative.
+
+## Research question
+
+Can a better representation of state-conditioned, action-conditioned multi-step value reduce held-out value error and produce uncertainty estimates whose scale and decomposition are meaningful, without adding planner gates or tuning acceptance thresholds?
+
+The primary object under study is the learned value representation. Planner gating is frozen and remains in shadow mode; no new thresholds, confidence multipliers, or gating branches are introduced.
+
+## Sprint 1.1.4 findings carried forward
+
+- 1,920 six-step returns from 24 seeds; all five actions appeared in every seed. Gross action coverage is not the main failure.
+- Local kernel MAE 0.128854 versus quadratic ridge 0.130778: only a 0.001924 advantage.
+- Nominal uncertainty required a 9.903 multiplier to reach 90% empirical coverage.
+- 0/144 same-dynamics memory proposals were accepted; ungated memory reduced mean goal improvement by 0.031898 versus model-only.
+- Therefore do not widen retrieval, weaken confidence requirements, or add more policy gating. Diagnose target noise, representation bias and uncertainty decomposition first.
+
+## Hypotheses
+
+H1 — State representation mismatch: the current two-dimensional latent state and quadratic basis may omit goal-relative or action-conditioned structure needed to predict returns.
+
+H2 — Continuation noise: exploratory continuation after the first action may add substantial return variance unrelated to the value of the first action.
+
+H3 — Uncertainty conflation: a single residual/leverage scale mixes epistemic uncertainty (limited knowledge of the value function) with irreducible return variability (stochastic continuation and environment noise).
+
+H4 — Local heterogeneity: value error and uncertainty miscalibration vary by state region and action even when aggregate action counts look adequate.
+
+These are hypotheses to test, not assumptions that a richer model will win.
+
+## Experimental design
+
+### A. Diagnose the target before changing the estimator
+
+For sampled state/action pairs, run repeated continuation rollouts from the same initial state and first action using independent continuation seeds. Record:
+- mean discounted six-step return;
+- within-state/action continuation variance;
+- between-state/action variation;
+- per-region and per-action absolute prediction error;
+- residual autocorrelation by horizon step.
+
+Compare the current exploratory continuation target with a fixed, declared continuation-policy target. Both are legitimate but different estimands; report them separately and do not silently substitute one for the other. The primary target remains the current six-step discounted return under exploratory continuation so comparisons with Sprint 1.1.4 remain interpretable.
+
+### B. Improve the learned value representation
+
+Retain the raw learned latent coordinates and add only transparent, predeclared candidate feature maps:
+1. Current quadratic latent basis (baseline).
+2. Goal-relative basis: latent state, goal displacement, squared terms and cross terms.
+3. Action-conditioned basis: the goal-relative basis with explicit first-action interactions.
+
+Do not expose hidden simulator state, equations, latent labels or future observations. Fit each discrete action value using the same training examples. Standardise features using training data only; regularise non-intercept terms. No feature selection on validation or test data.
+
+Compare against the Sprint 1.1.4 local-kernel and quadratic-ridge baselines. Candidate selection is by cross-fitted held-out return MAE, with support coverage reported separately. Complexity and parameter count are reported; a more complex representation is not promoted solely for a tiny MAE gain.
+
+### C. Separate epistemic and irreducible uncertainty
+
+Implement a cross-fitted bootstrap ensemble of the selected value representation:
+- Resample independent training seeds, not individual rows, to preserve within-seed dependence.
+- Train ensemble members with identical feature definitions and frozen hyperparameters.
+- Epistemic component: variance across ensemble mean predictions.
+- Irreducible component: estimated conditional residual/continuation variance, stratified by state region and action.
+- Total predictive variance: epistemic plus irreducible components, with any covariance/finite-sample correction explicitly documented.
+- Report interval coverage, interval width, negative log likelihood or proper scoring rule, and calibration slope/intercept where applicable.
+
+The decomposition must be evaluated on held-out seeds. Do not treat ensemble disagreement as a complete measure of uncertainty, and do not use the calibration split to refit the value model.
+
+### D. Freeze before policy evaluation
+
+Use disjoint seed partitions:
+- Training and repeated-rollout diagnosis: seeds 14000–14023.
+- Representation/model selection: seeds 14100–14111.
+- Uncertainty calibration: seeds 14200–14211.
+- Non-selective validation: seeds 14300–14307.
+- Untouched same-dynamics paired evaluation: seeds 14400–14419.
+- Changed-dynamics stress test: seeds 14500–14511.
+- Alternate-sensor stress test: seeds 14600–14611.
+
+The model, feature map, ensemble procedure and uncertainty calibration are frozen before the untouched evaluation. If implementation requires more training examples, increase training seeds only before opening any later split and record the protocol change.
+
+## Comparators and controls
+
+- Sprint 1.1.4 local-kernel estimator.
+- Sprint 1.1.4 quadratic-ridge estimator.
+- New selected value representation with a single fitted model.
+- New selected representation with seed-bootstrap ensemble uncertainty.
+- Model-only policy (authoritative control).
+- Ungated memory policy (diagnostic negative control only).
+- Equal-budget random policy.
+
+All policy comparisons use paired seeds and identical environment-action budgets. Keep the existing planner gate and its parameters unchanged in shadow mode; do not allow it to alter actions during this sprint's value-model evaluation.
+
+## Predeclared metrics
+
+Prediction:
+- MAE and RMSE of six-step return.
+- Error by action, state region, return horizon and support-distance band.
+- Supported-query rate and nearest-neighbour distance.
+- Parameter count and training/runtime cost.
+
+Uncertainty:
+- 90% interval empirical coverage and mean interval width.
+- Calibration slope/intercept and proper probabilistic score.
+- Epistemic and irreducible variance separately, plus total variance.
+- Coverage and sharpness by action and state region.
+- Stability of decomposition across independent seeds.
+
+Policy:
+- Mean goal-distance improvement and paired difference versus model-only.
+- Paired 95% confidence interval and per-seed win/tie/loss counts.
+- Number of memory proposals and action changes, even though the gate is shadow-only.
+- Equal-budget comparison with random.
+- Same-dynamics and both transfer stress tests reported separately.
+
+## Acceptance and stop rules
+
+This sprint is primarily a value-learning research gate, not a planner promotion gate.
+
+1. Representation promotion requires a meaningful held-out MAE improvement over both Sprint 1.1.4 baselines, with a paired seed-level interval excluding zero; otherwise retain the simpler baseline.
+2. Uncertainty decomposition must improve calibration quality on untouched seeds without materially widening intervals to triviality. Report calibration and sharpness together.
+3. Regional/action calibration must not conceal a severe subgroup failure behind aggregate coverage.
+4. Results must be reproducible from the retained machine-readable artifact.
+5. No claim of planning improvement is made unless a later, separately pre-registered planner experiment demonstrates positive paired improvement over model-only.
+6. No merge to main without exact-head BRAIN-OS CI, E2E validation, retained evidence review and explicit user approval.
+
+A failed or neutral result is useful: retain the simplest model and report which hypothesis was rejected. Do not tune against untouched seeds.
+
+## Deliverables
+
+- Reproducible target-variance diagnostic.
+- Transparent goal-relative/action-conditioned feature maps.
+- Seed-bootstrap ensemble with epistemic/irreducible uncertainty decomposition.
+- Unit tests for seed separation, no hidden-state leakage, variance decomposition and deterministic restoration.
+- Per-seed JSON evidence and concise results report.
+- Exact-head CI and E2E Research Validation runs.
+- Updated Sprint 1 implementation index and PR #135 evidence summary.
+
+## Scientific boundary
+
+This is a finite-horizon value-prediction experiment in a bounded synthetic environment. It is not an optimal long-horizon value function, real-world transfer evidence, autonomous representation invention, or AGI evidence.
