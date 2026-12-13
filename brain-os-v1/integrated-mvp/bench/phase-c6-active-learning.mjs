@@ -14,7 +14,8 @@ const experiments=['p0','p1','p2','noise'].map(id=>({id,cost:1}));
 const entropyPosterior=hs=>-hs.filter(h=>h.weight>0).reduce((sum,h)=>sum+h.weight*Math.log2(h.weight),0);
 function runPolicy(seed,strategy) {
  const random=rng(seed*31+(strategy==='active'?11:strategy==='random'?23:37));
- const hidden=Math.floor(random()*4),truth='h'+hidden;
+ const taskRandom=rng(seed*31+5);
+ const hidden=Math.floor(taskRandom()*4),truth='h'+hidden;
  let posterior=hypothesesFor(),used=[],actions=0;
  while(actions<2) {
   const selected=selectInformativeExperiment(posterior,experiments,{strategy:strategy==='active'?'information-gain':strategy,seed:seed+actions,used});
@@ -69,6 +70,12 @@ const report={
  partitions:{representationTrainingSeeds:[8811],noveltyEvaluationSeed:8822,heldOutTaskSeeds:seeds},
  novelty:{...novelty,calibration:detector.calibration(),detectorHash:detector.hash()},
  policies:Object.fromEntries(Object.entries(policies).map(([name,rows])=>[name,summarize(rows)])),
+ pairedOutcomes:seeds.map((seed,index)=>({
+  seed,evaluatorProgram:policies.active[index].hiddenForEvaluator,
+  active:{identified:policies.active[index].identificationSuccess,transferSuccess:policies.active[index].transferSuccess,actions:policies.active[index].actions},
+  random:{identified:policies.random[index].identificationSuccess,transferSuccess:policies.random[index].transferSuccess,actions:policies.random[index].actions},
+  uncertainty:{identified:policies.uncertainty[index].identificationSuccess,transferSuccess:policies.uncertainty[index].transferSuccess,actions:policies.uncertainty[index].actions}
+ })),
  pairedComparisons:comparisons,actionBudget:2,pairedTaskCount:80,
  resource:{elapsedMs,cpuUserMs:cpu.user/1000,cpuSystemMs:cpu.system/1000,rssStartBytes:memoryStart.rss,rssEndBytes:memoryEnd.rss,heapUsedStartBytes:memoryStart.heapUsed,heapUsedEndBytes:memoryEnd.heapUsed,peakRssBytes:process.resourceUsage().maxRSS*1024,modelBytes,evidenceBytes},
  frozenModelHash:detector.hash(),postEvaluationModelHash:detector.hash(),
