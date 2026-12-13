@@ -5,7 +5,9 @@ import {createRobustTask,RobustRuleModel,TASK_FAMILIES,startGoalArticulationNode
 test('observations hide family labels, topology labels, gate location and causal target identity',()=>{
   for(const family of TASK_FAMILIES){const observation=createRobustTask(family,45).observe();
     assert.equal('family' in observation,false);assert.equal('ruleId' in observation,false);assert.equal('targetId' in observation,false);
-    assert.equal('topologyKind' in observation,false);assert.equal('node' in observation.gate,false);
+    assert.equal('topologyKind' in observation,false);assert.equal('gate' in observation,false);
+    assert.equal(observation.doors.length,5);
+    assert.equal(observation.doors.filter(door=>startGoalArticulationNodes(observation).includes(door.node)).length,1);
     assert.equal(observation.objects.length,5);assert.equal(new Set(observation.objects.map(o=>o.id)).size,5);
     assert.ok(startGoalArticulationNodes(observation).length>0);}
 });
