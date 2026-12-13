@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { IncrementalPca } from "../world-model/src/incremental-representation.mjs";
+import { IncrementalPca } from "../../world-model/src/incremental-representation.mjs";
 import { ACTIONS, createEpisode } from "./world.mjs";
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const distance2=(a,b)=>a.reduce((s,v,i)=>s+(v-b[i])**2,0);
