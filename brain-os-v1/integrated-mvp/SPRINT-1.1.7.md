@@ -27,6 +27,10 @@ Expand the learned world model from movement/goal-relative action effects into a
 - Any future multi-step rollout must consume predicted complete observations, never position-only synthetic states.
 - Add stale-observation leakage tests: predicted observations must be invalidated when an intervening real observation changes the relevant entity/relation/constraint state.
 
+## CI wiring
+- Updated the parent branch's BRAIN-OS CI pull-request base-branch allowlist so this stacked PR receives the integrated Key-Lock test job.
+- Exact-head CI is still required; no test result is claimed until GitHub reports completion.
+
 ## Phase C — task-rule and topology diversity (pending)
 - Add task variants that alter object relations and constraints, not just coordinate seeds.
 - Candidate Key-Lock variants: key opens door; switch opens door; door opens only while a pressure plate is occupied; movable blocker must be displaced before crossing.
