@@ -6,7 +6,7 @@
 
 **Pull request:** [#148](https://github.com/kjagan75/brain-os-cell-os1/pull/148)
 
-**Exact benchmark/CI run:** [#49169586957](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49169586957)
+**Benchmark evidence run:** [#49169586957](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49169586957) (all C.4-specific steps passed; overall run was superseded).\n\n**Full BRAIN-OS CI run:** [#49169805080](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49169805080) — completed successfully, including Sprint 1 integration/restart, shared-core validation and the integrated cognitive MVP.
 
 ## Delivered
 
@@ -73,4 +73,4 @@ This is evidence of learned symbolic causal composition and transfer within the 
 
 ## PR and merge policy
 
-PRs **#146, #147 and #148 remain unmerged**. No merge was performed. C.4 is considered technically complete only after the final exact-head BRAIN-OS CI workflow finishes with all required jobs successful.
+PRs **#146, #147 and #148 remain unmerged**. No merge was performed. C.4.3–C.4.6 gates passed and the full BRAIN-OS CI run #49169805080 completed successfully. PRs remain open and unmerged pending review.
