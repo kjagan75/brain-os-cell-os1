@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateShiftedWorld} from '../src/shifted-representation-world.mjs';
+import {IncrementalPca} from '../src/incremental-representation.mjs';
+import {MultiOutputLinear} from '../src/representation-learning.mjs';
+import {ContextMemoryBank} from '../src/context-memory-bank.mjs';
+import {runContextMemoryBenchmark} from '../src/context-memory-benchmark.mjs';
+test('world exposes a distinct third dynamics regime with unchanged sensor mapping',()=>{const a=generateShiftedWorld({seed:1,steps:30,mappingSeed:101,regime:1}),c=generateShiftedWorld({seed:1,steps:30,mappingSeed:101,regime:3});assert.equal(a.length,c.length);assert.notDeepEqual(a.map(r=>r.y),c.map(r=>r.y))});
+test('context bank creates bounded fast memories without retaining rows',()=>{const a=generateShiftedWorld({seed:2,steps:300,mappingSeed:101,regime:1}),pca=new IncrementalPca(16,{energy:.97,maxComponents:8}).fit(a),readout=new MultiOutputLinear(pca.componentCount+3,16).fit(a,x=>pca.transform(x)),b=generateShiftedWorld({seed:3,steps:160,mappingSeed:101,regime:2}),bank=new ContextMemoryBank({slowPca:pca,slowReadout:readout,errorThreshold:.001,maxContexts:3,createAfter:8});for(const row of b)bank.observe(row);assert.ok(bank.contextCount>=2);assert.ok(bank.contextCount<=3);assert.equal(bank.retainedObservationCount,0)});
+test('context benchmark measures recurrence, unseen regime, held-out data and memory',()=>{const r=runContextMemoryBenchmark(2);assert.equal(r.perSeed.length,2);assert.equal(r.sequence.length,4);assert.ok(Number.isFinite(r.summary.sequence['B-recurrence'].mean));assert.ok(Number.isFinite(r.summary.sequence['C-unseen'].mean));assert.ok(r.summary.contextCount.mean<=3);assert.ok(Number.isFinite(r.summary.createdCContextRate));assert.ok(r.summary.reusedBContextOnRecurrence>=.9);assert.equal(r.summary.retainedRowsMax,0)});
