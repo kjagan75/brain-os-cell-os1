@@ -104,46 +104,55 @@ export class CausalDependencyLearner {
           if (!byBase.has(cell.base)) byBase.set(cell.base, []);
           byBase.get(cell.base).push(cell);
         }
+        let commonPattern = null;
+        const validStrata = [];
+        let inconsistent = false;
         for (const cells of byBase.values()) {
-          if (cells.length < 2) continue;
           const allValues = selected.map((key, index) => [...new Map(cells.map(cell => [valueKey(cell.values[index]), cell.values[index]])).values()]);
           if (allValues.some(values => values.length < 2)) continue;
           const expectedCells = allValues.reduce((n, values) => n * values.length, 1);
           if (cells.length !== expectedCells) continue;
           const positive = cells.filter(cell => cell.records.some(record => record.changed));
           const negative = cells.filter(cell => cell.records.some(record => !record.changed));
-          if (positive.length !== 1 || negative.length !== cells.length - 1) continue;
+          if (positive.length !== 1 || negative.length !== cells.length - 1) { inconsistent = true; break; }
           const positiveCell = positive[0];
-          const targetValues = positiveCell.values;
           const adequatelySupported = cells.every(cell => {
             const episodeIds = new Set(cell.records.map(record => record.episodeId).filter(id => id != null));
             return episodeIds.size >= this.options.minEpisodesPerCell &&
               cell.records.every(record => record.changed === (cell === positiveCell));
           });
-          if (!adequatelySupported) continue;
-          const sample = positiveCell.records[0];
-          const changes = sample.changes.map(change => ({ objectType: change.objectType, property: change.property, from: change.from, to: change.to }));
-          const enablingActions = [];
-          for (let i=0;i<selected.length;i++) {
-            const feature = selected[i], target = targetValues[i];
-            const sources = [...effects.values()].filter(effect =>
-              effect.objectType + '.' + effect.property === feature &&
-              valueKey(effect.to) === valueKey(target)
-            );
-            for (const source of sources) {
-              for (const actionType of source.actionTypes) enablingActions.push({ feature, value: target, action: actionType });
-            }
-          }
-          dependencies.push({
-            action: { objectType: sample.objectType, verb: sample.verb },
-            targetState: clone(sample.targetState ?? {}),
-            conditions: selected.map((feature, i) => ({ feature, value: targetValues[i] })),
-            effects: changes,
-            supportEpisodes: [...new Set(cells.flatMap(cell => cell.records.map(record => record.episodeId)).filter(id => id != null))].length,
-            matchedCells: cells.length,
-            enablingActions: [...new Map(enablingActions.map(item => [JSON.stringify(item), item])).values()]
-          });
+          if (!adequatelySupported) { inconsistent = true; break; }
+          const pattern = JSON.stringify({ values: positiveCell.values, effects: effectKey(positiveCell.records[0]) });
+          if (commonPattern !== null && commonPattern !== pattern) { inconsistent = true; break; }
+          commonPattern = pattern;
+          validStrata.push({ cells, positiveCell });
         }
+        if (inconsistent || validStrata.length === 0) continue;
+        const { cells, positiveCell } = validStrata[0];
+        const targetValues = positiveCell.values;
+        const sample = positiveCell.records[0];
+        const changes = sample.changes.map(change => ({ objectType: change.objectType, property: change.property, from: change.from, to: change.to }));
+        const enablingActions = [];
+        for (let i=0;i<selected.length;i++) {
+          const feature = selected[i], target = targetValues[i];
+          const sources = [...effects.values()].filter(effect =>
+            effect.objectType + '.' + effect.property === feature &&
+            (Array.isArray(target) ? target.some(value => valueKey(value) === valueKey(effect.to)) : valueKey(effect.to) === valueKey(target))
+          );
+          for (const source of sources) {
+            for (const actionType of source.actionTypes) enablingActions.push({ feature, value: target, action: actionType });
+          }
+        }
+        const allCells = validStrata.flatMap(item => item.cells);
+        dependencies.push({
+          action: { objectType: sample.objectType, verb: sample.verb },
+          targetState: clone(sample.targetState ?? {}),
+          conditions: selected.map((feature, i) => ({ feature, value: targetValues[i] })),
+          effects: changes,
+          supportEpisodes: [...new Set(allCells.flatMap(cell => cell.records.map(record => record.episodeId)).filter(id => id != null))].length,
+          matchedCells: allCells.length,
+          enablingActions: [...new Map(enablingActions.map(item => [JSON.stringify(item), item])).values()]
+        });
       }
     }
 
