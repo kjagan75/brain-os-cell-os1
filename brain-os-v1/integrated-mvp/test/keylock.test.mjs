@@ -28,11 +28,13 @@ test("integrated cognitive loop solves both held-out Key-Lock layouts",()=>{
 
 test("prediction support grows from observed transitions and persists across restart",()=>{
   withDb(path=>{
-    const first=new BrainOS(path),result=first.runEpisode(createKeyLockWorld(42),{maxSteps:100});
-    assert.equal(result.success,true);
+    const first=new BrainOS(path);
     const initialObservation=createKeyLockWorld(42).observe();
     const firstDecision=first.chooseAction(initialObservation);
     const beforeRestartPrediction=first.predict(initialObservation,firstDecision.action);
+    assert.equal(beforeRestartPrediction.supported,false);
+    const result=first.runEpisode(createKeyLockWorld(42),{maxSteps:100});
+    assert.equal(result.success,true);
     const known=[...first.transitions.entries()].find(([,v])=>v.count>0);
     assert.ok(known);
     const countBefore=first.experienceCount;
@@ -40,7 +42,6 @@ test("prediction support grows from observed transitions and persists across res
     const restarted=new BrainOS(path);
     assert.ok(restarted.transitions.size>0);
     assert.equal(restarted.predict(initialObservation,firstDecision.action).supported,true);
-    assert.equal(beforeRestartPrediction.supported,false);
     assert.equal(restarted.experienceCount,countBefore);
     const [key,row]=known;
     assert.deepEqual(restarted.transitions.get(key),row);
