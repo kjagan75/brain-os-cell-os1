@@ -90,3 +90,13 @@ C.5 is complete only when:
 ## Relationship to C.4
 
 C.4 remains the validated symbolic causal-composition benchmark and should not be rewritten to pretend it used unlabelled perception. C.5 is a separate experimental track that can reuse validated planning/evidence interfaces only through explicit adapters. Preserve all C.4 artifacts and keep the new sensor representation learner independently testable.
+
+## C.5.1 implementation started
+
+Implemented `src/unlabelled-sensor-environment.mjs` and `test/phase-c5-1-unlabelled-sensor-environment.test.mjs`.
+
+The environment exposes only anonymous entity references, 8-channel numeric sensor features, 3-channel changing state vectors, node locations and anonymous action tokens (`u0`, `u1`, `u2`). Latent archetypes, target selection, action effects and prerequisite facts remain in a private evaluator registry. Four topology generators, nuisance scale/offset variation, controlled sensor noise, distractors, deterministic seeds and reset are included.
+
+C.5.1 contract tests cover semantic-label leakage, numeric sensor shape, deterministic/nuisance variation, prerequisite enforcement, visible state changes, evaluator separation and reset. CI now runs the focused C.5.1 suite on this branch and on PRs targeting the C.4 branch.
+
+This is still a synthetic low-dimensional sensor environment. It does not claim raw image perception or a learned representation yet; those are C.5.2 deliverables.
