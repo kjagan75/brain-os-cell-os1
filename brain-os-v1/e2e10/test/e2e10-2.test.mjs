@@ -33,12 +33,12 @@ test("equal-budget comparator evaluates random and uncertainty-guided interventi
   const result=runHeldOutEvaluation().comparator;
   assert.equal(result.equalBudget,true);
   assert.equal(result.random.totalCases,120);
-  assert.equal(result.guided.totalCases,120);
+  assert.equal(result.adaptiveBalance.totalCases,120);
   assert.equal(result.random.perCaseBudget,600);
-  assert.equal(result.guided.perCaseBudget,600);
-  assert.equal(result.random.totalInterventionBudget,result.guided.totalInterventionBudget);
+  assert.equal(result.adaptiveBalance.perCaseBudget,600);
+  assert.equal(result.random.totalInterventionBudget,result.adaptiveBalance.totalInterventionBudget);
   assert.equal(result.cases.length,240);
-  assert.ok(Number.isFinite(result.guided.meanAbsoluteEffectError));
+  assert.ok(Number.isFinite(result.adaptiveBalance.meanAbsoluteEffectError));
 });
 test("held-out evaluation reports all worlds and missingness conditions",()=>{
   const result=runHeldOutEvaluation();
