@@ -45,7 +45,7 @@ const evaluation=JSON.parse(child.stdout),hash=modelHash(snapshot);
 const report={schemaVersion:1,experiment:'sprint-1.1.7-phase-c3-robust-generalisation',trainingProcessId:process.pid,training,
   persistedModelPath:'temporary JSON snapshot',persistedModelHash:hash,restartedProcessEvaluation:evaluation,
   restartVerified:evaluation.evaluationProcessId!==process.pid&&evaluation.modelHash===hash,
-  protocol:{trainingEpisodes:4,heldOutTasks:300,topologies:['chain-with-branches','branched-tree','two-chamber-bridge'],distractorsPerTask:4,
+  protocol:{trainingEpisodes:4,heldOutTasks:300,topologies:['chain-with-branches','branched-tree','two-chamber-bridge'],distractorsPerTask:4,candidateDoorsPerTask:5,
     sameTypeDistractors:true,entityIdsAndOrderRandomised:true,positionsAndNodeLabelsRandomised:true,maxActionsPerPolicyPerTask:6,
     policies:['frozen-transfer','adaptive-intervention','cold-start-random-intervention'],heldOutEvaluationOccursInSeparateNodeProcess:true},
   limitations:['Symbolic graph observations and object categories are supplied; raw visual or sensor-level category discovery is not tested.',
