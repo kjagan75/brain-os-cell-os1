@@ -370,3 +370,11 @@ The first exact-head CI run (#49111478938) failed because the existing runner su
 - The current calibrated production gate accepted 0/144 proposals in the 30-episode same-dynamics test; gated policy matched model-only and ungated memory regressed. Candidate policy outcomes remain unknown.
 - No production estimator, planner, memory gate, or action-selection changes. PR #135 remains draft/unmerged.
 - Next: Sprint 1.1.5-E — direct frozen candidate-vs-local-kernel evaluation, independent uncertainty/support calibration, then fresh paired policy testing. No promotion until all preregistered gates pass.
+
+
+## Sprint 1.1.5-E — active
+
+- Added `SPRINT-1.1.5-E-PLAN.md` with a staged E1/E2/E3 protocol and preregistered disjoint seed partitions.
+- E1 is the first deliverable: fair direct comparison against selected local-kernel production estimator, separate uncertainty calibration, candidate support/abstention diagnostics, and reproducible held-out paired metrics.
+- E2 is shadow decision evaluation; E3 is fresh equal-budget paired policy evaluation only if E1/E2 gates pass.
+- Candidate remains frozen (10 goal-relative features, ridge 0.1). No production code or action-selection changes. No promotion.
