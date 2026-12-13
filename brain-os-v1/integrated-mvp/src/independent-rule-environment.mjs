@@ -1,6 +1,6 @@
 const clone=x=>JSON.parse(JSON.stringify(x));
 const makeEntity=(id,type,attributes)=>({id,type,attributes});
-export function createHiddenRuleEnvironment(family,layoutId=0){
+export function createHiddenRuleEnvironment(family,layoutId=0,{initialPlateOccupied=false}={}){
   if(!["key","switch","pressure","blocker"].includes(family))throw new RangeError("unknown private environment family");
   const n=Number(layoutId);
   if(!Number.isInteger(n)||n<0)throw new TypeError("layoutId must be non-negative");
@@ -9,6 +9,7 @@ export function createHiddenRuleEnvironment(family,layoutId=0){
   if(family==="switch")entities.push(makeEntity("object-1","switch",{active:false,position:[1+n,0]}));
   if(family==="pressure")entities.push(makeEntity("object-1","pressure-plate",{occupied:false,position:[2+n,0]}));
   if(family==="blocker")entities.push(makeEntity("object-1","movable-blocker",{position:[2+n,0]}));
+  if(family==="pressure"&&initialPlateOccupied){entities.find(e=>e.type==="pressure-plate").attributes.occupied=true;entities.find(e=>e.type==="door").attributes.open=true;}
   const state={agent:{position:[0,0]},goal:{position:[4+n,0]},entities,terminal:false};
   const pathCell=[2+n,0];
   const canReach=()=>{
