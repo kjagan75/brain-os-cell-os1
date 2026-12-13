@@ -1,6 +1,7 @@
 import { makeRng } from "./rng.mjs";
 import { WORLDS, CONDITIONS } from "./world.mjs";
 import { observeInterventionAtX } from "./intervention-world.mjs";
+import { calibrationMetrics } from "./calibration.mjs";
 
 export const BAYESIAN_POLICY_SEEDS=Object.freeze(Array.from({length:20},(_,i)=>4001+i));
 export const BAYESIAN_POLICY_BUDGET=600;
@@ -33,7 +34,9 @@ function posteriorAfter(posterior,x,y,condition,cache) {
     if(y===null) return cache.missingByDose[x][i];
     return pdf(y,params)*(1-missingProbability(y,condition));
   });
-  return normalize(posterior.map((p,i)=>p*likelihood[i]));
+  const logWeights=posterior.map((p,i)=>Math.log(Math.max(p,1e-300))+Math.log(Math.max(likelihood[i],1e-300)));
+  const maxLogWeight=Math.max(...logWeights);
+  return normalize(logWeights.map(value=>Math.exp(Math.max(-690,value-maxLogWeight))));
 }
 function makeLikelihoodCache(condition) {
   const ys=[];
@@ -112,6 +115,7 @@ function summarize(rows,policy) {
     meanAbsoluteEffectError:mean(answered.map(x=>x.absoluteEffectError)),
     meanLogLoss:mean(selected.map(x=>x.logLoss)),
     meanPosteriorCausalProbability:mean(selected.map(x=>x.causalProbability)),
+    posteriorCalibration:calibrationMetrics(selected.map(x=>({confidence:x.causalProbability,correct:x.expected}))),
     meanActions:{minus:mean(selected.map(x=>x.actions.minus)),neutral:mean(selected.map(x=>x.actions.neutral)),plus:mean(selected.map(x=>x.actions.plus))}};
 }
 function pairedSeedInterval(rows) {
