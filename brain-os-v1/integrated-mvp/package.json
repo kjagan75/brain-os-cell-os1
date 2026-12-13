@@ -12,6 +12,7 @@
     "benchmark": "node bench/compare.mjs",
     "benchmark:independent-discovery": "node bench/independent-rule-discovery.mjs",
     "benchmark:robust-generalisation": "node bench/phase-c3-robust-generalisation.mjs",
-    "test:phase-c4": "node --test test/phase-c4-environment-evidence.test.mjs"
+    "test:phase-c4": "node --test test/phase-c4-environment-evidence.test.mjs",
+    "test:phase-c4-3": "node --test test/phase-c4-3-causal-dependency.test.mjs"
   }
 }
