@@ -203,3 +203,26 @@ These are bounded synthetic stress tests. Changed-dynamics prediction improves s
 
 ### Decision and next step
 Sprint 1.1.1 is implemented and its evaluation protocol passed CI, but the memory-to-planning acceptance gate has NOT passed. The next increment should be action-level memory gating/utility calibration, trained only on a separate action-calibration split and frozen before another untouched paired policy test. Do not retune on these final seeds. Preserve the current result as a negative control and keep the PR draft/unmerged.
+
+
+## Sprint 1.1.2 — Action-level memory utility gating (implementation under validation)
+
+### Why this increment exists
+Sprint 1.1.1 showed that lower one-step prediction error did not translate into better control. On the untouched same-dynamics set, memory changed 107/700 actions but lost to model-only on all 20 paired episodes. Under changed dynamics and alternate sensors, control also deteriorated. Retrieval confidence and prediction accuracy therefore cannot be treated as evidence that a memory-driven action is useful.
+
+### Implementation
+- Adds an independent action-level gate; the Sprint 1.1.1 predictor and frozen retrieval settings are not modified.
+- For each memory-proposed action, compute its regret under the base dynamics model relative to the model-only selected action. The gate accepts a memory action only when this base-model regret is within a calibrated threshold.
+- Calibrate candidate thresholds on fresh action-calibration seeds; shortlist on disjoint validation seeds; freeze one threshold before untouched paired policy tests.
+- Compare gated memory, ungated memory, model-only and equal-budget random policies. Record proposed/accepted/rejected action changes and per-episode outcomes.
+- Repeat on synthetic changed-dynamics and alternate-sensor stress splits. All evaluation policies use the same episode length and environment interaction budget.
+- The full experiment is wired into the existing Sprint 1 runner and retains the existing SQLite store.
+
+### Interpretation guardrails
+- The gate is a calibrated base-model regret constraint, not yet a learned causal value function. It asks whether a memory-proposed action remains defensible under the independently maintained model.
+- A test-set win is not assumed. The performance gate passes only if gated memory beats model-only and equal-budget random on untouched same-dynamics outcomes.
+- Transfer stress tests are reported separately; no real-world generalisation or AGI claim is implied.
+- Preserve Sprint 1.1.1 results as a negative control. Do not tune on test seeds or merge without explicit user approval.
+
+### Current status
+Implementation and regression tests have been added to the existing PR #135 branch. Exact-head BRAIN-OS CI, E2E Research Validation, and full runner evidence are pending. Threshold and policy outcome numbers must be populated from the completed exact-head run; until then the Sprint 1.1.2 performance gate remains unproven.
