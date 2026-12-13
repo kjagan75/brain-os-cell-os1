@@ -365,3 +365,12 @@ See `SPRINT-1.1.5-E-PLAN.md` for the preregistered staged plan.
 - No adequately sampled cell fell below 87%; however over-coverage and far-region underpowering mean conditional calibration is not yet resolved. Do not tune on E1.2 untouched seeds.
 - E2 shadow and E3 policy evaluation remain blocked. No estimator, planner, memory-gate or action-selection changes; PR #135 remains draft/unmerged.
 - Next: collect fresh far-region calibration data and investigate middle-region over-coverage with both estimators frozen, then freeze calibration before another untouched evaluation.
+
+
+## Sprint 1.1.5-E1.2.1 — conditional calibration refinement (13 Dec 2026)
+
+- E1.2 passed aggregate coverage but failed conditional calibration: two adequately sampled middle cells over-covered for each estimator, and all far cells used pooled fallback with only 13–32 calibration samples.
+- Started E1.2.1 without tuning on E1.2 untouched seeds. Both estimators, candidate feature map, ridge coefficient, production kernel settings, sensor alignment, planner and action selection remain frozen.
+- New region-stratified conditional experiment requests 800 calibration, 200 validation and 800 untouched test samples per each of 15 action-region cells. It reports 95% Wilson intervals and distinguishes confirmed over/under-coverage from inconclusive estimates.
+- Per-cell pass requires the entire 95% interval within 87–93%, at least 700 supported calibration/test samples and at least 95% support. Aggregate intervals and no-indiscriminate-widening are also gated.
+- Code, tests, runner and exact-head artifact workflow are on PR #135. Exact-head validation and evidence review pending. E2/E3 remain blocked; no production changes and no merge.
