@@ -11,8 +11,11 @@ function withDb(fn){
   try{return fn(path);}finally{rmSync(dir,{recursive:true,force:true});}
 }
 
-test("integrated loop solves 20 seed-varied held-out layouts and crosses each mandatory door",()=>{
-  for(let seed=100;seed<120;seed++){
+test("integrated loop solves 20 distinct held-out layouts and crosses each mandatory door",()=>{
+  const seeds=Array.from({length:20},(_,i)=>300+i);
+  const signatures=new Set(seeds.map(seed=>JSON.stringify(createKeyLockWorld(seed).layout)));
+  assert.equal(signatures.size,20,"held-out seeds must produce 20 distinct layouts");
+  for(const seed of seeds){
     withDb(path=>{
       const world=createKeyLockWorld(seed),brain=new BrainOS(path),result=brain.runEpisode(world,{maxSteps:100});
       assert.equal(result.success,true,JSON.stringify({seed,result}));
@@ -30,10 +33,10 @@ test("multi-step learned predictions drive decisions after SQLite restart",()=>{
     assert.equal(first.predict(initial,"right").supported,false);
     const trained=first.runEpisode(createKeyLockWorld(seed),{maxSteps:100});
     assert.equal(trained.success,true);
-    const trainedSteps=trained.steps,experienceCount=first.experienceCount;
+    const trainedSteps=trained.steps,experienceCount=first.experienceCount,firstAction=trained.trace[0].decision.action;
     first.close();
     const restarted=new BrainOS(path);
-    assert.equal(restarted.predict(initial,"right").supported,true);
+    assert.equal(restarted.predict(initial,firstAction).supported,true);
     const reused=restarted.runEpisode(createKeyLockWorld(seed),{maxSteps:100,episode:2});
     assert.equal(reused.success,true);
     assert.ok(reused.modelDrivenDecisions>0,"multi-step model path must drive action selection");
@@ -45,7 +48,10 @@ test("multi-step learned predictions drive decisions after SQLite restart",()=>{
 
 test("learned and shortest-path planners solve; random baseline is measured under equal budgets",()=>{
   const summary={learned:[],shortestPath:[],random:[]};
-  for(let seed=200;seed<210;seed++){
+  const seeds=Array.from({length:10},(_,i)=>200+i);
+  assert.equal(new Set(seeds.map(seed=>JSON.stringify(createKeyLockWorld(seed).layout))).size,10,
+    "baseline seeds must produce distinct layouts");
+  for(const seed of seeds){
     for(const policy of Object.keys(summary)){
       withDb(path=>{
         const brain=new BrainOS(path),result=brain.runEpisode(createKeyLockWorld(seed),{maxSteps:100,policy});
