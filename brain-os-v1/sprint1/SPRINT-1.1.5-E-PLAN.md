@@ -1,6 +1,6 @@
 # Sprint 1.1.5-E — Goal-relative vs Production Estimator Head-to-Head
 
-Status: **E1 completed; promotion gate failed. E1.1 sensor-shift/uncertainty diagnosis is next. No estimator promotion.**
+Status: **E1 completed; promotion gate failed. E1.1 sensor-normalization candidate implemented; exact-head validation pending. No estimator promotion.**
 Date: 2026-12-13
 Parent: PR #135, `sprint-1/integrated-learning-loop`
 
@@ -176,3 +176,51 @@ Before E2 shadow or E3 policy evaluation:
 6. Re-run a fresh direct candidate-vs-production comparison before unblocking E2. E3 remains blocked until shadow diagnostics and all promotion gates pass.
 
 No production estimator, planner, memory gate, or action-selection behavior changed.
+
+
+
+## E1.1 — paired-observation sensor normalization (implemented; validation pending)
+
+### Diagnosis and hypothesis
+
+The E1 alternate-sensor path correctly re-encoded the goal with the alternate sensor mapping, but it still fed alternate observations through the PCA representation learned from base-sensor observations. Correcting the goal reference alone does not make the latent coordinates sensor-invariant. The E1 candidate's goal-relative features therefore operated on shifted latent coordinates, while its regression coefficients and support geometry had been learned in base coordinates.
+
+This is a testable representation-shift hypothesis, not yet a confirmed causal explanation. E1.1 measures raw and aligned latent distributions and compares prediction and uncertainty on fresh seeds.
+
+### New candidate: paired affine sensor normalization
+
+- Keep E1's 10-feature goal-relative ridge candidate (ridge 0.1) frozen; do not modify its feature map or coefficients.
+- Fit a separate affine map from alternate latent coordinates to base latent coordinates using paired base/alternate observations generated from identical seeded actions. The learner receives only the two encoded observation streams; no hidden simulator state is exposed.
+- Fit the alignment map on its own partition only. Do not fit or recalibrate it on validation or untouched test seeds.
+- Train the production local-kernel estimator and frozen goal-relative estimator on identical base-sensor training rows and six-step base-coordinate return targets.
+- Calibrate each estimator independently on a disjoint paired alternate-sensor calibration partition after alignment.
+- Evaluate raw alternate latents and aligned alternate latents on fresh paired held-out seeds. Report feature-distribution shift, affine fit residuals, support, MAE/RMSE, per-action/per-region residuals, interval width, and coverage.
+- No production estimator, planner, memory gate, or action-selection changes.
+
+### E1.1 preregistered partitions
+
+| Partition | Seeds | Purpose |
+|---|---:|---|
+| Base training | 19500–19531 | Fit production and frozen candidate |
+| Paired sensor alignment | 19600–19615 | Fit alternate-to-base affine map |
+| Paired alternate calibration | 19700–19723 | Independent 90% uncertainty calibration |
+| Paired alternate validation | 19800–19815 | Preflight only |
+| Paired alternate untouched test | 19900–19923 | Final held-out comparison |
+
+Each seed uses 80 exploratory transitions, horizon 6, gamma 0.85. All partitions are pairwise disjoint and fresh relative to E1. Both sensor streams use identical seeded actions, but hidden simulator state is never read by the learner.
+
+### Decision gates
+
+- Alignment fit residual must be reported and small; distribution alignment must be measured against the paired base observations from the same held-out trajectories, not merely compared with a different sample's mean.
+- Candidate prediction must not materially regress against production after alignment; paired seed-bootstrap intervals are required for MAE and RMSE.
+- Candidate uncertainty coverage must be within 87–93% on held-out alternate observations and no more than 3 percentage points below production.
+- If the alignment gate fails, do not claim sensor normalization solved the weakness. If predictive or uncertainty gates fail, keep E2/E3 blocked and investigate nonlinear or non-identifiable sensor shift.
+- A successful affine calibration establishes only transfer under this known paired linear sensor transformation; it is not evidence of unsupervised sensor discovery or real-world robustness.
+
+### Implementation status
+
+- Added src/sensor-shift-normalization.mjs with paired base/alternate observation collection, training-only affine alignment, independent calibration, raw-versus-aligned distribution diagnostics, per-action/per-region residual summaries, and paired bootstrap comparisons.
+- Exported the existing frozen goal-relative model for reuse; its feature map and ridge coefficient are unchanged.
+- Added src/run-sensor-shift-normalization.mjs and test/sensor-shift-normalization.test.mjs.
+- Added exact-PR-head CI job retaining artifact brain-os-sprint1-e1-1-evidence.
+- Exact-head CI/E2E and artifact review are pending. No E1.1 performance result is claimed yet.
