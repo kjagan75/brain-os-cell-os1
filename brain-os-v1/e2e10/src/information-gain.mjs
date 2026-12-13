@@ -27,10 +27,10 @@ function normalize(weights) {
   const total=weights.reduce((s,x)=>s+x,0);
   return total>0?weights.map(x=>x/total):[1/3,1/3,1/3];
 }
-function posteriorAfter(posterior,x,y,condition,missingCache) {
+function posteriorAfter(posterior,x,y,condition,cache) {
   const likelihood=HYPOTHESES.map((h,i)=>{
     const params=model(h,x);
-    if(y===null) return missingCache[i][CANDIDATE_DOSES.indexOf(x)];
+    if(y===null) return cache.missingByDose[x][i];
     return pdf(y,params)*(1-missingProbability(y,condition));
   });
   return normalize(posterior.map((p,i)=>p*likelihood[i]));
