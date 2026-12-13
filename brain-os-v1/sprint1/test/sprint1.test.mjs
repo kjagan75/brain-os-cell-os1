@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {Sprint1Agent,evaluatePredictionError} from "../src/agent.mjs";
+import {Sprint1Agent,evaluatePredictionError,evaluateGoalPolicy,evaluateRandomPolicy} from "../src/agent.mjs";
 import {createBootstrapSequence,observeWorld} from "../src/world.mjs";
 function withDb(run){const dir=mkdtempSync(join(tmpdir(),"brain-os-s1-"));try{return run(join(dir,"brain.sqlite"));}finally{rmSync(dir,{recursive:true,force:true});}}
 
@@ -29,4 +29,17 @@ test("restart restores representation, model and memory, then learning continues
  const predBefore=restarted.model.predict(restarted.encode(goal),0.5);restarted.runEpisode({seed:2002,episode:2,steps:5,goalObservation:goal});
  assert.equal(restarted.model.updates,before.updates+5);assert.equal(restarted.memory.experienceCount,before.experiences+5);
  assert.notDeepEqual(restarted.model.predict(restarted.encode(goal),0.5).mean,predBefore.mean);restarted.close();
+}));
+
+test("learned controller improves a predeclared stable zero-state goal over equal-budget random actions",()=>withDb(path=>{
+ const goal=observeWorld([0,0]),a=new Sprint1Agent(path);a.bootstrap(createBootstrapSequence({seed:41,steps:260}));
+ const learned=[],random=[];
+ for(let seed=9100;seed<9120;seed++){
+  const l=evaluateGoalPolicy(a,{seed,steps:35,goalObservation:goal});
+  const r=evaluateRandomPolicy(a,{seed,steps:35,goalObservation:goal});
+  learned.push(l.initialDistance-l.finalDistance);random.push(r.initialDistance-r.finalDistance);
+ }
+ const avg=xs=>xs.reduce((s,v)=>s+v,0)/xs.length;
+ assert.ok(avg(learned)>avg(random),JSON.stringify({learned:avg(learned),random:avg(random)}));
+ a.close();
 }));
