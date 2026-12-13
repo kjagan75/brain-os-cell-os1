@@ -80,14 +80,14 @@ function pairedBootstrap(candidate,production,{samples=5000,seed=99221}={}){
   return {nSeeds:pairs.length,mae:{meanDelta:mean(pairs.map(x=>x.mae)),ci95:[quantile(b.mae,.025),quantile(b.mae,.975)]},
     rmse:{meanDelta:mean(pairs.map(x=>x.rmse)),ci95:[quantile(b.rmse,.025),quantile(b.rmse,.975)]},pairs};
 }
-function distributionShift(train,raw,aligned){
+function distributionShift(train,pairedBase,raw,aligned){
   const stats=xs=>[0,1].map(j=>({mean:mean(xs.map(x=>x[j])),sd:Math.sqrt(variance(xs.map(x=>x[j])))}));
-  const base=stats(train),before=stats(raw),after=stats(aligned);
-  return {base,alternateBeforeAlignment:before,alternateAfterAlignment:after,
-    standardizedMeanShiftBefore:before.map((x,j)=>(x.mean-base[j].mean)/Math.max(base[j].sd,1e-8)),
-    standardizedMeanShiftAfter:after.map((x,j)=>(x.mean-base[j].mean)/Math.max(base[j].sd,1e-8)),
-    standardizedScaleBefore:before.map((x,j)=>x.sd/Math.max(base[j].sd,1e-8)),
-    standardizedScaleAfter:after.map((x,j)=>x.sd/Math.max(base[j].sd,1e-8))};
+  const training=stats(train),paired=stats(pairedBase),before=stats(raw),after=stats(aligned);
+  return {baseTraining:training,pairedBaseTest:paired,alternateBeforeAlignment:before,alternateAfterAlignment:after,
+    standardizedMeanShiftBefore:before.map((x,j)=>(x.mean-paired[j].mean)/Math.max(training[j].sd,1e-8)),
+    standardizedMeanShiftAfter:after.map((x,j)=>(x.mean-paired[j].mean)/Math.max(training[j].sd,1e-8)),
+    standardizedScaleBefore:before.map((x,j)=>x.sd/Math.max(paired[j].sd,1e-8)),
+    standardizedScaleAfter:after.map((x,j)=>x.sd/Math.max(paired[j].sd,1e-8))};
 }
 function assertDisjoint(parts){const all=parts.flat();if(new Set(all).size!==all.length)throw new Error("E1.1 seed partitions overlap");}
 
@@ -131,7 +131,7 @@ export function runSensorShiftNormalizationExperiment(agent,{
     samples:{training:train.length,alignmentPairs:alignRows.pairs.length,calibration:calibration.length,
       validation:validation.length,test:test.rows.length},
     alignment:{...fitted.diagnostics,coefficients:fitted.beta},
-    distributionShift:distributionShift(baseZ,rawZ,alignedZ),
+    distributionShift:distributionShift(baseZ,test.rows.map(r=>r.baseZ),rawZ,alignedZ),
     support:{productionRaw:prodRaw.supportRate,candidateRaw:candRaw.supportRate,
       productionAligned:prodTest.supportRate,candidateAligned:candTest.supportRate},
     calibration:{production:prodCal,candidate:candCal},
