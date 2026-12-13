@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { IncrementalPca } from "../../world-model/src/incremental-representation.mjs";
-import { ACTIONS, createEpisode } from "./world.mjs";
+import { ACTIONS, createEpisode, observeWorld } from "./world.mjs";
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const distance2=(a,b)=>a.reduce((s,v,i)=>s+(v-b[i])**2,0);
 const features=(z,a)=>[1,z[0],z[1],a,z[0]*a,z[1]*a];
@@ -49,8 +49,8 @@ export class Sprint1Memory {
     try {const r=this.insert.run(episode,phase,JSON.stringify(trace));this.save.run(JSON.stringify(snapshot));this.db.exec("COMMIT");return Number(r.lastInsertRowid);}
     catch(e){this.db.exec("ROLLBACK");throw e;}
   }
-  retrieveSimilar(z,a,limit=3) {
-    return this.recent.all().map(row=>{const e=JSON.parse(row.payload);return {id:Number(row.id),distance:distance2(z,e.z)+0.15*(a-e.action)**2,phase:e.phase};})
+  retrieveSimilar(z,a,limit=5) {
+    return this.recent.all().map(row=>{const e=JSON.parse(row.payload);return {id:Number(row.id),distance:distance2(z,e.z)+0.15*(a-e.action)**2,z:e.z,action:e.action,nextZ:e.nextZ,phase:e.phase};})
       .sort((a,b)=>a.distance-b.distance||a.id-b.id).slice(0,limit);
   }
   get experienceCount(){return Number(this.count.get().count);}
@@ -70,18 +70,33 @@ export class Sprint1Agent {
     this.model=new OnlineLatentDynamics();
     transitions.forEach((r,i)=>this.learnTransition(r.observation,r.action,r.nextObservation,{episode:0,phase:"bootstrap",step:i}));
   }
+  predictWithMemory(z,action,{limit=5,bandwidth=0.18,maxDistance=0.45,correctionCap=0.15}={}) {
+    const base=this.model.predict(z,action);
+    const neighbors=this.memory.retrieveSimilar(z,action,limit).filter(item=>item.distance<=maxDistance*maxDistance);
+    if(!neighbors.length) return {...base,baseMean:[...base.mean],correction:[0,0],memoryUsed:0,memoryWeight:0};
+    let totalWeight=0;const residual=[0,0];
+    for(const item of neighbors){
+      const weight=Math.exp(-item.distance/(2*bandwidth*bandwidth));
+      const prior=this.model.predict(item.z,item.action).mean;
+      for(let i=0;i<2;i++) residual[i]+=(item.nextZ[i]-prior[i])*weight;
+      totalWeight+=weight;
+    }
+    const reliability=Math.min(0.75,totalWeight/(totalWeight+1));
+    const correction=residual.map(v=>Math.max(-correctionCap,Math.min(correctionCap,(v/totalWeight)*reliability)));
+    return {mean:base.mean.map((v,i)=>v+correction[i]),variance:base.variance,baseMean:[...base.mean],correction,memoryUsed:neighbors.length,memoryWeight:totalWeight};
+  }
   learnTransition(observation,action,nextObservation,{episode,phase,step}) {
     const z=this.encode(observation),nextZ=this.encode(nextObservation),related=this.memory.retrieveSimilar(z,action);
-    const predicted=this.model.predict(z,action),update=this.model.learn(z,action,nextZ);
-    const trace={phase,step,observation,z,retrievedExperienceIds:related.map(x=>x.id),action,predictedNext:predicted.mean,predictiveVariance:predicted.variance,actualNext:nextObservation,nextZ,predictionError:update.error,modelUpdate:this.model.updates};
+    const predicted=this.model.predict(z,action),memoryPrediction=this.predictWithMemory(z,action),update=this.model.learn(z,action,nextZ);
+    const trace={phase,step,observation,z,retrievedExperienceIds:related.map(x=>x.id),action,predictedNext:memoryPrediction.mean,modelPredictedNext:predicted.mean,memoryCorrection:memoryPrediction.correction,memoryUsed:memoryPrediction.memoryUsed,predictiveVariance:predicted.variance,actualNext:nextObservation,nextZ,predictionError:update.error,modelUpdate:this.model.updates};
     const id=this.memory.commitExperience({episode,phase,trace,snapshot:this.snapshot()});
     return {id,trace};
   }
-  chooseAction(observation,goalZ,{uncertaintyWeight=0.015}={}) {
+  chooseAction(observation,goalZ,{uncertaintyWeight=0.015,useMemory=true}={}) {
     const z=this.encode(observation);
-    const candidates=ACTIONS.map(action=>{const p=this.model.predict(z,action),goalCost=distance2(p.mean,goalZ),uncertainty=p.variance.reduce((s,v)=>s+v,0);return {action,predictedNext:p.mean,uncertainty,score:goalCost+uncertaintyWeight*uncertainty};})
+    const candidates=ACTIONS.map(action=>{const p=useMemory?this.predictWithMemory(z,action):this.model.predict(z,action),goalCost=distance2(p.mean,goalZ),uncertainty=p.variance.reduce((s,v)=>s+v,0);return {action,predictedNext:p.mean,uncertainty,memoryUsed:p.memoryUsed??0,memoryCorrection:p.correction??[0,0],score:goalCost+uncertaintyWeight*uncertainty};})
       .sort((a,b)=>a.score-b.score||Math.abs(a.action)-Math.abs(b.action));
-    return {...candidates[0],candidatesEvaluated:candidates.length};
+    return {...candidates[0],candidatesEvaluated:candidates.length,useMemory};
   }
   runEpisode({seed,episode,steps=30,goalObservation,phase="online"}) {
     const env=createEpisode(seed),goalZ=this.encode(goalObservation);let observation=env.observe();const traces=[];
@@ -91,15 +106,33 @@ export class Sprint1Agent {
   close(){this.memory.close();}
 }
 export function evaluatePredictionError(agent,{seed=9001,steps=100}={}) {
-  const env=createEpisode(seed);let observation=env.observe(),modelError=0,persistenceError=0;
-  for(let i=0;i<steps;i++){const action=ACTIONS[(i*3+1)%ACTIONS.length],actual=env.step(action),z=agent.encode(observation),nextZ=agent.encode(actual),prediction=agent.model.predict(z,action).mean;
-    modelError+=prediction.reduce((s,v,j)=>s+Math.abs(v-nextZ[j]),0)/2;persistenceError+=nextZ.reduce((s,v,j)=>s+Math.abs(v-z[j]),0)/2;observation=actual;}
-  return {modelMae:modelError/steps,persistenceMae:persistenceError/steps,samples:steps};
+  const env=createEpisode(seed);let observation=env.observe(),modelError=0,memoryError=0,persistenceError=0,memoryUsed=0;
+  for(let i=0;i<steps;i++){const action=ACTIONS[(i*3+1)%ACTIONS.length],actual=env.step(action),z=agent.encode(observation),nextZ=agent.encode(actual),prediction=agent.model.predict(z,action).mean,memoryPrediction=agent.predictWithMemory(z,action);
+    modelError+=prediction.reduce((s,v,j)=>s+Math.abs(v-nextZ[j]),0)/2;
+    memoryError+=memoryPrediction.mean.reduce((s,v,j)=>s+Math.abs(v-nextZ[j]),0)/2;
+    memoryUsed+=memoryPrediction.memoryUsed;
+    persistenceError+=nextZ.reduce((s,v,j)=>s+Math.abs(v-z[j]),0)/2;observation=actual;}
+  return {modelMae:modelError/steps,memoryMae:memoryError/steps,persistenceMae:persistenceError/steps,meanRetrievedPerStep:memoryUsed/steps,samples:steps};
 }
-export function evaluateGoalPolicy(agent,{seed,steps=35,goalObservation}) {
+export function evaluateGoalPolicy(agent,{seed,steps=35,goalObservation,useMemory=true}) {
   const env=createEpisode(seed),goal=agent.encode(goalObservation);let observation=env.observe(),initial=Math.sqrt(distance2(agent.encode(observation),goal));
-  for(let i=0;i<steps;i++)observation=env.step(agent.chooseAction(observation,goal).action);
+  for(let i=0;i<steps;i++)observation=env.step(agent.chooseAction(observation,goal,{useMemory}).action);
   return {initialDistance:initial,finalDistance:Math.sqrt(distance2(agent.encode(observation),goal))};
+}
+export function evaluateGoalTransfer(agent,{seeds=Array.from({length:20},(_,i)=>9200+i),steps=35,goals=[{name:"positive equilibrium",state:[0.45,0.15]},{name:"negative equilibrium",state:[-0.45,-0.2]}]}={}) {
+  const results=goals.map(item=>{
+    const goalObservation=observeWorld(item.state);
+    const memory=[],modelOnly=[],random=[];
+    for(const seed of seeds){
+      const m=evaluateGoalPolicy(agent,{seed,steps,goalObservation,useMemory:true});
+      const b=evaluateGoalPolicy(agent,{seed,steps,goalObservation,useMemory:false});
+      const r=evaluateRandomPolicy(agent,{seed,steps,goalObservation});
+      memory.push(m.initialDistance-m.finalDistance);modelOnly.push(b.initialDistance-b.finalDistance);random.push(r.initialDistance-r.finalDistance);
+    }
+    const avg=xs=>xs.reduce((s,v)=>s+v,0)/xs.length;
+    return {goal:item.name,episodes:seeds.length,memoryMeanImprovement:avg(memory),modelOnlyMeanImprovement:avg(modelOnly),randomMeanImprovement:avg(random),memoryWinsVsModelOnly:memory.filter((v,i)=>v>modelOnly[i]).length,memoryWinsVsRandom:memory.filter((v,i)=>v>random[i]).length};
+  });
+  return {transferGoals:results,episodes:results.reduce((n,r)=>n+r.episodes,0),claim:"new goal targets in the same learned dynamics; not changed-dynamics transfer"};
 }
 export function evaluateRandomPolicy(agent,{seed,steps=35,goalObservation}) {
   const env=createEpisode(seed),goal=agent.encode(goalObservation);let observation=env.observe(),initial=Math.sqrt(distance2(agent.encode(observation),goal));

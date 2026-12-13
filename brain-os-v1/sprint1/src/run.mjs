@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { Sprint1Agent, evaluateGoalPolicy, evaluatePredictionError, evaluateRandomPolicy } from "./agent.mjs";
+import { Sprint1Agent, evaluateGoalPolicy, evaluatePredictionError, evaluateRandomPolicy, evaluateGoalTransfer } from "./agent.mjs";
 import { createBootstrapSequence, observeWorld } from "./world.mjs";
 
 const databasePath = resolve(process.env.BRAIN_OS_SPRINT1_DB ?? "./brain-os-sprint1.sqlite");
@@ -12,7 +12,7 @@ if (!agent.restore()) {
 }
 const explainedVariance = agent.pca.explainedVariance;
 const prediction = evaluatePredictionError(agent, { seed: 9001, steps: 100 });
-const policy = [];
+const policy = [];\nconst goalTransfer = evaluateGoalTransfer(agent);
 for (let seed = 9100; seed < 9120; seed += 1) {
   const learned = evaluateGoalPolicy(agent, { seed, steps: 35, goalObservation });
   const random = evaluateRandomPolicy(agent, { seed, steps: 35, goalObservation });
@@ -52,7 +52,7 @@ console.log(JSON.stringify({
   experiment: "SPRINT-1 integrated multi-sensor observe-represent-remember-predict-experiment-act-evaluate-learn loop",
   databasePath, bootstrapped,
   representation: { rawSensorChannels: 4, learnedFactors: 2, explainedVariance },
-  heldOutPrediction: prediction,
+  heldOutPrediction: prediction,\n  goalTransfer,
   heldOutPolicyComparison: evaluation,
   onlineLearning: { before: beforeOnline, after: afterOnline },
   restart: { ...afterRestart, continued },

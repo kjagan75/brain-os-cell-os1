@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {Sprint1Agent,evaluatePredictionError,evaluateGoalPolicy,evaluateRandomPolicy} from "../src/agent.mjs";
+import {Sprint1Agent,evaluatePredictionError,evaluateGoalPolicy,evaluateRandomPolicy,evaluateGoalTransfer} from "../src/agent.mjs";
 import {createBootstrapSequence,observeWorld} from "../src/world.mjs";
 function withDb(run){const dir=mkdtempSync(join(tmpdir(),"brain-os-s1-"));try{return run(join(dir,"brain.sqlite"));}finally{rmSync(dir,{recursive:true,force:true});}}
 
@@ -41,5 +41,25 @@ test("learned controller improves a predeclared stable zero-state goal over equa
  }
  const avg=xs=>xs.reduce((s,v)=>s+v,0)/xs.length;
  assert.ok(avg(learned)>avg(random),JSON.stringify({learned:avg(learned),random:avg(random)}));
+ a.close();
+}));
+
+test("episodic memory changes supported predictions and abstains outside its retrieval radius",()=>withDb(path=>{
+ const a=new Sprint1Agent(path),rows=createBootstrapSequence({seed:41,steps:260});a.bootstrap(rows);
+ const sample=rows[80],z=a.encode(sample.observation),base=a.model.predict(z,sample.action),remembered=a.predictWithMemory(z,sample.action);
+ assert.ok(remembered.memoryUsed>0);assert.notDeepEqual(remembered.mean,base.mean);
+ const far=a.predictWithMemory([100,-100],1);
+ assert.equal(far.memoryUsed,0);assert.deepEqual(far.correction,[0,0]);a.close();
+}));
+test("new goal transfer reports memory, model-only and random policies on paired seeds",()=>withDb(path=>{
+ const a=new Sprint1Agent(path);a.bootstrap(createBootstrapSequence({seed:41,steps:260}));
+ const r=evaluateGoalTransfer(a,{seeds:[9200,9201,9202,9203],steps:25});
+ assert.equal(r.transferGoals.length,2);assert.equal(r.episodes,8);
+ for(const goal of r.transferGoals){
+  assert.ok(Number.isFinite(goal.memoryMeanImprovement));
+  assert.ok(Number.isFinite(goal.modelOnlyMeanImprovement));
+  assert.ok(Number.isFinite(goal.randomMeanImprovement));
+  assert.ok(goal.memoryWinsVsModelOnly>=0&&goal.memoryWinsVsModelOnly<=4);
+ }
  a.close();
 }));
