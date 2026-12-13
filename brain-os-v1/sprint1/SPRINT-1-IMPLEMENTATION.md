@@ -264,3 +264,13 @@ Interpretation: the conservative gate prevented the measured degradation caused 
 - Full protocol, per-action coverage, calibration and paired outcomes: [Sprint 1.1.4 results](SPRINT-1.1.4-RESULTS.md).
 
 Next: diagnose multi-step target noise and the under-scaled uncertainty model. Do not tune a confidence threshold to force action acceptance. Keep PR #135 draft/unmerged until a fresh untouched paired experiment demonstrates actual planning benefit and the user explicitly approves merge.
+
+
+## Sprint 1.1.5 — Value representation and uncertainty decomposition (planned)
+
+- Sprint 1.1.4 is retained as a valid diagnosis, not a planner improvement: broad action coverage was present, the selected kernel only narrowly beat quadratic ridge, nominal uncertainty needed a 9.903 multiplier, and ungated memory degraded same-dynamics outcomes.
+- The next sprint does not add planner gates or tune thresholds. It tests target/continuation variance, goal-relative and action-conditioned value features, and a seed-bootstrap ensemble that separates epistemic from irreducible uncertainty.
+- Candidate representations are selected only on a dedicated seed split; uncertainty is calibrated on a separate split; model and calibration are frozen before untouched paired evaluation.
+- Model-only remains the authoritative policy. The existing gate runs in shadow mode and cannot alter actions during value-model evaluation.
+- Full protocol and seed partitions: [Sprint 1.1.5 plan](SPRINT-1.1.5-PLAN.md).
+- Status: protocol committed; implementation, exact-head CI/E2E and fresh evidence remain pending.
