@@ -15,9 +15,13 @@ function bootstrap(diffs,seed=7319){
  const samples=[];for(let b=0;b<3000;b++){let total=0;for(let i=0;i<diffs.length;i++)total+=diffs[Math.floor(rand()*diffs.length)];samples.push(total/diffs.length);}
  samples.sort((a,b)=>a-b);return {mean:mean(diffs),lower95:samples[74],upper95:samples[2924],n:diffs.length};
 }
+function wilson(success,n){
+ const z=1.96,p=success/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt((p*(1-p)+z*z/(4*n))/n)/d;
+ return {rate:p,lower95:Math.max(0,c-h),upper95:Math.min(1,c+h)};
+}
 function summarize(rows,key){
  const actions=rows.map(r=>r[key].steps),success=rows.filter(r=>r[key].success).length;
- return {episodes:rows.length,successes:success,successRate:success/rows.length,meanActions:ciMean(actions),meanPredictionAccuracy:mean(rows.map(r=>r[key].predictionAccuracy??0)),meanModelDrivenDecisions:mean(rows.map(r=>r[key].modelDrivenDecisions??0))};
+ return {episodes:rows.length,successes:success,successRate95:wilson(success,rows.length),meanActions:ciMean(actions),meanPredictionAccuracy:ciMean(rows.map(r=>r[key].predictionAccuracy??0)),meanModelDrivenDecisions:mean(rows.map(r=>r[key].modelDrivenDecisions??0))};
 }
 function runOne(brain,seed,policy="learned"){
  const result=brain.runEpisode(createKeyLockWorld(seed),{maxSteps:100,policy});
@@ -60,15 +64,17 @@ try{
  const rows=partitions.test.map((x,i)=>({seed:x.seed,signature:x.signature,frozen:frozenRows[i],adaptive:adaptiveRows[i],coldStart:coldRows[i]}));
  const frozenVsCold=bootstrap(rows.map(r=>r.frozen.steps-r.coldStart.steps));
  const adaptiveVsFrozen=bootstrap(rows.map(r=>r.adaptive.steps-r.frozen.steps),991);
+ const successFrozenMinusCold=bootstrap(rows.map(r=>(r.frozen.success?1:0)-(r.coldStart.success?1:0)),2027);
+ const successAdaptiveMinusFrozen=bootstrap(rows.map(r=>(r.adaptive.success?1:0)-(r.frozen.success?1:0)),2028);
  const report={
-  experiment:"BRAIN-OS Sprint 1.1.6 cross-layout transfer",
-  protocol:{trainingLayouts:100,validationLayouts:30,testLayouts:50,actionBudget:100,seedFeature:false,absoluteCoordinatesInSharedEncoder:false,episodeMapsClearedBeforeTest:true,frozenSharedUpdatesAllowed:false},
+  experiment:"BRAIN-OS Sprint 1.1.6 phase 3 confirmatory cross-layout transfer v2",
+  protocol:{trainingLayouts:100,validationLayouts:30,testLayouts:50,testSeedStart:4000,actionBudget:100,seedFeature:false,absoluteCoordinatesInSharedEncoder:false,episodeMapsClearedBeforeTest:true,frozenSharedUpdatesAllowed:false,sharedModelPlanningHorizon:1,multiStepRolloutsRequireEpisodeLocalTransitions:true},
   partitionCounts:{training:partitions.training.length,validation:partitions.validation.length,test:partitions.test.length,uniqueSignatures:partitions.uniqueSignatures,pairwiseDisjoint:true},
   model:{entries:sharedEntries,trainingWrites:frozenSnapshot.writeCount,sha256:frozenHash,frozen:true,postTestWrites:frozenWrites,adaptiveTestWrites:adaptiveWrites,restartHash,restartIdentical:restartEqual},
   training:{successRate:trainingRows.filter(x=>x.success).length/trainingRows.length,meanActions:mean(trainingRows.map(x=>x.steps))},
   validation:{successRate:validationRows.filter(x=>x.success).length/validationRows.length,meanActions:mean(validationRows.map(x=>x.steps))},
   test:{frozenTransfer:summarize(rows,"frozen"),adaptive:summarize(rows,"adaptive"),coldStart:summarize(rows,"coldStart"),
-   pairedActionDifferenceFrozenMinusCold:frozenVsCold,pairedActionDifferenceAdaptiveMinusFrozen:adaptiveVsFrozen},
+   pairedActionDifferenceFrozenMinusCold:frozenVsCold,pairedActionDifferenceAdaptiveMinusFrozen:adaptiveVsFrozen,pairedSuccessDifferenceFrozenMinusCold:successFrozenMinusCold,pairedSuccessDifferenceAdaptiveMinusFrozen:successAdaptiveMinusFrozen},
   acceptance:{allPartitionSizesCorrect:partitions.training.length===100&&partitions.validation.length===30&&partitions.test.length===50,
    signaturesPairwiseDisjoint:partitions.uniqueSignatures===180,zeroFrozenTestWrites:frozenWrites===0,identicalRestart:restartEqual},
   manifest,rows
