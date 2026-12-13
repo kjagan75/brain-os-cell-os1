@@ -52,4 +52,4 @@ const report={schemaVersion:1,experiment:'sprint-1.1.7-phase-c3-robust-generalis
     'The benchmark uses four known rule families and a finite set of three topology generators; it does not establish open-world general intelligence.',
     'The adaptive policy has learned action schemas but must identify the causal instance by interaction; cold start has neither schemas nor a selector.']};
 console.log(JSON.stringify(report,null,2));fs.rmSync(directory,{recursive:true,force:true});
-
+}
