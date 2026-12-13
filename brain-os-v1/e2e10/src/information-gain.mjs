@@ -3,7 +3,7 @@ import { WORLDS, CONDITIONS } from "./world.mjs";
 import { observeInterventionAtX } from "./intervention-world.mjs";
 import { calibrationMetrics } from "./calibration.mjs";
 
-export const BAYESIAN_POLICY_SEEDS=Object.freeze(Array.from({length:20},(_,i)=>4001+i));
+export const BAYESIAN_POLICY_SEEDS=Object.freeze(Array.from({length:200},(_,i)=>4001+i));
 export const BAYESIAN_POLICY_BUDGET=600;
 export const CANDIDATE_DOSES=Object.freeze([-1,0,1]);
 const HYPOTHESES=Object.freeze(["DIRECT","LATENT_CONFOUNDING","HIDDEN_MEDIATION"]);
@@ -125,7 +125,7 @@ function pairedSeedInterval(rows) {
     return mean(a)-mean(b);
   });
   const m=mean(differences),variance=differences.reduce((s,x)=>s+(x-m)**2,0)/(differences.length-1);
-  const se=Math.sqrt(variance/differences.length),critical=2.093024054;
+  const se=Math.sqrt(variance/differences.length),critical=1.971956545;
   return {clusterCount:differences.length,meanRandomMinusBayesian:m,standardError:se,
     confidenceInterval95:{lower:m-critical*se,upper:m+critical*se},perSeedDifferences:differences};
 }
