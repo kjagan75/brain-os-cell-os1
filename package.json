@@ -60,6 +60,7 @@
     "brain-os:demo": "node brain-os/demo/booking-workflow.mjs",
     "pretest:brain-os-demo": "npm install --prefix e0041p --no-audit --no-fund",
     "test:brain-os-demo": "node --test brain-os/demo/*.test.mjs",
-    "test:brain-os-runtime": "node --test brain-os/runtime/*.test.mjs"
+    "test:brain-os-runtime": "node --test brain-os/runtime/*.test.mjs",
+    "brain-os:general-reasoning": "node brain-os/demo/general-reasoning.mjs"
   }
 }
