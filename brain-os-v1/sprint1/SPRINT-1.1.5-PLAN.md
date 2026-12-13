@@ -324,3 +324,13 @@ See `SPRINT-1.1.5-E-PLAN.md` for the preregistered staged plan.
 - Candidate support matched production exactly (99.74%, 98.85%, 89.58%); it did not extend support. Candidate uncertainty achieved 90.05% on calibration but held-out coverage fell to 78.56% changed-dynamics and 63.78% alternate observations.
 - **E1 gate failed; do not promote.** E2 and E3 are blocked.
 - Next: E1.1 diagnose sensor-shift feature/residual distribution and uncertainty-transfer failure on new seeds. Preserve the frozen candidate and production estimator; any new variant requires new disjoint partitions.
+
+
+
+## Sprint 1.1.5-E1.1 — sensor-shift normalization
+
+- E1 identified a real transfer failure: goal-relative candidate error and uncertainty coverage degrade on alternate observations, despite support parity with production.
+- Root-cause hypothesis: the alternate goal reference was corrected in C.1, but alternate sensor observations are still transformed by a PCA representation learned on base-sensor observations. The candidate's coordinate-dependent features are not sensor-invariant.
+- Added a separate E1.1 experiment: fit an affine alternate-to-base latent alignment using paired observation streams on a dedicated calibration partition, with identical seeded actions and no hidden-state access.
+- Keep the frozen candidate and production estimator unchanged; evaluate alignment on fresh disjoint seeds and independently recalibrate both estimators.
+- E2 shadow and E3 policy evaluation remain blocked until exact-head E1.1 prediction and uncertainty gates pass.
