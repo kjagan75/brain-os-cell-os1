@@ -47,7 +47,7 @@ export class UnlabelledCompositionalPlanner {
   execute(task,{budget=12}={}) {
     const plan=this.plan({budget});
     if(plan.status!=='ready')return{success:false,status:'abstain',reason:plan.reason,actions:0,steps:[]};
-    let observation=task.observe(),actions=0;
+    let observation=task.observe(),actions=0,goalReached=false;
     const completed=[];
     for(const step of plan.steps){
       let applied=false;
@@ -56,12 +56,12 @@ export class UnlabelledCompositionalPlanner {
         if(actions>=budget)return{success:false,status:'budget-exhausted',actions,steps:completed};
         const result=task.step({entityId:candidate.entityId,actionToken:step.actionToken});
         actions++;
-        observation=result.observation;
+        observation=result.observation;goalReached=Boolean(result.goalReached);
         if(result.changed){applied=true;completed.push({clusterId:step.clusterId,actionToken:step.actionToken,entityId:candidate.entityId});break;}
         if(result.goalReached)return{success:true,status:'solved',actions,steps:completed};
       }
       if(!applied)return{success:false,status:'affordance-not-found',actions,steps:completed};
     }
-    return{success:completed.length===plan.steps.length&&observation.objects.length>0&&task.observe().objects.length>0,status:completed.length===plan.steps.length?'planned':'incomplete',actions,steps:completed};
+    return{success:completed.length===plan.steps.length&&goalReached,status:goalReached?'solved':'incomplete',actions,steps:completed};
   }
 }
