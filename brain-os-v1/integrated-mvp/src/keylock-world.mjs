@@ -10,8 +10,8 @@ export function createKeyLockWorld(seed = 1) {
   const door = variant ? [3,4] : [3,2];
   const goal = variant ? [4,4] : [4,2];
   const walls = new Set((variant
-    ? [[1,0],[1,2],[1,4],[3,1]]
-    : [[1,1],[1,3],[3,1],[3,3]]
+    ? [[1,0],[1,2],[1,4],[3,0],[3,1],[3,2],[3,3]]
+    : [[1,1],[1,3],[3,0],[3,1],[3,3],[3,4]]
   ).map(([x,y])=>keyOf(x,y)));
   let position = [...start], hasKey = false, steps = 0;
   const tileAt = (x,y) => {
