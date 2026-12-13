@@ -1,6 +1,6 @@
 # E2E-10.3 — Confidence Calibration and Missing-Outcome Robustness
 
-Status: implementation branch created; design and acceptance protocol staged.
+Status: implementation of all three experimental modules is staged; exact-head CI and experimental outputs exist. Calibration is not accepted yet because the pilot calibration labels contain only correct predictions (one-class data), making confidence calibration unidentifiable.
 Branch: `brain-os-e2e-10-3-calibration-missingness`
 Base: `brain-os-e2e-10-2-validation` at `ae63e8b530875716acc1c0ffce3f6123f6b1eb5f`.
 Parent PR: #131 (draft, open, unmerged).
@@ -31,7 +31,9 @@ Also add a principled, explicitly bounded information-gain intervention policy c
 - Preserve raw confidence and add a separately reported calibrated confidence.
 - Evaluate with ECE, Brier score, log loss, reliability bins, and Wilson intervals for classification.
 - Compare raw vs calibrated confidence on the same final cases.
-- Report class balance and calibration-set size. If calibration is unstable or worse than raw confidence, preserve that negative result and do not claim calibration success.
+- Report class balance and calibration-set size. Calibration is not identifiable unless the calibration set contains both correct and incorrect predictions; a one-class calibration set must fail the calibration claim even if the apparent Brier score improves.
+- If the frozen 600-intervention primary task produces no errors, add a separately predeclared difficulty-stratified stress slice (e.g. lower intervention budgets and/or a higher-noise condition) with its own calibration and final seed split. Do not mix or tune on the final evaluation set.
+- If calibration is unstable, lacks both classes, or is worse than raw confidence, preserve that negative result and do not claim calibration success.
 - Calibration is for this bounded synthetic task only; it is not evidence of real-world calibrated beliefs.
 
 ## Workstream B — Missing-outcome robustness
@@ -63,7 +65,8 @@ Also add a principled, explicitly bounded information-gain intervention policy c
 6. Sensitivity analysis is tested on known synthetic cases and causes abstention when the sign/conclusion is not robust across the predeclared range.
 7. Bayesian information-gain and random policies use exactly equal intervention budgets; posterior updates use only learner-visible data.
 8. The comparison reports paired outcomes and uncertainty; no superiority claim unless the predeclared paired interval supports it.
-9. Existing E2E-10.2 tests and evidence remain unchanged; exact-head CI and evidence artifact pass.
+9. Calibration labels include both correct and incorrect outcomes; otherwise the calibration gate is explicitly not identifiable and cannot pass.
+10. Existing E2E-10.2 tests and evidence remain unchanged; exact-head CI and evidence artifact pass.
 
 ## Guardrails
 
@@ -72,3 +75,13 @@ Also add a principled, explicitly bounded information-gain intervention policy c
 - Preserve failed experiments and negative results.
 - No change to main and no merge of PR #131 or this increment without explicit user approval.
 - No claim of general causal reasoning, real-world validation, broad transfer, or AGI.
+
+
+## E2E-10.3 pilot evidence update — 2026-12-13
+
+- Exact-head CI for commit `218539fd9cc36569e61c28d396ffde4cb988182f` passed the existing test suite, E2E-10 benchmark, E2E-10.2 held-out validation, and the initial E2E-10.3 experiment runner.
+- Initial primary calibration set and final set each contained 600 cases and zero incorrect classifications. Isotonic fitting therefore learned a degenerate all-correct mapping. The apparent raw-to-calibrated Brier reduction is not valid evidence of calibrated confidence because calibration training labels lack both classes.
+- The calibration implementation now reports class balance and marks this result unidentifiable; a dedicated test prevents a one-class calibration set from passing the calibration gate.
+- MNAR sensitivity output covered all six world/condition cells. Under the declared ±0.5 pattern-mixture range, all pilot cases retained their conclusion; complete-case bias and arm-specific observation rates are retained in the artifact.
+- The initial bounded Bayesian selector used 20 paired seeds, three candidate doses (-1, 0, +1), and 600 interventions per case. The equal-budget comparison passed its invariant; its preliminary effect-error difference favoured Bayesian selection by a small amount. Treat this as pilot evidence, not a general policy-superiority claim.
+- Artifact from the earlier run included npm's informational preamble before JSON. The workflow now invokes the Node entry point directly so the next artifact is machine-readable JSON.
