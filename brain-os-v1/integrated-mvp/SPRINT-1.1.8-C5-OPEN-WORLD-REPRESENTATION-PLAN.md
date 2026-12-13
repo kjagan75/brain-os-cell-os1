@@ -100,3 +100,13 @@ The environment exposes only anonymous entity references, 8-channel numeric sens
 C.5.1 contract tests cover semantic-label leakage, numeric sensor shape, deterministic/nuisance variation, prerequisite enforcement, visible state changes, evaluator separation and reset. CI now runs the focused C.5.1 suite on this branch and on PRs targeting the C.4 branch.
 
 This is still a synthetic low-dimensional sensor environment. It does not claim raw image perception or a learned representation yet; those are C.5.2 deliverables.
+
+## C.5.2 implementation
+
+Added `src/experience-representation-learner.mjs` and `test/phase-c5-2-representation-learning.test.mjs`.
+
+The learner performs per-vector centering/scaling, then incremental online clustering with a fixed, preregistered distance threshold. It uses only anonymous numeric features and entity references for deduplication; no semantic labels, evaluator truth, pretrained embeddings or task metadata enter the update path. It exposes confidence and abstention, freezes, snapshots/restores and hashes the representation.
+
+Tests cover three emergent clusters from four training seeds, 60/60 held-out object assignments across five nuisance-transformed seeds (cluster-to-class alignment is fixed using training seeds only), common gain/offset normalization, duplicate suppression, freeze/restart identity and safe abstention. The evaluator's latent archetype mapping is used only after freezing and only to score representation quality.
+
+The distance threshold is fixed before the held-out evaluation; no test-seed tuning is performed. This is a compact symbolic-feature clustering baseline, not a deep neural representation or raw sensory perception model.
