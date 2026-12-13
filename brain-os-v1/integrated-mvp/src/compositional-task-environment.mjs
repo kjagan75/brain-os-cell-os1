@@ -57,9 +57,10 @@ export function createCompositionalTask({ seed = 1, program, distractorsPerRule 
   let serial = 0;
   for (const rule of program.rules) {
     const candidates = [];
+    const offset = Math.floor(random() * graph.nodes);
     for (let i = 0; i <= distractorsPerRule; i++) {
       const entityId = 'entity-' + seed + '-' + serial++;
-      candidates.push({ entityId, type: rule.objectType, node: remap.get(Math.floor(random() * graph.nodes)), state: { activated: false } });
+      candidates.push({ entityId, type: rule.objectType, node: remap.get((offset + i) % graph.nodes), state: { activated: false } });
     }
     const selected = Math.floor(random() * candidates.length);
     const target = candidates[selected];

@@ -37,9 +37,10 @@ export class InterventionEvidenceStore {
       episodeId: outcome?.episodeId ?? null,
       objectType: object.type,
       entityId: action.entityId,
+      targetNode: Number.isInteger(object.node) ? object.node : null,
       verb: action.verb,
       targetState: clone(object.state ?? {}),
-      context: [...objects.values()].map(item => ({ entityId: item.entityId, type: item.type, state: clone(item.state ?? {}) })),
+      context: [...objects.values()].map(item => ({ entityId: item.entityId, type: item.type, node: Number.isInteger(item.node) ? item.node : null, state: clone(item.state ?? {}) })),
       changes,
       changed: changes.length > 0,
       goalObserved: outcome?.goalReached === true,
@@ -71,9 +72,9 @@ export class InterventionEvidenceStore {
   }
 
   freeze() { this.frozen = true; return this.snapshot(); }
-  snapshot() { return { schemaVersion: 2, frozen: this.frozen, nextId: this.nextId, records: clone(this.records) }; }
+  snapshot() { return { schemaVersion: 3, frozen: this.frozen, nextId: this.nextId, records: clone(this.records) }; }
   static restore(snapshot) {
-    if (![1,2].includes(snapshot?.schemaVersion) || !Array.isArray(snapshot.records)) throw new TypeError('Invalid intervention evidence snapshot');
+    if (![1,2,3].includes(snapshot?.schemaVersion) || !Array.isArray(snapshot.records)) throw new TypeError('Invalid intervention evidence snapshot');
     return new InterventionEvidenceStore(snapshot);
   }
 }
