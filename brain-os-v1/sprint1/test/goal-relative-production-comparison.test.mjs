@@ -34,7 +34,8 @@ test("E1 compares frozen goal-relative candidate with selected local-kernel on d
     assert.equal(result.models.production.minEffectiveSupport,3);
     assert.ok(result.uncertainty.candidate.supportedCalibrationSamples>0);
     assert.ok(result.uncertainty.production.supportedCalibrationSamples>0);
-    assert.equal(result.sampleCounts.validation,80);\n    assert.equal(result.validation.paired.nSeeds,2);
+    assert.equal(result.sampleCounts.validation,80);
+    assert.equal(result.validation.paired.nSeeds,2);
     for(const key of ["sameDynamics","changedDynamics","alternateObservations"]){
       const condition=result[key];
       assert.equal(condition.protocol.observationsOnly,true);
