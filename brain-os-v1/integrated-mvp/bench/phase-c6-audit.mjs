@@ -13,12 +13,12 @@ check('active policy transfers its inferred two-step plan',report.policies.activ
 check('equal action budget',report.actionBudget===2);
 check('active policy success exceeds random',report.policies.active.successRate>report.policies.random.successRate);
 check('active policy success exceeds uncertainty-only',report.policies.active.successRate>report.policies.uncertainty.successRate);
-check('paired intervals are finite',Number.isFinite(report.pairedComparisons.activeVsRandom.lower)&&Number.isFinite(report.pairedComparisons.activeVsRandom.upper));
+check('paired intervals are finite',Number.isFinite(report.pairedComparisons.activeVsRandom.lower)&&Number.isFinite(report.pairedComparisons.activeVsRandom.upper)&&Number.isFinite(report.pairedComparisons.activeVsUncertainty.lower)&&Number.isFinite(report.pairedComparisons.activeVsUncertainty.upper));
 check('novelty false-positive and miss rates reported',Number.isFinite(report.novelty.falseNovelty)&&Number.isFinite(report.novelty.missedNovelty));
 check('frozen model identity preserved',report.frozenModelHash===report.postEvaluationModelHash);
 check('resource measurements present',report.resource.elapsedMs>=0&&report.resource.modelBytes>0&&report.resource.evidenceBytes>0&&report.resource.peakRssBytes>0);
 check('sensor and hypothesis scaling sweeps present',report.scaling?.sensor?.length===16&&report.scaling?.hypotheses?.length===12);
-check('limitations explicitly documented',Array.isArray(report.limitations)&&report.limitations.length>=5);
+check('limitations explicitly documented',Array.isArray(report.limitations)&&report.limitations.length>=6);
 const result={stage:'C.6.6',passed:checks.filter(c=>c.passed).length,total:checks.length,checks,limitations:report.limitations};
 console.log(JSON.stringify(result,null,2));
 if(checks.some(c=>!c.passed)) process.exitCode=1;
