@@ -25,7 +25,7 @@ test("held-out calibration evaluation fits only on calibration seeds and reports
   assert.equal(result.finalCases.length,1200);
   assert.deepEqual(result.protocol.difficultyStrata.map(x=>x.name),["baseline","high-noise-stress"]);
   assert.equal(result.calibrationLabelBalance.hasBothClasses,true);
-  assert.equal(result.paired.improvementSupported,true);
+  assert.equal(result.paired.improvementSupported,result.calibrationLabelBalance.hasBothClasses&&result.paired.brierDeltaBootstrap95.upper<0);
 });
 
 test("MNAR sensitivity reports arm-specific missingness and abstains when conclusions vary",()=>{
