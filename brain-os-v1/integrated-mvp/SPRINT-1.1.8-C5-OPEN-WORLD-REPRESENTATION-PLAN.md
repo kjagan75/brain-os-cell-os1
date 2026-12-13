@@ -110,3 +110,20 @@ The learner performs per-vector centering/scaling, then incremental online clust
 Tests cover three emergent clusters from four training seeds, 60/60 held-out object assignments across five nuisance-transformed seeds (cluster-to-class alignment is fixed using training seeds only), common gain/offset normalization, duplicate suppression, freeze/restart identity and safe abstention. The evaluator's latent archetype mapping is used only after freezing and only to score representation quality.
 
 The distance threshold is fixed before the held-out evaluation; no test-seed tuning is performed. This is a compact symbolic-feature clustering baseline, not a deep neural representation or raw sensory perception model.
+
+## C.5.2–C.5.6 implementation and measured outcome
+
+All remaining C.5 phases are implemented:
+- C.5.2 `src/experience-representation-learner.mjs`: nuisance-normalized online clustering, confidence/abstention, freeze/snapshot/restore/hash.
+- C.5.3 `src/unlabelled-causal-experience.mjs`: visible before/after interventions adapted to the causal evidence learner; action effects, reversible changes and prerequisites discovered from generated-environment experience.
+- C.5.4 `src/unlabelled-compositional-planner.mjs`: dependency-graph action ordering, representation-based target candidate selection, visible action feedback and safe abstention.
+- C.5.5 `bench/phase-c5-compositional-benchmark.mjs`: paired held-out benchmark and resource measurements.
+- C.5.6 `bench/phase-c5-audit.mjs`: independent machine-readable methodology audit.
+
+Exact CI run #49171739208 passed all C.5.1–C.5.6 steps in the integrated MVP job. Benchmark artifact `brain-os-phase-c5-evidence` contains both the JSON benchmark report and audit (90-day retention).
+
+Measured result: learned planner 80/80 (100%) on held-out seeds 6000–6079, mean 7.525 actions; random cold-start ordering 0/80, mean 12 actions. Maximum budget 12 per policy/task, same paired seeds, four topology generators. Paired success difference +100 pp (bootstrap 95% CI [100,100]); paired action difference −4.475 (95% CI [−4.95,−4.00]). All 14 audit checks passed.
+
+Resource snapshots on the CI runner: approximately 695 ms training+evaluation elapsed; 2,739-byte model JSON; 206,455-byte evidence JSON / 168 records; heap 5.5→12.5 MB and RSS 52.1→96.8 MB. These are runner snapshots, not home-machine peak-memory claims.
+
+See `SPRINT-1.1.8-C5-COMPLETION-REPORT.md` for methodology and limitations. The result remains bounded to synthetic numeric sensors and finite latent archetypes; no raw perception or AGI claim is made.
