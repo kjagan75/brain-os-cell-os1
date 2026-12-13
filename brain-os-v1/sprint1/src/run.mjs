@@ -3,7 +3,7 @@ import { Sprint1Agent, evaluateGoalPolicy, evaluatePredictionError, evaluateRand
 import { createBootstrapSequence, observeWorld } from "./world.mjs";
 
 const databasePath = resolve(process.env.BRAIN_OS_SPRINT1_DB ?? "./brain-os-sprint1.sqlite");
-const goalObservation = observeWorld([0.45, 0.15]);
+const goalObservation = observeWorld([0, 0]);
 const agent = new Sprint1Agent(databasePath);
 let bootstrapped = false;
 if (!agent.restore()) {
