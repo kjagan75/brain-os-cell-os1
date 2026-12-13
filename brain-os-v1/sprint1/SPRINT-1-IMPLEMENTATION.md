@@ -297,3 +297,17 @@ Next: diagnose multi-step target noise and the under-scaled uncertainty model. D
 - Only public observations and the existing learned latent encoder are used. Hidden simulator state is not exposed. The existing estimator, planner, memory gate and action selection remain unchanged.
 - Automated tests cover disjoint-seed enforcement, all three candidate representations, finite untouched metrics and the no-planner/no-estimator-change contract.
 - Status: implementation and tests committed to the Sprint 1 feature branch. Exact-head CI/E2E and retained runner artifact inspection are pending.
+
+
+### Sprint 1.1.5-B — verified results (PR head `ba17c77384e6889c213cd80852ee12d8ef9637b6`)
+
+- BRAIN-OS CI #49108295444: completed successfully; Sprint 1 integration tests, end-to-end restart experiment and retained machine-readable evidence all passed.
+- E2E Research Validation #49108295443: completed successfully; all eight E2E test jobs passed.
+- Inspected retained artifact `brain-os-sprint1-evidence`, ID `16674105994`. The `stateActionRepresentation` output is present. Seed partitions are disjoint: train 16000–16031 (2,560 targets), selection 16100–16115 (1,280), untouched 16200–16223 (1,920).
+- Untouched MAE/RMSE: latent quadratic 0.119658/0.150517; goal-relative 0.105997/0.133482; action-conditioned 0.106551/0.134462.
+- Goal-relative improves descriptive untouched MAE by ~11.4% and RMSE by ~11.3% over the existing latent baseline. Action-conditioned improves over baseline but is slightly worse than goal-relative on untouched seeds, despite narrowly winning selection MAE. This is a useful generalisation warning, not a basis for selecting from the untouched data.
+- Selected action-conditioned coefficient-zeroing ablation: removing goal-distance/radial features increased MAE by 0.082813; removing state/action interactions increased it by 0.014156; removing action main-effect increased it by 0.000024. Treat as predictive association only.
+- The artifact does not contain per-seed paired confidence intervals, so comparisons are descriptive and not statistically conclusive.
+- No estimator/planner/gate/action-selection changes. No real-world transfer or AGI claim.
+
+Next: add per-seed paired metrics and uncertainty to a fresh preregistered evaluation of the compact goal-relative candidate. Keep the existing estimator authoritative until that validation is complete.
