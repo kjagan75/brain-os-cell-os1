@@ -38,6 +38,11 @@ export class ActionUtilityModel {
   } = {}) {
     if (!Array.isArray(rows) || rows.length < 20) throw new Error("utility model requires at least 20 observed action outcomes");
     this.rows = rows.map(r => ({ z: [...r.z], action: r.action, utility: r.utility }));
+    this.byAction = new Map();
+    for (const row of this.rows) {
+      if (!this.byAction.has(row.action)) this.byAction.set(row.action, []);
+      this.byAction.get(row.action).push(row);
+    }
     this.stateBandwidth = stateBandwidth;
     this.actionBandwidth = actionBandwidth;
     this.limit = limit;
@@ -45,10 +50,11 @@ export class ActionUtilityModel {
     this.minEffectiveSupport = minEffectiveSupport;
   }
   estimate(z, action) {
-    const neighbors = this.rows.map(row => {
+    // Actions are discrete in this environment; condition on exact action first.
+    // This avoids blending outcomes from semantically different controls.
+    const neighbors = (this.byAction.get(action) ?? []).map(row => {
       const stateDistance = distance2(z, row.z);
-      const actionDistance = ((action - row.action) / this.actionBandwidth) ** 2;
-      const distance = stateDistance / (this.stateBandwidth ** 2) + actionDistance;
+      const distance = stateDistance / (this.stateBandwidth ** 2);
       return { ...row, distance, weight: Math.exp(-0.5 * distance) };
     }).sort((a, b) => a.distance - b.distance).slice(0, this.limit);
     const local = neighbors.filter(x => x.distance <= this.maxDistance ** 2);
