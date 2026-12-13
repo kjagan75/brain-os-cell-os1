@@ -49,6 +49,13 @@ export function expectedInformationGain(hypotheses,experiment) {
 export function predictiveUncertainty(hypotheses,experiment) {
   return entropy([...outcomeDistribution(normalize(hypotheses),experiment).values()]);
 }
+export function expectedOutcomeUncertainty(hypotheses,experiment) {
+  return normalize(hypotheses).reduce((sum,h)=>{
+    const model=h.predictions?.[experiment.id];
+    if(model===undefined) throw new TypeError('Missing hypothesis prediction');
+    return sum+h.weight*(typeof model==='string'?0:entropy(Object.values(model)));
+  },0);
+}
 export function updateHypotheses(hypotheses,experiment,outcome) {
   const posterior=normalize(hypotheses).map(h=>({...h,weight:h.weight*likelihood(h,experiment,outcome)}));
   const total=posterior.reduce((sum,h)=>sum+h.weight,0);
@@ -64,7 +71,7 @@ export function selectInformativeExperiment(hypotheses,experiments,{strategy='in
     return {status:'selected',experiment:candidates[index],score:null};
   }
   const score=e=>strategy==='uncertainty'
-    ?predictiveUncertainty(hypotheses,e)/Math.max(1,e.cost??1)
+    ?expectedOutcomeUncertainty(hypotheses,e)/Math.max(1,e.cost??1)
     :expectedInformationGain(hypotheses,e)/Math.max(1,e.cost??1);
   const ranked=candidates.map(experiment=>({experiment,score:score(experiment)}))
     .sort((a,b)=>b.score-a.score||a.experiment.id.localeCompare(b.experiment.id));

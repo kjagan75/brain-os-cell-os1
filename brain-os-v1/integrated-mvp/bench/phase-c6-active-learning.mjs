@@ -5,10 +5,10 @@ import { OpenSetNoveltyDetector,selectInformativeExperiment,updateHypotheses } f
 const rng=seed=>{let s=seed>>>0;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296;}};
 const normal=(random)=>{const a=Math.max(1e-12,random()),b=random();return Math.sqrt(-2*Math.log(a))*Math.cos(2*Math.PI*b);};
 const hypothesesFor=()=>[
- {id:'h0',weight:1,predictions:{p0:'0',p1:'0',p2:'0',noise:{'0':0.5,'1':0.5}}},
- {id:'h1',weight:1,predictions:{p0:'0',p1:'1',p2:'1',noise:{'0':0.5,'1':0.5}}},
- {id:'h2',weight:1,predictions:{p0:'1',p1:'0',p2:'1',noise:{'0':0.5,'1':0.5}}},
- {id:'h3',weight:1,predictions:{p0:'1',p1:'1',p2:'0',noise:{'0':0.5,'1':0.5}}}
+ {id:'h0',weight:1,planRoles:['uA','uB'],predictions:{p0:'0',p1:'0',p2:'0',noise:{'0':0.5,'1':0.5}}},
+ {id:'h1',weight:1,planRoles:['uB','uA'],predictions:{p0:'0',p1:'1',p2:'1',noise:{'0':0.5,'1':0.5}}},
+ {id:'h2',weight:1,planRoles:['uA','uC'],predictions:{p0:'1',p1:'0',p2:'1',noise:{'0':0.5,'1':0.5}}},
+ {id:'h3',weight:1,planRoles:['uC','uA'],predictions:{p0:'1',p1:'1',p2:'0',noise:{'0':0.5,'1':0.5}}}
 ];
 const experiments=['p0','p1','p2','noise'].map(id=>({id,cost:1}));
 const entropyPosterior=hs=>-hs.filter(h=>h.weight>0).reduce((sum,h)=>sum+h.weight*Math.log2(h.weight),0);
@@ -27,11 +27,17 @@ function runPolicy(seed,strategy) {
   posterior=updateHypotheses(posterior,experiment,outcome).hypotheses;
  }
  const winner=[...posterior].sort((a,b)=>b.weight-a.weight)[0];
- return {success:winner.id===truth&&winner.weight>0.999,actions,posteriorEntropy:entropyPosterior(posterior),hiddenForEvaluator:truth};
+ const identified=winner.id===truth&&winner.weight>0.999;
+ const roles=['uA','uB','uC'];
+ const tokens=Object.fromEntries(roles.map((role,index)=>[role,'act-'+seed+'-'+index]));
+ const hiddenPlan=hypothesesFor().find(h=>h.id===truth).planRoles.map(role=>tokens[role]);
+ const proposedPlan=winner.planRoles.map(role=>tokens[role]);
+ const transferSuccess=identified&&JSON.stringify(proposedPlan)===JSON.stringify(hiddenPlan)&&new Set(proposedPlan).size===2;
+ return {success:transferSuccess,identificationSuccess:identified,transferSuccess,actions,posteriorEntropy:entropyPosterior(posterior),hiddenForEvaluator:truth};
 }
 function summarize(rows) {
  const successes=rows.filter(r=>r.success).length;
- return {tasks:rows.length,successes,successRate:successes/rows.length,meanActions:rows.reduce((s,r)=>s+r.actions,0)/rows.length,meanPosteriorEntropy:rows.reduce((s,r)=>s+r.posteriorEntropy,0)/rows.length};
+ return {tasks:rows.length,successes,successRate:successes/rows.length,identificationRate:rows.filter(r=>r.identificationSuccess).length/rows.length,transferRate:rows.filter(r=>r.transferSuccess).length/rows.length,meanActions:rows.reduce((s,r)=>s+r.actions,0)/rows.length,meanPosteriorEntropy:rows.reduce((s,r)=>s+r.posteriorEntropy,0)/rows.length};
 }
 function bootstrapDifference(a,b,replicates=5000,seed=7919) {
  const random=rng(seed),diffs=[];
