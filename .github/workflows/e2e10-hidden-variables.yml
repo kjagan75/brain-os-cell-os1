@@ -34,6 +34,9 @@ jobs:
       - name: Held-out validation and statistical reporting
         working-directory: brain-os-v1/e2e10
         run: node src/validation.mjs | tee evidence/held-out-validation.json
+      - name: E2E-10.3 calibration, MNAR and Bayesian policy experiments
+        working-directory: brain-os-v1/e2e10
+        run: npm run e2e10-3 > evidence/e2e10-3-experiments.json
       - name: Retain evidence
         uses: actions/upload-artifact@v4
         with:
