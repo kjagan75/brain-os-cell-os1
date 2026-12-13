@@ -53,10 +53,11 @@ export function calibrationMetrics(items, bins = 10) {
   const epsilon = 1e-12;
   for (const item of items) {
     const y = item.correct ? 1 : 0;
-    const p = Math.min(1-epsilon, Math.max(epsilon, item.confidence));
-    brier += (p-y) ** 2;
-    logLoss += -(y*Math.log(p) + (1-y)*Math.log(1-p));
-    groups[Math.min(bins-1, Math.floor(item.confidence*bins))].push({p,y});
+    const raw = item.confidence;
+    const clipped = Math.min(1-epsilon, Math.max(epsilon, raw));
+    brier += (raw-y) ** 2;
+    logLoss += -(y*Math.log(clipped) + (1-y)*Math.log(1-clipped));
+    groups[Math.min(bins-1, Math.floor(raw*bins))].push({p:raw,y});
   }
   let ece = 0;
   const reliability = groups.map((group,index) => {
