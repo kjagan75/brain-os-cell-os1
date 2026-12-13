@@ -50,8 +50,26 @@ Restart verification passed locally: the evaluator ran in a distinct process, lo
 - [x] Frozen, adaptive and cold-start policies share a six-action maximum and paired task seeds.
 - [x] Persisted model restored in a separate process before held-out evaluation.
 - [x] Paired 95% bootstrap intervals, per-family/topology summaries and failure reasons emitted.
-- [ ] Exact-head Phase C.3 GitHub Actions contract tests, benchmark and artifact inspection pass.
+- [x] Exact-head Phase C.3 GitHub Actions contract tests, benchmark and artifact inspection pass.
 
 ## Exact-head GitHub Actions result
-The previous implementation's CI artifact is retained in the earlier PR history. The current contrastive-selector refinement changes training-time evidence collection and is awaiting a new exact-head CI run and artifact inspection.
+Commit: `ee3f19d5dfd5521186162ea99b534c78a7c1b58d`. The Phase C.3 tests and benchmark passed in GitHub Actions run `49164432838`; artifact `brain-os-phase-c3-robust-generalisation` (ID `16697147767`) was downloaded and inspected.
+
+Training selector evidence: each of the four families independently identified the same structural predicate after five matched candidate probes: one positive goal-enabling object and four negative distractors. The persisted model hash matched after restoration in a distinct Node.js process, and the frozen model remained unchanged.
+
+| Policy | Success | Mean actions/task |
+|---|---:|---:|
+| Frozen transfer | 300/300 (100%) | 2.00 |
+| Adaptive intervention | 300/300 (100%) | 4.10 |
+| Cold start | 69/300 (23.00%) | 4.83 |
+
+Paired differences (left minus right), 95% bootstrap CIs:
+
+| Comparison | Success-rate difference | Action difference |
+|---|---:|---:|
+| Frozen − adaptive | 0.00 pp [0.00, 0.00] | −2.10 [−2.26, −1.93] |
+| Frozen − cold start | +77.00 pp [+72.33, +81.67] | −2.83 [−2.91, −2.74] |
+| Adaptive − cold start | +77.00 pp [+72.33, +81.67] | −0.73 [−0.90, −0.56] |
+
+Frozen and adaptive policies succeeded on all 75 tasks in each rule family and across all three topology families. Cold-start success by family was key 16/75, switch 15/75, pressure 23/75 and blocker 15/75; all cold-start failures were budget exhaustion. The separate Sprint 1 integration/restart job in the broader workflow was still running when this Phase C.3 evidence was inspected.
 
