@@ -9,6 +9,9 @@ for(let f=0;f<families.length;f++){
   training.push({taskFamily:families[f],discovered:result.discovered,schemaKey:result.schemaKey??null,
     interventions:result.interventions??0,evidence:result.evidence??null});
 }
+const pressureRelease=learner.discover(createHiddenRuleEnvironment("pressure",4,{initialPlateOccupied:true}));
+const pressureReleaseEvidence={observed:learner.snapshot().schemas.find(([k])=>k==="pressure-plate|leave")?.[1]??null,
+  goalVerified:pressureRelease.evidence?.goalVerified??false};
 const frozen=learner.freeze(),frozenSnapshot=JSON.stringify(frozen),test=[],cold=[];
 for(let f=0;f<families.length;f++){
   let successes=0,totalActions=0,coldSuccesses=0,coldActions=0;
@@ -34,7 +37,7 @@ const report={schemaVersion:1,experiment:"sprint-1.1.7-phase-c2-independent-rule
     testLabelsHiddenFromLearner:true,observationOmitsRelationsConstraintsAndRuleIds:true,
     frozenBeforeHeldOut:true,heldOutWrites:0,actionsPerTask:2,
     coldStart:"No learned schemas; one generic intervention selected by a fixed deterministic schedule, then move-to-goal."},
-  discoveredSchemas:frozen.schemas,training,test,coldStart: cold,
+  discoveredSchemas:frozen.schemas,pressureReleaseEvidence,training,test,coldStart: cold,
   heldOutSummary:{tasks:test.length,successes:test.filter(x=>x.success).length,
     successRate:test.filter(x=>x.success).length/test.length,
     meanActions:test.reduce((n,x)=>n+x.actions.length,0)/test.length,
