@@ -28,6 +28,7 @@ test("E1.1 fits sensor alignment only on disjoint paired observations and evalua
     assert.equal(result.samples.alignmentPairs,128);
     assert.equal(result.samples.test,96);
     assert.ok(result.alignment.fitRmse<1e-5,JSON.stringify(result.alignment));
+    assert.ok(result.alignment.heldOut.rmse<1e-5,JSON.stringify(result.alignment.heldOut));
     assert.ok(result.distributionShift.standardizedMeanShiftAfter.every(x=>Math.abs(x)<1e-5));
     assert.equal(result.test.pairedAligned.nSeeds,3);
     assert.ok(result.calibration.candidate.supported>0);
