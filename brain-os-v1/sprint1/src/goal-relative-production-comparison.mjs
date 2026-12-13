@@ -101,7 +101,7 @@ function summarizeBySeed(rows,baselineModel,candidateModel,{goal,baselineMultipl
   let baseSupported=0,candidateSupported=0,candidateFallback=0,productionUnsupported=0,baseWidth=[],candidateWidth=[];
   for(const row of rows){
     const b=baselineModel.estimate(row.z,row.action),c=candidateModel.estimate(row.z,row.action,goal);
-    const key=row.seed;if(!bySeed.has(key))bySeed.set(key,{base:[],candidate:[],candidateSupported:[],baseCovered:[],candidateCovered:[]});
+    const key=row.seed;if(!bySeed.has(key))bySeed.set(key,{base:[],candidate:[],candidateSupported:[],baseCovered:[],candidateCovered:[],candidateSupportedCovered:[]});
     const g=bySeed.get(key);
     if(b.supported){
       baseSupported++;const err=row.value-b.mean;g.base.push(err);
@@ -109,7 +109,7 @@ function summarizeBySeed(rows,baselineModel,candidateModel,{goal,baselineMultipl
     }
     if(c.supported){
       candidateSupported++;const err=row.value-c.mean;g.candidate.push(err);g.candidateSupported.push(err);
-      candidateWidth.push(2*candidateMultiplier*c.standardError);g.candidateCovered.push(Math.abs(err)<=candidateMultiplier*c.standardError);
+      candidateWidth.push(2*candidateMultiplier*c.standardError);g.candidateSupportedCovered.push(Math.abs(err)<=candidateMultiplier*c.standardError);
     }else{
       candidateFallback++;
       const fallback=b;
