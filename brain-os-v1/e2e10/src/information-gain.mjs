@@ -104,7 +104,7 @@ function runOne(seed,world,condition,policy) {
   return {policy,seed,world,condition:condition.name,budget:rows.length,
     actions:{minus:actions.filter(x=>x===-1).length,neutral:actions.filter(x=>x===0).length,plus:actions.filter(x=>x===1).length},
     posterior:{direct:posterior[0],latentConfounding:posterior[1],hiddenMediation:posterior[2]},
-    causalProbability,status:predicted?"causal-effect-supported":"no-causal-effect-detected",
+    causalProbability,expected,status:predicted?"causal-effect-supported":"no-causal-effect-detected",
     correct:predicted===expected,effect,absoluteEffectError:effect===null?null:Math.abs(effect-trueEffect),
     logLoss:-(expected?Math.log(Math.max(1e-12,causalProbability)):Math.log(Math.max(1e-12,1-causalProbability)))};
 }
