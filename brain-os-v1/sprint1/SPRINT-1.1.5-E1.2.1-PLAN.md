@@ -1,6 +1,6 @@
 # Sprint 1.1.5-E1.2.1 — Conditional calibration refinement
 
-Status: **implemented; exact-head CI/E2E and full held-out evidence pending**  
+Status: **diagnostic completed; conditional-calibration gate failed; no promotion**  
 Date: 13 December 2026  
 Parent: PR #135, `sprint-1/integrated-learning-loop`
 
