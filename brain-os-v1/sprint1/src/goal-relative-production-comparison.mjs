@@ -103,22 +103,35 @@ function calibrate(model,rows,{goal,targetCoverage=0.9}={}){
 }
 function summarizeBySeed(rows,baselineModel,candidateModel,{goal,baselineMultiplier,candidateMultiplier}){
   const bySeed=new Map(),byAction={};
-  let baseSupported=0,candidateSupported=0,candidateFallback=0,productionUnsupported=0,baseWidth=[],candidateWidth=[];
+  let baseSupported=0,candidateSupported=0,candidateFallback=0,productionUnsupported=0,
+    candidateSupportedOutsideProduction=0,candidateUncovered=0,baseWidth=[],candidateWidth=[];
   for(const row of rows){
     const b=baselineModel.estimate(row.z,row.action),c=candidateModel.estimate(row.z,row.action,goal);
-    const key=row.seed;if(!bySeed.has(key))bySeed.set(key,{base:[],candidate:[],candidateSupported:[],baseCovered:[],candidateCovered:[],candidateSupportedCovered:[]});
+    const key=row.seed;
+    if(!bySeed.has(key))bySeed.set(key,{base:[],candidate:[],candidateSupported:[],baseCovered:[],candidateCovered:[],candidateSupportedCovered:[]});
     const g=bySeed.get(key);
     if(b.supported){
-      baseSupported++;const err=row.value-b.mean;g.base.push(err);
-      baseWidth.push(2*baselineMultiplier*b.standardError);g.baseCovered.push(Math.abs(err)<=baselineMultiplier*b.standardError);
-    }
+      baseSupported++;
+      const err=row.value-b.mean;
+      g.base.push(err);
+      baseWidth.push(2*baselineMultiplier*b.standardError);
+      g.baseCovered.push(Math.abs(err)<=baselineMultiplier*b.standardError);
+    }else productionUnsupported++;
     if(c.supported){
-      candidateSupported++;const err=row.value-c.mean;g.candidate.push(err);g.candidateSupported.push(err);
-      candidateWidth.push(2*candidateMultiplier*c.standardError);g.candidateSupportedCovered.push(Math.abs(err)<=candidateMultiplier*c.standardError);
+      candidateSupported++;
+      const err=row.value-c.mean;
+      g.candidateSupported.push(err);
+      candidateWidth.push(2*candidateMultiplier*c.standardError);
+      g.candidateSupportedCovered.push(Math.abs(err)<=candidateMultiplier*c.standardError);
+      if(b.supported)g.candidate.push(err);
+      else candidateSupportedOutsideProduction++;
     }else{
       candidateFallback++;
-      const fallback=b;
-      if(fallback.supported){const err=row.value-fallback.mean;g.candidate.push(err);g.candidateCovered.push(Math.abs(err)<=baselineMultiplier*fallback.standardError);}
+      if(b.supported){
+        const err=row.value-b.mean;
+        g.candidate.push(err);
+        g.candidateCovered.push(Math.abs(err)<=baselineMultiplier*b.standardError);
+      }else candidateUncovered++;
     }
     (byAction[row.action]??=[]).push({b,c});
   }
@@ -134,9 +147,12 @@ function summarizeBySeed(rows,baselineModel,candidateModel,{goal,baselineMultipl
   return {perSeed,aggregate:{production:aggregate("production"),candidateSupportedOnly:aggregate("candidateSupportedOnly"),
       candidateWithFallback:aggregate("candidateWithFallback")},
     support:{productionRate:baseSupported/rows.length,candidateRate:candidateSupported/rows.length,
-      candidateFallbackRate:candidateFallback/rows.length,candidateSupported:candidateSupported,
-      candidateFallback:candidateFallback,total:rows.length},
-    calibrationOnEvaluation:{productionCoverage:baseWidth.length?null:null,
+      candidateFallbackRate:candidateFallback/rows.length,candidateSupported,candidateFallback,
+      productionUnsupported,productionUnsupportedRate:productionUnsupported/rows.length,
+      candidateSupportedOutsideProduction,candidateUncovered,total:rows.length},
+    calibrationOnEvaluation:{
+      productionCoverage:mean(perSeed.flatMap(x=>bySeed.get(x.seed).baseCovered)),
+      candidateCoverageOnSupported:mean(perSeed.flatMap(x=>bySeed.get(x.seed).candidateSupportedCovered)),
       productionMeanIntervalWidth:mean(baseWidth),candidateMeanIntervalWidth:mean(candidateWidth)},
     byAction:Object.fromEntries(ACTIONS.map(a=>{const g=byAction[a]??[];return [a,{queries:g.length,
       productionSupported:g.filter(x=>x.b.supported).length,candidateSupported:g.filter(x=>x.c.supported).length}];}))};
