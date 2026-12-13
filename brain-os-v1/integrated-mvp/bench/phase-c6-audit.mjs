@@ -19,6 +19,6 @@ check('frozen model identity preserved',report.frozenModelHash===report.postEval
 check('resource measurements present',report.resource.elapsedMs>=0&&report.resource.modelBytes>0&&report.resource.evidenceBytes>0&&report.resource.peakRssBytes>0);
 check('sensor and hypothesis scaling sweeps present',report.scaling?.sensor?.length===16&&report.scaling?.hypotheses?.length===12);
 check('limitations explicitly documented',Array.isArray(report.limitations)&&report.limitations.length>=6);
-const result={stage:'C.6.6',passed:checks.filter(c=>c.passed).length,total:checks.length,checks,limitations:report.limitations};
+const result={stage:'C.6.6',passed:checks.filter(c=>c.passed).length,total:checks.length,checks,policySummary:report.policies,pairedOutcomesPreview:report.pairedOutcomes.slice(0,8),limitations:report.limitations};
 console.log(JSON.stringify(result,null,2));
 if(checks.some(c=>!c.passed)) process.exitCode=1;
