@@ -378,3 +378,13 @@ The first exact-head CI run (#49111478938) failed because the existing runner su
 - E1 is the first deliverable: fair direct comparison against selected local-kernel production estimator, separate uncertainty calibration, candidate support/abstention diagnostics, and reproducible held-out paired metrics.
 - E2 is shadow decision evaluation; E3 is fresh equal-budget paired policy evaluation only if E1/E2 gates pass.
 - Candidate remains frozen (10 goal-relative features, ridge 0.1). No production code or action-selection changes. No promotion.
+
+
+## Sprint 1.1.5-E — E1 implementation in progress
+
+- Added `src/goal-relative-production-comparison.mjs` and automated tests.
+- Direct comparator is the selected local-kernel `MultiStepActionValueModel`; candidate remains frozen at 10 goal-relative features and ridge 0.1.
+- Both estimators use identical training rows and six-step return targets. Each has a separate uncertainty calibration partition.
+- Candidate support is action-conditioned. Unsupported candidate estimates fall back to the unchanged production local-kernel estimate when available; unsupported-by-both samples are counted as uncovered.
+- Paired prediction errors are compared on the common production-supported query set; candidate-supported-only error/support is reported separately to avoid mismatched denominators.
+- Unit tests and exact-head workflows pending. No full-seed E1 artifact or promotion result exists yet. Production estimator, planner and action selection unchanged.
