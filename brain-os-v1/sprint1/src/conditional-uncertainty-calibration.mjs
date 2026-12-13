@@ -67,7 +67,8 @@ function evaluate(model,rows,goal,calibration){
   const grouped=new Map(),all=[];
   for(const r of rows){const e=model.estimate(r.z,r.action,goal);if(!e.supported||!Number.isFinite(e.standardError))continue;
     const region=regionOf(r.z,goal),key=cellKey(r.action,region),cell=calibration.cells[key],width=2*cell.multiplier*e.standardError;
-    const pooledWidth=2*calibration.pooledMultiplier*e.standardError;\n    const record={action:r.action,region,covered:Math.abs(r.value-e.mean)<=width/2,width,pooledWidth,absError:Math.abs(r.value-e.mean)};
+    const pooledWidth=2*calibration.pooledMultiplier*e.standardError;
+    const record={action:r.action,region,covered:Math.abs(r.value-e.mean)<=width/2,width,pooledWidth,absError:Math.abs(r.value-e.mean)};
     all.push(record);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(record);
   }
   const summarize=xs=>({samples:xs.length,coverage:xs.length?xs.filter(x=>x.covered).length/xs.length:null,
