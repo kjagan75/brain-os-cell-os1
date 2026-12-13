@@ -18,6 +18,7 @@ export function runE2E103Experiments() {
       policyCandidateIncludesNeutralDose:interventionPolicy.design.candidateDoses.includes(0)
     },
     empiricalGates:{
+      calibrationLabelsDiverse:calibration.calibrationLabelBalance.hasBothClasses,
       calibrationBrierImprovement:calibration.paired.improvementSupported,
       mnarSensitivityResultsRetained:true,
       bayesianBeatsRandomOnEffectError:interventionPolicy.pairedSeedClusterEffectError.confidenceInterval95.lower>0
