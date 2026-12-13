@@ -60,14 +60,17 @@ export class RelationalObservationModel{
   this.rows.set(key,{next,count:(row?.count??0)+1});this.writeCount++;
   return this.predict(before,action);
  }
- validate(before,action,actualAfter){
+ validate(before,action,actualAfter,{evidenceId}={}){
+  if(typeof evidenceId!=="string"||!evidenceId)throw new TypeError("validation requires a unique evidenceId");
   const key=relationalStateKey(before)+"|"+action,row=this.rows.get(key);
   if(!row)return {evaluated:false,correct:false,accuracy:0};
   const correct=stable(row.next)===stable(encodeRelationalObservation(actualAfter));
-  const old=this.validation.get(key)??{correct:0,total:0};
-  const next={correct:old.correct+(correct?1:0),total:old.total+1,accuracy:(old.correct+(correct?1:0))/(old.total+1)};
+  const old=this.validation.get(key)??{correct:0,total:0,evidenceIds:[]};
+  if(old.evidenceIds.includes(evidenceId))throw new Error("duplicate validation evidenceId");
+  const evidenceIds=[...old.evidenceIds,evidenceId],correctCount=old.correct+(correct?1:0),total=old.total+1;
+  const next={correct:correctCount,total,accuracy:correctCount/total,evidenceIds};
   this.validation.set(key,next);
-  return {evaluated:true,correct, ...next};
+  return {evaluated:true,correct,...next};
  }
  canUseForMultiStep(before,action){
   const prediction=this.predict(before,action);
