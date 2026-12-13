@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {Sprint1Agent,evaluatePredictionError} from "../src/agent.mjs";
+import {createBootstrapSequence,observeWorld} from "../src/world.mjs";
+function withDb(run){const dir=mkdtempSync(join(tmpdir(),"brain-os-s1-"));try{return run(join(dir,"brain.sqlite"));}finally{rmSync(dir,{recursive:true,force:true});}}
+
+test("learns two latent factors from four raw sensor channels",()=>withDb(path=>{
+ const a=new Sprint1Agent(path);a.bootstrap(createBootstrapSequence({seed:41,steps:260}));
+ assert.equal(a.pca.inputSize,4);assert.equal(a.pca.componentCount,2);assert.ok(a.pca.explainedVariance>0.98);assert.equal(a.model.updates,260);a.close();
+}));
+test("learned latent dynamics beat persistence on held-out transitions",()=>withDb(path=>{
+ const a=new Sprint1Agent(path);a.bootstrap(createBootstrapSequence({seed:41,steps:260}));
+ const r=evaluatePredictionError(a,{seed:9001,steps:100});assert.ok(r.modelMae<r.persistenceMae,JSON.stringify(r));a.close();
+}));
+test("retrieves episodic memories and keeps actions bounded",()=>withDb(path=>{
+ const a=new Sprint1Agent(path);a.bootstrap(createBootstrapSequence({seed:41,steps:260}));
+ const goal=observeWorld([0.4,-0.2]),choice=a.chooseAction(observeWorld([0.1,-0.2]),a.encode(goal));
+ assert.ok([-1,-0.5,0,0.5,1].includes(choice.action));assert.equal(choice.candidatesEvaluated,5);
+ const traces=a.runEpisode({seed:1001,episode:1,steps:4,goalObservation:goal});
+ assert.equal(traces.length,4);assert.ok(traces.some(t=>t.retrievedExperienceIds.length>0));assert.ok(traces.every(t=>t.predictionError.length===2));a.close();
+}));
+test("restart restores representation, model and memory, then learning continues",()=>withDb(path=>{
+ const goal=observeWorld([0.4,-0.2]),first=new Sprint1Agent(path);first.bootstrap(createBootstrapSequence({seed:41,steps:260}));
+ first.runEpisode({seed:2001,episode:1,steps:5,goalObservation:goal});const before={updates:first.model.updates,experiences:first.memory.experienceCount};first.close();
+ const restarted=new Sprint1Agent(path);assert.equal(restarted.restore(),true);assert.equal(restarted.model.updates,before.updates);assert.equal(restarted.memory.experienceCount,before.experiences);
+ const predBefore=restarted.model.predict(restarted.encode(goal),0.5);restarted.runEpisode({seed:2002,episode:2,steps:5,goalObservation:goal});
+ assert.equal(restarted.model.updates,before.updates+5);assert.equal(restarted.memory.experienceCount,before.experiences+5);
+ assert.notDeepEqual(restarted.model.predict(restarted.encode(goal),0.5).mean,predBefore.mean);restarted.close();
+}));
