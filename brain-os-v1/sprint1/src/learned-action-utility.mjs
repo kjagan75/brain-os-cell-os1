@@ -165,13 +165,13 @@ const summarizeDelta = values => {
 
 export function runLearnedActionUtilityExperiment(agent, {
   calibrationSeeds = Array.from({ length: 24 }, (_, i) => 14100 + i),
-  validationSeeds = Array.from({ length: 16 }, (_, i) => 14200 + i),
+  validationSeeds = Array.from({ length: 12 }, (_, i) => 14200 + i),
   testSeeds = Array.from({ length: 30 }, (_, i) => 14300 + i),
   changedDynamicsSeeds = Array.from({ length: 16 }, (_, i) => 14400 + i),
   alternateSensorSeeds = Array.from({ length: 16 }, (_, i) => 14500 + i),
   calibrationSteps = 80,
-  confidenceMultipliers = [0, 0.5, 1, 1.5, 2, 3],
-  supportSettings = [2, 3, 4],
+  confidenceMultipliers = [0, 1, 2],
+  supportSettings = [2, 3],
   memoryOptions = { stateWeights: [1, 1], actionWeight: 0.05, maxDistance: 0.45, bandwidth: 0.08, limit: 5 }
 } = {}) {
   const experience = collectActionUtilityExperience(agent, { seeds: calibrationSeeds, steps: calibrationSteps });
