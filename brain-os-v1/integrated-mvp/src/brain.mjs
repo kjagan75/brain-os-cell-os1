@@ -89,7 +89,7 @@ export class BrainOS {
         if(plan?.actions.length)return {action:plan.actions[0],reason:"learned-model-multi-step",modelHorizon:plan.actions.length,informationGain:this.informationGain(observation,plan.actions[0])};
       }
     }
-    if(!hasKey&&knownKey){
+    if(policy!=="random"&&!hasKey&&knownKey){
       const path=this.knownPath(position,knownKey,hasKey,worldId);
       if(path?.length)return {action:path[0],reason:"map-route-to-key",modelHorizon:0,informationGain:this.informationGain(observation,path[0])};
     }
