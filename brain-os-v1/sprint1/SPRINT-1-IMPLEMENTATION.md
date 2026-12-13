@@ -311,3 +311,14 @@ Next: diagnose multi-step target noise and the under-scaled uncertainty model. D
 - No estimator/planner/gate/action-selection changes. No real-world transfer or AGI claim.
 
 Next: add per-seed paired metrics and uncertainty to a fresh preregistered evaluation of the compact goal-relative candidate. Keep the existing estimator authoritative until that validation is complete.
+
+
+## Sprint 1.1.5-C — frozen goal-relative representation validation (implementation under validation)
+
+- Added `src/goal-relative-validation.mjs` and wired its complete output into the Sprint 1 runner.
+- Frozen candidate: 10 goal-relative features, per-action ridge regression, ridge 0.1. Baseline: existing six-feature latent quadratic per-action ridge. Both are fit from the same training targets; feature scaling uses training rows only.
+- Preregistered partitions: train 18000–18031; same-dynamics 18100–18123; changed dynamics 18200–18223; alternate observations 18300–18323. No overlap with earlier Sprint 1.1.5-A/B seed ranges.
+- Each condition reports per-seed MAE/RMSE and paired candidate-minus-baseline deltas, 10,000 deterministic seed-level bootstrap 95% intervals, standard errors and win/tie/loss counts.
+- Acceptance requires both same-dynamics metric intervals to favour the candidate, at least 60% MAE seed wins, and no more than +0.01 upper-bound degradation on either metric in either transfer stress test.
+- The module is evaluation-only: no estimator, planner, gate, memory, or action-selection changes. The existing estimator remains authoritative.
+- Status: implementation and runner wiring committed; automated tests, exact-head CI/E2E, full runner artifact inspection and result interpretation are pending.
