@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Sprint1Agent } from "../src/agent.mjs";
-import { createBootstrapSequence } from "../src/world.mjs";
+import { createBootstrapSequence, observeWorld } from "../src/world.mjs";
 import { runGoalRelativeValidation } from "../src/goal-relative-validation.mjs";
 
 test("goal-relative candidate is frozen and evaluated with paired per-seed intervals",()=>{
@@ -23,12 +23,14 @@ test("goal-relative candidate is frozen and evaluated with paired per-seed inter
     assert.equal(result.protocol.candidateFeatures.length,10);
     for(const key of ["sameDynamics","changedDynamics","alternateObservations"]){
       const condition=result[key];
-      assert.equal(condition.paired.mae.nSeeds,4);\n      assert.equal(condition.protocol.goalReference.sensorVariant,key==="alternateObservations"?"alternate":(key==="changedDynamics"?"base":"base"));
+      assert.equal(condition.paired.mae.nSeeds,4);
+      assert.equal(condition.protocol.goalReference.sensorVariant,key==="alternateObservations"?"alternate":(key==="changedDynamics"?"base":"base"));
       assert.equal(condition.paired.rmse.nSeeds,4);
       assert.equal(condition.paired.mae.paired.length,4);
       assert.ok(condition.paired.mae.bootstrap95[0]<=condition.paired.mae.bootstrap95[1]);
       assert.ok(condition.paired.rmse.bootstrap95[0]<=condition.paired.rmse.bootstrap95[1]);
     }
+    assert.deepEqual(result.alternateObservations.protocol.goalReference.encodedGoal,agent.encode(observeWorld([0.2,-0.1],"alternate")));
   }finally{agent.close();rmSync(dir,{recursive:true,force:true});}
 });
 
