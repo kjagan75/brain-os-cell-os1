@@ -86,11 +86,11 @@ export function runInterventionPolicyComparison(){
       paired.push(r.absoluteEffectError-g.absoluteEffectError);
   }
   return {
-    design:"Sequential uncertainty-reduction allocation: select the arm with fewer observed (non-missing) outcomes; random comparator selects each arm with probability 0.5.",
+    design:"Adaptive sample-balance allocation: choose the arm with fewer observed non-missing outcomes; random baseline chooses either arm with probability 0.5. This is a simple adaptive allocation heuristic, not Bayesian information-gain optimization.",
     equalBudget:random.totalInterventionBudget===adaptiveBalance.totalInterventionBudget&&random.perCaseBudget===adaptiveBalance.perCaseBudget,
     random,adaptiveBalance,
     pairedMeanErrorDifferenceRandomMinusAdaptive:mean(paired),
-    pairedMeanErrorReduction95Normal:intervalMean(paired),
+    pairedMeanErrorDifference95Normal:intervalMean(paired),
     adaptiveWins:paired.filter(x=>x>0).length,
     randomWins:paired.filter(x=>x<0).length,
     ties:paired.filter(x=>x===0).length,
