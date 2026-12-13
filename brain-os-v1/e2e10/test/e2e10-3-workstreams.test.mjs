@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {CALIBRATION_SEEDS,FINAL_EVALUATION_SEEDS,assertCalibrationSeedProtocol,runCalibrationEvaluation} from "../src/calibration-evaluation.mjs";
 import {estimateMissingOutcomeSensitivity} from "../src/mnar-sensitivity.mjs";
-import {CANDIDATE_DOSES,selectInformationGainIntervention} from "../src/information-gain.mjs";
+import {BAYESIAN_POLICY_SEEDS,CANDIDATE_DOSES,selectInformationGainIntervention} from "../src/information-gain.mjs";
 import {makeRng} from "../src/rng.mjs";
 import {CONDITIONS} from "../src/world.mjs";
 
@@ -49,6 +49,13 @@ test("MNAR sensitivity is stable when no outcomes are missing",()=>{
   assert.equal(result.arms[0].missingRate,0);
   assert.equal(result.arms[1].missingRate,0);
   assert.equal(result.status,"causal-effect-supported");
+});
+
+test("Bayesian policy seeds are a separate 200-cluster validation set",()=>{
+  assert.equal(BAYESIAN_POLICY_SEEDS.length,200);
+  assert.equal(BAYESIAN_POLICY_SEEDS[0],4001);
+  assert.equal(BAYESIAN_POLICY_SEEDS.at(-1),4200);
+  assert.equal(new Set([...CALIBRATION_SEEDS,...FINAL_EVALUATION_SEEDS,...BAYESIAN_POLICY_SEEDS]).size,600);
 });
 
 test("information-gain selector scores the full bounded candidate set",()=>{
