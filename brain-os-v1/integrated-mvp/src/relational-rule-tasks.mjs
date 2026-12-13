@@ -43,7 +43,7 @@ export function createRuleTask(family,layoutId=0){
   const offset=n%7;
   const layout={agent:[0,0],goal:[4+offset,0],key:[1+offset,0],switch:[1+offset,0],plate:[2+offset,0],door:[3+offset,0],blocker:[2+offset,0],displaced:[2+offset,1]};
   const taskSignature=JSON.stringify({family,layoutId:n,layout,rule:RULE_FAMILIES[family].id});
-  return {family,layoutId:n,taskSignature,initial:makeObservation(family,"locked"===family?"locked":family==="blocker"?"blocked":family==="pressure"?"clear":"inactive",layout),layout};
+  return {family,layoutId:n,taskSignature,initial:makeObservation(family,family==="key"?"locked":family==="blocker"?"blocked":family==="pressure"?"clear":"inactive",layout),layout};
 }
 export function transitionRuleTask(task,observation,action){
   const phase=observation.environment.phase;
