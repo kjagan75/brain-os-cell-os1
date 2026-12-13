@@ -226,6 +226,7 @@ export class BrainOS {
       learnedTransitions:this.transitions.size,modelDrivenDecisions:modelDriven,totalInformationGain:informationGain,trace};
   }
   freezeSharedModel(){this.sharedModel.freeze();this.persist();return this.sharedModel.snapshot();}
+  freezeRelationalModel(){this.relationalModel.freeze();this.persist();return this.relationalModel.snapshot();}
   get experienceCount(){return Number(this.countExperiences.get().n);}
   close(){this.persist();this.db.close();}
 }
