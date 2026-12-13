@@ -335,3 +335,12 @@ Next: add per-seed paired metrics and uncertainty to a fresh preregistered evalu
 - Alternate observations: 0.258115/0.372763 vs 0.356580/0.554118; deltas -0.098465 [-0.120420, -0.078681] and -0.181355 [-0.222813, -0.140191]. 24/24 MAE seed wins.
 - All predeclared numeric gates pass. However, audit found alternate-observation evaluation uses a base-sensor encoded goal vector for candidate features while its evaluation target is computed using the alternate-sensor encoded goal. Treat this as a fixed-model sensor-shift stress result, not a clean goal-relative transfer validation.
 - Decision: no estimator promotion. Preserve the existing estimator. Follow up with condition-correct goal encoding for alternate observations and an independent fresh replication using new seeds before a separate promotion review.
+
+
+## Sprint 1.1.5-C.1 — goal-reference audit correction and independent replication
+
+- Updated the frozen candidate's prediction interface to accept an evaluation-condition goal reference without changing fitted coefficients.
+- Every condition now explicitly computes the encoded goal using its own sensor mapping; alternate-observation features and return targets therefore use the same condition-specific reference.
+- Added a non-origin goal regression test so the base/alternate mapping distinction is observable.
+- Preregistered fresh independent seed partitions: train 18400–18431; same 18500–18523; changed dynamics 18600–18623; alternate observations 18700–18723. Horizon 6, gamma 0.85, 80 steps/seed; paired per-seed metrics and 10,000 bootstrap resamples.
+- This is evaluation-only. Frozen candidate/ridge and production estimator, planner and action selection remain unchanged. Exact-head validation and retained artifact inspection pending.
