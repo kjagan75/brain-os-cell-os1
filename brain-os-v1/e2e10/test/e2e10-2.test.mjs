@@ -29,7 +29,7 @@ test("coverage and selective accuracy treat abstention separately",()=>{
   assert.equal(result.selectiveAccuracy,0.5);
   assert.equal(result.abstained,1);
 });
-test("equal-budget comparator evaluates random and uncertainty-guided intervention policies",()=>{
+test("equal-budget comparator evaluates random and adaptive sample-balance policies",()=>{
   const result=runHeldOutEvaluation().comparator;
   assert.equal(result.equalBudget,true);
   assert.equal(result.random.totalCases,120);
@@ -39,6 +39,11 @@ test("equal-budget comparator evaluates random and uncertainty-guided interventi
   assert.equal(result.random.totalInterventionBudget,result.adaptiveBalance.totalInterventionBudget);
   assert.equal(result.cases.length,240);
   assert.ok(Number.isFinite(result.adaptiveBalance.meanAbsoluteEffectError));
+  assert.equal(result.pairedSeedClusterCount,20);
+  assert.equal(result.pairedSeedClusterMeanErrorDifference95T.clusterCount,20);
+  assert.equal(result.pairedSeedClusterMeanErrorDifference95T.strataPerCluster,6);
+  assert.ok(result.pairedSeedClusterMeanErrorDifference95T.confidenceInterval95.lower<0);
+  assert.ok(result.pairedSeedClusterMeanErrorDifference95T.confidenceInterval95.upper<0);
 });
 test("held-out evaluation reports all worlds and missingness conditions",()=>{
   const result=runHeldOutEvaluation();
