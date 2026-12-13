@@ -1,6 +1,6 @@
 # BRAIN-OS Agile Roadmap — End-to-End First
 
-Status: active delivery plan, updated 2026-12-13. Sprint 0 is complete: PR #134 was merged to main at dbfe9019b064be7f3d26e0fe8cc183470c5b1054; fresh BRAIN-OS CI and E2E research validation both passed. Sprint 1 implementation is on branch sprint-1/integrated-learning-loop and awaits exact-head CI review. The earlier PR #132 references below are historical experiment records, not current integration status.
+Status: active delivery plan, updated 2026-12-13. Sprint 0 is complete: PR #134 was merged to main at dbfe9019b064be7f3d26e0fe8cc183470c5b1054; fresh BRAIN-OS CI and E2E research validation both passed. Sprint 1 first implementation is on branch sprint-1/integrated-learning-loop; exact-head BRAIN-OS CI #49082978151 and E2E Research Validation #49082978164 passed. The measured result and remaining Sprint 1 gaps are recorded in brain-os-v1/sprint1/SPRINT-1-IMPLEMENTATION.md. The earlier PR #132 references below are historical experiment records, not current integration status.
 Current integration point: sprint-1/integrated-learning-loop.
 Baseline: E2E-4 through E2E-10.3 are retained as the stable research baseline. E2E-10 v0.1 and E2E-10.2 remain frozen historical evidence; do not rewrite or duplicate them.
 
