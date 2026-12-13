@@ -4,10 +4,10 @@
 Can independently discovered action-effect schemas transfer when entity identities/order and positions change, when multiple same-category distractors are present, and when the environment graph has a different topology?
 
 ## Observation boundary
-The learner receives a symbolic graph (start, goal, undirected edges), a closed/open gate state without its hidden location, and five objects of the same visible category. Object IDs, object order, graph node labels, edge order and object positions are randomised. Observations contain no task-family label, rule ID, causal target ID, topology-family label or gate location. The simulator retains those privately for transition and goal feedback. Object category vocabulary remains supplied; raw visual/sensor category discovery is not tested.
+The learner receives a symbolic graph (start, goal, undirected edges), five candidate doors with visible graph nodes but no indication of which door controls the goal, and five objects of the same visible category. Object IDs, object order, graph node labels, edge order and object positions are randomised. Observations contain no task-family label, rule ID, causal target ID, topology-family label or gate location. The simulator retains those privately for transition and goal feedback. Object category vocabulary remains supplied; raw visual/sensor category discovery is not tested.
 
 ## Environment shifts
-Each task contains one causal object and four same-category distractors. The causal object occupies a node whose removal disconnects start from goal (a start-goal articulation point). Distractors occupy non-articulation branch nodes. Three graph families are generated: chain with side branches; branched tree; and two cyclic chambers connected by a single bridge. The gate node is hidden; the learner must infer the useful structural feature from graph connectivity and object positions.
+Each task contains five candidate doors and five same-category objects: one causal object associated with the goal-relevant door and four same-category distractors and four decoy doors associated with decoy doors. The causal object occupies a node whose removal disconnects start from goal (a start-goal articulation point). Distractors occupy non-articulation branch nodes. Three graph families are generated: chain with side branches; branched tree; and two cyclic chambers connected by a single bridge. The gate node is hidden; the learner must infer the useful structural feature from graph connectivity and object positions.
 
 ## Policies and equal interaction budget
 Every held-out policy receives the same maximum of six environment actions per task, with identical task seeds paired across policies:
@@ -42,7 +42,7 @@ Restart verification passed locally: the evaluator ran in a distinct process, lo
 
 ## Acceptance criteria
 - [x] Entity IDs/order and graph node/edge labels randomised.
-- [x] Four same-category distractors in each held-out task.
+- [x] Four same-category distractors and five candidate doors in each held-out task.
 - [x] Three structurally distinct graph topologies exercised.
 - [x] Gate location, target identity, task family and topology label absent from learner observations.
 - [x] Four action schemas discovered from generic interventions and goal feedback.
