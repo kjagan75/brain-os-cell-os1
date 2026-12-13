@@ -130,3 +130,11 @@ Acceptance: the integrated loop works without manually stitching separate demos;
 - Runner compares gated memory, ungated memory, model-only and equal-budget random; it also runs changed-dynamics and alternate-sensor stress splits.
 - This is a conservative action-safety/utility proxy, not yet a learned causal value function. The performance gate remains open until exact-head results show gated memory beats both model-only and random on untouched same-dynamics outcomes.
 - Preserve Sprint 1.1.1 negative-control evidence. Exact-head CI and E2E validation are required; PR #135 remains draft/unmerged pending explicit approval.
+
+
+### Sprint 1.1.2 evidence update
+- Exact-head BRAIN-OS CI #49088218276 passed, including Sprint 1 integration tests and full runner evidence.
+- The frozen action-regret threshold was 0. Same-dynamics gated memory equalled model-only (1.861250 mean goal improvement) and exceeded random (1.468666), but it rejected all 88 proposed memory action changes. Ungated memory was worse than model-only (1.847991 vs 1.861250; paired delta -0.013259, 95% interval [-0.017520, -0.008998]).
+- Changed-dynamics and alternate-sensor tests also selected the model-only fallback; ungated memory underperformed model-only on both.
+- Conclusion: the gate prevented harmful memory actions through complete abstention; it did not demonstrate useful memory-driven planning. Performance gate remains failed. The next research increment should learn a separate action-utility estimator from observed outcomes.
+- E2E Research Validation is still required on the final documentation head. PR #135 remains draft/unmerged.
