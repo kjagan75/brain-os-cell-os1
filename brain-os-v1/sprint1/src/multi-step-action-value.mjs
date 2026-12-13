@@ -163,7 +163,7 @@ function runPolicy(agent,seeds,model,{mode,calibrationMultiplier=2,steps=35,goal
       let action;
       if(mode==="random")action=ACTIONS[Math.floor(rng()*ACTIONS.length)];
       else if(mode==="model")action=agent.chooseAction(obs,goal,{useMemory:false}).action;
-      else if(mode==="ungated")action=agent.chooseAction(obs,goal,{useMemory:true,memoryOptions}).action;
+      else if(mode==="ungated"){const base=agent.chooseAction(obs,goal,{useMemory:false}),mem=agent.chooseAction(obs,goal,{useMemory:true,memoryOptions});if(mem.action!==base.action){proposed++;accepted++;}action=mem.action;}
       else {
         const base=agent.chooseAction(obs,goal,{useMemory:false}),mem=agent.chooseAction(obs,goal,{useMemory:true,memoryOptions});
         action=base.action;
