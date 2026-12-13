@@ -26,7 +26,7 @@ test("action-conditioned experience is shared across translated layouts",()=>{
   const b=observation({worldId:"different-layout",x:10,y:4,goal:[14,4]});
   const prediction=model.predict(b,"right");
   assert.equal(prediction.supported,true);
-  assert.deepEqual(prediction.outcome,{delta:[1,0],hasKey:false,done:false});
+  assert.deepEqual(prediction.outcome,{relativeDelta:[1,0],hasKey:false,done:false});
   assert.equal(prediction.count,1);
 });
 
