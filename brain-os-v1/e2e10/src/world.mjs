@@ -7,22 +7,24 @@ export const CONDITIONS = Object.freeze([
 ]);
 
 // The learner receives only X/Y records. Hidden U/H and world labels remain inside this simulator.
-export function observeEpisode(rng, world, mode, count, condition) {
+// noiseScale defaults to 1, preserving all historical E2E-10 and E2E-10.2 data exactly.
+export function observeEpisode(rng, world, mode, count, condition, {noiseScale=1}={}) {
+  if(!(Number.isFinite(noiseScale)&&noiseScale>0)) throw new RangeError("noiseScale must be positive");
   const rows = [];
   for (let i = 0; i < count; i++) {
     const u = normal(rng);
-    const ex = normal(rng) * 0.35;
-    const ey = normal(rng) * 0.35;
+    const ex = normal(rng) * 0.35 * noiseScale;
+    const ey = normal(rng) * 0.35 * noiseScale;
     let x, y;
     if (mode === "intervention") {
       x = rng() < 0.5 ? -1 : 1;
       if (world === "DIRECT") y = 1.2 * x + ey;
       else if (world === "LATENT_CONFOUNDING") y = 1.2 * u + ey;
-      else { const h = 0.8 * x + normal(rng) * 0.2; y = 1.2 * h + ey; }
+      else { const h = 0.8 * x + normal(rng) * 0.2 * noiseScale; y = 1.2 * h + ey; }
     } else {
       if (world === "DIRECT") { x = u + ex; y = 1.2 * x + ey; }
       else if (world === "LATENT_CONFOUNDING") { x = u + ex; y = 1.2 * u + ey; }
-      else { x = u + ex; const h = 0.8 * x + normal(rng) * 0.2; y = 1.2 * h + ey; }
+      else { const h = 0.8 * x + normal(rng) * 0.2 * noiseScale; y = 1.2 * h + ey; }
     }
     const missingX = condition.missingness === "mcar"
       ? rng() < condition.rate
