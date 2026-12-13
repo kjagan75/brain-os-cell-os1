@@ -18,6 +18,7 @@
     "test:phase-c4-4": "node --test test/phase-c4-4-planner.test.mjs test/phase-c4-4-compositional-integration.test.mjs",
     "benchmark:phase-c4": "node bench/phase-c4-compositional-benchmark.mjs",
     "audit:phase-c4": "node bench/phase-c4-audit.mjs",
-    "test:phase-c5-1": "node --test test/phase-c5-1-unlabelled-sensor-environment.test.mjs"
+    "test:phase-c5-1": "node --test test/phase-c5-1-unlabelled-sensor-environment.test.mjs",
+    "test:phase-c5-2": "node --test test/phase-c5-2-representation-learning.test.mjs"
   }
 }
