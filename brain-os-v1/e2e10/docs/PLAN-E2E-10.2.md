@@ -15,14 +15,14 @@ Strengthen E2E-10 v0.1 without changing its simulator, learner, results, or hist
 - The evaluator may know world labels; learner-facing records may not contain labels, hidden variables, generating equations, or oracle fields.
 - Report Wilson 95% intervals for proportions and ECE for confidence calibration.
 - Report coverage and selective accuracy separately; abstentions are not counted as correct predictions.
-- Report all per-world/per-condition cells and preserve failures.
+- Report all per-world/per-condition cells and preserve failures.\n- Report confidence calibration separately; the initial held-out ECE was 0.2084 and is a warning, not a passed calibration result.
 
 ## Work items
 - [x] Create isolated E2E-10.2 branch from E2E-10 v0.1.
 - [x] Add reusable statistical reporting primitives: Wilson intervals, ECE, coverage and selective accuracy.
 - [x] Add train/held-out seed split contract and learner-input leakage audit.
 - [ ] Integrate held-out evaluation into the executable benchmark.
-- [ ] Add a true equal-budget random-intervention policy comparator; do not relabel the current randomised assignment sampler as evidence-guided selection.
+- [x] Add an equal-budget random vs uncertainty-guided intervention policy comparator; policy chooses the arm with fewer observed non-missing outcomes, with seeded random tie-breaks.
 - [ ] Run paired held-out benchmark and publish complete per-world/per-condition results.
 - [ ] Review calibration, coverage, confidence intervals and leakage audit from exact-head CI.
 
@@ -37,5 +37,5 @@ Strengthen E2E-10 v0.1 without changing its simulator, learner, results, or hist
 ## Guardrails and limitations
 - The current learner is a difference-in-means estimator, not a learned general latent-variable model.
 - Its confidence score is heuristic. ECE must be reported as a diagnostic; passing a small synthetic ECE gate does not establish real-world calibration.
-- The present simulator randomly assigns interventions; it does not yet implement an evidence-guided intervention-selection policy. The comparator remains explicitly pending until a genuine policy exists.
+- The evidence-guided policy is an adaptive allocation heuristic, not Bayesian optimal experimental design: it selects the intervention arm with fewer observed non-missing outcomes to reduce imbalance in estimator precision. The random baseline selects either arm with probability 0.5. Both receive exactly 600 intervention requests per case; missing outcomes still consume budget.
 - No merge to main, no merge of E2E-10.2, and no AGI claim without explicit approval and appropriate evidence.
