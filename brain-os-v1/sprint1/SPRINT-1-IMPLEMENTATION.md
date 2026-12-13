@@ -32,7 +32,7 @@ Status: first implementation on an isolated feature branch; not merged.
 
 ## Known limitations
 
-This is a small synthetic system and not AGI evidence. PCA is a batch bootstrap representation in this increment; fully online representation adaptation and stability are future work. The linear latent predictor is intentionally simple; nonlinear model promotion requires held-out evidence. Memory retrieval is recorded as explicit episodic context but is not yet used as a residual correction. Goal-policy performance may be weaker than random and must be reported honestly.
+This is a small synthetic system and not AGI evidence. PCA is a batch bootstrap representation in this increment; fully online representation adaptation and stability are future work. The linear latent predictor is intentionally simple; nonlinear model promotion requires held-out evidence. Memory retrieval now supplies a bounded residual correction to prediction and candidate-action scoring. The correction is enabled only for close matches; broad retrieval was empirically harmful on held-out transitions, so the default policy abstains when support is weak. Goal-policy performance may be weaker than random and must be reported honestly.
 
 
 ## Exact-head validation evidence
@@ -50,8 +50,62 @@ These results are limited to one deterministic synthetic environment and one sta
 
 ## Remaining Sprint 1 work
 
-- Connect episodic retrieval to prediction/planning rather than only retaining retrieved episode references in the trace.
+- Improve the retrieval metric and residual estimator: the current memory correction has not beaten the model-only predictor on held-out transitions or changed goal-transfer decisions.
 - Reuse the existing E004.1P SQLite semantic knowledge store in the same cognitive loop; do not create a second semantic store.
-- Test multiple goals, altered dynamics and surface-variable changes with untouched held-out tasks.
+- Test changed dynamics and surface-variable transfer with untouched held-out tasks.
 - Add online representation adaptation and stability/forgetting checks.
 - Profile CPU, RAM, database growth and per-episode latency on ordinary home hardware.
+
+
+## Sprint 1.1 — Memory-informed prediction and goal transfer
+
+Status: partial implementation validated; memory benefit gate not passed. No merge to main.
+
+### Implementation
+
+- Episodic retrieval returns prior latent state, action and next latent state.
+- For a retrieved transition, recompute its residual against the current dynamics model; combine residuals with distance weights and a bounded correction.
+- Candidate action scoring calls the same memory-aware predictor, so memory is on the prediction/planning path rather than trace-only.
+- Out-of-support queries abstain. The default gate is max latent/action distance 0.10 with bandwidth 0.04.
+- Held-out evaluation sweeps wide, medium and tight retrieval gates. No extra storage system or E2E-10 duplicate was introduced.
+
+### Exact-head validation
+
+Feature head: 51daf2202a9963f30978464b1d287322878d07fb.
+
+- BRAIN-OS CI #49084012713: success. Seven Sprint 1 tests passed; end-to-end runner and evidence artifact passed.
+- BRAIN-OS E2E Research Validation #49084012697: success; all eight E2E-4 through E2E-10 experiment test suites and historical benchmark/evidence job passed.
+- Artifact: `brain-os-sprint1-evidence`, run #49084012713.
+
+### Measured memory results
+
+On 100 held-out transitions (seed 9001):
+
+| Predictor | Latent MAE | Retrieved per step |
+|---|---:|---:|
+| Dynamics model only | 0.037276 | — |
+| Wide memory gate (0.45) | 0.050091 | 4.93 |
+| Medium memory gate (0.20) | 0.042366 | 2.85 |
+| Tight memory gate (0.10) | 0.037276 | 0 |
+| Very tight gate (0.05) | 0.037276 | 0 |
+| Persistence baseline | 0.167924 | — |
+
+Wide and medium retrieval increased held-out error; the default tight gate abstains on this test distribution and therefore avoids degrading the model. A deliberately supported exact-memory query does change the prediction, while an out-of-radius query abstains. This proves the mechanism is connected, not that it improves generalisation.
+
+### Goal-transfer results
+
+Two new equilibrium goals were evaluated over 20 paired seeds each, with 35 actions per episode. Dynamics and sensor mapping were unchanged.
+
+- Positive equilibrium: memory and model-only mean distance improvement 0.692962; random 0.693279. Memory beat random on 8/20 seeds.
+- Negative equilibrium: memory and model-only mean improvement 0.768496; random 0.698002. Memory beat random on 12/20 seeds.
+- Memory and model-only action policies were identical on all 40 paired episodes. No memory-driven transfer benefit was demonstrated.
+
+This is goal transfer within the same synthetic dynamics, not transfer to changed dynamics, new sensor mappings or a real environment. The correct result is partial: the system can use episodic residuals under close support and abstain outside it, but the current retrieval method has not earned promotion as a performance improvement.
+
+### Sprint 1.1 follow-up gates
+
+1. Improve state/action similarity and residual estimation using disjoint retrieval calibration and held-out test sets.
+2. Require memory-assisted prediction to improve or remain non-inferior on held-out data before widening the retrieval gate.
+3. Demonstrate memory changes at least one action decision and improves task success against model-only and equal-budget random policies.
+4. Add changed-dynamics transfer and sample-efficiency tests.
+5. Integrate semantic facts through the existing E004.1P knowledge store only after defining a shared database/adapter boundary; do not create another semantic store.

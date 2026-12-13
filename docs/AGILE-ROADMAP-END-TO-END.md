@@ -68,6 +68,21 @@ Deliverables:
 
 Acceptance: the integrated loop works without manually stitching separate demos; held-out episodes are not used for learning; persistence is demonstrated by restart; results include baseline comparisons and uncertainty. Do not call this AGI.
 
+## Sprint 1.1 — Episodic memory informs prediction and planning (partial; validated on synthetic data)
+
+- Implemented distance-weighted residual correction from retrieved episodic transitions; candidate action scoring uses the memory-aware predictor.
+- Default retrieval gate is conservative and abstains outside close support.
+- Exact-head CI #49084012713 and E2E Research Validation #49084012697 passed; seven Sprint 1 tests and all eight historical E2E experiment suites passed.
+- Held-out result: model-only MAE 0.037276. Wide memory retrieval worsened it to 0.050091; medium retrieval to 0.042366. Tight default gate retrieved no held-out cases and preserved model-only error.
+- Two new goal targets were evaluated across 40 episodes. Memory and model-only policies made identical decisions; memory has not yet shown a transfer advantage.
+- This is new-goal transfer within the same dynamics, not changed-dynamics transfer. See `brain-os-v1/sprint1/SPRINT-1-IMPLEMENTATION.md` for full metrics and limitations.
+
+### Sprint 1.1 exit work still open
+- Improve similarity/retrieval and residual estimation; require non-inferiority on held-out predictions before widening the memory gate.
+- Show a memory-driven action change with better outcomes than model-only and equal-budget random policies.
+- Test changed dynamics and surface variables; integrate E004.1P semantic knowledge without a second semantic store.
+- Continue to keep this PR draft until the user reviews and explicitly approves any merge.
+
 ## Sprint 2 — Generalisation and transfer
 - Test the learned representation and predictive model on a new environment with changed surface variables and dynamics.
 - Measure zero-shot transfer, adaptation sample efficiency, forgetting and uncertainty-based abstention.
