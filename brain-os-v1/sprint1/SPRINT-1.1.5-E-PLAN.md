@@ -311,3 +311,17 @@ E2 shadow evaluation and E3 policy evaluation remain blocked until the E1 predic
 - Added the E1.2.1 experiment module, runner, tests and exact-head CI evidence job. The runner reports per-cell support, calibration source, multipliers, coverage, Wilson intervals and interval-width comparison against pooled-only calibration.
 - A cell passes only if its 95% Wilson interval lies entirely within 87–93%, with at least 700 supported calibration and test samples and at least 95% per-cell support. Borderline cells are inconclusive, not passes.
 - Latest exact-head CI/E2E and artifact review are pending. E2/E3 remain blocked; no production change or merge is implied.
+
+
+## E1.2.1 — exact-head results and decision
+
+- Detailed evidence: [SPRINT-1.1.5-E1.2.1-RESULTS.md](./SPRINT-1.1.5-E1.2.1-RESULTS.md).
+- Exact experiment source head: `c4948089347ded26965208efbd6f8e2f9c4fa4e6`.
+- E1.2.1 dedicated CI evidence job passed in BRAIN-OS CI #49127197151; E1, E1.1, E1.2 and shared-core jobs passed. Sprint 1 integration tests passed. The full restart/evidence step was still running when results were recorded.
+- E2E Research Validation #49127197161: success, all eight suites and benchmark-evidence retention passed.
+- Artifact `brain-os-sprint1-e1-2-1-evidence`, ID `16682055078`, SHA-256 `02460bc6115e330014f89dd6d11cae36eac6f13ea7435062598a7ffca3cb0fbf`.
+- Candidate aggregate coverage 89.17%, Wilson 95% CI [88.57%, 89.73%]; production 92.69%, [92.18%, 93.16%]. Candidate aggregate interval passed; production interval crossed the upper 93% bound.
+- Both estimators had 91.83% overall support, but only 71–79% support in far cells. Far cells had 564–631 supported calibration samples and 568–632 supported test samples, below the 700-sample gate.
+- Candidate confirmed over-coverage in action -1/near (99.12%), -0.5/middle (97.00%), +1/near (97.50%) and under-coverage in 0/middle (70.37%). Production confirmed over-coverage in -1/near (99.25%) and -0.5/middle (95.63%), and under-coverage in 0/middle (77.62%). Wilson intervals are in the results document.
+- Decision: **E1.2.1 conditional gate failed**. The coarse 15-cell partition does not capture residual heterogeneity; the frozen support envelope also excludes a material fraction of far-region queries. Do not widen all intervals or change frozen estimators based on these results. E2/E3 remain blocked.
+- Next diagnostic: analyze residuals against continuous goal radius, nearest-neighbour distance and effective local support within action-region cells, using fresh partitions. Separate conditional calibration quality on supported queries from support-envelope coverage.
