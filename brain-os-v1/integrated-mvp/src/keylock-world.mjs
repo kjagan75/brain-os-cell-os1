@@ -25,7 +25,7 @@ export function createKeyLockWorld(seed = 1) {
     const visible=[];
     for (const [dx,dy] of [[0,0],[0,-1],[1,0],[0,1],[-1,0]]) {
       const x=position[0]+dx,y=position[1]+dy;
-      if(x>=0&&y>=0&&x<width&&y<height) visible.push({x,y,type:tileAt(x,y)});
+      visible.push({x,y,type:tileAt(x,y)});
     }
     return { position:[...position], hasKey, goal:[...goal], visible };
   };
