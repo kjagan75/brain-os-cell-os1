@@ -67,11 +67,11 @@ function evaluate(model,rows,goal,calibration){
   const grouped=new Map(),all=[];
   for(const r of rows){const e=model.estimate(r.z,r.action,goal);if(!e.supported||!Number.isFinite(e.standardError))continue;
     const region=regionOf(r.z,goal),key=cellKey(r.action,region),cell=calibration.cells[key],width=2*cell.multiplier*e.standardError;
-    const record={action:r.action,region,covered:Math.abs(r.value-e.mean)<=width/2,width,absError:Math.abs(r.value-e.mean)};
+    const pooledWidth=2*calibration.pooledMultiplier*e.standardError;\n    const record={action:r.action,region,covered:Math.abs(r.value-e.mean)<=width/2,width,pooledWidth,absError:Math.abs(r.value-e.mean)};
     all.push(record);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(record);
   }
   const summarize=xs=>({samples:xs.length,coverage:xs.length?xs.filter(x=>x.covered).length/xs.length:null,
-    meanIntervalWidth:mean(xs.map(x=>x.width)),meanAbsoluteError:mean(xs.map(x=>x.absError))});
+    meanIntervalWidth:mean(xs.map(x=>x.width)),pooledOnlyMeanIntervalWidth:mean(xs.map(x=>x.pooledWidth)),\n    conditionalToPooledWidthRatio:mean(xs.map(x=>x.width))/Math.max(mean(xs.map(x=>x.pooledWidth))??0,1e-12),\n    meanAbsoluteError:mean(xs.map(x=>x.absError))});
   const byCell={};for(const action of ACTIONS)for(const region of ["near","middle","far"]){
     const key=cellKey(action,region),xs=grouped.get(key)??[];
     byCell[key]={...summarize(xs),calibrationSource:calibration.cells[key].source,
@@ -128,7 +128,7 @@ export function runConditionalUncertaintyCalibrationExperiment(agent,{
       aggregateCoverageProductionInRange:test.production.aggregate.coverage>=.87&&test.production.aggregate.coverage<=.93,
       candidateAdequatelyPoweredSubgroupsInRange:subgroupGates(test.candidate).every(x=>x.coverageInRange),
       productionAdequatelyPoweredSubgroupsInRange:subgroupGates(test.production).every(x=>x.coverageInRange),
-      candidateNoWiderThanPooledFallbackOnAverage:test.candidate.aggregate.meanIntervalWidth!==null},
+      candidateNoIndiscriminateWidening:test.candidate.aggregate.conditionalToPooledWidthRatio<=1.05},
     limitations:["The models and affine sensor map are deterministically reconstructed from the frozen E1.1 training/alignment partitions; no model fitting choices or parameters are tuned in E1.2.",
       "Action-region calibration is empirical on synthetic paired affine sensor streams; it does not establish nonlinear or real-world calibration.",
       "Subgroups below minCellSamples use the pooled multiplier and are reported separately; small subgroup coverage is descriptive, not a pass/fail claim.",
