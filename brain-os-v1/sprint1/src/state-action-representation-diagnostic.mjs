@@ -60,17 +60,19 @@ function evaluate(model,rows) {
     perAction:Object.fromEntries(ACTIONS.map(a=>{const e=rows.filter(r=>r.action===a).map(r=>r.value-model.predict(r));return [a,{samples:e.length,mae:mae(e),rmse:Math.sqrt(mse(e))}];}))};
 }
 
-function groupAblation(model,rows,trainRows,ridge) {
-  // Refit on the same training seeds with one declared feature group removed;
-  // evaluate only on the separate diagnostic split. This is explanatory, not selection.
+function groupAblation(model,rows) {
+  // Refit is not required: remove one standardized feature group from frozen
+  // coefficients, then score the same untouched diagnostic rows.
+  const baseline=evaluate(model,rows).mae;
   return model.groups.filter(g=>g!=="intercept").map(group=>{
-    const reduced={...model, predict:row=>{
+    const errors=rows.map(row=>{
+      const sub=model.byAction?.get(row.action)??model;
       const x=featureSpec(model.name,row.z,row.action,model.goal).x;
-      const normalized=x.map((v,j)=>j===0?1:(v-model.means[j])/model.scales[j]);
-      return normalized.reduce((s,v,j)=>s+(model.groups.includes(group)&&groupIndex(model,group,j)?0:v*model.beta[j]),0);
-    }};
-    const errors=rows.map(row=>row.value-reduced.predict(row));
-    return {group,maeWithoutGroup:mae(errors),maeIncrease:mae(errors)-evaluate(model,rows).mae};
+      const normalized=x.map((v,j)=>j===0?1:(v-sub.means[j])/sub.scales[j]);
+      const prediction=normalized.reduce((s,v,j)=>s+(groupIndex(model,group,j)?0:v*sub.beta[j]),0);
+      return row.value-prediction;
+    });
+    return {group,maeWithoutGroup:mae(errors),maeIncrease:mae(errors)-baseline};
   });
 }
 function groupIndex(model,group,j){
