@@ -1,0 +1,5 @@
+export function makeRandom(seed=1){let s=seed>>>0;return()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296;};}
+const noise=(r,n)=>((r()*2-1)+(r()*2-1))*.8660254037844386*n;
+export const EXPERIMENT_ACTIONS=Array.from({length:9},(_,i)=>[(i%3)-1,Math.floor(i/3)-1]);
+export const RANDOM_ACTIONS=EXPERIMENT_ACTIONS;
+export function createCausalWorld({seed=1,mechanism="A",noiseLevel=.003}={}){const rng=makeRandom(seed);let state=[rng()*.6-.3,rng()*.6-.3];const xToY=mechanism==="A"?-.16:.22;return{observe:()=>state.slice(),step(action){if(!Array.isArray(action)||action.length!==2||action.some(v=>![-1,0,1].includes(v)))throw Error("invalid intervention");const x=state;state=[.62*x[0]+.24*x[1]+.32*action[0]+.03*action[1]+noise(rng,noiseLevel),xToY*x[0]+.58*x[1]+.04*action[0]+.30*action[1]+noise(rng,noiseLevel)];state=state.map(v=>Math.max(-1.5,Math.min(1.5,v)));return{x,action:action.slice(),y:state.slice()};}};}
