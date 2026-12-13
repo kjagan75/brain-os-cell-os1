@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {Sprint1Agent} from "../src/agent.mjs";
-import {createBootstrapSequence} from "../src/world.mjs";
+import {ACTIONS,createBootstrapSequence} from "../src/world.mjs";
 import {collectMultiStepValueExperience,MultiStepActionValueModel,runMultiStepActionValueExperiment} from "../src/multi-step-action-value.mjs";
 
 test("multi-step action targets include discounted future consequences",()=>{
@@ -21,7 +21,7 @@ test("multi-step action targets include discounted future consequences",()=>{
 });
 
 test("action-value model reports per-action coverage and abstains out of support",()=>{
-  const rows=Array.from({length:50},(_,i)=>({z:[i*0.001,0],action:i%5-2,value:0.1,seed:1}));
+  const rows=Array.from({length:50},(_,i)=>({z:[i*0.001,0],action:ACTIONS[i%5],value:0.1,seed:1}));
   const model=new MultiStepActionValueModel(rows,{minEffectiveSupport:2});
   const d=model.diagnostics();
   assert.equal(d.totalSamples,50);
