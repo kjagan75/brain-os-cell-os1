@@ -2,7 +2,13 @@ import { makeRng } from "./rng.mjs";
 import { WORLDS, CONDITIONS } from "./world.mjs";
 import { observeInterventionAtX } from "./intervention-world.mjs";
 import { learnInterventionalEffect } from "./learner.mjs";
-import { wilsonInterval } from "./validation.mjs";
+function wilsonInterval(successes,total,z=1.959963984540054){
+  if(total===0)return {lower:null,upper:null};
+  const p=successes/total,z2=z*z,d=1+z2/total;
+  const center=(p+z2/(2*total))/d;
+  const half=z*Math.sqrt((p*(1-p)+z2/(4*total))/total)/d;
+  return {lower:Math.max(0,center-half),upper:Math.min(1,center+half)};
+}
 
 export const COMPARATOR_BUDGET=600;
 
