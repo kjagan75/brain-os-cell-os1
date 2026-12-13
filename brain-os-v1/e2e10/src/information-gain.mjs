@@ -98,7 +98,7 @@ function runOne(seed,world,condition,policy) {
   }
   const effect=estimateSlope(rows);
   const trueEffect=world==="DIRECT"?1.2:world==="HIDDEN_MEDIATION"?0.96:0;
-  const causalProbability=posterior[0]+posterior[2];
+  const causalProbability=Math.max(0,Math.min(1,posterior[0]+posterior[2]));
   const predicted=causalProbability>=0.5;
   const expected=trueEffect!==0;
   return {policy,seed,world,condition:condition.name,budget:rows.length,
