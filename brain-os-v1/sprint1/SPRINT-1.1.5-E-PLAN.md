@@ -1,6 +1,6 @@
 # Sprint 1.1.5-E — Goal-relative vs Production Estimator Head-to-Head
 
-Status: **E1 completed; promotion gate failed. E1.1 paired affine sensor normalization validated. E1.2 conditional uncertainty calibration implemented; exact-head CI/E2E and untouched evidence pending. No estimator promotion.**
+Status: **E1 promotion gate failed; E1.1 paired affine sensor normalization validated; E1.2 exact-head implementation, CI/E2E and untouched evidence validated. E1.2 conditional gate not fully passed due to over-coverage in two adequately sampled cells per estimator and underpowered far cells. No estimator promotion.**
 Date: 2026-12-13
 Parent: PR #135, `sprint-1/integrated-learning-loop`
 
@@ -283,6 +283,20 @@ Each seed uses 80 transitions, horizon 6 and gamma 0.85. Calibration, validation
 - Added `src/conditional-uncertainty-calibration.mjs`, `src/run-conditional-uncertainty-calibration.mjs` and `test/conditional-uncertainty-calibration.test.mjs`.
 - Added an exact-PR-head CI evidence job that runs E1.2 and retains `brain-os-sprint1-e1-2-evidence`.
 - Automated tests cover frozen estimator settings, hidden-state isolation, disjoint seed partitions, action-region reporting, pooled fallback and interval-width output.
-- Exact-head CI/E2E and retained artifact inspection are pending. No E1.2 outcome or calibration pass is claimed until the untouched artifact is inspected.
+- Exact-head BRAIN-OS CI #49118275364 and E2E Research Validation #49118275325 both succeeded on head `371a6ca23e5e72ae90c49ea54182629cc83f2501`. The E1.2 evidence artifact was inspected; see `SPRINT-1.1.5-E1.2-RESULTS.md`.
 
 E2 shadow evaluation and E3 policy evaluation remain blocked until the E1 prediction and conditional-uncertainty gates are reviewed. No production change or merge is implied.
+
+
+## E1.2 exact-head results and decision
+
+- Results: [`SPRINT-1.1.5-E1.2-RESULTS.md`](./SPRINT-1.1.5-E1.2-RESULTS.md).
+- Exact head: `371a6ca23e5e72ae90c49ea54182629cc83f2501`.
+- BRAIN-OS CI #49118275364: **success**, including all Sprint 1 integration tests, the end-to-end restart experiment, E1, E1.1 and E1.2 evidence jobs.
+- BRAIN-OS E2E Research Validation #49118275325: **success**, all eight suites and benchmark-evidence retention.
+- Artifact ID `16677891836`, SHA-256 `98592057763e2bad07010f431cace1fd8885086545cdc99b1bc7175c8a9487c1`.
+- Untouched aggregate coverage: production 91.39%, candidate 91.60%. Mean interval width: production 0.47777, candidate 0.45762. Candidate conditional width is 1.54% above its pooled-only counterfactual, within the predeclared 5% no-indiscriminate-widening bound.
+- Candidate action-region coverage passed in 8/10 adequately sampled cells; two middle-region cells over-covered (action 0: 95.89%, n=146; action +1: 96.35%, n=137). Production also over-covered in two cells (action -0.5 middle: 95.95%, n=173; action +1 middle: 94.16%, n=137).
+- No adequately sampled action-region cell under-covered below 87%. All five far-region cells used pooled fallback because calibration counts were only 13–32; their test counts were 8–19 per cell and are inconclusive.
+- **Decision: E1.2 conditional-calibration gate not fully passed.** Aggregate and interval-width checks passed, but the strict 87–93% subgroup gate failed from over-coverage, and far-region calibration remains underpowered. E2/E3 remain blocked. Do not tune against E1.2 untouched seeds.
+- Next: a fresh E1.2 follow-up should increase far-region calibration support and investigate middle-region over-coverage, keeping both estimators frozen and using new calibration/untouched partitions.
