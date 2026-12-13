@@ -1,6 +1,6 @@
 # Sprint 1.1.5-E — Goal-relative vs Production Estimator Head-to-Head
 
-Status: **STARTED — E1 evaluator and automated tests implemented; exact-head CI and full-seed evidence pending. No estimator promotion.**
+Status: **E1 completed; promotion gate failed. E1.1 sensor-shift/uncertainty diagnosis is next. No estimator promotion.**
 Date: 2026-12-13
 Parent: PR #135, `sprint-1/integrated-learning-loop`
 
@@ -116,3 +116,63 @@ Pending:
 - Full preregistered E1 run and artifact inspection.
 - Audit of calibration coverage/sharpness, per-action support, paired intervals, and any implementation corrections.
 - E2 shadow and E3 policy evaluation remain blocked until E1 review.
+
+
+## E1 exact-head results — 2026-12-13
+
+E1 full-seed comparison completed on source head `d4bd8e5b069751ba1e306d43ae763164fd7d2826`.
+
+- BRAIN-OS CI run #49113446641: dedicated E1 estimator comparison job passed and retained artifact.
+- E2E Research Validation #49113446637: all eight E2E unit/integration suites and benchmark-evidence retention passed.
+- Artifact: `brain-os-sprint1-e1-evidence`, ID `16675971735`, SHA-256 `0b83bf76020b7744dd131231a861e5ccaa8c9ef1840fade26039c10c814388ce`.
+- Full-seed runtime: 1.64 seconds in the GitHub runner.
+- Protocol: training 32 seeds/2,560 targets; model selection 16/1,280; uncertainty calibration 24/1,920; validation 16/1,280; each untouched condition 24/1,920. All partitions disjoint. Both models use identical training rows and six-step return targets. Candidate feature map and ridge=0.1 remain frozen.
+
+### Paired untouched prediction results
+
+Candidate-minus-production; negative favours candidate. Paired seed-bootstrap 95% intervals.
+
+| Condition | Metric | Production local-kernel | Goal-relative | Delta | 95% CI |
+|---|---|---:|---:|---:|---:|
+| Same dynamics | MAE | 0.110855 | 0.108061 | -0.002794 | [-0.005450, -0.000153] |
+| Same dynamics | RMSE | 0.138869 | 0.137266 | -0.002305 | [-0.006175, +0.001679] |
+| Changed dynamics | MAE | 0.152788 | 0.138755 | -0.014033 | [-0.017385, -0.010577] |
+| Changed dynamics | RMSE | 0.192670 | 0.177162 | -0.015789 | [-0.019876, -0.011095] |
+| Alternate observations | MAE | 0.209393 | 0.227845 | +0.018452 | [+0.004805, +0.032698] |
+| Alternate observations | RMSE | 0.277312 | 0.319498 | +0.033317 | [+0.014846, +0.053645] |
+
+- Same-dynamics MAE is statistically lower, but RMSE interval crosses zero; the preregistered requirement that both metrics improve fails.
+- Changed-dynamics prediction is better on both metrics.
+- Alternate-observation prediction is materially worse on both metrics.
+- Validation partition (not the untouched test): MAE delta -0.010252, 95% CI [-0.012987,-0.007506]; RMSE delta -0.011893, CI [-0.017340,-0.006740].
+
+### Support and uncertainty
+
+- Candidate and production support rates matched exactly: same dynamics 99.74% (1,915/1,920); changed dynamics 98.85% (1,898/1,920); alternate observations 89.58% (1,720/1,920).
+- Candidate had no supported queries outside production support. It fell back on 5, 22 and 200 queries respectively. Therefore it did not extend the current production support envelope.
+- Dedicated calibration partition: production multiplier 9.2912; candidate multiplier 1.4859. Both achieved 90.05% aggregate calibration coverage on 1,919 supported samples (1,920 total).
+- Candidate calibration by action ranged from 86.72% to 91.24%; action -1 was below the proposed 87% lower bound. By region: near 90.69%, middle 88.38%, far 93.33%.
+- Untouched evaluation coverage exposed transfer weakness: candidate coverage 90.03% same dynamics, 78.56% changed dynamics, 63.78% alternate observations. Production coverage was 90.65%, 77.19%, and 73.20% respectively. Candidate intervals were narrower, but coverage degraded sharply under alternate observations; this is not calibrated transfer uncertainty.
+
+### E1 decision
+
+**E1 GATE FAILED — NO PROMOTION.**
+
+- Same-dynamics prediction gate failed because RMSE did not show a conclusive paired improvement.
+- Changed-dynamics prediction gate passed.
+- Alternate-observation no-regression gate failed.
+- Aggregate calibration coverage passed on its dedicated partition, but action-level and transfer evaluation reveal calibration fragility.
+- Candidate support is no better than production.
+- No policy/action-selection effect has been tested.
+
+### Next increment: E1.1 — diagnose sensor-shift and uncertainty-transfer failure
+
+Before E2 shadow or E3 policy evaluation:
+1. Preserve the frozen E1 candidate and production model unchanged.
+2. Diagnose alternate-observation latent/goal feature distribution shift and per-action residuals using a new diagnostic seed partition; do not retune on E1 untouched seeds.
+3. Separate support failure from prediction failure: current support rate is shared, but candidate error is worse inside the shared supported set.
+4. Evaluate whether uncertainty calibration degrades because residual scale changes by sensor/action/region; use new calibration and diagnostic seeds.
+5. If a changed representation or sensor-normalization candidate is proposed, register it as a new candidate and give it fresh training/calibration/test partitions. Do not silently alter the frozen E1 candidate.
+6. Re-run a fresh direct candidate-vs-production comparison before unblocking E2. E3 remains blocked until shadow diagnostics and all promotion gates pass.
+
+No production estimator, planner, memory gate, or action-selection behavior changed.
