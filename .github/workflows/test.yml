@@ -298,7 +298,7 @@ jobs:
       - name: Run Sprint 1.1.7 Phase C.4.5 held-out compositional benchmark
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: npm run benchmark:phase-c4 --prefix brain-os-v1/integrated-mvp > ${{ runner.temp }}/brain-os-phase-c4-compositional-report.json
+        run: node brain-os-v1/integrated-mvp/bench/phase-c4-compositional-benchmark.mjs > ${{ runner.temp }}/brain-os-phase-c4-compositional-report.json
       - name: Run Sprint 1.1.7 Phase C.4.6 independent methodology audit
         run: node brain-os-v1/integrated-mvp/bench/phase-c4-audit.mjs ${{ runner.temp }}/brain-os-phase-c4-compositional-report.json
       - name: Retain C.4.5 benchmark and C.4.6 audit evidence
