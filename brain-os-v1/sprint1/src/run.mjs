@@ -1,0 +1,64 @@
+import { resolve } from "node:path";
+import { Sprint1Agent, evaluateGoalPolicy, evaluatePredictionError, evaluateRandomPolicy } from "./agent.mjs";
+import { createBootstrapSequence, observeWorld } from "./world.mjs";
+
+const databasePath = resolve(process.env.BRAIN_OS_SPRINT1_DB ?? "./brain-os-sprint1.sqlite");
+const goalObservation = observeWorld([0.45, -0.25]);
+const agent = new Sprint1Agent(databasePath);
+let bootstrapped = false;
+if (!agent.restore()) {
+  agent.bootstrap(createBootstrapSequence({ seed: 41, steps: 260 }));
+  bootstrapped = true;
+}
+const explainedVariance = agent.pca.explainedVariance;
+const prediction = evaluatePredictionError(agent, { seed: 9001, steps: 100 });
+const policy = [];
+for (let seed = 9100; seed < 9120; seed += 1) {
+  const learned = evaluateGoalPolicy(agent, { seed, steps: 35, goalObservation });
+  const random = evaluateRandomPolicy(agent, { seed, steps: 35, goalObservation });
+  policy.push({ seed, learnedImprovement: learned.initialDistance - learned.finalDistance, randomImprovement: random.initialDistance - random.finalDistance });
+}
+const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+const evaluation = {
+  heldOutEpisodes: policy.length,
+  meanLearnedGoalImprovement: mean(policy.map(row => row.learnedImprovement)),
+  meanRandomGoalImprovement: mean(policy.map(row => row.randomImprovement)),
+  learnedWins: policy.filter(row => row.learnedImprovement > row.randomImprovement).length,
+  policyResults: policy
+};
+const beforeOnline = { updates: agent.model.updates, experiences: agent.memory.experienceCount };
+for (let episode = 0; episode < 8; episode += 1) {
+  agent.runEpisode({ seed: 10000 + episode, episode: episode + 1, steps: 30, goalObservation });
+}
+const afterOnline = { updates: agent.model.updates, experiences: agent.memory.experienceCount };
+agent.close();
+
+const restarted = new Sprint1Agent(databasePath);
+const restored = restarted.restore();
+const afterRestart = {
+  restored, updates: restarted.model.updates, experiences: restarted.memory.experienceCount,
+  prediction: restarted.model.predict(restarted.encode(goalObservation), 0.5)
+};
+for (let episode = 0; episode < 2; episode += 1) {
+  restarted.runEpisode({ seed: 11000 + episode, episode: 9 + episode, steps: 30, goalObservation });
+}
+const continued = {
+  updates: restarted.model.updates, experiences: restarted.memory.experienceCount,
+  additionalUpdatesAfterRestart: restarted.model.updates - afterRestart.updates
+};
+restarted.close();
+
+console.log(JSON.stringify({
+  experiment: "SPRINT-1 integrated multi-sensor observe-represent-remember-predict-experiment-act-evaluate-learn loop",
+  databasePath, bootstrapped,
+  representation: { rawSensorChannels: 4, learnedFactors: 2, explainedVariance },
+  heldOutPrediction: prediction,
+  heldOutPolicyComparison: evaluation,
+  onlineLearning: { before: beforeOnline, after: afterOnline },
+  restart: { ...afterRestart, continued },
+  limits: [
+    "Synthetic controlled environment; not evidence of general intelligence.",
+    "The held-out policy comparison is descriptive and is not assumed to beat random.",
+    "The environment hidden state and transition equations are unavailable to the learner."
+  ]
+}, null, 2));

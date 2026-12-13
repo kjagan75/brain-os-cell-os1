@@ -63,6 +63,31 @@ jobs:
           path: e005/bench/report.json
           if-no-files-found: error
           retention-days: 90
+  sprint1-integrated-learning-loop:
+    name: Sprint 1 integrated learning loop
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run Sprint 1 integration tests
+        run: npm test --prefix brain-os-v1/sprint1
+      - name: Run Sprint 1 end-to-end restart experiment
+        env:
+          BRAIN_OS_SPRINT1_DB: ${{ runner.temp }}/brain-os-sprint1.sqlite
+        run: npm run run --prefix brain-os-v1/sprint1 > ${{ runner.temp }}/brain-os-sprint1-result.json
+      - name: Retain Sprint 1 machine-readable evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-sprint1-evidence
+          path: ${{ runner.temp }}/brain-os-sprint1-result.json
+          if-no-files-found: error
+          retention-days: 90
+
   execution-authorization-contract:
     name: Execution authorization contract validation
     if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-v0.2-6-execution-authorization-v2'
