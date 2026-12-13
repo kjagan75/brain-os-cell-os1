@@ -374,3 +374,14 @@ See `SPRINT-1.1.5-E-PLAN.md` for the preregistered staged plan.
 - New region-stratified conditional experiment requests 800 calibration, 200 validation and 800 untouched test samples per each of 15 action-region cells. It reports 95% Wilson intervals and distinguishes confirmed over/under-coverage from inconclusive estimates.
 - Per-cell pass requires the entire 95% interval within 87–93%, at least 700 supported calibration/test samples and at least 95% support. Aggregate intervals and no-indiscriminate-widening are also gated.
 - Code, tests, runner and exact-head artifact workflow are on PR #135. Exact-head validation and evidence review pending. E2/E3 remain blocked; no production changes and no merge.
+
+
+## Sprint 1.1.5-E1.2.1 — exact-head result (13 Dec 2026)
+
+- Detailed evidence: [SPRINT-1.1.5-E1.2.1-RESULTS.md](./SPRINT-1.1.5-E1.2.1-RESULTS.md).
+- E1.2.1 source head c4948089347ded26965208efbd6f8e2f9c4fa4e6; artifact ID 16682055078. Dedicated evidence job passed; E2E run #49127197161 passed all suites. Full Sprint 1 restart job was still in progress at result capture.
+- Candidate aggregate coverage 89.17% (95% Wilson [88.57%, 89.73%]); production 92.69% ([92.18%, 93.16%]). Candidate aggregate passed; production was inconclusive against the strict 87–93% Wilson-interval gate.
+- Far-region support was only 71–79%, leaving 564–631 supported calibration samples and 568–632 supported test samples per cell. The 700-sample gate was not met.
+- Confirmed over-coverage and under-coverage coexist inside the 15 action-region cells, including candidate action 0/middle at 70.37% and candidate action +1/near at 97.50%. The coarse action × near/middle/far partition is insufficient.
+- **Decision: E1.2.1 gate failed; no estimator promotion.** The next diagnostic must measure residuals against continuous goal radius, nearest-neighbour distance and effective local support, and distinguish calibration error from unsupported far-region queries. Use new seed partitions; do not tune on E1.2.1 untouched samples.
+- E2/E3 remain blocked. No production estimator, planner, memory gate or action-selection changes; PR #135 remains draft/unmerged.
