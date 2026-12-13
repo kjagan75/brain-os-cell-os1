@@ -122,3 +122,11 @@ Acceptance: the integrated loop works without manually stitching separate demos;
 - Therefore memory helps held-out prediction on the base distribution, but has not improved planning and is not robust to transfer. The next increment is action-level memory utility gating with a fresh calibration/validation/test split.
 - CPU/RAM, query cost and latency profiling remain open.
 - Do not retune on final test seeds. Do not mark the performance gate complete or merge without further evidence and explicit user approval.
+
+
+## Sprint 1.1.2 — Action-level memory utility gating (under validation)
+- Added an independent controller gate that evaluates memory-proposed actions using regret under the base dynamics model relative to the model-only action.
+- Threshold selection uses fresh calibration seeds, a disjoint validation split, and a frozen threshold before untouched paired tests.
+- Runner compares gated memory, ungated memory, model-only and equal-budget random; it also runs changed-dynamics and alternate-sensor stress splits.
+- This is a conservative action-safety/utility proxy, not yet a learned causal value function. The performance gate remains open until exact-head results show gated memory beats both model-only and random on untouched same-dynamics outcomes.
+- Preserve Sprint 1.1.1 negative-control evidence. Exact-head CI and E2E validation are required; PR #135 remains draft/unmerged pending explicit approval.
