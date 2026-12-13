@@ -106,3 +106,34 @@ The first version's supported one-step predictions were recorded as correct, but
 2. shared relational predictions, which may only guide a one-step action until a learned observation model can generate valid future observations.
 
 Keep this run as the immutable v1 baseline. Do not tune against these 50 test layouts. Implement the corrected rollout contract as a new benchmark version, then use a fresh, untouched test partition for any confirmatory result.
+
+## Phase 3 — Corrected planning contract and confirmatory evaluation
+
+### Frozen design contract
+1. Episode-local transition memory is keyed by world identity, absolute local state and action. It may support multi-step rollouts only when every simulated edge is an observed transition from that same episode-local world.
+2. Shared relational transitions are keyed by the invariant relational representation and action in the goal-relative frame. They may contribute a one-step action prior only; they are never traversed recursively by the multi-step planner.
+3. Shared predictions do not synthesize future visible cells, hidden obstacles, door state or future observations.
+4. Episode-local map and transition memory remain isolated by world identity. A transition from another world cannot enter a local rollout.
+5. Frozen transfer blocks writes to shared memory while still permitting current-episode local mapping and transition learning.
+
+### Regression tests added
+- Shared-only prediction cannot be chained into a multi-step plan.
+- Shared-only knowledge may select a one-step prior with planning horizon exactly one.
+- Multi-step plans can be formed from two observed transitions in the same episode-local world.
+- Transitions keyed to a different world identity cannot leak into the current plan.
+
+### Confirmatory evaluation protocol
+- Keep the 100 training and 30 validation partitions unchanged.
+- Replace the prior test partition with a fresh 50-layout test partition starting from seed 4000; generator skips any signature collision with training/validation.
+- Freeze the corrected planning contract before opening the new test partition.
+- Run frozen transfer, adaptive transfer and cold-start on identical test layouts with a 100-action budget.
+- Report paired per-layout action and success differences, bootstrap 95% confidence intervals, Wilson success intervals, zero frozen shared writes and SQLite restart hash equivalence.
+- Retain partition signatures and every per-layout result in the CI artifact.
+
+### Acceptance and interpretation
+- All 100/30/50 signatures are unique and pairwise disjoint.
+- No shared-model multi-step rollout is permitted; only episode-local observed transitions support multi-step paths.
+- Frozen shared writes remain zero during the confirmatory test.
+- SQLite restart must preserve the frozen model hash.
+- The prior v1 negative result remains immutable. Any v2 result is a separate confirmatory experiment. No test-set tuning.
+- Cross-layout transfer is supported only if frozen transfer beats cold-start on pre-registered paired metrics with confidence intervals excluding zero; otherwise retain the negative finding.
