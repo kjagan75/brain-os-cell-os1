@@ -194,6 +194,15 @@ export function runGoalRelativeProductionComparison(agent,{
   const baselineCalibration=calibrate(baseline,calibration,{goal:candidate.goal,targetCoverage});
   const baselineMultiplier=baselineCalibration.multiplier;
   const candidateCalibration=calibrate(candidate,calibration,{goal:candidate.goal,targetCoverage});
+  const validationRows=collectMultiStepValueExperience(agent,{seeds:validationSeeds,steps,horizon,gamma,goalState});
+  const validationGoal=agent.encode(observeWorld(goalState,"base"));
+  const validation=summarizeBySeed(validationRows,baseline,candidate,{goal:validationGoal,
+    baselineMultiplier,candidateMultiplier:candidateCalibration.multiplier});
+  const validationProduction=validation.perSeed.filter(x=>x.production.samples>0).map(x=>({seed:x.seed,mae:x.production.mae,rmse:x.production.rmse}));
+  const validationCandidate=validation.perSeed.filter(x=>x.candidateWithFallback.samples>0).map(x=>({seed:x.seed,mae:x.candidateWithFallback.mae,rmse:x.candidateWithFallback.rmse}));
+  validation.paired=pairedBootstrap(validationCandidate,validationProduction,{samples:bootstrapSamples,seed:88071});
+  validation.protocol={seeds:validationSeeds,stepsPerSeed:steps,horizon,gamma,
+    purpose:"held-out support/fallback and calibration preflight; not used for model fitting or tuning"};
   const evaluate=(seeds,condition,index)=>{
     const rows=collectMultiStepValueExperience(agent,{seeds,steps,horizon,gamma,goalState,
       dynamicsVariant:condition.dynamicsVariant,sensorVariant:condition.sensorVariant});
