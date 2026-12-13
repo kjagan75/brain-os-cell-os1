@@ -91,6 +91,9 @@ export function runGoalRelativeValidation(agent,{
   const changed=evaluate(changedDynamicsSeeds,{dynamicsVariant:"changed",sensorVariant:"base"},1);
   const alternate=evaluate(alternateObservationSeeds,{dynamicsVariant:"base",sensorVariant:"alternate"},2);
   const gate=summary=>summary.paired.mae.bootstrap95[1]<0&&summary.paired.rmse.bootstrap95[1]<0;
+  const stressNoMaterialRegression=summary=>summary.paired.mae.bootstrap95[1]<=0.01&&summary.paired.rmse.bootstrap95[1]<=0.01;
+  const sameDynamicsReproducible=gate(same)&&same.paired.mae.candidateWins>=Math.ceil(sameDynamicsSeeds.length*0.6);
+  const stressTransferAcceptable=stressNoMaterialRegression(changed)&&stressNoMaterialRegression(alternate);
   return {experiment:"SPRINT-1.1.5-C frozen goal-relative representation validation",
     protocol:{trainingSeeds,sameDynamicsSeeds,changedDynamicsSeeds,alternateObservationSeeds,
       seedSplitsDisjoint:true,frozenBeforeEvaluation:true,candidate:"10-feature goal-relative per-action ridge",
