@@ -89,5 +89,5 @@ try{
  writeFileSync(join(root,"cross-layout-transfer-report.json"),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report,null,2));
  restarted.close();
- if(!report.acceptance.allPartitionSizesCorrect||!report.acceptance.signaturesPairwiseDisjoint||!report.acceptance.zeroFrozenTestWrites||!report.acceptance.identicalRestart)process.exitCode=1;
+ if(!report.acceptance.allPartitionSizesCorrect||!report.acceptance.signaturesPairwiseDisjoint||!report.acceptance.zeroFrozenTestWrites||!report.acceptance.zeroValidationSharedWrites||!report.acceptance.identicalRestart)process.exitCode=1;
 }finally{rmSync(root,{recursive:true,force:true});}
