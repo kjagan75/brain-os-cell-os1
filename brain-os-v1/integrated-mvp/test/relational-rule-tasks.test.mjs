@@ -37,6 +37,7 @@ test("all generated tasks have unique complete task signatures and solve end to 
  for(const family of Object.keys(RULE_FAMILIES)){
   const a=createRuleTask(family,10),b=createRuleTask(family,11);
   assert.notEqual(a.taskSignature,b.taskSignature);
+  assert.notDeepEqual(a.layout,b.layout);
   assert.equal(solveRuleTask(a).success,true);
   assert.equal(solveRuleTask(b).success,true);
  }
