@@ -1,4 +1,4 @@
-import { ACTIONS } from "./world.mjs";
+import { ACTIONS, observeWorld } from "./world.mjs";
 import { collectMultiStepValueExperience } from "./multi-step-action-value.mjs";
 
 const mean = xs => xs.reduce((s,v)=>s+v,0)/Math.max(1,xs.length);
@@ -87,7 +87,7 @@ export function runStateActionRepresentationDiagnostic(agent,{
   steps=80,horizon=6,gamma=0.85,ridge=0.1,goalState=[0,0]
 }={}) {
   assertDisjoint([trainSeeds,selectionSeeds,untouchedSeeds]);
-  const goal=agent.encodeGoalObservation ? agent.encodeGoalObservation(goalState) : null;
+  const goal=agent.encode(observeWorld(goalState));
   const train=collectMultiStepValueExperience(agent,{seeds:trainSeeds,steps,horizon,gamma,goalState});
   const selection=collectMultiStepValueExperience(agent,{seeds:selectionSeeds,steps,horizon,gamma,goalState});
   const untouched=collectMultiStepValueExperience(agent,{seeds:untouchedSeeds,steps,horizon,gamma,goalState});
@@ -118,10 +118,4 @@ export function runStateActionRepresentationDiagnostic(agent,{
       "Ablation is predictive association, not causal attribution.",
       "The goal-relative and latent bases may be algebraically similar; report empirical differences without assuming novelty."]
   };
-}
-function awaitlessGoalObservation(agent,goalState){
-  // Goal coordinates are encoded from the public observation interface, not hidden state.
-  return agent.encodeGoalObservation
-    ? agent.encodeGoalObservation(goalState)
-    : agent.encodeGoalObservationFallback(goalState);
 }
