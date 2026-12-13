@@ -10,7 +10,7 @@ const regionOf = (z, goal) => {
   const radius = distance(z, goal);
   return radius < 0.5 ? "near" : radius < 1 ? "middle" : "far";
 };
-const cellKey = (action, region) => \`\${action}|\${region}\`;
+const cellKey = (action, region) => String(action) + "|" + String(region);
 const quantile = (xs, p) => {
   if (!xs.length) return null;
   const sorted = [...xs].sort((a, b) => a - b);
