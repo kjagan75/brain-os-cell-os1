@@ -3,7 +3,7 @@ import { collectMultiStepValueExperience, MultiStepActionValueModel } from "./mu
 import { FrozenGoalRelativeModel } from "./goal-relative-production-comparison.mjs";
 
 const mean = xs => xs.length ? xs.reduce((s,v)=>s+v,0)/xs.length : null;
-const quantile = (xs,p) => { const a=[...xs].sort((x,y)=>x-y); return a.length?a[Math.min(a.length-1,Math.max(0,Math.ceil(p*a.length)-1))]:null; };
+const quantile = (xs,p) => { const a=[...xs].sort((x,y)=>x-y); if(!a.length)return null; const rank=Math.min(a.length,Math.max(1,Math.ceil((a.length+1)*p))); return a[rank-1]; };
 const d2 = (a,b) => a.reduce((s,v,i)=>s+(v-b[i])**2,0);
 const regionOf = (z,goal) => { const r=Math.sqrt(d2(z,goal)); return r<.5?"near":r<1?"middle":"far"; };
 const cellKey = (action,region) => `${action}|${region}`;
