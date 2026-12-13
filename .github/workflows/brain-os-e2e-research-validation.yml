@@ -15,7 +15,7 @@ on:
       - "docs/SPRINT-0-STABLE-BASELINE-STATUS.md"
       - ".github/workflows/brain-os-e2e-research-validation.yml"
   push:
-    branches: [main]
+    branches: [main, brain-os-sprint0-stable-consolidation]
     paths:
       - "brain-os-v1/e2e4/**"
       - "brain-os-v1/e2e5/**"
