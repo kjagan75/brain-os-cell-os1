@@ -2,9 +2,10 @@ import { DatabaseSync } from "node:sqlite";
 import { ACTIONS } from "./keylock-world.mjs";
 
 const keyOf=(x,y)=>x+","+y;
+const cellKey=(worldId,x,y)=>worldId+"|"+keyOf(x,y);
 const delta={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0]};
 const parseKey=k=>k.split(",").map(Number);
-const distance=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
 export class BrainOS {
   constructor(databasePath) {
@@ -22,103 +23,132 @@ export class BrainOS {
     if(saved){const s=JSON.parse(saved.payload);this.map=new Map(s.map);this.transitions=new Map(s.transitions);this.episode=s.episode??0;}
   }
   observe(observation) {
-    for(const cell of observation.visible) this.map.set(keyOf(cell.x,cell.y),cell.type);
-    const currentKey=keyOf(...observation.position);
-    if(this.map.get(currentKey)!=="key") this.map.set(currentKey,observation.hasKey?"floor":"start");
+    const id=observation.worldId??"default";
+    for(const cell of observation.visible) this.map.set(cellKey(id,cell.x,cell.y),cell.type);
+    const current=cellKey(id,...observation.position);
+    if(this.map.get(current)!=="key")this.map.set(current,observation.hasKey?"floor":"start");
   }
   neighbors(position) {
     return ACTIONS.map(action=>{const [dx,dy]=delta[action];return {action,position:[position[0]+dx,position[1]+dy]};});
   }
-  knownPath(start,target,hasKey) {
-    const queue=[keyOf(...start)], previous=new Map([[queue[0],null]]), via=new Map();
-    const targetKey=keyOf(...target);
+  stateKey(observation) {
+    return JSON.stringify({worldId:observation.worldId??"default",position:observation.position,hasKey:observation.hasKey});
+  }
+  predict(observation,action) {
+    const row=this.transitions.get(this.stateKey(observation)+"|"+action);
+    return row?{supported:true,next:row.next,count:row.count,uncertainty:1/(1+row.count)}:
+      {supported:false,next:null,count:0,uncertainty:1};
+  }
+  knownPath(start,target,hasKey,worldId="default") {
+    const queue=[keyOf(...start)],previous=new Map([[queue[0],null]]),via=new Map(),targetKey=keyOf(...target);
     while(queue.length){
       const current=queue.shift();
-      if(current===targetKey){
-        const actions=[];let cursor=current;
-        while(previous.get(cursor)!==null){actions.push(via.get(cursor));cursor=previous.get(cursor);}
-        return actions.reverse();
-      }
-      const p=parseKey(current);
-      for(const {action,position} of this.neighbors(p)){
-        const k=keyOf(...position),tile=this.map.get(k);
-        if(!tile || tile==="wall" || (tile==="door"&&!hasKey) || previous.has(k))continue;
+      if(current===targetKey){const actions=[];let cursor=current;while(previous.get(cursor)!==null){actions.push(via.get(cursor));cursor=previous.get(cursor);}return actions.reverse();}
+      for(const {action,position} of this.neighbors(parseKey(current))){
+        const k=keyOf(...position),tile=this.map.get(cellKey(worldId,...position));
+        if(!tile||tile==="wall"||(tile==="door"&&!hasKey)||previous.has(k))continue;
         previous.set(k,current);via.set(k,action);queue.push(k);
       }
     }
     return null;
   }
-  chooseAction(observation) {
-    const {position,hasKey,goal}=observation;
-    const knownKey=[...this.map.entries()].find(([,tile])=>tile==="key");
-    if(!hasKey && knownKey){
-      const path=this.knownPath(position,parseKey(knownKey[0]),hasKey);
-      if(path?.length)return {action:path[0],reason:"navigate-to-observed-key",uncertainty:0};
+  modelPath(observation,target,{requireKey=false,maxDepth=40}={}) {
+    const start={position:[...observation.position],hasKey:observation.hasKey};
+    const startKey=JSON.stringify(start),queue=[{state:start,actions:[]}],seen=new Set([startKey]);
+    while(queue.length){
+      const item=queue.shift();
+      if(item.actions.length>0&&same(item.state.position,target)&&(!requireKey||item.state.hasKey))return item;
+      if(item.actions.length>=maxDepth)continue;
+      const pseudo={...observation,position:item.state.position,hasKey:item.state.hasKey};
+      for(const action of ACTIONS){
+        const prediction=this.predict(pseudo,action);
+        if(!prediction.supported)continue;
+        const next=prediction.next,nextKey=JSON.stringify(next);
+        if(seen.has(nextKey))continue;
+        seen.add(nextKey);queue.push({state:next,actions:[...item.actions,action]});
+      }
+    }
+    return null;
+  }
+  informationGain(observation,action) {
+    const worldId=observation.worldId??"default",prediction=this.predict(observation,action);
+    const [dx,dy]=delta[action],candidate=prediction.supported?prediction.next.position:[observation.position[0]+dx,observation.position[1]+dy];
+    const unknown=this.neighbors(candidate).filter(n=>!this.map.has(cellKey(worldId,...n.position))).length;
+    const targetKnown=this.map.has(cellKey(worldId,...candidate));
+    const novelty=1/(1+prediction.count);
+    return {score:unknown*10+(targetKnown?0:3)+novelty*2,unknownAdjacent:unknown,modelSupported:prediction.supported,modelUncertainty:prediction.uncertainty};
+  }
+  chooseAction(observation,{policy="learned"}={}) {
+    const {position,hasKey,goal}=observation,worldId=observation.worldId??"default";
+    const entries=[...this.map.entries()].filter(([k,v])=>k.startsWith(worldId+"|")&&v==="key");
+    const knownKey=entries.length?parseKey(entries[0][0].slice(worldId.length+1)):null;
+    if(policy==="learned"){
+      const target=hasKey?goal:knownKey;
+      if(target){
+        const plan=this.modelPath(observation,target,{requireKey:!hasKey});
+        if(plan?.actions.length)return {action:plan.actions[0],reason:"learned-model-multi-step",modelHorizon:plan.actions.length,informationGain:this.informationGain(observation,plan.actions[0])};
+      }
+    }
+    if(!hasKey&&knownKey){
+      const path=this.knownPath(position,knownKey,hasKey,worldId);
+      if(path?.length)return {action:path[0],reason:"map-route-to-key",modelHorizon:0,informationGain:this.informationGain(observation,path[0])};
     }
     if(hasKey){
-      const path=this.knownPath(position,goal,true);
-      if(path?.length)return {action:path[0],reason:"navigate-to-observed-goal",uncertainty:0};
+      const path=this.knownPath(position,goal,true,worldId);
+      if(path?.length)return {action:path[0],reason:"map-route-to-goal",modelHorizon:0,informationGain:this.informationGain(observation,path[0])};
     }
-    // Explore the nearest reachable frontier. Unknown adjacent cells are tried only
-    // after the current observation has marked all visible walls and traversable cells.
-    const frontier=[];
-    for(const [cell,tile] of this.map){
-      if(tile==="wall")continue;
-      const p=parseKey(cell);
-      const path=this.knownPath(position,p,hasKey);
-      if(path===null)continue;
-      const unknown=this.neighbors(p).filter(n=>!this.map.has(keyOf(...n.position)));
-      if(unknown.length)frontier.push({path,unknown,score:unknown.length*10-path.length});
+    const candidates=this.neighbors(position).filter(n=>{
+      const tile=this.map.get(cellKey(worldId,...n.position));
+      return tile!=="wall"&&!(tile==="door"&&!hasKey);
+    }).map(n=>({...n,...this.informationGain(observation,n.action)}));
+    if(!candidates.length)return {action:"up",reason:"no-valid-action",modelHorizon:0,informationGain:{score:0,unknownAdjacent:0}};
+    if(policy==="random"){
+      const index=(Math.abs(observation.position[0]*31+observation.position[1]*17+(observation.stepIndex??0)*13+(observation.worldSeed??1))%candidates.length);
+      return {...candidates[index],reason:"random-exploration",modelHorizon:0};
     }
-    frontier.sort((a,b)=>b.score-a.score||a.path.length-b.path.length);
-    if(frontier.length){
-      if(frontier[0].path.length)return {action:frontier[0].path[0],reason:"explore-known-frontier",uncertainty:1};
-      const next=frontier[0].unknown[0];
-      return {action:next.action,reason:"probe-unknown-cell",uncertainty:1};
+    if(policy==="shortest-path"){
+      const frontier=[];
+      for(const [k,tile] of this.map){
+        if(!k.startsWith(worldId+"|")||tile==="wall")continue;
+        const p=parseKey(k.slice(worldId.length+1)),path=this.knownPath(position,p,hasKey,worldId);
+        if(path===null)continue;
+        const unknown=this.neighbors(p).filter(n=>!this.map.has(cellKey(worldId,...n.position)));
+        if(unknown.length)frontier.push({path,unknown,score:unknown.length*10-path.length});
+      }
+      frontier.sort((a,b)=>b.score-a.score||a.path.length-b.path.length);
+      if(frontier.length){
+        const action=frontier[0].path.length?frontier[0].path[0]:frontier[0].unknown[0].action;
+        return {action,reason:"shortest-path-frontier",modelHorizon:0,informationGain:this.informationGain(observation,action)};
+      }
     }
-    // Fallback: probe any adjacent unknown cell; avoid repeating known blocked moves.
-    const unknown=this.neighbors(position).filter(n=>!this.map.has(keyOf(...n.position)));
-    if(unknown.length)return {action:unknown[0].action,reason:"probe-unknown-cell",uncertainty:1};
-    return {action:"up",reason:"no-known-frontier",uncertainty:1};
-  }
-  stateKey(observation) {
-    return JSON.stringify({position:observation.position,hasKey:observation.hasKey});
-  }
-  predict(observation,action) {
-    const k=this.stateKey(observation)+"|"+action, row=this.transitions.get(k);
-    return row?{supported:true,next:row.next,count:row.count,uncertainty:1/(1+row.count)}:
-      {supported:false,next:null,count:0,uncertainty:1};
+    candidates.sort((a,b)=>b.score-a.score||ACTIONS.indexOf(a.action)-ACTIONS.indexOf(b.action));
+    return {action:candidates[0].action,reason:"maximum-information-gain",modelHorizon:0,
+      informationGain:{score:candidates[0].score,unknownAdjacent:candidates[0].unknownAdjacent,modelSupported:candidates[0].modelSupported}};
   }
   learn(before,action,after,episode,step) {
-    const prediction=this.predict(before,action);
-    const k=this.stateKey(before)+"|"+action, old=this.transitions.get(k);
-    const next={position:after.position,hasKey:after.hasKey};
-    const consistent=old?JSON.stringify(old.next)===JSON.stringify(next):true;
+    const prediction=this.predict(before,action),k=this.stateKey(before)+"|"+action,old=this.transitions.get(k);
+    const next={position:after.position,hasKey:after.hasKey},consistent=old?same(old.next,next):true;
     this.transitions.set(k,{next,count:(old?.count??0)+1,consistent:old?old.consistent&&consistent:true});
-    const trace={before:{position:before.position,hasKey:before.hasKey},action,prediction,
-      actual:next,predictionCorrect:prediction.supported?JSON.stringify(prediction.next)===JSON.stringify(next):null,
-      transitionConsistent:consistent};
-    this.insertExperience.run(episode,step,JSON.stringify(trace));
-    return trace;
+    const trace={before:{position:before.position,hasKey:before.hasKey},action,prediction,actual:next,
+      predictionCorrect:prediction.supported?same(prediction.next,next):null,transitionConsistent:consistent};
+    this.insertExperience.run(episode,step,JSON.stringify(trace));return trace;
   }
-  persist() {
-    this.saveState.run(JSON.stringify({schemaVersion:1,map:[...this.map],transitions:[...this.transitions],episode:this.episode}));
-  }
-  runEpisode(world,{maxSteps=100,episode=this.episode+1}={}) {
-    let observation=world.observe(),done=false;const trace=[];
-    this.observe(observation);
+  persist(){this.saveState.run(JSON.stringify({schemaVersion:2,map:[...this.map],transitions:[...this.transitions],episode:this.episode}));}
+  runEpisode(world,{maxSteps=100,episode=this.episode+1,policy="learned"}={}) {
+    let observation=world.observe(),done=false;const trace=[];this.observe(observation);
     for(let step=0;step<maxSteps&&!done;step++){
-      const decision=this.chooseAction(observation);
+      const decision=this.chooseAction({...observation,stepIndex:step,worldSeed:world.seed},{policy});
       const result=world.step(decision.action),after=result.observation;
-      const learned=this.learn(observation,decision.action,after,episode,step);
-      this.observe(after);
+      const learned=this.learn(observation,decision.action,after,episode,step);this.observe(after);
       trace.push({step,decision,learned,reward:result.reward,position:after.position,hasKey:after.hasKey});
       observation=after;done=result.done;
     }
-    this.episode=Math.max(this.episode,episode);
-    this.persist();
-    return {success:done,steps:trace.length,hasKey:observation.hasKey,position:observation.position,
-      discoveredCells:this.map.size,learnedTransitions:this.transitions.size,trace};
+    this.episode=Math.max(this.episode,episode);this.persist();
+    const modelDriven=trace.filter(x=>x.decision.reason==="learned-model-multi-step").length;
+    const informationGain=trace.reduce((n,x)=>n+(x.decision.informationGain?.score??0),0);
+    return {success:done,policy,steps:trace.length,hasKey:observation.hasKey,position:observation.position,
+      discoveredCells:[...this.map.keys()].filter(k=>k.startsWith((observation.worldId??"default")+"|")).length,
+      learnedTransitions:this.transitions.size,modelDrivenDecisions:modelDriven,totalInformationGain:informationGain,trace};
   }
   get experienceCount(){return Number(this.countExperiences.get().n);}
   close(){this.persist();this.db.close();}
