@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {fitIsotonicCalibrator,applyIsotonicCalibrator,calibrationMetrics,calibrateItems} from "../src/calibration.mjs";
 
-test("isotonic calibrator is monotone and maps equal-confidence observations together",()=>{
+test("isotonic calibrator is monotone and pools violating adjacent blocks",()=>{
   const fit=fitIsotonicCalibrator([
     {confidence:0.2,correct:true},
     {confidence:0.4,correct:false},
@@ -11,7 +11,8 @@ test("isotonic calibrator is monotone and maps equal-confidence observations tog
   ]);
   const values=[0.1,0.2,0.4,0.6,0.8,1].map(x=>applyIsotonicCalibrator(fit,x));
   for(let i=1;i<values.length;i++) assert.ok(values[i]>=values[i-1]);
-  assert.equal(applyIsotonicCalibrator(fit,0.4),0);
+  assert.ok(Math.abs(applyIsotonicCalibrator(fit,0.4)-1/3)<1e-12);
+  assert.equal(applyIsotonicCalibrator(fit,0.4),applyIsotonicCalibrator(fit,0.2));
 });
 
 test("calibration metrics report ECE, Brier, log loss and reliability bins",()=>{
@@ -21,6 +22,7 @@ test("calibration metrics report ECE, Brier, log loss and reliability bins",()=>
   ]);
   assert.equal(metrics.ece,0);
   assert.equal(metrics.brierScore,0);
+  assert.ok(Number.isFinite(metrics.logLoss));
   assert.ok(metrics.logLoss>0);
   assert.equal(metrics.count,2);
   assert.equal(metrics.reliability.reduce((s,x)=>s+x.count,0),2);
