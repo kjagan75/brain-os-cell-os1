@@ -58,7 +58,7 @@ function pairedSummary(candidate,baseline,metric,{bootstrapSamples=10000,bootstr
     baselineMean:mean(baseline.map(x=>x[metric])),candidateWins:paired.filter(x=>x.delta<0).length,
     ties:paired.filter(x=>x.delta===0).length,baselineWins:paired.filter(x=>x.delta>0).length,paired};
 }
-function evaluateCondition(agent,models,seeds,{steps,horizon,gamma,goalState,dynamicsVariant,sensorVariant,bootstrapSeed}){
+function evaluateCondition(agent,models,seeds,{steps,horizon,gamma,goalState,dynamicsVariant,sensorVariant,bootstrapSeed,bootstrapSamples}){
   const rows=collectMultiStepValueExperience(agent,{seeds,steps,horizon,gamma,goalState,dynamicsVariant,sensorVariant});
   const perSeed=Object.fromEntries(models.map(m=>[m.kind,perSeedMetrics(m,rows)]));
   const baseline=perSeed["latent-quadratic"],candidate=perSeed["goal-relative"];
@@ -86,7 +86,7 @@ export function runGoalRelativeValidation(agent,{
   const candidate=fitPerAction(train,"goal-relative",goal,ridge);
   const models=[baseline,candidate];
   const evaluate=(seeds,condition,index)=>evaluateCondition(agent,models,seeds,{steps,horizon,gamma,goalState,
-    dynamicsVariant:condition.dynamicsVariant,sensorVariant:condition.sensorVariant,bootstrapSeed:99000+index*17});
+    dynamicsVariant:condition.dynamicsVariant,sensorVariant:condition.sensorVariant,bootstrapSeed:99000+index*17,bootstrapSamples});
   const same=evaluate(sameDynamicsSeeds,{dynamicsVariant:"base",sensorVariant:"base"},0);
   const changed=evaluate(changedDynamicsSeeds,{dynamicsVariant:"changed",sensorVariant:"base"},1);
   const alternate=evaluate(alternateObservationSeeds,{dynamicsVariant:"base",sensorVariant:"alternate"},2);
