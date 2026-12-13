@@ -65,9 +65,11 @@ export class BrainOS {
       if(item.actions.length>=maxDepth)continue;
       const pseudo={...observation,position:item.state.position,hasKey:item.state.hasKey};
       for(const action of ACTIONS){
-        const prediction=this.predict(pseudo,action);
-        if(!prediction.supported)continue;
-        const next=prediction.next,nextKey=JSON.stringify(next);
+        // Rollouts require an episode-local transition observed from this exact world state.
+        // Shared relational predictions are not future observations.
+        const local=this.transitions.get(this.stateKey(pseudo)+"|"+action);
+        if(!local)continue;
+        const next=local.next,nextKey=JSON.stringify(next);
         if(seen.has(nextKey))continue;
         seen.add(nextKey);queue.push({state:next,actions:[...item.actions,action]});
       }
@@ -91,6 +93,21 @@ export class BrainOS {
       if(target){
         const plan=this.modelPath(observation,target,{requireKey:!hasKey});
         if(plan?.actions.length)return {action:plan.actions[0],reason:"learned-model-multi-step",modelHorizon:plan.actions.length,informationGain:this.informationGain(observation,plan.actions[0])};
+        // Shared relational predictions are one-step priors, never synthetic future observations.
+        const sharedCandidates=ACTIONS.map(action=>{
+          const prediction=this.sharedModel.predict(observation,action);
+          if(!prediction.supported)return null;
+          const [forward,right]=prediction.outcome.relativeDelta,[ax,ay]=delta[action],rx=-ay,ry=ax;
+          const next=[position[0]+ax*forward+rx*right,position[1]+ay*forward+ry*right];
+          const visible=observation.visible.find(cell=>cell.x===next[0]&&cell.y===next[1]);
+          if(visible?.type==="wall"||(visible?.type==="door"&&!hasKey))return null;
+          const beforeDistance=Math.abs(target[0]-position[0])+Math.abs(target[1]-position[1]);
+          const afterDistance=Math.abs(target[0]-next[0])+Math.abs(target[1]-next[1]);
+          const picksKey=!hasKey&&visible?.type==="key";
+          return {action,next,score:beforeDistance-afterDistance+(picksKey?100:0)};
+        }).filter(candidate=>candidate&&candidate.score>0)
+          .sort((a,b)=>b.score-a.score||ACTIONS.indexOf(a.action)-ACTIONS.indexOf(b.action));
+        if(sharedCandidates.length)return {action:sharedCandidates[0].action,reason:"shared-model-one-step-prior",modelHorizon:1,informationGain:this.informationGain(observation,sharedCandidates[0].action)};
       }
     }
     if(policy!=="random"&&!hasKey&&knownKey){
