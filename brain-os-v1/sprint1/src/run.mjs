@@ -6,6 +6,7 @@ import { runLearnedActionUtilityExperiment } from "./learned-action-utility.mjs"
 import { runMultiStepActionValueExperiment } from "./multi-step-action-value.mjs";
 import { runRepeatedRolloutTargetVarianceDiagnostic } from "./repeated-rollout-target-variance.mjs";
 import { runStateActionRepresentationDiagnostic } from "./state-action-representation-diagnostic.mjs";
+import { runGoalRelativeValidation } from "./goal-relative-validation.mjs";
 
 const databasePath = resolve(process.env.BRAIN_OS_SPRINT1_DB ?? "./brain-os-sprint1.sqlite");
 const goalObservation = observeWorld([0, 0]);
@@ -30,6 +31,7 @@ const actionUtility = runLearnedActionUtilityExperiment(agent);
 const multiStepActionValue = runMultiStepActionValueExperiment(agent);
 const repeatedRolloutTargetVariance = runRepeatedRolloutTargetVarianceDiagnostic(agent);
 const stateActionRepresentation = runStateActionRepresentationDiagnostic(agent);
+const goalRelativeValidation = runGoalRelativeValidation(agent);
 for (let seed = 9100; seed < 9120; seed += 1) {
   const learned = evaluateGoalPolicy(agent, { seed, steps: 35, goalObservation });
   const random = evaluateRandomPolicy(agent, { seed, steps: 35, goalObservation });
@@ -77,6 +79,7 @@ console.log(JSON.stringify({
   multiStepActionValue,
   repeatedRolloutTargetVariance,
   stateActionRepresentation,
+  goalRelativeValidation,
   heldOutPolicyComparison: evaluation,
   onlineLearning: { before: beforeOnline, after: afterOnline },
   restart: { ...afterRestart, continued },
