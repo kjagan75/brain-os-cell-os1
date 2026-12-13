@@ -7,7 +7,7 @@ export function createKeyLockWorld(seed = 1) {
   const width = 5, height = 5;
   const start = variant ? [0,0] : [0,2];
   const key = variant ? [2,4] : [2,0];
-  const door = variant ? [3,2] : [3,2];
+  const door = variant ? [3,4] : [3,2];
   const goal = variant ? [4,4] : [4,2];
   const walls = new Set((variant
     ? [[1,0],[1,2],[1,4],[3,1]]
