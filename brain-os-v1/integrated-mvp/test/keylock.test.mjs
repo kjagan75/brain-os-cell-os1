@@ -33,10 +33,10 @@ test("multi-step learned predictions drive decisions after SQLite restart",()=>{
     assert.equal(first.predict(initial,"right").supported,false);
     const trained=first.runEpisode(createKeyLockWorld(seed),{maxSteps:100});
     assert.equal(trained.success,true);
-    const trainedSteps=trained.steps,experienceCount=first.experienceCount;
+    const trainedSteps=trained.steps,experienceCount=first.experienceCount,firstAction=trained.trace[0].decision.action;
     first.close();
     const restarted=new BrainOS(path);
-    assert.equal(restarted.predict(initial,"right").supported,true);
+    assert.equal(restarted.predict(initial,firstAction).supported,true);
     const reused=restarted.runEpisode(createKeyLockWorld(seed),{maxSteps:100,episode:2});
     assert.equal(reused.success,true);
     assert.ok(reused.modelDrivenDecisions>0,"multi-step model path must drive action selection");
