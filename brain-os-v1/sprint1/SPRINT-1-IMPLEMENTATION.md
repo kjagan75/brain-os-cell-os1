@@ -388,3 +388,13 @@ The first exact-head CI run (#49111478938) failed because the existing runner su
 - Candidate support is action-conditioned. Unsupported candidate estimates fall back to the unchanged production local-kernel estimate when available; unsupported-by-both samples are counted as uncovered.
 - Paired prediction errors are compared on the common production-supported query set; candidate-supported-only error/support is reported separately to avoid mismatched denominators.
 - Unit tests and exact-head workflows pending. No full-seed E1 artifact or promotion result exists yet. Production estimator, planner and action selection unchanged.
+
+
+## Sprint 1.1.5-E — E1 results and decision
+
+- Full E1 run and artifact inspected: CI #49113446641 E1 job passed; artifact ID 16675971735 from source head `d4bd8e5b069751ba1e306d43ae763164fd7d2826`.
+- The first CI attempt at the later test head exposed a test-file syntax error (literal escaped newline); corrected in commit `c92284ae0f9b7572dddeb743cefe1c700cf9c71e`. Exact-head CI/E2E rerun is pending.
+- E1 direct comparator results: same-dynamics MAE improved but RMSE inconclusive; changed-dynamics both metrics improved; alternate-observation both metrics materially worse.
+- Candidate and production support rates matched exactly, so the candidate did not extend support. Candidate aggregate calibration was 90.05% on the calibration partition, but held-out coverage degraded under transfer (78.56% changed dynamics; 63.78% alternate observations).
+- E1 gate failed. No production changes. E2/E3 blocked.
+- Next: E1.1 diagnose sensor-shift representation and uncertainty-transfer failure on fresh seeds. Frozen E1 candidate remains unchanged.
