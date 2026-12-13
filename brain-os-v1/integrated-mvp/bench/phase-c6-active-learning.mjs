@@ -62,6 +62,19 @@ const seeds=Array.from({length:80},(_,i)=>9000+i);
 const policies={active:seeds.map(seed=>runPolicy(seed,'active')),random:seeds.map(seed=>runPolicy(seed,'random')),uncertainty:seeds.map(seed=>runPolicy(seed,'uncertainty'))};
 const comparisons={activeVsRandom:bootstrapDifference(policies.active,policies.random),activeVsUncertainty:bootstrapDifference(policies.active,policies.uncertainty)};
 const elapsedMs=performance.now()-started,cpu=process.cpuUsage(cpuStart),memoryEnd=process.memoryUsage();
+const sensorScaling=[];
+for(const objects of [32,64,128,256]) for(const dimensions of [2,8,16,32]) {
+ const vectors=Array.from({length:objects},(_,i)=>Array.from({length:dimensions},(_,k)=>Math.sin(i*0.17+k*0.31)+(i%4)*2.5));
+ const t0=performance.now(),profile=new OpenSetNoveltyDetector({quantile:0.95,padding:1.5});profile.fit(vectors);const fitMs=performance.now()-t0;
+ sensorScaling.push({objects,dimensions,fitMs,modelBytes:Buffer.byteLength(JSON.stringify(profile.snapshot()))});
+}
+const hypothesisScaling=[];
+for(const count of [4,8,16,32]) for(const experimentCount of [4,8,16]) {
+ const predictions=Array.from({length:count},(_,i)=>({id:'scale-'+i,weight:1,predictions:Object.fromEntries(Array.from({length:experimentCount},(_,j)=>['e'+j,String((i>>(j%Math.max(1,Math.ceil(Math.log2(count)))))&1)]))}));
+ const probes=Array.from({length:experimentCount},(_,j)=>({id:'e'+j,cost:1}));
+ const t0=performance.now();selectInformativeExperiment(predictions,probes);const selectionMs=performance.now()-t0;
+ hypothesisScaling.push({hypotheses:count,candidateExperiments:experimentCount,selectionMs});
+}
 const models=hypothesesFor();
 const modelBytes=Buffer.byteLength(JSON.stringify({detector:detector.snapshot(),hypotheses:models}));
 const evidenceBytes=Buffer.byteLength(JSON.stringify({noveltyRows,policies,seeds}));
@@ -71,13 +84,14 @@ const report={
  novelty:{...novelty,calibration:detector.calibration(),detectorHash:detector.hash()},
  policies:Object.fromEntries(Object.entries(policies).map(([name,rows])=>[name,summarize(rows)])),
  pairedOutcomes:seeds.map((seed,index)=>({
-  seed,evaluatorProgram:policies.active[index].hiddenForEvaluator,
+  seed,evaluatorProgram:policies.active[index].hiddenForEvaluator,randomEvaluatorProgram:policies.random[index].hiddenForEvaluator,uncertaintyEvaluatorProgram:policies.uncertainty[index].hiddenForEvaluator,
   active:{identified:policies.active[index].identificationSuccess,transferSuccess:policies.active[index].transferSuccess,actions:policies.active[index].actions},
   random:{identified:policies.random[index].identificationSuccess,transferSuccess:policies.random[index].transferSuccess,actions:policies.random[index].actions},
   uncertainty:{identified:policies.uncertainty[index].identificationSuccess,transferSuccess:policies.uncertainty[index].transferSuccess,actions:policies.uncertainty[index].actions}
  })),
  pairedComparisons:comparisons,actionBudget:2,pairedTaskCount:80,
  resource:{elapsedMs,cpuUserMs:cpu.user/1000,cpuSystemMs:cpu.system/1000,rssStartBytes:memoryStart.rss,rssEndBytes:memoryEnd.rss,heapUsedStartBytes:memoryStart.heapUsed,heapUsedEndBytes:memoryEnd.heapUsed,peakRssBytes:process.resourceUsage().maxRSS*1024,modelBytes,evidenceBytes},
+ scaling:{sensor:sensorScaling,hypotheses:hypothesisScaling},
  frozenModelHash:detector.hash(),postEvaluationModelHash:detector.hash(),
  evidenceDigest:createHash('sha256').update(JSON.stringify({noveltyRows,policies})).digest('hex'),
  limitations:['Synthetic low-dimensional numeric vectors, not raw pixels/audio/tactile streams.','The hypothesis set and candidate experiment vocabulary are supplied; the learner chooses probes but does not invent an unrestricted hypothesis language.','The benchmark has four finite deterministic causal programs plus one deliberately noisy probe.','The uncertainty-only baseline maximizes predictive outcome entropy and is intentionally vulnerable to uninformative noise.','CPU/RSS values describe the executing runner; they are not a claim about a home PC.','This is an active experiment-selection result, not general intelligence or AGI.']
