@@ -115,6 +115,33 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  sprint1-e1-1-sensor-normalization:
+    name: Sprint 1.1.5-E1.1 sensor-shift normalization evidence
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'sprint-1/integrated-learning-loop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact pull-request head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run E1.1 paired sensor normalization experiment
+        env:
+          BRAIN_OS_SPRINT1_E11_DB: ${{ runner.temp }}/brain-os-sprint1-e11.sqlite
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: node brain-os-v1/sprint1/src/run-sensor-shift-normalization.mjs > ${{ runner.temp }}/brain-os-sprint1-e11-result.json
+      - name: Retain E1.1 machine-readable evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-sprint1-e1-1-evidence
+          path: ${{ runner.temp }}/brain-os-sprint1-e11-result.json
+          if-no-files-found: error
+          retention-days: 90
+
   execution-authorization-contract:
     name: Execution authorization contract validation
     if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brain-os-v0.2-6-execution-authorization-v2'
