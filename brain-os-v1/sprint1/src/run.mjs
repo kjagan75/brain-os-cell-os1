@@ -70,6 +70,7 @@ console.log(JSON.stringify({
   goalTransfer,
   rigorousRetrieval,
   actionUtility,
+  multiStepActionValue,
   heldOutPolicyComparison: evaluation,
   onlineLearning: { before: beforeOnline, after: afterOnline },
   restart: { ...afterRestart, continued },
