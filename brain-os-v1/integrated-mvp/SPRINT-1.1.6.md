@@ -147,3 +147,17 @@ Corrected protocol:
 - Record shared-prior decision counts separately from episode-local multi-step planning counts.
 - Fail the benchmark if either validation or frozen test performs any shared-model writes; verify model hash after SQLite restart.
 - Report paired action and success differences with bootstrap intervals and Wilson success-rate intervals.
+### Phase 3 v3 confirmatory results
+Exact-head run: [GitHub Actions #49154425899](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49154425899), commit `51b935d747d37705215a62d39ec8737034c6716a`.
+- Partitions: 100 training / 30 validation / 50 test; 180 unique pairwise-disjoint signatures. Test seed range begins at 5000.
+- Validation used an isolated frozen copy; validation shared-model writes: 0.
+- Frozen transfer: 50/50 success; mean 15.84 actions, 95% CI [12.44, 19.24].
+- Adaptive transfer: 50/50; mean 14.88 actions, 95% CI [12.27, 17.49].
+- Cold-start: 50/50; mean 22.68 actions, 95% CI [20.52, 24.84].
+- Paired frozen-minus-cold action difference: -6.84 actions, bootstrap 95% CI [-10.68, -2.56]. Paired success-rate difference: 0 because all three conditions solved all 50 layouts.
+- Frozen model supported a mean 14.6 predictions per episode with 100% observed accuracy; shared one-step prior selected a mean 5.02 decisions per episode. Episode-local multi-step planning decisions averaged 0 on the unseen test layouts.
+- Frozen shared test writes: 0; adaptive shared test writes: 744.
+- Frozen model SHA-256: `d3bec21230be03008d9cc8f549aa345ab38e771f2ccc7966883c27644e23c0b4`; restart hash identical.
+- Retained evidence artifact: [brain-os-cross-layout-transfer, run #49154425899](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49154425899/artifacts/16691914730).
+
+Interpretation: the v3 result supports a useful transfer benefit from shared one-step relational action priors on this Key-Lock layout family. It does not show shared-model multi-step planning, arbitrary topology transfer, cross-domain transfer, or AGI. The 4000-series result remains exploratory and excluded because validation had contaminated the trainer in that earlier protocol.
