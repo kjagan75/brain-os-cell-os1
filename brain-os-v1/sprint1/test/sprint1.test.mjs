@@ -63,3 +63,20 @@ test("new goal transfer reports memory, model-only and random policies on paired
  }
  a.close();
 }));
+
+test("memory reliability shrinks contradictory local episodes more than consistent episodes",()=> {
+ const reliabilityFor=conflict=>withDb(db=>{
+  const a=new Sprint1Agent(db),rows=createBootstrapSequence({seed:41,steps:260});a.bootstrap(rows);
+  const sample=rows[80],z=a.encode(sample.observation),nextZ=a.encode(sample.nextObservation);
+  for(let i=0;i<3;i++){
+   const offset=conflict?(i-1)*0.2:0;
+   a.memory.commitExperience({episode:900+i,phase:"retrieval-calibration",trace:{z,action:sample.action,nextZ:nextZ.map(v=>v+offset)},snapshot:a.snapshot()});
+  }
+  const result=a.predictWithMemory(z,sample.action,{limit:3,maxDistance:0.1,bandwidth:0.04});
+  a.close();return result;
+ });
+ const consistent=reliabilityFor(false),conflicting=reliabilityFor(true);
+ assert.equal(consistent.memoryUsed,3);assert.equal(conflicting.memoryUsed,3);
+ assert.ok(consistent.memoryReliability>conflicting.memoryReliability,JSON.stringify({consistent,conflicting}));
+ assert.ok(conflicting.residualDispersion>consistent.residualDispersion);
+});

@@ -74,16 +74,25 @@ export class Sprint1Agent {
     const base=this.model.predict(z,action);
     const neighbors=this.memory.retrieveSimilar(z,action,limit).filter(item=>item.distance<=maxDistance*maxDistance);
     if(!neighbors.length) return {...base,baseMean:[...base.mean],correction:[0,0],memoryUsed:0,memoryWeight:0};
-    let totalWeight=0;const residual=[0,0];
+    let totalWeight=0,totalWeightSquared=0;const residual=[0,0],weightedResidualSquares=[0,0],weightedResiduals=[];
     for(const item of neighbors){
       const weight=Math.exp(-item.distance/(2*bandwidth*bandwidth));
       const prior=this.model.predict(item.z,item.action).mean;
-      for(let i=0;i<2;i++) residual[i]+=(item.nextZ[i]-prior[i])*weight;
-      totalWeight+=weight;
+      const error=item.nextZ.map((v,i)=>v-prior[i]);
+      weightedResiduals.push({weight,error});
+      for(let i=0;i<2;i++) residual[i]+=error[i]*weight;
+      totalWeight+=weight;totalWeightSquared+=weight*weight;
     }
-    const reliability=Math.min(0.75,totalWeight/(totalWeight+1));
-    const correction=residual.map(v=>Math.max(-correctionCap,Math.min(correctionCap,(v/totalWeight)*reliability)));
-    return {mean:base.mean.map((v,i)=>v+correction[i]),variance:base.variance,baseMean:[...base.mean],correction,memoryUsed:neighbors.length,memoryWeight:totalWeight};
+    const meanResidual=residual.map(v=>v/totalWeight);
+    for(const item of weightedResiduals) for(let i=0;i<2;i++)
+      weightedResidualSquares[i]+=item.weight*(item.error[i]-meanResidual[i])**2;
+    const residualDispersion=weightedResidualSquares.reduce((s,v)=>s+v/totalWeight,0)/2;
+    const effectiveSampleSize=totalWeightSquared>0?(totalWeight*totalWeight)/totalWeightSquared:0;
+    const supportReliability=effectiveSampleSize/(effectiveSampleSize+1);
+    const consistencyReliability=1/(1+residualDispersion/(0.05*0.05));
+    const reliability=Math.min(0.75,supportReliability*consistencyReliability);
+    const correction=meanResidual.map(v=>Math.max(-correctionCap,Math.min(correctionCap,v*reliability)));
+    return {mean:base.mean.map((v,i)=>v+correction[i]),variance:base.variance,baseMean:[...base.mean],correction,memoryUsed:neighbors.length,memoryWeight:totalWeight,effectiveSampleSize,residualDispersion,supportReliability,consistencyReliability,memoryReliability:reliability};
   }
   learnTransition(observation,action,nextObservation,{episode,phase,step}) {
     const z=this.encode(observation),nextZ=this.encode(nextObservation),related=this.memory.retrieveSimilar(z,action);

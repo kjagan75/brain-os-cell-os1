@@ -106,3 +106,11 @@ Acceptance: the integrated loop works without manually stitching separate demos;
 - Do not claim open-world discovery, human-level intelligence, AGI, or real-world causal validity from bounded synthetic experiments.
 - Do not merge the Sprint 1 feature branch without exact-head CI, evidence review and explicit user approval.
 - Keep Sprint 1 changes isolated until the end-to-end loop and restart evidence are reviewed.
+
+
+## Sprint 1.1.1 — Reliability-aware retrieval (in progress)
+- Existing episodic SQLite store and memory-informed action path are retained.
+- Implemented local residual-dispersion and effective-support reliability shrinkage; contradictory memories should exert less influence than mutually consistent memories.
+- Added a regression test for consistency-sensitive reliability.
+- Still required: disjoint retrieval calibration and untouched held-out seed evaluation; model-only and equal-budget policy comparisons; memory-driven action changes with measurable outcome benefit; changed-dynamics transfer; CPU/RAM profiling.
+- Do not widen retrieval thresholds based on held-out test data. Do not mark the sprint complete or merge without exact-head CI and evidence review.

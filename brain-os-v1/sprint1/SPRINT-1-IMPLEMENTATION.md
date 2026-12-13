@@ -109,3 +109,15 @@ This is goal transfer within the same synthetic dynamics, not transfer to change
 3. Demonstrate memory changes at least one action decision and improves task success against model-only and equal-budget random policies.
 4. Add changed-dynamics transfer and sample-efficiency tests.
 5. Integrate semantic facts through the existing E004.1P knowledge store only after defining a shared database/adapter boundary; do not create another semantic store.
+
+
+## Sprint 1.1.1 — Reliability-aware episodic retrieval (implementation in validation)
+
+- Retains the existing SQLite episodic store and memory-informed action path.
+- Replaces support-count-only shrinkage with an uncertainty-aware local residual estimator.
+- Recomputes retrieved residuals against the current dynamics model, measures weighted residual dispersion and effective sample size, and shrinks corrections when nearby memories disagree.
+- Reliability is support reliability multiplied by local consistency, capped at 0.75. Corrections remain bounded by the existing correction cap.
+- Exposes effective sample size, residual dispersion, support reliability, consistency reliability and final memory reliability.
+- Adds a regression test requiring contradictory local episodes to receive lower reliability than consistent episodes.
+
+Evidence status: implementation awaits exact-head CI. This unit test checks estimator behavior only; it does not prove held-out performance or AGI. Disjoint calibration and untouched test seeds, policy comparisons and changed-dynamics transfer remain open.
