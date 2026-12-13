@@ -14,7 +14,7 @@ export const COMPARATOR_BUDGET=600;
 
 function selectAction(policy,rows,tieRng) {
   if(policy==="random") return tieRng()<0.5?-1:1;
-  if(policy!=="evidence-guided") throw new RangeError("Unknown policy");
+  if(policy!=="adaptive-balance") throw new RangeError("Unknown policy");
   const minus=rows.filter(r=>r.requestedX===-1&&r.y!==null).length;
   const plus=rows.filter(r=>r.requestedX===1&&r.y!==null).length;
   if(minus<plus) return -1;
@@ -59,7 +59,7 @@ export function runInterventionPolicyComparison(){
   const cases=[];
   for(const condition of CONDITIONS)for(const world of WORLDS)for(let seed=1001;seed<=1020;seed++){
     cases.push(runOne(seed,world,condition,"random"));
-    cases.push(runOne(seed,world,condition,"evidence-guided"));
+    cases.push(runOne(seed,world,condition,"adaptive-balance"));
   }
   const summarize=policy=>{
     const rows=cases.filter(x=>x.policy===policy);
@@ -77,21 +77,21 @@ export function runInterventionPolicyComparison(){
       meanEffectivePlus:mean(rows.map(x=>x.effectivePlus))
     };
   };
-  const random=summarize("random"),guided=summarize("evidence-guided");
+  const random=summarize("random"),adaptiveBalance=summarize("adaptive-balance");
   const paired=[];
   for(const condition of CONDITIONS)for(const world of WORLDS)for(let seed=1001;seed<=1020;seed++){
     const r=cases.find(x=>x.policy==="random"&&x.seed===seed&&x.world===world&&x.condition===condition.name);
-    const g=cases.find(x=>x.policy==="evidence-guided"&&x.seed===seed&&x.world===world&&x.condition===condition.name);
+    const g=cases.find(x=>x.policy==="adaptive-balance"&&x.seed===seed&&x.world===world&&x.condition===condition.name);
     if(r.absoluteEffectError!==null&&g.absoluteEffectError!==null)
       paired.push(r.absoluteEffectError-g.absoluteEffectError);
   }
   return {
     design:"Sequential uncertainty-reduction allocation: select the arm with fewer observed (non-missing) outcomes; random comparator selects each arm with probability 0.5.",
-    equalBudget:random.totalInterventionBudget===guided.totalInterventionBudget&&random.perCaseBudget===guided.perCaseBudget,
-    random,guided,
-    pairedMeanErrorReductionRandomMinusGuided:mean(paired),
+    equalBudget:random.totalInterventionBudget===adaptiveBalance.totalInterventionBudget&&random.perCaseBudget===adaptiveBalance.perCaseBudget,
+    random,adaptiveBalance,
+    pairedMeanErrorDifferenceRandomMinusAdaptive:mean(paired),
     pairedMeanErrorReduction95Normal:intervalMean(paired),
-    guidedWins:paired.filter(x=>x>0).length,
+    adaptiveWins:paired.filter(x=>x>0).length,
     randomWins:paired.filter(x=>x<0).length,
     ties:paired.filter(x=>x===0).length,
     cases
