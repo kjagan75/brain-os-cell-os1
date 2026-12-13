@@ -20,30 +20,31 @@ test('C.5.2 learns three stable internal clusters from anonymous experience only
 
 test('C.5.2 representation transfers across held-out nuisance transformations',()=>{
  const learner=train([111,112,113,114]);
- const mapping=new Map(),counts=new Map();
- let correct=0,total=0;
- for(const seed of [211,212,213,214,215]){
-  const task=make(seed),observation=task.observe(),truth=scoreUnlabelledSensorTask(task);
-  for(const object of observation.objects){
-   const prediction=learner.predict(object.features);
-   assert.equal(prediction.abstain,false);
-   const latent=truth.entityArchetypes[object.entityId];
-   if(!mapping.has(prediction.clusterId))mapping.set(prediction.clusterId,new Map());
-   const bucket=mapping.get(prediction.clusterId);bucket.set(latent,(bucket.get(latent)||0)+1);
-   total++;
-  }
- }
- for(const taskMap of mapping.values())for(const [latent,n] of taskMap)counts.set(latent,(counts.get(latent)||0)+n);
- for(const seed of [221,222,223]){
+ learner.freeze();
+ // Evaluator-only cluster-to-class alignment is derived exclusively from training seeds.
+ const alignment=new Map();
+ for(const seed of [111,112,113,114]){
   const task=make(seed),truth=scoreUnlabelledSensorTask(task);
   for(const object of task.observe().objects){
    const prediction=learner.predict(object.features);
-   const bucket=mapping.get(prediction.clusterId);
-   const majority=[...bucket.entries()].sort((a,b)=>b[1]-a[1])[0][0];
-   if(majority===truth.entityArchetypes[object.entityId])correct++;
+   if(!alignment.has(prediction.clusterId))alignment.set(prediction.clusterId,new Map());
+   const bucket=alignment.get(prediction.clusterId),latent=truth.entityArchetypes[object.entityId];
+   bucket.set(latent,(bucket.get(latent)||0)+1);
   }
  }
- assert.equal(correct,36);
+ const clusterClass=new Map([...alignment].map(([cluster,bucket])=>[cluster,[...bucket.entries()].sort((a,b)=>b[1]-a[1])[0][0]]));
+ let correct=0,total=0;
+ for(const seed of [211,212,213,214,215]){
+  const task=make(seed),truth=scoreUnlabelledSensorTask(task);
+  for(const object of task.observe().objects){
+   const prediction=learner.predict(object.features);
+   assert.equal(prediction.abstain,false);
+   if(clusterClass.get(prediction.clusterId)===truth.entityArchetypes[object.entityId])correct++;
+   total++;
+  }
+ }
+ assert.equal(total,60);
+ assert.equal(correct,60);
 });
 
 test('C.5.2 normalisation removes common gain and offset nuisance',()=>{
