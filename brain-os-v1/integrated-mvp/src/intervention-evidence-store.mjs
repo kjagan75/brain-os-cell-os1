@@ -28,13 +28,18 @@ export class InterventionEvidenceStore {
   record({ before, action, after, outcome }) {
     if (this.frozen) throw new Error('Evidence store is frozen');
     if (!before || !after || !action || typeof action.entityId !== 'string' || typeof action.verb !== 'string') throw new TypeError('A complete observed intervention is required');
-    const object = indexObjects(before).get(action.entityId);
+    const objects = indexObjects(before);
+    const object = objects.get(action.entityId);
     if (!object) throw new Error('Action target must be present in the pre-intervention observation');
     const changes = visibleDiff(before, after);
     const record = {
       id: this.nextId++,
+      episodeId: outcome?.episodeId ?? null,
       objectType: object.type,
+      entityId: action.entityId,
       verb: action.verb,
+      targetState: clone(object.state ?? {}),
+      context: [...objects.values()].map(item => ({ entityId: item.entityId, type: item.type, state: clone(item.state ?? {}) })),
       changes,
       changed: changes.length > 0,
       goalObserved: outcome?.goalReached === true,
@@ -66,17 +71,17 @@ export class InterventionEvidenceStore {
   }
 
   freeze() { this.frozen = true; return this.snapshot(); }
-  snapshot() { return { schemaVersion: 1, frozen: this.frozen, nextId: this.nextId, records: clone(this.records) }; }
+  snapshot() { return { schemaVersion: 2, frozen: this.frozen, nextId: this.nextId, records: clone(this.records) }; }
   static restore(snapshot) {
-    if (snapshot?.schemaVersion !== 1 || !Array.isArray(snapshot.records)) throw new TypeError('Invalid intervention evidence snapshot');
+    if (![1,2].includes(snapshot?.schemaVersion) || !Array.isArray(snapshot.records)) throw new TypeError('Invalid intervention evidence snapshot');
     return new InterventionEvidenceStore(snapshot);
   }
 }
 
 // One-step, evidence-only learner interface. It does not expose the task's latent program.
-export function observeIntervention(store, task, action) {
+export function observeIntervention(store, task, action, metadata = {}) {
   const before = task.observe();
   const outcome = task.step(action);
-  const record = store.record({ before, action, after: outcome.observation, outcome });
+  const record = store.record({ before, action, after: outcome.observation, outcome: { ...outcome, ...metadata } });
   return { observation: outcome.observation, record, goalReached: outcome.goalReached };
 }
