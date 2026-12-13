@@ -28,7 +28,7 @@ The E1.2 untouched seeds remain closed. They must not be used to tune or select 
 For each of the 15 action × region cells:
 
 - Collect 800 supported calibration targets, 200 validation targets, and 800 untouched test targets as requested sample counts.
-- Select initial hidden states from the original bounded initial-state distribution, conditioning only the experiment harness on the encoded base-latent region (near <0.5, middle 0.5–<1.0, far >=1.0).
+- Build independent state pools from seeded exploratory trajectories under the original bounded initial-state distribution, retaining states by encoded base-latent region (near <0.5, middle 0.5–<1.0, far >=1.0). The harness conditions which recorded state enters a rollout; the learner receives only encoded observations.
 - Fix the first action to the cell's action; use seeded exploratory continuation for the remaining five steps.
 - Generate independent calibration, validation and untouched state pools from seed bases 21000, 31000 and 41000.
 - Report requested and supported samples, per-cell support rate, calibration source, multiplier, coverage, Wilson interval, interval width and pooled-only counterfactual.
