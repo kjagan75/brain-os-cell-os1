@@ -274,3 +274,14 @@ Next: diagnose multi-step target noise and the under-scaled uncertainty model. D
 - Model-only remains the authoritative policy. The existing gate runs in shadow mode and cannot alter actions during value-model evaluation.
 - Full protocol and seed partitions: [Sprint 1.1.5 plan](SPRINT-1.1.5-PLAN.md).
 - Status: protocol committed; implementation, exact-head CI/E2E and fresh evidence remain pending.
+
+
+## Sprint 1.1.5-A — repeated-rollout target-variance diagnostic
+
+- Added a reproducible repeated-rollout diagnostic to measure variation in the existing six-step discounted return target.
+- For each initial-state seed/action pair, every repeat reconstructs the same environment start and applies the same first action. Independent continuation seeds control only the later exploratory actions.
+- Retains raw per-repeat returns and per-pair summaries in the Sprint 1 runner's JSON output.
+- Reports within-pair continuation variance separately from between-pair variation in pair means; population variance is used and documented.
+- Adds automated tests for determinism, seed uniqueness, fixed-pair protocol, finite variance and invalid inputs.
+- This is diagnostic instrumentation only. It does not modify the value estimator, planner, gate, memory retrieval or action policy.
+- Status: code and tests committed to the Sprint 1 feature branch. Awaiting exact-head CI/E2E and full runner artifact inspection; no measured variance conclusion yet.
