@@ -7,7 +7,7 @@ for(const stateWeights of [[1,1],[2,1],[1,2]]) for(const actionWeight of [0.05,0
   configs.push({stateWeights,actionWeight,maxDistance,bandwidth,limit:5});
 function addMemoryBank(agent,seeds,steps=40){
  let count=0;
- for(const seed of seeds){const env=createEpisode(seed,environment);let obs=env.observe();
+ for(const seed of seeds){const env=createEpisode(seed);let obs=env.observe();
   for(let i=0;i<steps;i++){const action=ACTIONS[(i*3+seed)%ACTIONS.length],next=env.step(action);
    agent.memory.commitExperience({episode:seed,phase:"retrieval-bank",trace:{z:agent.encode(obs),action,nextZ:agent.encode(next)},snapshot:agent.snapshot()});
    obs=next;count++;
