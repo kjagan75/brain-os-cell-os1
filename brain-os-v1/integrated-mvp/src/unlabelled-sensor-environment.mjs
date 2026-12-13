@@ -48,7 +48,7 @@ export function createUnlabelledSensorTask({seed=1,program,distractorsPerRule=3,
   const remap=new Map(Array.from({length:graph.nodes},(_,i)=>[i,nodeOrder[i]]));
   const edges=shuffle(graph.edges.map(([a,b])=>[remap.get(a),remap.get(b)]),random);
   const scale=0.82+random()*0.36,offset=Array.from({length:8},()=>random()*0.18-0.09);
-  const objects=[],hiddenRules=[];
+  const objects=[],hiddenRules=[],entityArchetypes={};
   let serial=0;
   for(const rule of program.rules) {
     const candidates=[],start=Math.floor(random()*graph.nodes);
@@ -56,6 +56,7 @@ export function createUnlabelledSensorTask({seed=1,program,distractorsPerRule=3,
       const entityId='sensor-entity-'+seed+'-'+serial++;
       const sensor=prototypes[rule.archetype].map((value,index)=>Math.max(0,Math.min(1,value*scale+offset[index]+(random()*2-1)*noise)));
       candidates.push({entityId,node:remap.get((start+i)%graph.nodes),features:sensor,state:[0,0,0]});
+      entityArchetypes[entityId]=rule.archetype;
     }
     const target=candidates[Math.floor(random()*candidates.length)];
     objects.push(...candidates);
@@ -81,7 +82,7 @@ export function createUnlabelledSensorTask({seed=1,program,distractorsPerRule=3,
       return{observation:clone(observation),changed,goalReached:runtime.terminal,steps:runtime.steps};
     }
   });
-  privatePrograms.set(task,{programHash:hash(program),seed,topology,targets:hiddenRules.map(rule=>rule.targetId),facts:runtime.facts,rules:clone(hiddenRules)});
+  privatePrograms.set(task,{programHash:hash(program),seed,topology,targets:hiddenRules.map(rule=>rule.targetId),facts:runtime.facts,rules:clone(hiddenRules),entityArchetypes});
   return task;
 }
 
@@ -89,7 +90,7 @@ export function createUnlabelledSensorTask({seed=1,program,distractorsPerRule=3,
 export function scoreUnlabelledSensorTask(task) {
   const hidden=privatePrograms.get(task);
   if(!hidden)throw new TypeError('Unknown sensor task');
-  return{programHash:hidden.programHash,seed:hidden.seed,topology:hidden.topology,criticalEntityIds:[...hidden.targets],ruleFacts:hidden.rules.map(rule=>rule.fact),discoveredFacts:[...hidden.facts]};
+  return{programHash:hidden.programHash,seed:hidden.seed,topology:hidden.topology,criticalEntityIds:[...hidden.targets],ruleFacts:hidden.rules.map(rule=>rule.fact),discoveredFacts:[...hidden.facts],entityArchetypes:{...hidden.entityArchetypes}};
 }
 
 export const SENSOR_TOPOLOGIES=Object.freeze(Object.keys(graphTemplates));
