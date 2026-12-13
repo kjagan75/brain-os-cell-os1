@@ -67,3 +67,42 @@ A compact, relational state representation can reuse transition knowledge across
 - No arbitrary maze topology, new task domain, language reasoning or robotics claim in this sprint.
 - No changes to the E005 knowledge-improvement estimator or its evidence.
 - No claim of AGI or human-level general intelligence.
+
+## Phase 2 implementation and first measured result
+
+### Implementation delivered
+- Connected `SharedTransitionModel` to `BrainOS.predict`, `learn`, decision-time multi-step model search and SQLite persistence.
+- Shared model features are egocentric and rotation-normalised: goal-relative frame, local front/right/back/left tile classes, action-relative action index and action-relative transition outcome. Absolute coordinates, seed and world ID are excluded.
+- Frozen shared-model writes are rejected; episode-local map/transition learning remains available during a frozen-transfer episode.
+- Added deterministic generator and test for 100 training, 30 validation and 50 held-out layouts, with 180 unique signatures and pairwise disjoint partitions.
+- Added paired frozen-transfer, adaptive-transfer and per-layout cold-start runs; retained raw rows, signatures, model hash and restart check as a CI artifact.
+
+### Exact-head CI evidence
+Run: [#49152486789](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49152486789), branch head `59428cce22344dfa022d20d8a74e9e1d0699e4b9`.
+- Integrated Key-Lock suite: 8/8 tests passed.
+- Shared-core validation: passed.
+- Cross-layout experiment completed and artifact `brain-os-cross-layout-transfer` (ID 16692298173) uploaded.
+- Sprint 1 integrated learning loop was still running when this report was prepared; this run is not yet a full-workflow green result.
+
+### 100/30/50 benchmark results — first integrated version
+- Partition integrity: 100/30/50 layouts, 180 unique signatures, pairwise disjoint.
+- Shared model: 567 relational state-action entries; 7,230 training updates.
+- Test episodes (same 50 layouts):
+  - Frozen transfer: 29/50 successes (58%); mean 55.64 actions, 95% CI [44.53, 66.75].
+  - Adaptive transfer: 27/50 successes (54%); mean 58.18 actions, 95% CI [47.05, 69.31].
+  - Cold-start: 50/50 successes (100%); mean 29.32 actions, 95% CI [23.42, 35.22].
+- Wilson 95% intervals for success: frozen [44.2%, 70.6%], adaptive [40.4%, 67.0%], cold-start [92.9%, 100%].
+- Paired action difference (transfer minus cold-start): +26.32 actions, bootstrap 95% CI [+16.02, +36.86].
+- Paired success-rate difference (frozen minus cold-start): -42 percentage points, bootstrap 95% CI [-56, -28] points.
+- Adaptive minus frozen paired action difference: +2.54 actions, 95% CI [-8.82, +14.18]; paired success difference -4 points, 95% CI [-18, +10] points.
+- Frozen test writes: 0. Adaptive test writes: 2,909.
+- Frozen model SHA-256: `bcf71736bd4ce4cdb308bfda5a712b8d41ea9337bc4d36e7b9036f2460abe437`; SHA-256 after SQLite close/reopen was identical.
+
+### Interpretation and next engineering gate
+This is a valid negative result for the current shared-model policy: frozen transfer is materially worse than cold-start, and adaptive learning does not recover the gap. The benchmark does **not** support a cross-layout performance improvement claim.
+
+The first version's supported one-step predictions were recorded as correct, but that did not translate into successful planning. The current multi-step search constructs simulated future states from the original partial observation; those future observations are not actually available. Before another transfer claim, the planner must separate:
+1. real episode-local transitions, which may support multi-step rollouts; and
+2. shared relational predictions, which may only guide a one-step action until a learned observation model can generate valid future observations.
+
+Keep this run as the immutable v1 baseline. Do not tune against these 50 test layouts. Implement the corrected rollout contract as a new benchmark version, then use a fresh, untouched test partition for any confirmatory result.
