@@ -347,4 +347,26 @@ Next: add per-seed paired metrics and uncertainty to a fresh preregistered evalu
 
 
 ### Sprint 1.1.5-C.1 CI follow-up
-The first exact-head CI run (#49111478938) failed because the existing runner subprocess test retained a 120-second timeout while the runner now executes both C and the fresh C.1 replication. The new goal-reference unit test passed; 23/24 total tests passed. Increased the subprocess timeout to 300 seconds and extended its assertions to require all four C.1 fresh seed partitions in the emitted JSON. The E2E research workflow passed, but its artifact is not the Sprint 1 replication artifact. Awaiting a successful exact-head Sprint 1 runner and evidence artifact.
+The first exact-head CI run (#49111478938) failed because the existing runner subprocess test retained a 120-second timeout while the runner now executes both C and the fresh C.1 replication. The new goal-reference unit test passed; 23/24 total tests passed. Increased the subprocess timeout to 300 seconds and extended its assertions to require all four C.1 fresh seed partitions in the emitted JSON. The E2E research workflow passed, but its artifact was not used as the Sprint 1 replication evidence. The corrected exact-head Sprint 1 run subsequently passed: CI #49111925865 and E2E #49111925851. Artifact `brain-os-sprint1-evidence` ID `16675366689` contains both C and C.1 results; the fresh C.1 seed partitions and paired bootstrap metrics were independently inspected. The 300-second timeout correction resolved the integration-test timeout.
+
+
+## Sprint 1.1.5-C.1 — exact-head evidence verified
+
+- Exact code head: `b0679aeebb66d144ba76b19162477d9f261ff1b7`.
+- BRAIN-OS CI #49111925865 and E2E Research Validation #49111925851 succeeded. Sprint 1 tests, full runner/restart experiment, evidence retention and all eight E2E suites passed.
+- Inspected artifact `brain-os-sprint1-evidence` ID `16675366689`, SHA-256 `750577451c0f3aa2483ff979dc59846eaf5c9c463aaaf1785e2ca36d795fcd5b`.
+- Fresh C.1 partitions: train 18400–18431; same 18500–18523; changed 18600–18623; alternate 18700–18723. Each evaluation condition has 1,920 targets. Seed partitions are disjoint.
+- Candidate-minus-latent-quadratic paired deltas / seed-bootstrap 95% CIs:
+  - Same: MAE -0.019424 [-0.023066, -0.015849]; RMSE -0.025181 [-0.029701, -0.020546].
+  - Changed dynamics: MAE -0.032166 [-0.037543, -0.026756]; RMSE -0.043953 [-0.053007, -0.035968].
+  - Alternate observations: MAE -0.050036 [-0.060958, -0.039357]; RMSE -0.093400 [-0.119294, -0.069800].
+- Condition-specific goal encoding is corrected and the non-origin-goal regression test passed. These are prediction results only; no policy integration occurred.
+
+## Sprint 1.1.5-D — estimator promotion review
+
+- Added `SPRINT-1.1.5-D-ESTIMATOR-PROMOTION-REVIEW.md`.
+- Decision: **CONDITIONAL — NO PROMOTION**. Goal-relative ridge beats the latent-quadratic ridge comparator in independent prediction tests, but the selected production action-value estimator is local-kernel (selection MAE 0.128854 vs quadratic ridge 0.130778). A direct comparison against local-kernel has not been run.
+- Candidate uncertainty calibration, support/abstention behavior, and equal-budget candidate-vs-production policy outcomes are not implemented or validated.
+- The current calibrated production gate accepted 0/144 proposals in the 30-episode same-dynamics test; gated policy matched model-only and ungated memory regressed. Candidate policy outcomes remain unknown.
+- No production estimator, planner, memory gate, or action-selection changes. PR #135 remains draft/unmerged.
+- Next: Sprint 1.1.5-E — direct frozen candidate-vs-local-kernel evaluation, independent uncertainty/support calibration, then fresh paired policy testing. No promotion until all preregistered gates pass.
