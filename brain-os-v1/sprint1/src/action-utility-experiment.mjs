@@ -27,8 +27,8 @@ export function evaluateActionGate(agent, { seeds, threshold, steps = 35, goalSt
     const initial = Math.sqrt(distance2(agent.encode(observation), goal));
     let changed = 0, accepted = 0, proposed = 0, rejected = 0;
     for (let step = 0; step < steps; step++) {
-      const model = agent.chooseAction(observation, goalObservation, { useMemory: false });
-      const memory = agent.chooseAction(observation, goalObservation, { useMemory: true, memoryOptions });
+      const model = agent.chooseAction(observation, goal, { useMemory: false });
+      const memory = agent.chooseAction(observation, goal, { useMemory: true, memoryOptions });
       const regret = actionUtilityRegret(agent, observation, goalObservation, memory, model);
       let action = model.action;
       if (memory.action !== model.action) {
