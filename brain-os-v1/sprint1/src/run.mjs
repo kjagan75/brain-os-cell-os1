@@ -4,6 +4,7 @@ import { createBootstrapSequence, observeWorld } from "./world.mjs";
 import { runRetrievalExperiment } from "./retrieval-experiment.mjs";
 import { runLearnedActionUtilityExperiment } from "./learned-action-utility.mjs";
 import { runMultiStepActionValueExperiment } from "./multi-step-action-value.mjs";
+import { runRepeatedRolloutTargetVarianceDiagnostic } from "./repeated-rollout-target-variance.mjs";
 
 const databasePath = resolve(process.env.BRAIN_OS_SPRINT1_DB ?? "./brain-os-sprint1.sqlite");
 const goalObservation = observeWorld([0, 0]);
@@ -26,6 +27,7 @@ const goalTransfer = evaluateGoalTransfer(agent);
 const rigorousRetrieval = runRetrievalExperiment(agent);
 const actionUtility = runLearnedActionUtilityExperiment(agent);
 const multiStepActionValue = runMultiStepActionValueExperiment(agent);
+const repeatedRolloutTargetVariance = runRepeatedRolloutTargetVarianceDiagnostic(agent);
 for (let seed = 9100; seed < 9120; seed += 1) {
   const learned = evaluateGoalPolicy(agent, { seed, steps: 35, goalObservation });
   const random = evaluateRandomPolicy(agent, { seed, steps: 35, goalObservation });
