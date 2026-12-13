@@ -1,6 +1,6 @@
 # Sprint 1.1.5-E — Goal-relative vs Production Estimator Head-to-Head
 
-Status: **E1 completed; promotion gate failed. E1.1 sensor-normalization candidate implemented; exact-head validation pending. No estimator promotion.**
+Status: **E1 completed; promotion gate failed. E1.1 paired affine sensor normalization validated. E1.2 conditional uncertainty calibration implemented; exact-head CI/E2E and untouched evidence pending. No estimator promotion.**
 Date: 2026-12-13
 Parent: PR #135, `sprint-1/integrated-learning-loop`
 
@@ -243,3 +243,46 @@ Each seed uses 80 exploratory transitions, horizon 6, gamma 0.85. All partitions
 ### Next: E1.2 — conditional uncertainty calibration
 
 Use a fresh calibration partition to estimate uncertainty scales by action and goal-relative region, with a conservative pooled fallback for sparse cells. Freeze the calibration before a new untouched confirmatory partition. Report subgroup sample counts, coverage and interval width; require aggregate and adequately powered subgroup coverage gates. Keep the candidate and production model frozen. If conditional calibration fails, investigate residual heteroscedasticity or abstention rather than widening every interval indiscriminately.
+
+
+## E1.2 — conditional uncertainty calibration (implementation submitted; validation pending)
+
+### Objective and frozen components
+
+- Keep the E1.1 production local-kernel estimator and 10-feature goal-relative per-action ridge candidate (ridge 0.1) unchanged.
+- Reconstruct both frozen estimators deterministically from the exact E1.1 training partition (19500–19531) and reconstruct the frozen paired affine sensor map from E1.1 alignment partition (19600–19615). These partitions are reused only to reproduce the frozen model/alignment; no E1.2 model or feature tuning is allowed.
+- Calibrate uncertainty independently for each estimator using fresh paired alternate-sensor observations. For each supported calibration query, compute absolute standardized residual and group by first action × goal-relative region.
+- Regions are fixed in advance: near radius <0.5; middle radius 0.5–<1.0; far radius >=1.0.
+- If an action-region cell has fewer than 60 supported calibration samples, use the global pooled 90% residual quantile. Record the cell sample count and whether its multiplier came from its own cell or pooled fallback.
+- Freeze all cell multipliers and fallback decisions before evaluating untouched test seeds. Report aggregate, per-action, per-region and 15 action-region-cell coverage and mean interval width, with sample counts. Underpowered test cells are descriptive only.
+
+### E1.2 disjoint partitions
+
+| Partition | Seeds | Purpose |
+|---|---:|---|
+| Frozen E1.1 training | 19500–19531 | Deterministically reconstruct frozen production and candidate estimators |
+| Frozen E1.1 alignment | 19600–19615 | Deterministically reconstruct frozen alternate-to-base affine map |
+| E1.2 calibration | 20000–20023 | Fit action × region scales and pooled fallback |
+| E1.2 validation | 20050–20065 | Preflight diagnostics only; no recalibration |
+| E1.2 untouched test | 20100–20123 | Final confirmatory coverage and sharpness |
+
+Each seed uses 80 transitions, horizon 6 and gamma 0.85. Calibration, validation and untouched partitions are mutually disjoint and disjoint from E1.1 training/alignment. Test outcomes must not change multipliers.
+
+### Decision rules
+
+- Target coverage: 90%; report empirical coverage and mean interval width together.
+- Aggregate candidate and production coverage target range: 87–93%.
+- For action-region cells with at least 60 untouched supported samples, report coverage separately and require 87–93% as a conditional-calibration gate. Do not treat cells below 60 as passed; report them as underpowered and pooled.
+- Report all 15 cells, including zero/low-count cells, calibration sample count, test sample count, selected calibration source and multiplier.
+- Compare conditional interval widths against a pooled-only counterfactual so any coverage gain is not hidden by indiscriminate widening. Conditional calibration must not simply inflate all intervals.
+- Candidate and production calibrations are independent. Unsupported queries remain unsupported and are excluded from coverage denominators but counted in support rates; no unqualified estimate is created.
+- No estimator coefficients, features, training rows, support thresholds, planner, memory gate or action-selection behavior may change.
+
+### Implementation
+
+- Added `src/conditional-uncertainty-calibration.mjs`, `src/run-conditional-uncertainty-calibration.mjs` and `test/conditional-uncertainty-calibration.test.mjs`.
+- Added an exact-PR-head CI evidence job that runs E1.2 and retains `brain-os-sprint1-e1-2-evidence`.
+- Automated tests cover frozen estimator settings, hidden-state isolation, disjoint seed partitions, action-region reporting, pooled fallback and interval-width output.
+- Exact-head CI/E2E and retained artifact inspection are pending. No E1.2 outcome or calibration pass is claimed until the untouched artifact is inspected.
+
+E2 shadow evaluation and E3 policy evaluation remain blocked until the E1 prediction and conditional-uncertainty gates are reviewed. No production change or merge is implied.
