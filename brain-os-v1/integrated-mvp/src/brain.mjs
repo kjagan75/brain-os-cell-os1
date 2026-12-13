@@ -53,10 +53,10 @@ export class BrainOS {
     const rootKey=relationalStateKey(observation);
     if(this.currentRelationalKey===null)throw new Error("a real observation must be registered before planning");
     if(this.currentRelationalKey!==rootKey)throw new Error("planning observation is stale; register the latest real observation");
-    const revision=this.relationalObservationRevision,queue=[{state:observation,actions:[]}],seen=new Set([rootKey]);
+    const revision=this.relationalObservationRevision,queue=[{state:observation,actions:[],predictedStates:[observation]}],seen=new Set([rootKey]);
     while(queue.length){
       const item=queue.shift();
-      if(item.actions.length&&goalPredicate(item.state))return {actions:item.actions,rootKey,revision,terminalKey:relationalStateKey(item.state),validated:true};
+      if(item.actions.length&&goalPredicate(item.state))return {actions:item.actions,predictedStates:item.predictedStates,rootKey,revision,terminalKey:relationalStateKey(item.state),validated:true};
       if(item.actions.length>=maxDepth)continue;
       for(const action of actions){
         if(!this.relationalModel.canUseForMultiStep(item.state,action))continue;
@@ -65,7 +65,7 @@ export class BrainOS {
         const nextKey=relationalStateKey(prediction.observation);
         if(seen.has(nextKey))continue;
         seen.add(nextKey);
-        queue.push({state:prediction.observation,actions:[...item.actions,action]});
+        queue.push({state:prediction.observation,actions:[...item.actions,action],predictedStates:[...item.predictedStates,prediction.observation]});
       }
     }
     return null;
@@ -73,6 +73,14 @@ export class BrainOS {
   isRelationalPlanCurrent(plan) {
     return Boolean(plan&&plan.validated&&plan.revision===this.relationalObservationRevision&&
       plan.rootKey===this.currentRelationalKey);
+  }
+  confirmRelationalPlanStep(plan,stepIndex,actualObservation) {
+    if(!this.isRelationalPlanCurrent(plan))return {accepted:false,reason:"stale-plan"};
+    if(!Number.isInteger(stepIndex)||stepIndex<1||stepIndex>=plan.predictedStates.length)throw new RangeError("stepIndex must identify a predicted future observation");
+    const expectedKey=relationalStateKey(plan.predictedStates[stepIndex]),actualKey=relationalStateKey(actualObservation);
+    this.observeRelational(actualObservation);
+    if(expectedKey!==actualKey)return {accepted:false,reason:"prediction-mismatch",expectedKey,actualKey,replanRequired:true};
+    return {accepted:true,reason:"prediction-confirmed",replanRequired:true};
   }
   observe(observation) {
     const id=observation.worldId??"default";
