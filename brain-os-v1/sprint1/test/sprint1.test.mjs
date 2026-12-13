@@ -93,6 +93,8 @@ test("retrieval experiment freezes calibration before disjoint policy and transf
  assert.equal(r.finalPolicies.episodes,3);
  assert.equal(r.changedDynamics.episodes,2);
  assert.equal(r.changedSensorMapping.episodes,2);
+ assert.ok(Number.isFinite(r.changedDynamicsPrediction.memoryMae));
+ assert.ok(Number.isFinite(r.changedSensorPrediction.memoryMae));
  assert.equal(r.finalPolicies.totalActionSteps,3*35);
  a.close();
 }));

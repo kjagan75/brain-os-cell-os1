@@ -7,7 +7,7 @@ for(const stateWeights of [[1,1],[2,1],[1,2]]) for(const actionWeight of [0.05,0
   configs.push({stateWeights,actionWeight,maxDistance,bandwidth,limit:5});
 function addMemoryBank(agent,seeds,steps=40){
  let count=0;
- for(const seed of seeds){const env=createEpisode(seed);let obs=env.observe();
+ for(const seed of seeds){const env=createEpisode(seed,environment);let obs=env.observe();
   for(let i=0;i<steps;i++){const action=ACTIONS[(i*3+seed)%ACTIONS.length],next=env.step(action);
    agent.memory.commitExperience({episode:seed,phase:"retrieval-bank",trace:{z:agent.encode(obs),action,nextZ:agent.encode(next)},snapshot:agent.snapshot()});
    obs=next;count++;
@@ -15,7 +15,7 @@ function addMemoryBank(agent,seeds,steps=40){
  }
  return count;
 }
-function predictionScore(agent,seeds,config,steps=40){
+function predictionScore(agent,seeds,config,steps=40,environment={}){
  let model=0,memory=0,retrieved=0,n=0;
  for(const seed of seeds){const env=createEpisode(seed);let obs=env.observe();
   for(let i=0;i<steps;i++){const action=ACTIONS[(i*3+seed)%ACTIONS.length],next=env.step(action),z=agent.encode(obs),target=agent.encode(next);
@@ -70,8 +70,10 @@ export function runRetrievalExperiment(agent,{calibrationMemorySeeds=Array.from(
   .sort((a,b)=>a.score.memoryMae-b.score.memoryMae);
  const frozenConfig=Object.freeze({...validation[0].config,stateWeights:[...validation[0].config.stateWeights]});
  const untouchedPrediction=predictionScore(agent,testSeeds,frozenConfig);
- const untouchedPolicies=policyComparison(agent,testSeeds.slice(0,12),frozenConfig);
+ const untouchedPolicies=policyComparison(agent,testSeeds,frozenConfig);
+ const changedDynamicsPrediction=predictionScore(agent,dynamicsSeeds,frozenConfig,40,{dynamicsVariant:"changed"});
  const changedDynamics=policyComparison(agent,dynamicsSeeds,frozenConfig,{dynamicsVariant:"changed"});
+ const changedSensorPrediction=predictionScore(agent,sensorSeeds,frozenConfig,40,{sensorVariant:"alternate"});
  const changedSensors=policyComparison(agent,sensorSeeds,frozenConfig,{sensorVariant:"alternate"});
  return {protocol:{calibrationMemorySeeds,calibrationQuerySeeds,validationSeeds,testSeeds,dynamicsSeeds,sensorSeeds,
    candidateConfigurations:configs.length,validationCandidates:finalists.length,settingsFrozenBeforeFinalTest:true,testSeedsDisjoint:true,
@@ -79,7 +81,7 @@ export function runRetrievalExperiment(agent,{calibrationMemorySeeds=Array.from(
   memoryBank:{insertedExperiences:bankCount,totalExperiences:agent.memory.experienceCount},
   selected:{config:frozenConfig,calibrationMae:calibration.find(x=>JSON.stringify(x.config)===JSON.stringify(frozenConfig))?.score.memoryMae,
    validationModelMae:validation[0].score.modelMae,validationMemoryMae:validation[0].score.memoryMae},
-  finalPrediction:untouchedPrediction,finalPolicies:untouchedPolicies,changedDynamics,changedSensorMapping:changedSensors,
+  finalPrediction:untouchedPrediction,finalPolicies:untouchedPolicies,changedDynamicsPrediction,changedDynamics,changedSensorPrediction,changedSensorMapping:changedSensors,
   limits:["Calibration memory, calibration queries, validation and final test use disjoint seed ranges.",
    "Policy budgets are equal in environment interactions and episode length; random uses the same episode length.",
    "Changed dynamics and sensor mappings are synthetic stress tests, not real-world transfer."]};
