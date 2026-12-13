@@ -115,5 +115,10 @@ Acceptance: the integrated loop works without manually stitching separate demos;
 - Exact-head BRAIN-OS CI #49085848091 and E2E Research Validation #49085848093 passed.
 - On the 100-transition held-out diagnostic (seed 9001), model-only MAE was 0.037276; reliability-aware memory MAE was 0.049790 (wide gate) and 0.049468 (medium gate). Tight gates abstained on all cases. Neither memory setting beat model-only.
 - Memory and model-only policies remained identical on all 40 paired new-goal episodes. The benefit gate remains failed; this is a useful negative result, not a performance improvement.
-- Still required: disjoint retrieval calibration and untouched test seeds; equal-budget action comparisons; memory-driven action changes with measurable outcome benefit; changed-dynamics transfer; CPU/RAM profiling.
-- Do not widen retrieval thresholds based on held-out test data. Do not mark the sprint complete or merge without further evidence and explicit user approval.
+- Disjoint calibration, frozen validation and untouched tests are now implemented and passed exact-head CI/E2E.
+- Final same-dynamics test: memory reduced prediction MAE from 0.081450 to 0.043700, but changed 107/700 policy actions and lost to model-only on all 20 paired episodes (mean paired outcome delta -0.005956; 95% interval [-0.008390, -0.003523]).
+- Changed dynamics: prediction MAE improved 4.9%, but memory-assisted policy lost to model-only on all 8 episodes where its action sequence differed (4 additional ties).
+- Alternate sensor mapping: prediction MAE worsened 2.9%; memory-assisted policy beat model-only on 2/12 episodes and lost on 9/12.
+- Therefore memory helps held-out prediction on the base distribution, but has not improved planning and is not robust to transfer. The next increment is action-level memory utility gating with a fresh calibration/validation/test split.
+- CPU/RAM, query cost and latency profiling remain open.
+- Do not retune on final test seeds. Do not mark the performance gate complete or merge without further evidence and explicit user approval.

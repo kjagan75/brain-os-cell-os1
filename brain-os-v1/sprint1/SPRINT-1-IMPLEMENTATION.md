@@ -146,4 +146,60 @@ Status: partial implementation and regression validation passed; the performance
 - Changed-dynamics and changed-sensor tests are synthetic transfer tests, not evidence of real-world generalisation.
 - If the frozen configuration abstains or loses to model-only, report the negative result; do not retune on final test seeds.
 
-Status: implementation added; awaiting exact-head CI and experiment artifacts. Do not mark the performance gate complete until results are inspected.
+### Frozen configuration and final evidence
+
+Seed partitions are disjoint:
+- Calibration memory: 13000–13007 (320 stored transitions).
+- Calibration queries: 13100–13107.
+- Validation: 13200–13207.
+- Untouched same-dynamics test: 13300–13319.
+- Changed-dynamics test: 13400–13411.
+- Alternate-sensor test: 13500–13511.
+
+81 candidates were ranked on calibration queries; the top 12 were compared on validation. The selected configuration was frozen before any final test:
+- Latent state weights: [1, 1]
+- Action-distance weight: 0.05
+- Maximum retrieval radius: 0.45
+- Kernel bandwidth: 0.08
+- Maximum retrieved episodes: 5
+
+Validation MAE: model-only 0.084556; memory-assisted 0.041400.
+
+### Untouched same-dynamics prediction and policy results
+
+Prediction, 800 transitions across 20 seeds:
+- Model-only MAE: 0.081450.
+- Memory-assisted MAE: 0.043700 (46.3% lower error).
+- Mean retrieved episodes per transition: 4.904.
+
+Paired goal-control evaluation, 20 seeds × 35 steps = 700 environment actions per policy:
+- Mean goal-distance improvement: memory 1.220347; model-only 1.226303; random 0.836077.
+- Memory changed 107/700 decisions, affecting all 20 episodes; memory was active in 690/700 steps.
+- Memory beat random on 20/20 episodes, but beat model-only on 0/20.
+- Mean paired memory-minus-model improvement: -0.005956; 95% paired t interval [-0.008390, -0.003523].
+
+Interpretation: retrieval materially improves one-step prediction on this held-out distribution and changes action choices, but those changes slightly and consistently reduce task improvement versus the model-only controller. Prediction gains have not translated into better planning.
+
+### Changed-dynamics and sensor-mapping stress tests
+
+Changed dynamics (12 seeds × 35 steps):
+- Prediction MAE: model-only 0.132778; memory 0.126252 (4.9% lower error).
+- Mean goal improvement: memory 1.000160; model-only 1.224634; random 1.088492.
+- Memory changed 106/420 action decisions across 8/12 episodes; it beat model-only in 0/12 episodes (4 ties, 8 losses).
+- Mean paired memory-minus-model improvement: -0.224474; 95% interval [-0.339821, -0.109127].
+
+Alternate sensor mapping (12 seeds × 35 steps):
+- Prediction MAE: model-only 0.127897; memory 0.131648 (2.9% worse).
+- Mean goal improvement: memory 1.295004; model-only 1.374375; random 0.833970.
+- Memory changed 209/420 action decisions across 11/12 episodes; it beat model-only in 2/12 episodes (1 tie, 9 losses).
+- Mean paired memory-minus-model improvement: -0.079371; 95% interval [-0.132008, -0.026733].
+
+These are bounded synthetic stress tests. Changed-dynamics prediction improves slightly but control deteriorates; alternate sensor mapping worsens both memory prediction and memory-assisted control. This does not establish robust transfer.
+
+### Exact-head validation
+- BRAIN-OS CI #49087021950: success, including all 9 Sprint 1 tests and the full end-to-end runner/evidence artifact.
+- E2E Research Validation #49087021986: success; all eight E2E-4 through E2E-10 test suites and benchmark evidence passed.
+- Final implementation commit: 3720b7f2bab912d28a75d8f68c579a0235be4dd0.
+
+### Decision and next step
+Sprint 1.1.1 is implemented and its evaluation protocol passed CI, but the memory-to-planning acceptance gate has NOT passed. The next increment should be action-level memory gating/utility calibration, trained only on a separate action-calibration split and frozen before another untouched paired policy test. Do not retune on these final seeds. Preserve the current result as a negative control and keep the PR draft/unmerged.
