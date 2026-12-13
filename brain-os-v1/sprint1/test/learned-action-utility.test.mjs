@@ -9,7 +9,7 @@ import { ActionUtilityModel, collectActionUtilityExperience, runLearnedActionUti
 
 test("learned action utility estimates observed goal improvement with uncertainty", () => {
   const rows = [];
-  for (let i = 0; i < 12; i++) rows.push({ z: [0.01 * i, 0], action: 0.5, utility: 0.1 + i * 0.001 });
+  for (let i = 0; i < 24; i++) rows.push({ z: [0.01 * i, 0], action: 0.5, utility: 0.1 + i * 0.001 });
   const model = new ActionUtilityModel(rows, { minEffectiveSupport: 2 });
   const estimate = model.estimate([0.04, 0], 0.5);
   assert.equal(estimate.supported, true);
