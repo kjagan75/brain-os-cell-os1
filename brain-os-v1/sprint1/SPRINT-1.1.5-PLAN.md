@@ -1,6 +1,6 @@
 # Sprint 1.1.5 — Value representation and uncertainty decomposition
 
-Status: Sprint 1.1.5-A diagnostic implemented and wired into the Sprint 1 runner; automated tests added. Exact-head execution, retained JSON evidence review and CI/E2E validation are pending. Sprint 1.1.4 remains a valid diagnostic milestone, not a planner improvement. Keep PR #135 draft/open and keep model-only planning authoritative.
+Status: Sprint 1.1.5-A is implemented and its exact-head CI/E2E plus retained JSON evidence were inspected and accepted. Sprint 1.1.5-B implementation is now wired into the runner with automated tests; exact-head CI/E2E and full-artifact review are pending. Sprint 1.1.4 remains a diagnostic milestone, not a planner improvement. Keep PR #135 draft/open and model-only planning authoritative.
 
 ## Research question
 
@@ -152,3 +152,31 @@ Implementation added on the existing Sprint 1 branch:
 - Automated tests cover fixed-seed reproducibility, repeated continuation seed uniqueness, finite/non-negative variance, output counts and invalid input rejection.
 
 Status: implementation committed; exact-head CI/E2E and full runner artifact have not yet been inspected. No numerical target-variance result is claimed until that run completes.
+
+
+## Sprint 1.1.5-B — state/action representation diagnostic
+
+Implementation scope:
+- Added `src/state-action-representation-diagnostic.mjs` and wired its complete result into `src/run.mjs`.
+- Candidate 1: the existing two-dimensional latent quadratic basis, fitted separately for each discrete action (baseline matching the current per-action ridge form).
+- Candidate 2: goal-relative displacement, curvature, radial-distance and radial interaction features, also fitted separately per action.
+- Candidate 3: one pooled action-conditioned representation with explicit first-action and state/action interaction features.
+- All feature standardisation is fitted on training seeds only; ridge regularisation excludes the intercept.
+- Candidate selection uses only the selection partition. The selected candidate is refit on training seeds, then all three candidates and the selected model are evaluated on the untouched partition.
+- A predeclared feature-group ablation is reported on the untouched diagnostic split as predictive association, not causal attribution.
+- The diagnostic uses public observations encoded by the existing learned representation. It does not read hidden simulator state, change the existing value estimator, modify the planner or change action selection.
+
+Seed protocol:
+- Training: 16000–16031 (32 seeds).
+- Model selection: 16100–16115 (16 seeds).
+- Untouched evaluation: 16200–16223 (24 seeds).
+- These partitions are mutually disjoint and do not reuse Sprint 1.1.5-A diagnostic seeds 14000–14023.
+- Each seed produces six-step discounted goal-distance-reduction targets from 80 uniformly exploratory transitions; target horizon and discount remain fixed at 6 and 0.85.
+
+Interpretation guardrails:
+- Goal-relative coordinates are an affine re-expression of the latent coordinates for a fixed goal; quadratic terms may therefore be algebraically redundant. The added radial terms are the explicit test of whether goal-distance structure helps.
+- The action-conditioned model is pooled across actions, unlike the action-specific baseline; its performance must be interpreted alongside parameter count and per-action MAE.
+- No representation is promoted based on untouched results. The untouched partition is evaluation-only.
+- This is a finite-horizon synthetic value-prediction diagnostic. It does not establish improved planning, real-world transfer, autonomous representation discovery or AGI.
+
+Status: implementation committed to the Sprint 1 branch; exact-head tests, CI/E2E and retained runner artifact inspection are pending.
