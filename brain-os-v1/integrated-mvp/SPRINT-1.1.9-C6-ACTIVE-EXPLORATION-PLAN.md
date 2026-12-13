@@ -68,6 +68,18 @@ Gate: published scaling curves and a practical minimum hardware profile supporte
 ### C.6.6 — Independent methodology audit
 Audit data leakage, threshold tuning, seed separation, paired budgets, policy fairness, novelty calibration, hypothesis selection, repeated-seed dependence, frozen writes, persistence, confidence intervals and resource measurement.
 
+## Implementation status (C.6 delivery)
+
+All six planned work packages now have code, tests and a reproducible CI benchmark:
+- C.6.1: `src/active-exploration.mjs` — calibrated open-set novelty detector.
+- C.6.2: Bayesian expected-information-gain policy, predictive-uncertainty baseline and seeded random baseline.
+- C.6.3: `src/causal-experiment-designer.mjs` — matched interventions, posterior updates, provenance and persistence.
+- C.6.4: paired held-out causal-program identification across 80 untouched task seeds.
+- C.6.5: CPU, wall-time, RSS, heap and serialized-size measurements.
+- C.6.6: independent machine-readable audit and retained CI artifact.
+
+See `SPRINT-1.1.9-C6-COMPLETION-REPORT.md` for interpretation boundaries. The CI benchmark, not this status statement, determines whether the empirical acceptance gates pass.
+
 ## Exit criteria
 
 C.6 is complete only when:

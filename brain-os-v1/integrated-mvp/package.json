@@ -23,6 +23,9 @@
     "test:phase-c5-3": "node --test test/phase-c5-3-unlabelled-causal-discovery.test.mjs",
     "test:phase-c5-4": "node --test test/phase-c5-4-compositional-planner.test.mjs",
     "benchmark:phase-c5": "node bench/phase-c5-compositional-benchmark.mjs",
-    "audit:phase-c5": "node bench/phase-c5-audit.mjs"
+    "audit:phase-c5": "node bench/phase-c5-audit.mjs",
+    "test:phase-c6": "node --test test/phase-c6-active-exploration.test.mjs test/phase-c6-causal-experiment.test.mjs",
+    "benchmark:phase-c6": "node bench/phase-c6-active-learning.mjs",
+    "audit:phase-c6": "node bench/phase-c6-audit.mjs"
   }
 }
