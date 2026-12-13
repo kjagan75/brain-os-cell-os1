@@ -334,3 +334,12 @@ See `SPRINT-1.1.5-E-PLAN.md` for the preregistered staged plan.
 - Added a separate E1.1 experiment: fit an affine alternate-to-base latent alignment using paired observation streams on a dedicated calibration partition, with identical seeded actions and no hidden-state access.
 - Keep the frozen candidate and production estimator unchanged; evaluate alignment on fresh disjoint seeds and independently recalibrate both estimators.
 - E2 shadow and E3 policy evaluation remain blocked until exact-head E1.1 prediction and uncertainty gates pass.
+
+
+### E1.1 exact-head verification (13 Dec 2026)
+
+- Exact head `5188ba228dfc560c5fc61f4b67803be7f0c8dc78`: BRAIN-OS CI #49116086769 and E2E Research Validation #49116086760 both succeeded. E1.1, E1, full Sprint 1 integration/restart, and all eight E2E suites passed.
+- E1.1 artifact ID `16676847695`; held-out paired affine alignment reduced the frozen candidate's alternate-sensor MAE/RMSE from 0.220298/0.284099 to 0.118731/0.150769. Aligned candidate beat production by paired MAE delta -0.004410 (95% CI [-0.007250,-0.001336]) and RMSE delta -0.003796 ([-0.006822,-0.000423]).
+- Aggregate held-out coverage was 88.96% candidate vs 90.00% production. Some action/region subgroups remain around 86.70%; conditional uncertainty calibration remains open.
+- E1.1 validates paired affine normalization only for this synthetic linear sensor transformation. Unpaired/nonlinear sensor shift is untested. E2/E3 remain blocked. No production estimator or action-selection changes.
+- Next: E1.2 conditional calibration using fresh calibration and untouched confirmatory seed partitions, frozen before test.
