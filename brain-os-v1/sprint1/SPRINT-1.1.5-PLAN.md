@@ -272,3 +272,11 @@ Decision: Sprint 1.1.5-C implementation and exact-head automated validation pass
 - Report correction-only and fresh replication results separately; do not combine the old and new evaluation seeds.
 - A passing corrected alternate-observation result is necessary for the earlier transfer claim to be considered, but it does not establish real-world transfer.
 - Keep the production estimator unchanged pending a separate review.
+
+
+### C.1 exact-head validation follow-up (13 Dec 2026)
+- Corrected alternate-observation goal-reference mapping and added the non-origin regression assertion. The focused goal-relative tests passed in CI.
+- E2E Research Validation run #49111478970 succeeded (all eight E2E suites); its artifact is historical E2E evidence and does not contain the Sprint 1 C.1 replication.
+- BRAIN-OS CI run #49111478938 failed in the pre-existing full-runner integration test: 23/24 tests passed, while `repeated-rollout-target-variance.test.mjs` hit its hard-coded 120-second child-process timeout. The failure was ETIMEDOUT, not an assertion failure in the new goal-reference test.
+- The full runner now performs both the original C evaluation and fresh C.1 replication; the runner integration-test timeout is increased to 300 seconds and now asserts the independent seed partitions are present in JSON. The Sprint 1 CI job has a 10-minute limit.
+- C.1 replication remains unverified until the next exact-head Sprint 1 runner artifact is uploaded and independently inspected. No estimator promotion.
