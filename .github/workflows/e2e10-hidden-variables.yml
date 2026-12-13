@@ -31,6 +31,9 @@ jobs:
         run: |
           mkdir -p evidence
           node src/benchmark.mjs | tee evidence/benchmark-summary.json
+      - name: Held-out validation and statistical reporting
+        working-directory: brain-os-v1/e2e10
+        run: node src/validation.mjs | tee evidence/held-out-validation.json
       - name: Retain evidence
         uses: actions/upload-artifact@v4
         with:
