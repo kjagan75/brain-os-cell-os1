@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { ACTIONS } from "./keylock-world.mjs";
+import { SharedTransitionModel, restoreSharedTransitionModel } from "./cross-layout-model.mjs";
 
 const keyOf=(x,y)=>x+","+y;
 const cellKey=(worldId,x,y)=>worldId+"|"+keyOf(x,y);
@@ -18,9 +19,9 @@ export class BrainOS {
     this.loadState=this.db.prepare("SELECT payload FROM brain_state WHERE id=1");
     this.insertExperience=this.db.prepare("INSERT INTO experiences(episode,step,payload) VALUES(?,?,?)");
     this.countExperiences=this.db.prepare("SELECT COUNT(*) AS n FROM experiences");
-    this.map=new Map(); this.transitions=new Map(); this.episode=0;
+    this.map=new Map(); this.transitions=new Map(); this.sharedModel=new SharedTransitionModel(); this.episode=0;
     const saved=this.loadState.get();
-    if(saved){const s=JSON.parse(saved.payload);this.map=new Map(s.map);this.transitions=new Map(s.transitions);this.episode=s.episode??0;}
+    if(saved){const s=JSON.parse(saved.payload);this.map=new Map(s.map);this.transitions=new Map(s.transitions);this.sharedModel=s.sharedModel?restoreSharedTransitionModel(s.sharedModel):new SharedTransitionModel();this.episode=s.episode??0;}
   }
   observe(observation) {
     const id=observation.worldId??"default";
@@ -36,8 +37,11 @@ export class BrainOS {
   }
   predict(observation,action) {
     const row=this.transitions.get(this.stateKey(observation)+"|"+action);
-    return row?{supported:true,next:row.next,count:row.count,uncertainty:1/(1+row.count)}:
-      {supported:false,next:null,count:0,uncertainty:1};
+    if(row)return {supported:true,next:row.next,count:row.count,uncertainty:1/(1+row.count),source:"episode"};
+    const shared=this.sharedModel.predict(observation,action);
+    if(!shared.supported)return {supported:false,next:null,count:0,uncertainty:1,source:"none"};
+    const [forward,right]=shared.outcome.relativeDelta,[ax,ay]=delta[action],rx=-ay,ry=ax;
+    return {supported:true,next:{position:[observation.position[0]+ax*forward+rx*right,observation.position[1]+ay*forward+ry*right],hasKey:shared.outcome.hasKey},count:shared.count,uncertainty:shared.uncertainty,source:"shared"};
   }
   knownPath(start,target,hasKey,worldId="default") {
     const queue=[keyOf(...start)],previous=new Map([[queue[0],null]]),via=new Map(),targetKey=keyOf(...target);
@@ -61,9 +65,11 @@ export class BrainOS {
       if(item.actions.length>=maxDepth)continue;
       const pseudo={...observation,position:item.state.position,hasKey:item.state.hasKey};
       for(const action of ACTIONS){
-        const prediction=this.predict(pseudo,action);
-        if(!prediction.supported)continue;
-        const next=prediction.next,nextKey=JSON.stringify(next);
+        // Rollouts require an episode-local transition observed from this exact world state.
+        // Shared relational predictions are not future observations.
+        const local=this.transitions.get(this.stateKey(pseudo)+"|"+action);
+        if(!local)continue;
+        const next=local.next,nextKey=JSON.stringify(next);
         if(seen.has(nextKey))continue;
         seen.add(nextKey);queue.push({state:next,actions:[...item.actions,action]});
       }
@@ -87,6 +93,21 @@ export class BrainOS {
       if(target){
         const plan=this.modelPath(observation,target,{requireKey:!hasKey});
         if(plan?.actions.length)return {action:plan.actions[0],reason:"learned-model-multi-step",modelHorizon:plan.actions.length,informationGain:this.informationGain(observation,plan.actions[0])};
+        // Shared relational predictions are one-step priors, never synthetic future observations.
+        const sharedCandidates=ACTIONS.map(action=>{
+          const prediction=this.sharedModel.predict(observation,action);
+          if(!prediction.supported)return null;
+          const [forward,right]=prediction.outcome.relativeDelta,[ax,ay]=delta[action],rx=-ay,ry=ax;
+          const next=[position[0]+ax*forward+rx*right,position[1]+ay*forward+ry*right];
+          const visible=observation.visible.find(cell=>cell.x===next[0]&&cell.y===next[1]);
+          if(visible?.type==="wall"||(visible?.type==="door"&&!hasKey))return null;
+          const beforeDistance=Math.abs(target[0]-position[0])+Math.abs(target[1]-position[1]);
+          const afterDistance=Math.abs(target[0]-next[0])+Math.abs(target[1]-next[1]);
+          const picksKey=!hasKey&&visible?.type==="key";
+          return {action,next,score:beforeDistance-afterDistance+(picksKey?100:0)};
+        }).filter(candidate=>candidate&&candidate.score>0)
+          .sort((a,b)=>b.score-a.score||ACTIONS.indexOf(a.action)-ACTIONS.indexOf(b.action));
+        if(sharedCandidates.length)return {action:sharedCandidates[0].action,reason:"shared-model-one-step-prior",modelHorizon:1,informationGain:this.informationGain(observation,sharedCandidates[0].action)};
       }
     }
     if(policy!=="random"&&!hasKey&&knownKey){
@@ -128,18 +149,19 @@ export class BrainOS {
   learn(before,action,after,episode,step) {
     const prediction=this.predict(before,action),k=this.stateKey(before)+"|"+action,old=this.transitions.get(k);
     const next={position:after.position,hasKey:after.hasKey},consistent=old?same(old.next,next):true;
+    if(!this.sharedModel.frozen)this.sharedModel.learn(before,action,after);
     this.transitions.set(k,{next,count:(old?.count??0)+1,consistent:old?old.consistent&&consistent:true});
     const trace={before:{position:before.position,hasKey:before.hasKey},action,prediction,actual:next,
       predictionCorrect:prediction.supported?same(prediction.next,next):null,transitionConsistent:consistent};
     this.insertExperience.run(episode,step,JSON.stringify(trace));return trace;
   }
-  persist(){this.saveState.run(JSON.stringify({schemaVersion:2,map:[...this.map],transitions:[...this.transitions],episode:this.episode}));}
+  persist(){this.saveState.run(JSON.stringify({schemaVersion:3,map:[...this.map],transitions:[...this.transitions],sharedModel:this.sharedModel.snapshot(),episode:this.episode}));}
   runEpisode(world,{maxSteps=100,episode=this.episode+1,policy="learned"}={}) {
     let observation=world.observe(),done=false;const trace=[];this.observe(observation);
     for(let step=0;step<maxSteps&&!done;step++){
       const decision=this.chooseAction({...observation,stepIndex:step,worldSeed:world.seed},{policy});
       const result=world.step(decision.action),after=result.observation;
-      const learned=this.learn(observation,decision.action,after,episode,step);this.observe(after);
+      const learned=this.learn(observation,decision.action,{...after,done:result.done},episode,step);this.observe(after);
       trace.push({step,decision,learned,reward:result.reward,position:after.position,hasKey:after.hasKey});
       observation=after;done=result.done;
     }
@@ -150,6 +172,7 @@ export class BrainOS {
       discoveredCells:[...this.map.keys()].filter(k=>k.startsWith((observation.worldId??"default")+"|")).length,
       learnedTransitions:this.transitions.size,modelDrivenDecisions:modelDriven,totalInformationGain:informationGain,trace};
   }
+  freezeSharedModel(){this.sharedModel.freeze();this.persist();return this.sharedModel.snapshot();}
   get experienceCount(){return Number(this.countExperiences.get().n);}
   close(){this.persist();this.db.close();}
 }
