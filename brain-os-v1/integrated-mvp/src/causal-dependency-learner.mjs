@@ -1,10 +1,5 @@
 const clone = value => JSON.parse(JSON.stringify(value));
-const stable = value => JSON.stringify(value, Object.keys(value ?? {}).sort());
 const valueKey = value => JSON.stringify(value ?? null);
-
-function objectMap(observation) {
-  return new Map((observation?.objects ?? []).map(object => [object.entityId, object]));
-}
 
 function featureRows(record) {
   const grouped = new Map();
@@ -20,7 +15,7 @@ function featureRows(record) {
 }
 
 function targetStateKey(record) {
-  return valueKey(record.targetState ?? {});
+  return JSON.stringify({ state: record.targetState ?? {}, node: record.targetNode ?? null });
 }
 
 function baseSignature(record, excluded) {
@@ -28,7 +23,7 @@ function baseSignature(record, excluded) {
     .filter(row => !excluded.has(row.key))
     .map(row => [row.key, row.value])
     .sort((a,b) => a[0].localeCompare(b[0]));
-  return JSON.stringify({ targetType: record.objectType, verb: record.verb, targetState: record.targetState, rows });
+  return JSON.stringify({ targetType: record.objectType, targetNode: record.targetNode ?? null, verb: record.verb, targetState: record.targetState, rows });
 }
 
 function combinations(items, maxSize) {
@@ -96,7 +91,7 @@ export class CausalDependencyLearner {
           const values = selected.map(key => rows.find(row => row.key === key)?.value ?? []);
           const base = baseSignature(record, excluded);
           const stratumKey = base + '|' + JSON.stringify(values);
-          if (!strata.has(stratumKey)) strata.set(stratumKey, { base, values, rows, records: [] });
+          if (!strata.has(stratumKey)) strata.set(stratumKey, { base, values, records: [] });
           strata.get(stratumKey).records.push(record);
         }
         const byBase = new Map();
@@ -168,11 +163,11 @@ export class CausalDependencyLearner {
 
   freeze() {
     this.frozen = true;
-    return Object.freeze({ schemaVersion: 1, options: clone(this.options), records: clone(this.records), model: this.infer() });
+    return Object.freeze({ schemaVersion: 2, options: clone(this.options), records: clone(this.records), model: this.infer() });
   }
 
   static restore(snapshot) {
-    if (snapshot?.schemaVersion !== 1 || !Array.isArray(snapshot.records)) throw new TypeError('Invalid causal learner snapshot');
+    if (![1,2].includes(snapshot?.schemaVersion) || !Array.isArray(snapshot.records)) throw new TypeError('Invalid causal learner snapshot');
     const learner = new CausalDependencyLearner(snapshot.options);
     learner.records = clone(snapshot.records);
     learner.frozen = true;
@@ -180,6 +175,6 @@ export class CausalDependencyLearner {
   }
 
   snapshot() {
-    return { schemaVersion: 1, options: clone(this.options), records: clone(this.records), frozen: this.frozen };
+    return { schemaVersion: 2, options: clone(this.options), records: clone(this.records), frozen: this.frozen };
   }
 }
