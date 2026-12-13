@@ -398,3 +398,14 @@ The first exact-head CI run (#49111478938) failed because the existing runner su
 - Candidate and production support rates matched exactly, so the candidate did not extend support. Candidate aggregate calibration was 90.05% on the calibration partition, but held-out coverage degraded under transfer (78.56% changed dynamics; 63.78% alternate observations).
 - E1 gate failed. No production changes. E2/E3 blocked.
 - Next: E1.1 diagnose sensor-shift representation and uncertainty-transfer failure on fresh seeds. Frozen E1 candidate remains unchanged.
+
+
+
+## Sprint 1.1.5-E1.1 — sensor-shift normalization (implementation pending validation)
+
+- Identified a plausible representation-shift mechanism: the goal was re-encoded for alternate sensors, but the alternate observations still pass through a PCA basis learned on base-sensor observations. The candidate's goal-relative features are therefore not guaranteed to be invariant to the sensor mapping.
+- Added an isolated affine calibration experiment mapping alternate latent observations into the base latent coordinate system. The mapping is fitted only from paired base/alternate observation streams under identical seeded actions; the learner does not access hidden simulator state.
+- The frozen 10-feature candidate (ridge 0.1) and production local-kernel estimator are trained on the same base-sensor rows. Both receive independent uncertainty calibration on paired alternate-sensor seeds.
+- New partitions: training 19500–19531; alignment 19600–19615; calibration 19700–19723; validation 19800–19815; untouched test 19900–19923.
+- Added an exact-head CI evidence job, deterministic tests, and retained JSON artifact. CI/E2E and artifact inspection are pending.
+- No production estimator, planner, memory gate, or action-selection change. E2/E3 remain blocked.
