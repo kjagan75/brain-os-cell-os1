@@ -143,11 +143,11 @@ function calibrateMultiplier(model,rows,targetCoverage=0.9){
   for(const r of rows){
     const e=model.estimate(r.z,r.action);
     if(!e.supported||!Number.isFinite(e.standardError))continue;
-    ratios.push(Math.abs(r.value-e.mean)/Math.max(e.standardError,0.01));
+    ratios.push(Math.abs(r.value-e.mean)/Math.max(e.standardError,1e-8));
     supported.push({error:Math.abs(r.value-e.mean),se:e.standardError});
   }
   const multiplier=quantile(ratios,targetCoverage);
-  const covered=supported.filter(x=>x.error<=multiplier*Math.max(x.se,0.01)).length;
+  const covered=supported.filter(x=>x.error<=multiplier*Math.max(x.se,1e-8)).length;
   return {multiplier,targetCoverage,empiricalCoverage:supported.length?covered/supported.length:0,
     supportedCalibrationSamples:supported.length,totalCalibrationSamples:rows.length,
     supportRate:supported.length/Math.max(1,rows.length)};
