@@ -1,8 +1,9 @@
 import { normal } from "./rng.mjs";
 
-// One explicitly assigned intervention. Hidden variables remain simulator-internal.
+// One explicitly assigned dose intervention. Hidden variables remain simulator-internal.
+// E2E-10's +/-1 actions remain unchanged; E2E-10.3 adds the neutral dose 0 as a candidate.
 export function observeInterventionAtX(rng, world, x, condition) {
-  if (x !== -1 && x !== 1) throw new RangeError("Intervention x must be -1 or +1");
+  if (x !== -1 && x !== 0 && x !== 1) throw new RangeError("Intervention x must be -1, 0, or +1");
   const u=normal(rng), ey=normal(rng)*0.35;
   let y;
   if(world==="DIRECT") y=1.2*x+ey;
