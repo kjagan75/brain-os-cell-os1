@@ -8,7 +8,7 @@ check('correct stage and schema',report.stage==='C.6'&&report.schemaVersion===1)
 check('novelty training/evaluation separation',!report.partitions.representationTrainingSeeds.includes(report.partitions.noveltyEvaluationSeed));
 check('80 unique held-out seeds',report.pairedTaskCount===80&&new Set(report.partitions.heldOutTaskSeeds).size===80);
 check('same paired seeds for all policies',Object.values(report.policies).every(p=>p.tasks===80)&&Array.isArray(report.pairedOutcomes)&&report.pairedOutcomes.length===80&&new Set(report.pairedOutcomes.map(t=>t.seed)).size===80);
-check('paired policies face identical hidden programs',report.pairedOutcomes.every(t=>t.evaluatorProgram&&t.active.actions<=report.actionBudget&&t.random.actions<=report.actionBudget&&t.uncertainty.actions<=report.actionBudget));
+check('paired policies face identical hidden programs',report.pairedOutcomes.every(t=>t.evaluatorProgram===t.randomEvaluatorProgram&&t.evaluatorProgram===t.uncertaintyEvaluatorProgram&&t.active.actions<=report.actionBudget&&t.random.actions<=report.actionBudget&&t.uncertainty.actions<=report.actionBudget));
 check('active policy transfers its inferred two-step plan',report.policies.active.transferRate===report.policies.active.identificationRate&&report.policies.active.transferRate>report.policies.random.transferRate);
 check('equal action budget',report.actionBudget===2);
 check('active policy success exceeds random',report.policies.active.successRate>report.policies.random.successRate);
@@ -17,6 +17,7 @@ check('paired intervals are finite',Number.isFinite(report.pairedComparisons.act
 check('novelty false-positive and miss rates reported',Number.isFinite(report.novelty.falseNovelty)&&Number.isFinite(report.novelty.missedNovelty));
 check('frozen model identity preserved',report.frozenModelHash===report.postEvaluationModelHash);
 check('resource measurements present',report.resource.elapsedMs>=0&&report.resource.modelBytes>0&&report.resource.evidenceBytes>0&&report.resource.peakRssBytes>0);
+check('sensor and hypothesis scaling sweeps present',report.scaling?.sensor?.length===16&&report.scaling?.hypotheses?.length===12);
 check('limitations explicitly documented',Array.isArray(report.limitations)&&report.limitations.length>=5);
 const result={stage:'C.6.6',passed:checks.filter(c=>c.passed).length,total:checks.length,checks,limitations:report.limitations};
 console.log(JSON.stringify(result,null,2));
