@@ -57,3 +57,12 @@ test('M15.2 selector prefers a complete supported plan and exposes coverage diag
   assert.ok(diagnostics.unknownMapEdges>0);
   assert.equal(agent.lastActionWasFrontier,true);
 });
+
+test('M15.2 does not repeat a transition probe when the validation model cannot learn',()=>{
+  const {agent,observation}=fixture({missing:[['.',false,'right']]});
+  const first=chooseCoverageProbe(agent,observation);
+  assert.equal(first.selected.kind,'missing-transition');
+  const excluded=new Set([first.selected.probeKey]);
+  const second=chooseCoverageProbe(agent,observation,{excludedProbes:excluded});
+  assert.equal(second.selected,null);
+});
