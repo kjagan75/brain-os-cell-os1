@@ -44,6 +44,12 @@ export class GenericCognitiveAgent {
     }
     return null;
   }
+  learnFromOutcome(taskType, seed, state, action, nextState) {
+    this.upsertTransition.run(stateKey(state), action, JSON.stringify(nextState));
+    this.insertExperience.run(taskType, seed, state.step,
+      JSON.stringify(state), action, JSON.stringify(nextState), nextState.done ? 1 : 0);
+  }
+
   cycle(environment, { maxDepth = 30 } = {}) {
     const state = environment.observe();
     if (state.done) return { acted: false, stopReason: 'goal-reached', state };
@@ -53,9 +59,7 @@ export class GenericCognitiveAgent {
     if (!action) return { acted: false, stopReason: 'no-unknown-action', state };
     environment.step(action);
     const nextState = environment.observe();
-    this.upsertTransition.run(stateKey(state), action, JSON.stringify(nextState));
-    this.insertExperience.run(environment.taskType, environment.seed, state.step,
-      JSON.stringify(state), action, JSON.stringify(nextState), nextState.done ? 1 : 0);
+    this.learnFromOutcome(environment.taskType, environment.seed, state, action, nextState);
     return { acted: true, action, planned: Boolean(plan), observed: nextState, goalReached: nextState.done };
   }
   get experienceCount() { return this.db.prepare('SELECT COUNT(*) AS count FROM generic_task_experiences').get().count; }
