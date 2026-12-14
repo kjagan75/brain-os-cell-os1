@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   KeyLockAgent, KeyLockEnvironment, exploreEpisode, solveEpisode,
-  randomBaseline, greedyGoalBaseline, noLearningBaseline, evaluateFrozenModel, runBenchmark, createKeyLockLayout
+  randomBaseline, greedyGoalBaseline, noLearningBaseline, shortestPathBaseline, evaluateFrozenModel, runBenchmark, createKeyLockLayout
 } from '../src/key-lock.mjs';
 
 function temporaryDatabase(run) {
@@ -113,6 +113,15 @@ test('SQLite restart restores learned transition support and a later process can
   });
 });
 
+test('full-information BFS oracle solves held-out layouts and returns a shortest valid route', () => {
+  for (let seed = 1001; seed <= 1020; seed++) {
+    const result = shortestPathBaseline(seed, 80);
+    assert.equal(result.success, true, 'oracle should solve seed ' + seed);
+    assert.equal(result.steps, result.optimalPathLength);
+    assert.ok(result.steps > 0 && result.steps <= 80);
+  }
+});
+
 test('learned model planner beats random action selection on a paired held-out suite', () => {
   temporaryDatabase(databasePath => {
     const agent = new KeyLockAgent(databasePath);
@@ -123,11 +132,13 @@ test('learned model planner beats random action selection on a paired held-out s
     const learned = [];
     const random = [];
     const greedy = [];
+    const oracle = [];
     for (let i = 0; i < 20; i++) {
       const seed = 1001 + i;
       learned.push(solveEpisode(restored, seed, 80));
       random.push(randomBaseline(seed, 80));
       greedy.push(greedyGoalBaseline(seed, 80));
+      oracle.push(shortestPathBaseline(seed, 80));
     }
     const learnedRate = learned.filter(row => row.success).length / learned.length;
     const randomRate = random.filter(row => row.success).length / random.length;
@@ -135,6 +146,9 @@ test('learned model planner beats random action selection on a paired held-out s
     assert.ok(learnedRate > randomRate, `learned ${learnedRate}, random ${randomRate}`);
     assert.ok(learnedRate > greedyRate, `learned ${learnedRate}, greedy ${greedyRate}`);
     assert.ok(learnedRate >= 0.85, `held-out learned success rate ${learnedRate}`);
+    assert.equal(oracle.filter(row => row.success).length, 20);
+    assert.ok(learned.every((row, index) => !row.success || row.steps >= oracle[index].steps),
+      'learned path cannot beat the full-information shortest-path oracle on this deterministic world');
     restored.close();
   });
 });
@@ -149,6 +163,10 @@ test('benchmark reports per-episode outcomes and restart evidence', () => {
     assert.equal(report.evaluation.randomEpisodes.length, 5);
     assert.equal(report.evaluation.greedyGoalEpisodes.length, 5);
     assert.equal(report.evaluation.noLearningEpisodes.length, 5);
+    assert.equal(report.evaluation.shortestPathEpisodes.length, 5);
+    assert.equal(report.evaluation.shortestPathSuccessRate, 1);
+    assert.equal(report.evaluation.learnedVsShortestPath.pairedEpisodes, 5);
+    assert.equal(report.baselineDisclosure.shortestPath.includes('Full-information BFS'), true);
     assert.equal(report.evaluation.noLearningSuccessRate, 0);
     assert.deepEqual(report.seedPartitions.decisionEvaluation, { first: 1001, last: 1005 });
     assert.ok(report.uncertainty.samples > 0);
