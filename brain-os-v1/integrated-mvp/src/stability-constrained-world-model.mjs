@@ -102,7 +102,7 @@ export class StabilityConstrainedWorldModel{
  }
 }
 function quantile(xs,q){const a=[...xs].sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.max(0,Math.ceil(q*a.length)-1))]??0;}
-function fitRiskCalibration(byH,{coverage=.90,bins=4,maxRadiusMultiplier=3}={}){
+function fitRiskCalibration(byH,{coverage=.95,bins=4,maxRadiusMultiplier=3}={}){
  const fitted={};for(const h of HORIZONS){const d=byH[h],pairs=d.residuals.map((residual,i)=>({residual,risk:d.risks[i]})).filter(x=>Number.isFinite(x.residual)&&Number.isFinite(x.risk));
   if(pairs.length<20)throw new Error("insufficient independent calibration episodes");
   const edges=Array.from({length:bins-1},(_,i)=>quantile(pairs.map(x=>x.risk),(i+1)/bins)),global=quantile(pairs.map(x=>x.residual),coverage),cap=Math.max(global,global*maxRadiusMultiplier);
