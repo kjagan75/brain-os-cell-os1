@@ -1,4 +1,5 @@
 import { GoalSpecification } from './goal-spec.mjs';
+import { KeyLockTaskAdapter } from './task-adapter.mjs';
 
 /**
  * Executes a declarative goal through the shared cognitive loop.
@@ -87,7 +88,8 @@ export class GoalDirectedExecutor {
   execute(environment, {
     goalId = `key-lock:${environment.seed}`,
     maxSteps = 80,
-    goalSpec = undefined
+    goalSpec = undefined,
+    taskAdapter = new KeyLockTaskAdapter()
   } = {}) {
     const specification = goalSpec instanceof GoalSpecification
       ? goalSpec : new GoalSpecification(goalSpec);
@@ -105,24 +107,24 @@ export class GoalDirectedExecutor {
 
     let steps = existing.steps;
     let stopReason = null;
-    let observation = environment.observe();
+    let observation = taskAdapter.observe(environment);
     while (!specification.isComplete(observation) && steps - existing.steps < maxSteps) {
       const subgoal = specification.activeSubgoal(observation);
-      const result = this.cognitive.cycle(environment);
+      const result = this.cognitive.cycle(environment, { adapter: taskAdapter });
       if (!result.acted) {
         stopReason = result.stopReason ?? 'planner-stopped';
         this.insertProgress.run(
-          goalId, steps, subgoal, null, JSON.stringify(observation.position),
-          observation.hasKey ? 1 : 0, observation.done ? 1 : 0, JSON.stringify({ stopReason })
+          goalId, steps, subgoal, null, JSON.stringify(taskAdapter.progressState(observation).position),
+          taskAdapter.progressState(observation).carrying ? 1 : 0, taskAdapter.progressState(observation).complete ? 1 : 0, JSON.stringify({ stopReason })
         );
         break;
       }
       steps++;
-      observation = environment.observe();
+      observation = taskAdapter.observe(environment);
       const nextSubgoal = specification.activeSubgoal(observation);
       this.insertProgress.run(
-        goalId, steps, subgoal, result.action, JSON.stringify(observation.position),
-        observation.hasKey ? 1 : 0, observation.done ? 1 : 0,
+        goalId, steps, subgoal, result.action, JSON.stringify(taskAdapter.progressState(observation).position),
+        taskAdapter.progressState(observation).carrying ? 1 : 0, taskAdapter.progressState(observation).complete ? 1 : 0,
         JSON.stringify({
           prediction: result.prediction,
           predictionError: result.predictionError,
@@ -131,17 +133,17 @@ export class GoalDirectedExecutor {
       );
       this.updateRun.run(
         specification.isComplete(observation) ? 'completed' : 'running',
-        nextSubgoal, steps, JSON.stringify(observation.position), null, goalId
+        nextSubgoal, steps, JSON.stringify(taskAdapter.progressState(observation).position), null, goalId
       );
     }
 
     if (specification.isComplete(observation)) {
       this.updateRun.run('completed', 'completed', steps,
-        JSON.stringify(observation.position), null, goalId);
+        JSON.stringify(taskAdapter.progressState(observation).position), null, goalId);
     } else {
       stopReason ??= 'step-budget-exhausted';
       this.updateRun.run('paused', specification.activeSubgoal(observation),
-        steps, JSON.stringify(observation.position), stopReason, goalId);
+        steps, JSON.stringify(taskAdapter.progressState(observation).position), stopReason, goalId);
     }
     return this.status(goalId);
   }

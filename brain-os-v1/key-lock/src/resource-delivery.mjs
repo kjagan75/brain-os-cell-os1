@@ -1,4 +1,5 @@
 import { ACTIONS } from './key-lock.mjs';
+import { ResourceDeliveryTaskAdapter } from './task-adapter.mjs';
 
 const SIZE = 7;
 const DELTA = Object.freeze({
@@ -43,9 +44,6 @@ export class ResourceDeliveryEnvironment {
       position: { ...this.position },
       goal: { ...this.depot },
       hasParcel: this.hasParcel,
-      // Compatibility projection: the shared transition learner models a
-      // binary carried-object state; the task itself remains parcel delivery.
-      hasKey: this.hasParcel,
       grid: this.grid.map(row => row.join('')),
       legalActions: [...ACTIONS],
       step: this.steps,
@@ -79,6 +77,8 @@ export class ResourceDeliveryEnvironment {
 
 export function exploreResourceDelivery(agent, seed, budget = 180) {
   const environment = new ResourceDeliveryEnvironment({ seed });
+  const adapter = new ResourceDeliveryTaskAdapter();
+  const learningEnvironment = adapter.toLearningEnvironment(environment);
   let randomState = (seed >>> 0) || 1;
   const random = () => {
     randomState ^= randomState << 13;
@@ -88,7 +88,7 @@ export function exploreResourceDelivery(agent, seed, budget = 180) {
   };
   while (!environment.done && environment.steps < budget) {
     const action = ACTIONS[Math.floor(random() * ACTIONS.length)];
-    agent.actAndLearn(environment, action);
+    agent.actAndLearn(learningEnvironment, action);
   }
   return { success: environment.done, steps: environment.steps };
 }
