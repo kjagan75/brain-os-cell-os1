@@ -446,8 +446,15 @@ export function shortestPathBaseline(seed, budget = 80) {
 }
 
 function pairedStepComparison(learned, oracle) {
-  const differences = learned.map((row, index) => row.steps - oracle[index].steps);
-  const mean = differences.reduce((sum, value) => sum + value, 0) / Math.max(1, differences.length);
+  const paired = learned.map((row, index) => ({ learned: row, oracle: oracle[index] }))
+    .filter(pair => pair.learned.success && pair.oracle.success);
+  const differences = paired.map(pair => pair.learned.steps - pair.oracle.steps);
+  if (!differences.length) {
+    return { pairedEpisodes: 0, unpairedEpisodes: learned.length, meanExtraActions: null,
+      medianExtraActions: null, betterThanOracle: 0, equalToOracle: 0, worseThanOracle: 0,
+      bootstrap95PercentileCI: null };
+  }
+  const mean = differences.reduce((sum, value) => sum + value, 0) / differences.length;
   const sorted = [...differences].sort((a, b) => a - b);
   const random = rng(0x4d325041);
   const bootMeans = [];
@@ -461,6 +468,7 @@ function pairedStepComparison(learned, oracle) {
   bootMeans.sort((a, b) => a - b);
   return {
     pairedEpisodes: differences.length,
+    unpairedEpisodes: learned.length - differences.length,
     meanExtraActions: mean,
     medianExtraActions: sorted[Math.floor(sorted.length / 2)],
     betterThanOracle: differences.filter(value => value < 0).length,
