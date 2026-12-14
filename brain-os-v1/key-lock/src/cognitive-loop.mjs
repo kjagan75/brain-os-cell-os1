@@ -11,11 +11,12 @@ function targetTileAt(observation, action, store) {
 }
 
 class EpisodicMemoryModel {
-  constructor(model, store, { minimumSupport = 2, minimumConfidence = 0.8 } = {}) {
+  constructor(model, store, { minimumSupport = 2, minimumConfidence = 0.8, enabled = true } = {}) {
     this.model = model;
     this.store = store;
     this.minimumSupport = minimumSupport;
     this.minimumConfidence = minimumConfidence;
+    this.enabled = enabled;
     this.contextQuery = store.db.prepare(`
       SELECT next_observation_json, observation_json
       FROM experiences
@@ -29,7 +30,7 @@ class EpisodicMemoryModel {
 
   predict(context) {
     const base = this.model.predict(context);
-    if (base?.supported || !context.position) return base;
+    if (base?.supported || !this.enabled || !context.position) return base;
     const rows = this.contextQuery.all(
       context.targetTile, context.action, context.hasKey ? 1 : 0,
       context.position.x, context.position.y
@@ -69,9 +70,11 @@ export class CognitiveLoopAgent {
     this.agent = new KeyLockAgent(databasePath);
     this.store = this.agent.store;
     this.baseModel = this.agent.model;
-    this.memoryModel = new EpisodicMemoryModel(this.baseModel, this.store);
-    this.agent.model = this.memoryModel;
     this.retrievalEnabled = retrievalEnabled;
+    this.memoryModel = new EpisodicMemoryModel(this.baseModel, this.store, {
+      enabled: retrievalEnabled
+    });
+    this.agent.model = this.memoryModel;
     this.retrievalLimit = retrievalLimit;
     this.store.db.exec(`
       CREATE TABLE IF NOT EXISTS cognitive_decisions (
@@ -90,11 +93,29 @@ export class CognitiveLoopAgent {
       ON experiences(target_tile, action, seed, step);
       CREATE INDEX IF NOT EXISTS idx_cognitive_state
       ON cognitive_decisions(state_signature, id);
+      CREATE TABLE IF NOT EXISTS prediction_feedback (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        decision_id INTEGER NOT NULL REFERENCES cognitive_decisions(id),
+        prediction_source TEXT NOT NULL,
+        confidence REAL,
+        prediction_error REAL,
+        matched INTEGER,
+        predicted_json TEXT,
+        observed_json TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_prediction_feedback_source
+      ON prediction_feedback(prediction_source, id);
     `);
     this.insertDecision = this.store.db.prepare(`
       INSERT INTO cognitive_decisions
       (seed, step, state_signature, retrieved_ids_json, prediction_json, action, observed_json, prediction_error)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    this.insertFeedback = this.store.db.prepare(`
+      INSERT INTO prediction_feedback
+      (decision_id, prediction_source, confidence, prediction_error, matched, predicted_json, observed_json)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
     this.retrieveStatement = this.store.db.prepare(`
       SELECT id, seed, step, observation_json, action, target_tile, moved, next_observation_json
@@ -145,12 +166,26 @@ export class CognitiveLoopAgent {
       },
       predictionError
     };
-    this.insertDecision.run(
+    const decision = this.insertDecision.run(
       observation.seed, observation.step, stateSignature,
       JSON.stringify(provenance.retrievedExperienceIds),
       prediction ? JSON.stringify(prediction) : null,
       action, JSON.stringify(provenance.observedOutcome), predictionError
     );
+    const predictionSource = prediction?.source ?? 'transition-model';
+    const predictionMatched = prediction?.supported ? Number(predictionError === 0) : null;
+    this.insertFeedback.run(
+      Number(decision.lastInsertRowid), predictionSource,
+      prediction?.confidence ?? null, predictionError, predictionMatched,
+      prediction ? JSON.stringify(prediction) : null,
+      JSON.stringify(provenance.observedOutcome)
+    );
+    provenance.feedback = {
+      source: predictionSource,
+      evaluated: prediction?.supported === true,
+      matched: prediction?.supported ? predictionError === 0 : null,
+      error: predictionError
+    };
     return {
       acted: true, action, targetTile, prediction, retrievedCount: retrieved.length,
       predictionError, provenance, observation: result.observation
@@ -165,6 +200,22 @@ export class CognitiveLoopAgent {
     return this.store.db.prepare(
       "SELECT COUNT(*) AS count FROM cognitive_decisions WHERE retrieved_ids_json != '[]'"
     ).get().count;
+  }
+
+  get feedbackSummary() {
+    const rows = this.store.db.prepare(`
+      SELECT prediction_source AS source, COUNT(*) AS predictions,
+        SUM(CASE WHEN matched = 1 THEN 1 ELSE 0 END) AS matches,
+        SUM(CASE WHEN matched = 0 THEN 1 ELSE 0 END) AS mismatches,
+        AVG(prediction_error) AS meanError,
+        SUM(CASE WHEN matched IS NOT NULL THEN 1 ELSE 0 END) AS evaluated
+      FROM prediction_feedback GROUP BY prediction_source ORDER BY prediction_source
+    `).all();
+    return {
+      total: rows.reduce((sum, row) => sum + row.predictions, 0),
+      evaluated: rows.reduce((sum, row) => sum + row.evaluated, 0),
+      sources: rows
+    };
   }
 
   close() { this.agent.close(); }

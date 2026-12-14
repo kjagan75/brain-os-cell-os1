@@ -32,6 +32,8 @@ test('integrated cognitive cycle retrieves relevant episodes, predicts, acts, ev
     }
     assert.ok(cycles > 0);
     assert.equal(cognitive.decisionCount, cycles);
+    assert.equal(cognitive.feedbackSummary.total, cycles);
+    assert.equal(cognitive.feedbackSummary.evaluated, cycles);
     assert.ok(cognitive.retrievalCount > 0, 'expected retrieval of matching prior experiences');
     const stored = cognitive.store.db.prepare(
       'SELECT retrieved_ids_json, prediction_json, action, observed_json FROM cognitive_decisions ORDER BY id LIMIT 1'
@@ -43,6 +45,7 @@ test('integrated cognitive cycle retrieves relevant episodes, predicts, acts, ev
 
     const restarted = new CognitiveLoopAgent(path);
     assert.equal(restarted.decisionCount, cycles);
+    assert.equal(restarted.feedbackSummary.total, cycles);
     assert.ok(restarted.agent.model.contextCount > 0);
     restarted.close();
   });
@@ -92,6 +95,60 @@ test('position-matched episodic memory resolves an ambiguous global transition f
     assert.equal(prediction.deltaX, 1);
     assert.equal(prediction.confidence, 1);
     assert.equal(prediction.support, 3);
+    cognitive.close();
+  });
+});
+
+
+test('prediction feedback records mismatches and aggregates accuracy by prediction source', () => {
+  withDatabase(path => {
+    const cognitive = new CognitiveLoopAgent(path);
+    const prediction = {
+      supported: true, source: 'episodic-memory', confidence: 1,
+      deltaX: 1, deltaY: 0, nextHasKey: false
+    };
+    const decision = cognitive.insertDecision.run(
+      9001, 0, '2|2|0|.|right', '[]', JSON.stringify(prediction),
+      'right', JSON.stringify({ deltaX: 0, deltaY: 0, nextHasKey: false }), 1
+    );
+    cognitive.insertFeedback.run(
+      Number(decision.lastInsertRowid), 'episodic-memory', 1, 1, 0,
+      JSON.stringify(prediction),
+      JSON.stringify({ deltaX: 0, deltaY: 0, nextHasKey: false })
+    );
+    const summary = cognitive.feedbackSummary;
+    assert.equal(summary.total, 1);
+    assert.equal(summary.evaluated, 1);
+    assert.deepEqual(summary.sources.map(row => ({ ...row })), [{
+      source: 'episodic-memory', predictions: 1, matches: 0,
+      mismatches: 1, meanError: 1, evaluated: 1
+    }]);
+    cognitive.close();
+  });
+});
+
+
+test('disabling episodic retrieval also disables episodic predictions inside the planner', () => {
+  withDatabase(path => {
+    const cognitive = new CognitiveLoopAgent(path, { retrievalEnabled: false });
+    for (let step = 0; step < 3; step++) {
+      const observation = {
+        seed: 777, step, position: { x: 2, y: 2 }, hasKey: false,
+        goal: { x: 6, y: 0 }, grid: Array(7).fill('.......')
+      };
+      const nextObservation = {
+        ...observation, position: { x: 3, y: 2 }, step: step + 1
+      };
+      cognitive.store.record({
+        observation, action: 'right', targetTile: '.', moved: true,
+        deltaX: 1, deltaY: 0, nextObservation
+      });
+    }
+    const prediction = cognitive.agent.model.predict({
+      targetTile: '.', hasKey: false, action: 'right',
+      position: { x: 2, y: 2 }
+    });
+    assert.equal(prediction, null);
     cognitive.close();
   });
 });
