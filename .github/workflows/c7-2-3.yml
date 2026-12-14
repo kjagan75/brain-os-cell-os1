@@ -12,13 +12,17 @@ on:
   workflow_dispatch:
     inputs:
       evaluation_mode:
-        description: Development first; confirmation only after the candidate and calibration are frozen
+        description: Development first; confirmation only after freezing a development artifact
         required: true
         default: development
         type: choice
         options:
           - development
           - confirmation
+      development_run_id:
+        description: Successful development workflow run ID (required for confirmation mode)
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
@@ -33,13 +37,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Download frozen development model and calibration artifact
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.evaluation_mode == 'confirmation' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: brain-os-phase-c7-2-3-evidence
+          run-id: ${{ inputs.development_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/development
       - name: Test ridge regularisation, conditioning, rollout stability and risk calibration
         run: node --test brain-os-v1/integrated-mvp/test/phase-c7-2-3-stability-constrained.test.mjs
       - name: Run C.7.2.3 paired evaluation
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           BRAIN_OS_EVAL_MODE: ${{ github.event.inputs.evaluation_mode || 'development' }}
-        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-3-stability.mjs ${{ runner.temp }}/brain-os-phase-c7-2-3.json
+        run: |
+          if [ "$BRAIN_OS_EVAL_MODE" = "confirmation" ]; then
+            test -n "${{ github.event.inputs.development_run_id }}"
+            node brain-os-v1/integrated-mvp/bench/phase-c7-2-3-stability.mjs ${{ runner.temp }}/brain-os-phase-c7-2-3.json ${{ runner.temp }}/development/brain-os-phase-c7-2-3.json
+          else
+            node brain-os-v1/integrated-mvp/bench/phase-c7-2-3-stability.mjs ${{ runner.temp }}/brain-os-phase-c7-2-3.json
+          fi
       - name: Audit C.7.2.3 protocol and acceptance gates
         run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-3-audit.mjs ${{ runner.temp }}/brain-os-phase-c7-2-3.json
       - name: Retain C.7.2.3 evaluation evidence
