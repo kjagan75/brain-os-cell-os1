@@ -158,7 +158,11 @@ export class ReliableAutonomy {
         abstentions++;
         break;
       }
-      const nextConcepts = stable(adapter.concepts(nextObservation));
+      const discovered = typeof adapter.learnRepresentation === 'function'
+        ? adapter.learnRepresentation(observation, selected.action, nextObservation) : null;
+      const nextConcepts = stable(discovered?.afterConcepts ?? adapter.concepts(nextObservation));
+      const learningBefore = stable(discovered?.beforeConcepts ?? concepts);
+      const effectiveOperator = discovered?.operator ?? selected.operator;
       const progress = !same(concepts, nextConcepts);
       const mismatch = Boolean(predicted && !same(predicted, nextConcepts));
       const predictionError = predicted
@@ -175,13 +179,13 @@ export class ReliableAutonomy {
         this.db.prepare('DELETE FROM m7_no_progress WHERE task_id = ? AND state_json = ? AND action = ?')
           .run(adapter.taskId, encode(concepts), selected.action);
       }
-      if (selected.operator) {
-        this.knowledge.learn(adapter.taskId, selected.operator, concepts, nextConcepts, selected.action);
+      if (effectiveOperator) {
+        this.knowledge.learn(adapter.taskId, effectiveOperator, learningBefore, nextConcepts, selected.action);
       }
       actions++;
       if (mismatch) mismatches++;
       this.recordDecision(runId, actions, { state: concepts, action: selected.action,
-        operator: selected.operator, prediction: predicted, observed: nextConcepts,
+        operator: effectiveOperator, prediction: predicted, observed: nextConcepts,
         confidence: selected.confidence, risk: selected.policy.risk,
         decision: mismatch ? 'prediction-mismatch-replan' : 'executed',
         reason: !progress ? 'no-progress' : mismatch ? 'observed-outcome-differed' : null,
@@ -224,7 +228,7 @@ export class ReliableAutonomy {
       safetyRejections: row.safety_rejections, concepts: JSON.parse(row.concepts_json),
       stopReason: row.stop_reason,
       decisions: decisions.map(item => ({ step: item.step, action: item.action,
-        decision: item.decision, reason: item.reason, confidence: item.confidence,
+        decision: item.decision, reason: item.reason, operator: item.operator, confidence: item.confidence,
         risk: item.risk, predictionError: item.prediction_error,
         prediction: item.prediction_json ? JSON.parse(item.prediction_json) : null,
         observed: item.observed_json ? JSON.parse(item.observed_json) : null }))

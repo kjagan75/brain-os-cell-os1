@@ -85,3 +85,21 @@ npm run demo:m8
 The M8 end-to-end tests include a held-out task with different local action vocabulary that reuses the source tasks' canonical `activate` and `advance` operators; persistent report/idempotency; restart/resume; safe abstention; invalid intake rejection; and six equal-seed comparisons against an unsafe shortcut baseline.
 
 **M8 qualification:** task intent is supplied as structured data, and adapters still define observation concepts, legal actions, canonical operator mappings, safety/precondition policy and goal verification. The system does not yet independently interpret arbitrary natural language, invent its own sensors/actions, or autonomously discover semantic mappings between unrelated domains. The six-seed paired test is a deterministic integration demonstration, not broad real-world generalisation or an AGI claim.
+
+
+## M9 autonomous representation and action-effect discovery
+
+M9 adds `RepresentationDiscovery` on the same SQLite database as M6–M8. It observes structured state transitions, assigns reusable feature roles for unambiguous changes (boolean enable/disable, numeric increase/decrease and category change), and fingerprints action effects independently of local action names. It stores task-local feature paths, action profiles, effect signatures, evidence counts and source-task provenance. If multiple features share the same inferred role in one transition, a feature changes its inferred role, or a local action produces conflicting effects, the mapping is quarantined as ambiguous rather than silently merged.
+
+The M9 adapter wrapper requires only task identity, observation, legal actions, safety/precondition policy and goal verification. It discovers `concepts` and `operators` itself. An unknown action can be tried only when the environment policy explicitly allows safe exploration. After observing the outcome, M9 learns the representation and canonical effect; M7 feeds that result into M6 knowledge. Later actions can be predicted and planned using the discovered effect. M8 reports the discovered feature/action profiles and ambiguity counts.
+
+Run:
+
+```bash
+npm test
+npm run demo:m9
+```
+
+The held-out demonstration first learns activation and movement effects using `powered/progress` and `engage/advance`, then solves a second task using `motorReady/distanceUnits` and `startMotor/rollForward` without supplying canonical concept or operator maps. The six M9 tests cover held-out discovery/transfer, SQLite restart and resume, ambiguity quarantine, safe probing and abstention, unsafe-action rejection, and conflicting local action identities.
+
+**M9 qualification:** discovery is based on observed effect signatures in structured scalar observations. It does not infer deep semantic meaning from arbitrary data, discover goals, invent new legal actions, or guarantee that two effects with similar signatures are interchangeable in every context. Goal verification and safety policy remain explicit adapter responsibilities. The current role vocabulary is intentionally small; ambiguous or unsupported representations remain task-local. This is a step beyond hand-supplied canonical mappings in the tested task family, not autonomous semantic understanding or an AGI claim.

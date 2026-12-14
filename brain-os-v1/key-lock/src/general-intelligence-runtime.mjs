@@ -10,7 +10,7 @@ const encode = value => JSON.stringify(stable(value));
  * guarded executor and M6 shared knowledge store. No LLM is used for control.
  */
 export class GeneralIntelligenceRuntime {
-  constructor({ kernel, knowledge, reliableAutonomy, engine }) {
+  constructor({ kernel, knowledge, reliableAutonomy, engine, representationDiscovery = null }) {
     if (!kernel?.db || knowledge?.db !== kernel.db || reliableAutonomy?.db !== kernel.db) {
       throw new TypeError('M8 requires kernel, M6 knowledge and M7 executor sharing one SQLite database');
     }
@@ -21,7 +21,11 @@ export class GeneralIntelligenceRuntime {
     this.db = kernel.db;
     this.knowledge = knowledge;
     this.reliableAutonomy = reliableAutonomy;
+    if (representationDiscovery && representationDiscovery.db !== kernel.db) {
+      throw new TypeError('M9 discovery must share the existing SQLite database');
+    }
     this.engine = engine;
+    this.representationDiscovery = representationDiscovery;
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS m8_task_submissions (
         request_id TEXT PRIMARY KEY, task_id TEXT NOT NULL, goal TEXT NOT NULL,
@@ -59,7 +63,9 @@ export class GeneralIntelligenceRuntime {
   }
 
   submit(request, environment, adapter) {
-    const task = this.validate(request, adapter);
+    const executionAdapter = this.representationDiscovery
+      ? this.representationDiscovery.wrap(adapter) : adapter;
+    const task = this.validate(request, executionAdapter);
     const criteria = encode(task.successCriteria);
     const saved = this.db.prepare('SELECT * FROM m8_task_submissions WHERE request_id = ?')
       .get(task.requestId);
@@ -78,7 +84,7 @@ export class GeneralIntelligenceRuntime {
 
     let execution;
     try {
-      execution = this.engine.runReliableGoal(environment, adapter, {
+      execution = this.engine.runReliableGoal(environment, executionAdapter, {
         runId: task.requestId, maxActions: task.maxActions
       });
     } catch (error) {
@@ -89,13 +95,16 @@ export class GeneralIntelligenceRuntime {
       throw error;
     }
 
-    const observation = adapter.observe(environment);
-    const operators = Object.values(adapter.operators(observation) ?? {});
+    const observation = executionAdapter.observe(environment);
+    const decisions = execution.decisions ?? [];
+    const operators = [
+      ...Object.values(executionAdapter.operators(observation) ?? {}),
+      ...decisions.map(item => item.operator)
+    ];
     const operatorSet = new Set(operators.filter(value => typeof value === 'string'));
     const provenance = this.knowledge.summary().filter(item => operatorSet.has(item.operator));
     const sourceTasks = [...new Set(provenance.flatMap(item => item.sourceTasks))].sort();
     const transferredEffects = provenance.filter(item => item.sourceTasks.some(id => id !== task.taskId));
-    const decisions = execution.decisions ?? [];
     const executed = decisions.filter(item => item.action && item.decision !== 'abstain');
     const report = {
       requestId: task.requestId,
@@ -104,7 +113,7 @@ export class GeneralIntelligenceRuntime {
       successCriteria: task.successCriteria,
       executionMode: task.executionMode,
       status: execution.status,
-      goalVerified: Boolean(adapter.isGoal(observation, adapter.concepts(observation))),
+      goalVerified: Boolean(executionAdapter.isGoal(observation, executionAdapter.concepts(observation))),
       actionCount: execution.actions,
       predictionMismatches: execution.mismatches,
       abstentions: execution.abstentions,
@@ -119,6 +128,7 @@ export class GeneralIntelligenceRuntime {
         sourceTasks
       },
       decisionTrace: decisions,
+      representationDiscovery: this.representationDiscovery?.summary(task.taskId) ?? null,
       explanation: this.explain(task, execution, sourceTasks, transferredEffects.length)
     };
     this.db.prepare(`UPDATE m8_task_submissions SET status=?, report_json=?,
