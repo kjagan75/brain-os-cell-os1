@@ -314,6 +314,18 @@ export function solveEpisode(agent, seed, budget = 80) {
   };
 }
 
+export function noLearningBaseline(seed, budget = 80) {
+  const agent = new KeyLockAgent(':memory:');
+  const environment = new KeyLockEnvironment({ seed });
+  const path = agent.plan(environment.observe());
+  agent.close();
+  return {
+    success: false,
+    steps: 0,
+    stopReason: path === null ? 'no-supported-transition-model' : 'unexpected-initial-plan'
+  };
+}
+
 export function randomBaseline(seed, budget = 80) {
   const environment = new KeyLockEnvironment({ seed });
   const random = rng(seed ^ 0x85ebca6b);
@@ -409,11 +421,13 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
   const learned = [];
   const random = [];
   const greedy = [];
+  const noLearning = [];
   for (let i = 0; i < evaluationSeeds; i++) {
     const seed = 1001 + i;
     learned.push(solveEpisode(restored, seed));
     random.push(randomBaseline(seed));
     greedy.push(greedyGoalBaseline(seed));
+    noLearning.push(noLearningBaseline(seed));
   }
   const experienceCountAfterEvaluation = restored.store.experienceCount;
   restored.close();
@@ -439,12 +453,15 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
       learnedSuccessRate: rate(learned),
       randomSuccessRate: rate(random),
       greedyGoalSuccessRate: rate(greedy),
+      noLearningSuccessRate: rate(noLearning),
       learnedMeanSteps: meanSteps(learned),
       randomMeanSteps: meanSteps(random),
       greedyGoalMeanSteps: meanSteps(greedy),
+      noLearningMeanSteps: meanSteps(noLearning),
       learnedEpisodes: learned,
       randomEpisodes: random,
-      greedyGoalEpisodes: greedy
+      greedyGoalEpisodes: greedy,
+      noLearningEpisodes: noLearning
     }
   };
 }
