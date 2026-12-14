@@ -269,3 +269,10 @@ M15.3 adds passive per-episode telemetry to explain the remaining action-cost ga
 The M15.3 experiment reuses the M15.2.1 planner unchanged, keeps the training partition fixed, and evaluates on fresh paired seeds 14501–14560 against the M13 control and conventional partial-map BFS. Its purpose is diagnosis, not a claimed efficiency improvement. Any subsequent planner optimization must be a separate increment with frozen criteria and independent validation.
 
 Run: `npm run demo:m15.3`. CI artifact: `m15-3-planning-efficiency-report`.
+
+
+## M15.3.1 — Coverage-efficient routing
+
+M15.3.1 adds a bounded target-continuity cost to coverage selection. When repeated replanning finds several reachable evidence targets, it avoids switching targets for a marginal score gain; a materially better candidate can still win when its information gain justifies the switch cost. The route to a target continues to use only supported learned transitions, and only the first action is executed. Passive telemetry measures Manhattan distance to the selected target before and after each completed action, separately from goal-distance movement. The independent paired validation uses fresh seeds 15501–15560 and retains M13 and conventional partial-map BFS comparators. No safety threshold is relaxed and no automatic promotion occurs.
+
+Run: `npm run demo:m15.3.1`. CI artifact: `m15-3-1-coverage-routing-report`.
