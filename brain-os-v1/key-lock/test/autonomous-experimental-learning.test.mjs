@@ -60,7 +60,7 @@ test('M12.1 executes candidate and baseline on paired seeds and sends only held-
       adapter: env, trainingCases: cases(1, 4), validationCases: cases(100, 8) });
     assert.equal(result.status, 'completed');
     assert.equal(env.calls, 24);
-    assert.deepEqual(result.armRuns, [
+    assert.deepEqual(result.armRuns.map(row => ({ ...row })), [
       { split: 'train', arm: 'baseline', runs: 4 },
       { split: 'train', arm: 'candidate', runs: 4 },
       { split: 'validation', arm: 'baseline', runs: 8 },
@@ -178,6 +178,6 @@ test('M12.7 integrated M8 runtime exposes the M12 experiment runner on the share
     assert.equal(result.evaluation.metrics.validationPairs, 8);
     assert.throws(() => new GeneralIntelligenceRuntime({ kernel, knowledge, reliableAutonomy,
       engine, closedLoopLearning: m11, experimentalLearning: { db: kernel.db, m11: {} } }),
-      /same M11 closed-loop learning instance/);
+      /runtime M11 closed-loop learning instance/);
   });
 });
