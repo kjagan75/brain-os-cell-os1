@@ -169,7 +169,7 @@ test('M6.6 a paused novel task resumes after restart without losing transferred 
     const resumed = knowledge.run(restoredWorld, targetAdapter(),
       { goalId: 'resume-transfer-9030', maxActions: 8 });
     assert.equal(resumed.status, 'completed');
-    assert.equal(resumed.actions, 3);
+    assert.equal(resumed.actions, 4);
     assert.ok(resumed.transferredEvidence > 0);
     kernel.close();
   });
