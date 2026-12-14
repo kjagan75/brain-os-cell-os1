@@ -313,6 +313,7 @@ export class KeyLockAgent {
     });
     this.store.record({
       observation, action, targetTile, moved: result.moved,
+      deltaX: result.deltaX, deltaY: result.deltaY,
       nextObservation: result.observation
     });
   }
