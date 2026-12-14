@@ -1,12 +1,9 @@
-import { createHash } from 'node:crypto';
-
 const META = new Set(['seed', 'step', 'taskId', 'taskType', 'episodeId', 'timestamp']);
 const stable = value => Array.isArray(value) ? value.map(stable)
   : value && typeof value === 'object'
     ? Object.fromEntries(Object.keys(value).sort().map(k => [k, stable(value[k])]))
     : value;
 const json = value => JSON.stringify(stable(value));
-const hash = value => createHash('sha256').update(json(value)).digest('hex');
 
 export function discoverObservationFeatures(observation) {
   const features = {};
@@ -134,7 +131,9 @@ export class AutonomousProblemSolver {
       next[path] = applyEffect(before, effect);
       evidence.push({ feature: path, effect: effect.type, support: total, confidence });
     }
-    if (!evidence.length) return { supported: false, features: null, confidence: 0, evidence: [] };
+    if (!evidence.length || evidence.length !== Object.keys(features).length) {
+      return { supported: false, features: null, confidence: 0, evidence };
+    }
     return {
       supported: true, features: stable(next),
       confidence: Math.min(...evidence.map(item => item.confidence)), evidence
@@ -240,7 +239,7 @@ export class AutonomousProblemSolver {
       const nextObservation = adapter.observe(environment);
       const nextFeatures = discoverObservationFeatures(nextObservation);
       const predictionError = prediction.supported
-        ? Number(json(prediction.features) !== json(nextFeatures)) : null;
+        ? Number(prediction.evidence.some(item => json(prediction.features[item.feature]) !== json(nextFeatures[item.feature]))) : null;
       this.learn(action, features, nextFeatures);
       this.insertExperiment.run(goalId, adapter.taskId, String(action), json(features),
         json(nextFeatures), prediction.supported ? json(prediction.features) : null,
@@ -248,6 +247,12 @@ export class AutonomousProblemSolver {
       actionsTaken++;
       observation = nextObservation;
       features = nextFeatures;
+      this.db.prepare(`
+        INSERT INTO m5_runs(goal_id, task_id, status, actions, probes, features_json, stop_reason)
+        VALUES (?, ?, 'running', ?, ?, ?, NULL)
+        ON CONFLICT(goal_id) DO UPDATE SET status='running', actions=excluded.actions,
+          probes=excluded.probes, features_json=excluded.features_json, stop_reason=NULL
+      `).run(goalId, adapter.taskId, actionsTaken, probes, json(features));
     }
 
     const complete = adapter.isGoal(observation, features);
