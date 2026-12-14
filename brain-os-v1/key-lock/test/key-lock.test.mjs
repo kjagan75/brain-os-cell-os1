@@ -210,6 +210,8 @@ test('benchmark reports per-episode outcomes and restart evidence', () => {
     assert.ok(report.uncertainty.supportedAccuracy === null || Number.isFinite(report.uncertainty.supportedAccuracy));
     assert.equal(report.partialObservation.evaluation.length, 5);
     assert.ok(report.partialObservation.successRate >= 0 && report.partialObservation.successRate <= 1);
+    assert.equal(report.partialObservation.fullInformationOracleSuccessRate, 1);
+    assert.equal(report.partialObservation.pairedExplorationOverhead.pairedEpisodes, 5);
     assert.deepEqual(report.seedPartitions.partialObservationEvaluation, { first: 3001, last: 3005 });
   });
 });
