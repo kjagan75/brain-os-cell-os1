@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   KeyLockAgent, KeyLockEnvironment, exploreEpisode, solveEpisode,
-  randomBaseline, greedyGoalBaseline, noLearningBaseline, shortestPathBaseline, evaluateFrozenModel, runBenchmark, createKeyLockLayout
+  randomBaseline, greedyGoalBaseline, noLearningBaseline, shortestPathBaseline, solvePartialEpisode, evaluateFrozenModel, runBenchmark, createKeyLockLayout
 } from '../src/key-lock.mjs';
 
 function temporaryDatabase(run) {
@@ -113,6 +113,37 @@ test('SQLite restart restores learned transition support and a later process can
   });
 });
 
+test('partial observations hide remote cells and reveal only the local sensor window', () => {
+  const environment = new KeyLockEnvironment({ seed: 91, visibilityRadius: 1 });
+  const observation = environment.observe();
+  assert.equal(observation.grid[6][0] === '?', false);
+  assert.equal(observation.grid[0][6], '?');
+  assert.equal(observation.grid[5][6], '?');
+});
+
+test('partial-observation agent accumulates a persistent map and solves held-out layouts', () => {
+  temporaryDatabase(databasePath => {
+    const first = new KeyLockAgent(databasePath);
+    for (let seed = 1; seed <= 24; seed++) exploreEpisode(first, seed, 220);
+    first.close();
+
+    const restarted = new KeyLockAgent(databasePath);
+    const outcomes = [];
+    for (let seed = 3001; seed <= 3005; seed++) {
+      outcomes.push(solvePartialEpisode(restarted, seed, 180, 1));
+    }
+    const successes = outcomes.filter(row => row.success).length;
+    assert.ok(successes >= 4, 'partial observation held-out success rate ' + successes + '/5');
+    assert.ok(outcomes.reduce((sum, row) => sum + row.frontierProbes, 0) > 0);
+    restarted.close();
+
+    const afterRestart = new KeyLockAgent(databasePath);
+    const remembered = afterRestart.store.loadMap(3001).join('');
+    assert.ok(remembered.includes('K') || remembered.includes('D') || remembered.includes('G'));
+    afterRestart.close();
+  });
+});
+
 test('full-information BFS oracle solves held-out layouts and returns a shortest valid route', () => {
   for (let seed = 1001; seed <= 1020; seed++) {
     const result = shortestPathBaseline(seed, 80);
@@ -177,5 +208,8 @@ test('benchmark reports per-episode outcomes and restart evidence', () => {
     assert.ok(report.uncertainty.supportCoverage >= 0 && report.uncertainty.supportCoverage <= 1);
     assert.ok(Number.isFinite(report.uncertainty.expectedCalibrationError));
     assert.ok(report.uncertainty.supportedAccuracy === null || Number.isFinite(report.uncertainty.supportedAccuracy));
+    assert.equal(report.partialObservation.evaluation.length, 5);
+    assert.ok(report.partialObservation.successRate >= 0 && report.partialObservation.successRate <= 1);
+    assert.deepEqual(report.seedPartitions.partialObservationEvaluation, { first: 3001, last: 3005 });
   });
 });
