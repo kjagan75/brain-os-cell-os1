@@ -141,6 +141,9 @@ export class GeneralCognitiveKernel {
     if (existing && (existing.task_id !== adapter.taskId || existing.seed !== seed)) {
       throw new Error('goalId is already bound to another task or seed');
     }
+    if (existing && existing.progress_json !== key(adapter.features(initial))) {
+      throw new Error('restored environment state does not match persisted goal progress');
+    }
     let steps = existing?.steps ?? 0;
     let current = initial;
     let stopReason = null;
