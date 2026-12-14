@@ -16,7 +16,7 @@ function rng(seed) {
   };
 }
 
-export function createKeyLockLayout(seed) {
+export function createKeyLockLayout(seed, mechanism = 'standard') {
   const random = rng(seed);
   const grid = Array.from({ length: SIZE }, () => Array(SIZE).fill('#'));
   // A guaranteed corridor forces the agent to acquire a variably placed key
@@ -31,21 +31,29 @@ export function createKeyLockLayout(seed) {
       if (random() < 0.22) grid[y][x] = '.';
     }
   }
-  const keyX = 1 + Math.floor(random() * (SIZE - 1));
+  const keyX = mechanism === 'conveyor' ? SIZE - 1 : 1 + Math.floor(random() * (SIZE - 1));
   const doorY = 1 + Math.floor(random() * 3);
   grid[SIZE - 1][keyX] = 'K';
   grid[doorY][0] = 'D';
   grid[doorY - 1][0] = 'G';
+  if (mechanism === 'conveyor') {
+    // The start-to-key corridor crosses the conveyor; a lower bypass permits
+    // return travel without assuming reversible conveyor dynamics.
+    grid[SIZE - 1][3] = '>';
+    for (const x of [2, 3, 4]) grid[SIZE - 2][x] = '.';
+  }
+  else if (mechanism !== 'standard') throw new Error('unknown mechanism: ' + mechanism);
   return grid.map(row => row.join(''));
 }
 
 export class KeyLockEnvironment {
-  constructor({ seed, grid = createKeyLockLayout(seed), visibilityRadius = null }) {
+  constructor({ seed, mechanism = 'standard', grid = createKeyLockLayout(seed, mechanism), visibilityRadius = null }) {
     if (!Array.isArray(grid) || grid.length !== SIZE || grid.some(row => row.length !== SIZE)) {
       throw new TypeError('Key-Lock grid must be a 7x7 array of strings');
     }
     this.seed = seed;
     this.visibilityRadius = visibilityRadius;
+    this.mechanism = mechanism;
     this.grid = grid.map(row => [...row]);
     const findTile = tile => {
       for (let y = 0; y < SIZE; y++) {
@@ -87,14 +95,28 @@ export class KeyLockEnvironment {
     const y = this.position.y + dy;
     const target = x < 0 || y < 0 || x >= SIZE || y >= SIZE ? '#' : this.grid[y][x];
     let moved = false;
-    if (target !== '#' && !(target === 'D' && !this.hasKey)) {
-      this.position = { x, y };
+    const start = { ...this.position };
+    const canEnter = tile => tile !== '#' && !(tile === 'D' && !this.hasKey);
+    const enter = (nextX, nextY) => {
+      const tile = this.grid[nextY][nextX];
+      this.position = { x: nextX, y: nextY };
       moved = true;
-      if (target === 'K') this.hasKey = true;
-      if (target === 'G' && this.hasKey) this.done = true;
+      if (tile === 'K') this.hasKey = true;
+      if (tile === 'G' && this.hasKey) this.done = true;
+    };
+    if (canEnter(target)) {
+      enter(x, y);
+      if (target === '>') {
+        const pushedX = this.position.x + 1;
+        const pushedY = this.position.y;
+        if (pushedX < SIZE && canEnter(this.grid[pushedY][pushedX])) enter(pushedX, pushedY);
+      }
     }
     this.steps++;
-    return Object.freeze({ observation: this.observe(), moved, target, done: this.done });
+    return Object.freeze({
+      observation: this.observe(), moved, target, done: this.done,
+      deltaX: this.position.x - start.x, deltaY: this.position.y - start.y
+    });
   }
 }
 
@@ -110,9 +132,12 @@ export class TransitionModel {
     }
   }
 
-  learn({ targetTile, hasKey, action, moved, nextHasKey }) {
+  learn({ targetTile, hasKey, action, moved, deltaX, deltaY, nextHasKey }) {
     const key = signature(targetTile, hasKey, action);
-    const outcome = (moved ? '1' : '0') + '|' + (nextHasKey ? '1' : '0');
+    const [actionDx, actionDy] = DELTA[action];
+    const dx = deltaX ?? (moved ? actionDx : 0);
+    const dy = deltaY ?? (moved ? actionDy : 0);
+    const outcome = dx + '|' + dy + '|' + (nextHasKey ? '1' : '0');
     if (!this.counts.has(key)) this.counts.set(key, new Map());
     const outcomes = this.counts.get(key);
     outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
@@ -126,8 +151,21 @@ export class TransitionModel {
     const [outcome, count] = entries[0];
     const confidence = count / total;
     if (confidence < 0.95) return { supported: false, confidence, support: total };
-    const [moved, nextHasKey] = outcome.split('|').map(value => value === '1');
-    return { supported: true, moved, nextHasKey, confidence, support: total };
+    const parts = outcome.split('|');
+    let dx, dy, nextHasKey;
+    if (parts.length === 2) {
+      const [actionDx, actionDy] = DELTA[action];
+      const moved = parts[0] === '1';
+      dx = moved ? actionDx : 0;
+      dy = moved ? actionDy : 0;
+      nextHasKey = parts[1] === '1';
+    } else {
+      dx = Number(parts[0]);
+      dy = Number(parts[1]);
+      nextHasKey = parts[2] === '1';
+    }
+    return { supported: true, moved: dx !== 0 || dy !== 0, deltaX: dx, deltaY: dy,
+      nextHasKey, confidence, support: total };
   }
 
   toRows() {
@@ -201,9 +239,11 @@ export class SqliteExperienceStore {
     return new TransitionModel([...grouped].map(([signature, outcomes]) => ({ signature, outcomes })));
   }
 
-  record({ observation, action, targetTile, moved, nextObservation }) {
+  record({ observation, action, targetTile, moved, deltaX, deltaY, nextObservation }) {
     const key = signature(targetTile, observation.hasKey, action);
-    const outcome = (moved ? '1' : '0') + '|' + (nextObservation.hasKey ? '1' : '0');
+    const [actionDx, actionDy] = DELTA[action];
+    const outcome = (deltaX ?? (moved ? actionDx : 0)) + '|' +
+      (deltaY ?? (moved ? actionDy : 0)) + '|' + (nextObservation.hasKey ? '1' : '0');
     this.db.exec('BEGIN');
     try {
       this.upsertCount.run(key, outcome);
@@ -274,10 +314,11 @@ export class KeyLockAgent {
     const targetTile = result.target;
     this.model.learn({
       targetTile, hasKey: observation.hasKey, action,
-      moved: result.moved, nextHasKey: result.observation.hasKey
+      moved: result.moved, deltaX: result.deltaX, deltaY: result.deltaY, nextHasKey: result.observation.hasKey
     });
     this.store.record({
       observation, action, targetTile, moved: result.moved,
+      deltaX: result.deltaX, deltaY: result.deltaY,
       nextObservation: result.observation
     });
   }
@@ -301,11 +342,12 @@ export class KeyLockAgent {
         const prediction = this.model.predict({ targetTile, hasKey: current.hasKey, action });
         if (!prediction?.supported || !prediction.moved) continue;
         const next = {
-          x: current.x + dx, y: current.y + dy,
+          x: current.x + prediction.deltaX, y: current.y + prediction.deltaY,
           hasKey: prediction.nextHasKey,
           path: [...current.path, action]
         };
         if (next.x === planningObservation.goal.x && next.y === planningObservation.goal.y && next.hasKey) return next.path;
+        if (next.x < 0 || next.y < 0 || next.x >= SIZE || next.y >= SIZE) continue;
         const key = stateKey(next);
         if (!visited.has(key)) {
           visited.add(key);
@@ -345,7 +387,13 @@ export class KeyLockAgent {
         if (tile === '#') continue;
         const prediction = this.model.predict({ targetTile: tile, hasKey: current.hasKey, action });
         if (!prediction?.supported || !prediction.moved) continue;
-        const next = { x, y, hasKey: prediction.nextHasKey, path: [...current.path, action] };
+        const next = {
+          x: current.x + prediction.deltaX,
+          y: current.y + prediction.deltaY,
+          hasKey: prediction.nextHasKey,
+          path: [...current.path, action]
+        };
+        if (next.x < 0 || next.y < 0 || next.x >= SIZE || next.y >= SIZE) continue;
         const key = stateKey(next);
         if (!visited.has(key)) {
           visited.add(key);
@@ -370,8 +418,8 @@ function stateKey(state) {
   return state.x + ',' + state.y + ',' + (state.hasKey ? 1 : 0);
 }
 
-export function exploreEpisode(agent, seed, budget = 180) {
-  const environment = new KeyLockEnvironment({ seed });
+export function exploreEpisode(agent, seed, budget = 180, mechanism = 'standard') {
+  const environment = new KeyLockEnvironment({ seed, mechanism });
   const random = rng(seed ^ 0x9e3779b9);
   while (!environment.done && environment.steps < budget) {
     const action = ACTIONS[Math.floor(random() * ACTIONS.length)];
@@ -381,8 +429,8 @@ export function exploreEpisode(agent, seed, budget = 180) {
   return { success: environment.done, steps: environment.steps };
 }
 
-export function solveEpisode(agent, seed, budget = 80) {
-  const environment = new KeyLockEnvironment({ seed });
+export function solveEpisode(agent, seed, budget = 80, mechanism = 'standard') {
+  const environment = new KeyLockEnvironment({ seed, mechanism });
   let replans = 0;
   while (!environment.done && environment.steps < budget) {
     const observation = environment.observe();
@@ -393,6 +441,23 @@ export function solveEpisode(agent, seed, budget = 80) {
     if (!result.moved && replans > budget) break;
   }
   agent.store.recordRun('learned-model-planner', seed, environment.done, environment.steps);
+  return {
+    success: environment.done,
+    steps: environment.steps,
+    replans,
+    stopReason: environment.done ? 'goal-reached' : 'no-supported-plan-or-budget-exhausted'
+  };
+}
+
+export function solveFrozenEpisode(agent, seed, budget = 100, mechanism = 'standard') {
+  const environment = new KeyLockEnvironment({ seed, mechanism });
+  let replans = 0;
+  while (!environment.done && environment.steps < budget) {
+    const path = agent.plan(environment.observe());
+    if (!path?.length) break;
+    replans++;
+    environment.step(path[0]);
+  }
   return {
     success: environment.done,
     steps: environment.steps,
@@ -518,8 +583,8 @@ export function greedyGoalBaseline(seed, budget = 80) {
 // Full-information BFS oracle: sees the complete grid and is given the key-before-door
 // transition rule. It is a conventional optimal-path reference, not a fair-information
 // learner baseline. Its privilege is stated explicitly in every benchmark report.
-export function shortestPathBaseline(seed, budget = 80) {
-  const environment = new KeyLockEnvironment({ seed });
+export function shortestPathBaseline(seed, budget = 80, mechanism = 'standard') {
+  const environment = new KeyLockEnvironment({ seed, mechanism });
   const observation = environment.observe();
   const start = { ...observation.position, hasKey: observation.hasKey, path: [] };
   const queue = [start];
@@ -537,10 +602,21 @@ export function shortestPathBaseline(seed, budget = 80) {
       const y = current.y + dy;
       if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
       const tile = observation.grid[y][x];
-      if (tile === '#' || (tile === 'D' && !current.hasKey)) continue;
+      const canEnter = candidate => candidate !== '#' && !(candidate === 'D' && !current.hasKey);
+      if (!canEnter(tile)) continue;
+      let nextX = x;
+      let nextY = y;
+      let landedTile = tile;
+      if (tile === '>') {
+        const pushedX = x + 1;
+        if (pushedX < SIZE && canEnter(observation.grid[y][pushedX])) {
+          nextX = pushedX;
+          landedTile = observation.grid[y][pushedX];
+        }
+      }
       const next = {
-        x, y,
-        hasKey: current.hasKey || tile === 'K',
+        x: nextX, y: nextY,
+        hasKey: current.hasKey || tile === 'K' || landedTile === 'K',
         path: [...current.path, action]
       };
       const key = stateKey(next);
@@ -622,8 +698,29 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
     partialObservation.push(solvePartialEpisode(restored, seed, 180, 1));
     partialObservationOracle.push(shortestPathBaseline(seed, 180));
   }
-  const experienceCountAfterEvaluation = restored.store.experienceCount;
+  const conveyorAdaptation = [];
+  for (let seed = 5001; seed <= 5012; seed++) {
+    const environment = new KeyLockEnvironment({ seed, mechanism: 'conveyor' });
+    for (const action of ['right', 'right', 'right']) {
+      if (environment.done) break;
+      restored.actAndLearn(environment, action);
+    }
+    conveyorAdaptation.push({ seed, observedDisplacement: restored.model.predict({
+      targetTile: '>', hasKey: false, action: 'right'
+    }) });
+  }
   restored.close();
+
+  const adapted = new KeyLockAgent(databasePath);
+  const changedMechanism = [];
+  const changedMechanismOracle = [];
+  for (let i = 0; i < evaluationSeeds; i++) {
+    const seed = 6001 + i;
+    changedMechanism.push(solveFrozenEpisode(adapted, seed, 100, 'conveyor'));
+    changedMechanismOracle.push(shortestPathBaseline(seed, 100, 'conveyor'));
+  }
+  const experienceCountAfterEvaluation = adapted.store.experienceCount;
+  adapted.close();
 
   const rate = rows => rows.filter(row => row.success).length / rows.length;
   const meanSteps = rows => rows.reduce((sum, row) => sum + row.steps, 0) / rows.length;
@@ -644,9 +741,23 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
       training: { first: 1, last: trainingSeeds },
       decisionEvaluation: { first: 1001, last: 1000 + evaluationSeeds },
       frozenModelCalibration: { first: 2001, last: 2020 },
-      partialObservationEvaluation: { first: 3001, last: 3000 + evaluationSeeds }
+      partialObservationEvaluation: { first: 3001, last: 3000 + evaluationSeeds },
+      changedMechanismAdaptation: { first: 5001, last: 5012 },
+      changedMechanismEvaluation: { first: 6001, last: 6000 + evaluationSeeds }
     },
     uncertainty,
+    changedMechanism: {
+      mechanism: 'conveyor: entering > pushes the agent one additional cell to the right when traversable',
+      adaptationEpisodes: conveyorAdaptation.length,
+      adaptationInteractions: conveyorAdaptation.length * 3,
+      learnedRightwardDisplacement: conveyorAdaptation[conveyorAdaptation.length - 1]?.observedDisplacement ?? null,
+      evaluation: changedMechanism,
+      successRate: rate(changedMechanism),
+      meanSteps: meanSteps(changedMechanism),
+      fullInformationOracleSuccessRate: rate(changedMechanismOracle),
+      fullInformationOracleMeanSteps: meanSteps(changedMechanismOracle),
+      pairedActionOverhead: pairedStepComparison(changedMechanism, changedMechanismOracle)
+    },
     partialObservation: {
       visibilityRadius: 1,
       mapMemory: 'Per-episode SQLite map tiles accumulated from local observations and attempted-cell feedback.',
