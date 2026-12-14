@@ -1,0 +1,55 @@
+name: BRAIN-OS C.7.2.6 frozen-model generalisation
+on:
+  push:
+    branches: [agi/c7-2-6-frozen-generalisation]
+  pull_request:
+    branches: [agi/c7-2-5-robust-selection-calibration]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  frozen-generalisation:
+    name: C.7.2.6 frozen-parameter evaluation on untouched 18m seeds
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test C.7.2.3 through C.7.2.6
+        run: |
+          node --test brain-os-v1/integrated-mvp/test/phase-c7-2-3-stability-constrained.test.mjs
+          node --test brain-os-v1/integrated-mvp/test/phase-c7-2-4-stability-refinement.test.mjs
+          node --test brain-os-v1/integrated-mvp/test/phase-c7-2-5-robust-selection.test.mjs
+          node --test brain-os-v1/integrated-mvp/test/phase-c7-2-6-frozen-generalisation.test.mjs
+      - name: Download approved 17m development model artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/c7-2-5-approved"
+          gh run download 49289943487 --repo "${GITHUB_REPOSITORY}" --name brain-os-phase-c7-2-5-evidence --dir "${RUNNER_TEMP}/c7-2-5-approved"
+          test -s "${RUNNER_TEMP}/c7-2-5-approved/brain-os-phase-c7-2-5.json"
+      - name: Run frozen C.7.2.6 generalisation evaluation
+        env:
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRAIN_OS_EVAL_MODE: frozen-generalisation
+          BRAIN_OS_FROZEN_EVAL_SEED_BASE: "18000000"
+        run: |
+          node brain-os-v1/integrated-mvp/bench/phase-c7-2-5-stability.mjs \
+            "${RUNNER_TEMP}/brain-os-phase-c7-2-6.json" \
+            "${RUNNER_TEMP}/c7-2-5-approved/brain-os-phase-c7-2-5.json"
+      - name: Audit frozen provenance, untouched seeds, calibration, stability and regret
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-5-audit.mjs "${RUNNER_TEMP}/brain-os-phase-c7-2-6.json"
+      - name: Retain C.7.2.6 frozen generalisation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-phase-c7-2-6-frozen-generalisation
+          path: |
+            ${{ runner.temp }}/brain-os-phase-c7-2-6.json
+            ${{ runner.temp }}/brain-os-phase-c7-2-6-audit.json
+          if-no-files-found: error
+          retention-days: 90
