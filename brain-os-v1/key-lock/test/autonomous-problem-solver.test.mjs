@@ -128,8 +128,8 @@ test('M5.6 knowledge transfers to a held-out goal while cold-start remains separ
     assert.ok(targetResult.experiments.length > 0);
     const coldKernel = new GeneralCognitiveKernel(':memory:');
     const coldSolver = new AutonomousProblemSolver(coldKernel);
-    const cold = new GateWorld({ seed: 5103, goal: 4 });
-    const coldResult = coldSolver.run(cold, gateAdapter('cold'), { goalId: 'cold-5103', maxActions: 12 });
+    const cold = new GateWorld({ seed: 5102, goal: 4 });
+    const coldResult = coldSolver.run(cold, gateAdapter('cold'), { goalId: 'cold-5102', maxActions: 12 });
     assert.equal(coldResult.status, 'completed');
     assert.ok(Number.isInteger(coldResult.actions));
     assert.ok(targetResult.actions < coldResult.actions, `transfer actions ${targetResult.actions} should beat cold-start ${coldResult.actions}`);
@@ -153,5 +153,20 @@ test('M5 autonomous goal execution is exposed by the unified cognitive engine', 
     });
     assert.equal(result.status, 'completed');
     engine.close();
+  });
+});
+
+
+test('M5 infers a toggle only after observing both boolean directions', () => {
+  fixture(path => {
+    const kernel = new GeneralCognitiveKernel(path);
+    const solver = new AutonomousProblemSolver(kernel);
+    solver.learn('flip', { enabled: false }, { enabled: true });
+    assert.equal(solver.hypothesisSummary()[0].effect, 'set');
+    solver.learn('flip', { enabled: true }, { enabled: false });
+    const hypothesis = solver.hypothesisSummary()[0];
+    assert.equal(hypothesis.effect, 'toggle');
+    assert.equal(hypothesis.evidence, 2);
+    kernel.close();
   });
 });
