@@ -103,3 +103,19 @@ npm run demo:m9
 The held-out demonstration first learns activation and movement effects using `powered/progress` and `engage/advance`, then solves a second task using `motorReady/distanceUnits` and `startMotor/rollForward` without supplying canonical concept or operator maps. The six M9 tests cover held-out discovery/transfer, SQLite restart and resume, ambiguity quarantine, safe probing and abstention, unsafe-action rejection, and conflicting local action identities.
 
 **M9 qualification:** discovery is based on observed effect signatures in structured scalar observations. It does not infer deep semantic meaning from arbitrary data, discover goals, invent new legal actions, or guarantee that two effects with similar signatures are interchangeable in every context. Goal verification and safety policy remain explicit adapter responsibilities. The current role vocabulary is intentionally small; ambiguous or unsupported representations remain task-local. This is a step beyond hand-supplied canonical mappings in the tested task family, not autonomous semantic understanding or an AGI claim.
+
+
+## M10 semantic intelligence and evidence-backed goal proposals
+
+M10 adds `SemanticIntelligence` to the same SQLite database. It learns typed feature profiles from repeated observations, records co-changing feature relationships across transitions, and proposes candidate goal conditions by contrasting labelled successful and non-successful episodes. Every proposal carries evidence counts, a confidence score and an explicit `proposed-not-verified` status. Insufficient evidence causes abstention rather than a guessed goal.
+
+Run:
+
+```bash
+npm test
+npm run demo:m10
+```
+
+M10.1–M10.6 scope: typed concept profiles; outcome evidence; co-change relations; conservative goal proposals; persistence and idempotent episode identity; integrated demonstration. M10 shares SQLite with the existing M6–M9 stack and can consume M9 representation evidence when supplied. It does not replace the M7 safety policy or adapter goal predicate.
+
+**M10 qualification:** success/failure labels are supplied by the evaluator or task adapter. Correlation/co-change is not proof of causation, feature names are not independently grounded in human meaning, and proposed goals are not automatically adopted or executed. Natural-language goal interpretation, arbitrary semantic equivalence, causal identification and real-world generalisation require separate evaluation. M10 is a semantic-learning research increment, not an AGI claim.
