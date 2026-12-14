@@ -249,3 +249,14 @@ Run: `npm run demo:m15`.
 M15.1 adds passive diagnostics to the unchanged M15 planner. It counts map-frontier gaps, missing or conflicting learned transitions, predicted blocked transitions, invalid predicted positions, search-bound exits, and supported transitions. It reports these by pre-key/post-key phase and held-out episode, and classifies the M13 fallback as frontier probing, unsupported-transition probing, known-model planning, or no action. It does not change planning costs, confidence thresholds, expansion limits, action selection, or fallback behavior.
 
 Run: `npm run demo:m15.1`. The CI artifact is `m15-1-planner-diagnostics-report`. This is a diagnostic increment, not a claimed performance improvement.
+
+
+## M15.2 — Coverage-driven predictive planning
+
+M15.2 preserves the bounded M15 predictive planner and its conservative safety rules. When no complete supported plan exists, it searches reachable states using only known, model-supported transitions, then ranks unknown map edges and known-but-unlearned action-conditioned transitions by information gain per action. Unknown cells are probed only as the next executed action; observed outcomes remain the source of truth. Conflicting transitions are candidates for additional evidence but are never traversed as if supported. A transition probe is attempted at most once per episode and model context.
+
+## M15.2.1 — Goal-directed coverage efficiency
+
+M15.2.1 ranks reachable evidence gaps using information gain divided by estimated total route cost: travel to the evidence gap plus Manhattan distance from that gap to the goal. Reachability still traverses only supported transitions, and only the first selected action is executed. Its independent paired validation uses seeds 13501–13560.
+
+Run: `npm run demo:m15.2`. CI artifact: `m15-2-1-coverage-efficiency-report`.
