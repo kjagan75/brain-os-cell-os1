@@ -488,6 +488,81 @@ export function solvePartialEpisode(agent, seed, budget = 180, visibilityRadius 
   };
 }
 
+function rememberVisibleTiles(knownGrid, observation) {
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      if (observation.grid[y][x] !== '?') knownGrid[y][x] = observation.grid[y][x];
+    }
+  }
+}
+
+function conventionalKnownMapPath(observation, knownGrid) {
+  const start = { ...observation.position, hasKey: observation.hasKey, path: [] };
+  const queue = [start];
+  const visited = new Set([stateKey(start)]);
+  let nearestFrontier = null;
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head];
+    if (current.x === observation.goal.x && current.y === observation.goal.y && current.hasKey) {
+      return current.path;
+    }
+    for (const action of ACTIONS) {
+      const [dx, dy] = DELTA[action];
+      const x = current.x + dx;
+      const y = current.y + dy;
+      if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
+      const tile = knownGrid[y][x];
+      if (tile === '?') {
+        if (nearestFrontier === null) nearestFrontier = [...current.path, action];
+        continue;
+      }
+      if (tile === '#' || (tile === 'D' && !current.hasKey)) continue;
+      const next = {
+        x, y, hasKey: current.hasKey || tile === 'K',
+        path: [...current.path, action]
+      };
+      const key = stateKey(next);
+      if (!visited.has(key)) {
+        visited.add(key);
+        queue.push(next);
+      }
+    }
+  }
+  return nearestFrontier;
+}
+
+// Conventional partial-observation baseline: same radius-limited sensor and
+// feedback, an incrementally built map, and ordinary one-cell BFS movement.
+// It does not use the learned transition model or hidden simulator state.
+export function solvePartialBfsBaseline(seed, budget = 180, visibilityRadius = 1) {
+  const environment = new KeyLockEnvironment({ seed, visibilityRadius });
+  const knownGrid = Array.from({ length: SIZE }, () => Array(SIZE).fill('?'));
+  let frontierProbes = 0;
+  while (!environment.done && environment.steps < budget) {
+    const observation = environment.observe();
+    rememberVisibleTiles(knownGrid, observation);
+    const path = conventionalKnownMapPath(observation, knownGrid);
+    if (!path?.length) break;
+    const action = path[0];
+    const [dx, dy] = DELTA[action];
+    const attemptedX = observation.position.x + dx;
+    const attemptedY = observation.position.y + dy;
+    if (attemptedX >= 0 && attemptedY >= 0 && attemptedX < SIZE && attemptedY < SIZE &&
+        knownGrid[attemptedY][attemptedX] === '?') frontierProbes++;
+    const result = environment.step(action);
+    if (attemptedX >= 0 && attemptedY >= 0 && attemptedX < SIZE && attemptedY < SIZE) {
+      knownGrid[attemptedY][attemptedX] = result.target;
+    }
+    rememberVisibleTiles(knownGrid, result.observation);
+  }
+  return {
+    success: environment.done,
+    steps: environment.steps,
+    frontierProbes,
+    stopReason: environment.done ? 'goal-reached' : 'no-known-route-or-frontier'
+  };
+}
+
 export function noLearningBaseline(seed, budget = 80) {
   const agent = new KeyLockAgent(':memory:');
   const environment = new KeyLockEnvironment({ seed });
@@ -693,10 +768,12 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
   }
   const partialObservation = [];
   const partialObservationOracle = [];
+  const partialObservationBfs = [];
   for (let i = 0; i < evaluationSeeds; i++) {
     const seed = 3001 + i;
     partialObservation.push(solvePartialEpisode(restored, seed, 180, 1));
     partialObservationOracle.push(shortestPathBaseline(seed, 180));
+    partialObservationBfs.push(solvePartialBfsBaseline(seed, 180, 1));
   }
   const conveyorAdaptation = [];
   for (let seed = 5001; seed <= 5012; seed++) {
@@ -760,6 +837,16 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
     },
     partialObservation: {
       visibilityRadius: 1,
+      conventionalBaseline: {
+        name: 'incremental map + one-cell symbolic BFS',
+        sameSensorRadius: 1,
+        sameGoalCoordinates: true,
+        learnedDynamics: false,
+        evaluation: partialObservationBfs,
+        successRate: rate(partialObservationBfs),
+        meanSteps: meanSteps(partialObservationBfs),
+        pairedLearnedVsConventional: pairedStepComparison(partialObservation, partialObservationBfs)
+      },
       mapMemory: 'Per-episode SQLite map tiles accumulated from local observations and attempted-cell feedback.',
       evaluation: partialObservation,
       successRate: rate(partialObservation),
@@ -771,7 +858,8 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
     },
     baselineDisclosure: {
       shortestPath: 'Full-information BFS sees the complete grid and is given the key-before-door rule. It is an optimal-path oracle, not an equal-information learned baseline.',
-      learnedPlanner: 'Learns local action-conditioned transitions from prior interaction and plans only over supported learned transitions.'
+      learnedPlanner: 'Learns local action-conditioned transitions from prior interaction and plans only over supported learned transitions.',
+      partialObservationBfs: 'Receives the same radius-limited observations, attempted-cell feedback and goal coordinates. It incrementally builds a map and uses conventional one-cell symbolic BFS with known key/door semantics; it does not use a learned transition model. This baseline has a stronger prior for ordinary grid movement, which is disclosed.'
     },
     evaluation: {
       episodes: evaluationSeeds,
