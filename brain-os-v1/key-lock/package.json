@@ -14,6 +14,7 @@
     "demo:m10": "node src/m10-demo.mjs",
     "demo:m11": "node src/m11-demo.mjs",
     "demo:m12": "node src/m12-demo.mjs",
-    "demo:m13": "node src/m13-demo.mjs"
+    "demo:m13": "node src/m13-demo.mjs",
+    "demo:m14": "node src/m14-demo.mjs"
   }
 }
