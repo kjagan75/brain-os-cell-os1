@@ -220,3 +220,18 @@ The action guard is M7-compatible but is not a universal safety guarantee.
 The conventional baseline receives the same partial sensor and action budget.
 The full-information shortest-path oracle remains a separate reference, not
 the paired baseline. No candidate goal is automatically activated.
+
+
+## M14 goal-directed exploration and planner regret
+
+M14 adds a goal-directed frontier selector to the M13 partial-observation learner. Instead of taking the first reachable unknown frontier, it scores reachable frontiers using travel cost, estimated remaining distance to the visible goal, and local information gain. Unsupported known transitions remain explicit probes and are never treated as traversable edges.
+
+The M14 experiment runs the original M13 frontier policy and the goal-directed policy in isolated SQLite databases, using identical training and held-out validation seeds, the same Key-Lock environment, the same action budget, the same M10–M12 evidence gates, and a conventional partial-map BFS comparison. It reports per-seed action savings, success, safety failures, and whether the model remained frozen during validation.
+
+Run:
+
+```bash
+npm run demo:m14
+```
+
+**M14 qualification:** this is a controlled simulator comparison, not a physical-world test. A goal-directed frontier score is a heuristic; it is not guaranteed to improve every layout. The report must be judged by paired held-out results, not by the fact that the new policy exists. M11 promotion and human-review gates remain unchanged.
