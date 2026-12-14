@@ -23,7 +23,7 @@ const report={schemaVersion:1,benchmark:"C.7.2.7.2 regime-pairwise selection gua
 for(let fi=0;fi<FAMILIES.length;fi++){const family=FAMILIES[fi],folds=[];
  for(let f=0;f<FOLDS;f++){const p=partition(fi,f),train=p.train.flatMap(s=>make(s,family).slice(0,240)),validation=p.validation.flatMap(s=>[{regime:"inDomain",rows:make(s,family).slice(0,240)},{regime:"shifted",rows:make(s,family,true).slice(0,240)}]),calibration=p.calibration.flatMap(s=>[{regime:"inDomain",rows:make(s,family).slice(0,240)},{regime:"shifted",rows:make(s,family,true).slice(0,240)}]);
   const legacy=new StabilityConstrainedWorldModel({selectionPolicy:"legacy"}).fit({train,validation,calibration}),pairwise=new StabilityConstrainedWorldModel({selectionPolicy:"regime-pairwise"}).fit({train,validation,calibration});
-  if(JSON.stringify(legacy.candidates.map(c=>[c.kind,c.lambda]))!==JSON.stringify(pairwise.candidates.map(c=>[c.kind,c.lambda]))throw new Error("candidate pool parity failed");
+  if(JSON.stringify(legacy.candidates.map(c=>[c.kind,c.lambda]))!==JSON.stringify(pairwise.candidates.map(c=>[c.kind,c.lambda])))throw new Error("candidate pool parity failed");
   const fold={fold:f,seedPartition:p,candidateCount:legacy.candidates.length,shiftedCalibrationCounts:Object.fromEntries([1,2,4,8].map(h=>[h,pairwise.shiftedRiskCalibration?.horizons[h]?.calibrationCount??0])),selectedByHorizon:{legacy:legacy.selectedIdentityByHorizon,pairwise:pairwise.selectedIdentityByHorizon},horizons:{}};
   for(const h of H){const evalByRegime={},candidateEvalByRegime={},ranking={};
    const valScores=legacy.candidates.map(c=>Math.max(c.validation.byH[h].byRegime.inDomain.rmse,c.validation.byH[h].byRegime.shifted.rmse));
