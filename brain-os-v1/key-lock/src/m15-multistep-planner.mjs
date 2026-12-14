@@ -133,7 +133,7 @@ export function createM15ActionSelector(options={}) {
     const episode=diagnostics.episodes[observation.seed]??={
       plans:0,successfulPlans:0,fallbacks:0,frontierProbeFallbacks:0,
       unsupportedProbeFallbacks:0,meanPlanLength:0,search:emptySearchDiagnostics(),
-      fallbackReasons:{},preKey:{plans:0,fallbacks:0},postKey:{plans:0,fallbacks:0}
+      fallbackReasons:{},'pre-key':{plans:0,fallbacks:0},'post-key':{plans:0,fallbacks:0}
     };
     if(previousPrediction) {
       diagnostics.predictionChecks++;
