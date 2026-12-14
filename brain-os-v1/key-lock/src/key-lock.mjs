@@ -315,8 +315,8 @@ export class KeyLockAgent {
   }
 
   nextAction(observation) {
-    const knownGrid = this.store.loadMap(observation.seed);
     this.store.rememberGrid(observation.seed, observation.grid);
+    const knownGrid = this.store.loadMap(observation.seed);
     const path = this.plan(observation);
     if (path?.length) return path[0];
 
@@ -392,6 +392,29 @@ export function solveEpisode(agent, seed, budget = 80) {
     steps: environment.steps,
     replans,
     stopReason: environment.done ? 'goal-reached' : 'no-supported-plan-or-budget-exhausted'
+  };
+}
+
+export function solvePartialEpisode(agent, seed, budget = 180, visibilityRadius = 1) {
+  const environment = new KeyLockEnvironment({ seed, visibilityRadius });
+  let actionsTaken = 0;
+  let frontierProbes = 0;
+  while (!environment.done && environment.steps < budget) {
+    const observation = environment.observe();
+    const action = agent.nextAction(observation);
+    if (!action) break;
+    const before = targetAt({ ...observation, grid: agent.store.loadMap(seed) }, action);
+    if (before === '?') frontierProbes++;
+    agent.actAndLearn(environment, action);
+    actionsTaken++;
+  }
+  agent.store.recordRun('partial-observation-map-learning', seed, environment.done, environment.steps);
+  return {
+    success: environment.done,
+    steps: environment.steps,
+    actionsTaken,
+    frontierProbes,
+    stopReason: environment.done ? 'goal-reached' : 'no-reachable-frontier-or-budget-exhausted'
   };
 }
 
@@ -587,6 +610,10 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
     noLearning.push(noLearningBaseline(seed));
     shortestPath.push(shortestPathBaseline(seed));
   }
+  const partialObservation = [];
+  for (let i = 0; i < evaluationSeeds; i++) {
+    partialObservation.push(solvePartialEpisode(restored, 3001 + i, 180, 1));
+  }
   const experienceCountAfterEvaluation = restored.store.experienceCount;
   restored.close();
 
@@ -608,9 +635,18 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
     seedPartitions: {
       training: { first: 1, last: trainingSeeds },
       decisionEvaluation: { first: 1001, last: 1000 + evaluationSeeds },
-      frozenModelCalibration: { first: 2001, last: 2020 }
+      frozenModelCalibration: { first: 2001, last: 2020 },
+      partialObservationEvaluation: { first: 3001, last: 3000 + evaluationSeeds }
     },
     uncertainty,
+    partialObservation: {
+      visibilityRadius: 1,
+      mapMemory: 'Per-episode SQLite map tiles accumulated from local observations and attempted-cell feedback.',
+      evaluation: partialObservation,
+      successRate: rate(partialObservation),
+      meanSteps: meanSteps(partialObservation),
+      meanFrontierProbes: partialObservation.reduce((sum, row) => sum + row.frontierProbes, 0) / partialObservation.length
+    },
     baselineDisclosure: {
       shortestPath: 'Full-information BFS sees the complete grid and is given the key-before-door rule. It is an optimal-path oracle, not an equal-information learned baseline.',
       learnedPlanner: 'Learns local action-conditioned transitions from prior interaction and plans only over supported learned transitions.'
