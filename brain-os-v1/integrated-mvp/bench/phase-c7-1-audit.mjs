@@ -1,0 +1,11 @@
+import {readFileSync,writeFileSync} from "node:fs";
+const path=process.argv[2];if(!path)throw new Error("benchmark JSON path required");
+const r=JSON.parse(readFileSync(path,"utf8")),checks=[];
+checks.push(["20 predeclared seeds",r.seeds===20]);
+checks.push(["independent held-out seeds",r.trainTestSeedOffset>=10000&&r.heldOutPerSeed>=100]);
+checks.push(["compositional beats additive on at least 18/20",r.wins.additive>=18]);
+checks.push(["compositional beats persistence on at least 18/20",r.wins.persistence>=18]);
+checks.push(["non-empty learner-selected structures",r.results.every(x=>x.selectedTerms.every(t=>t.length>0))]);
+checks.push(["limitations disclosed",r.limitations.length>=4]);
+const report={schemaVersion:1,checks:checks.map(([name,passed])=>({name,passed})),passed:checks.filter(x=>x[1]).length,total:checks.length,accepted:checks.every(x=>x[1])};
+const out=path.replace(/\.json$/,"-audit.json");writeFileSync(out,JSON.stringify(report,null,2));console.log(JSON.stringify(report));if(!report.accepted)process.exitCode=1;
