@@ -179,3 +179,44 @@ deterministic synthetic fixture that validates the experiment loop and
 persistence; it is not an external-world evaluation, causal identification,
 or an AGI claim. Adaptive allocation orders the supplied training pool; it
 does not generate new environment seeds or prove statistical independence.
+
+
+## M13 — Real Key-Lock environment learning and transfer
+
+M13 connects the M12 paired experiment controller to the repository's actual
+`KeyLockEnvironment` and `KeyLockAgent`, rather than a synthetic episode adapter.
+It first learns standard movement/key dynamics through environment interaction,
+then adapts to a changed two-cell conveyor transition using a bounded, logged
+probe budget. M10 receives outcome labels from actual simulator executions and
+produces the `goalReached: prefer true` proposal used to register the experiment.
+
+The M12 adapter runs the learned candidate and a conventional incremental-map
+plus one-cell BFS baseline on paired seeds. Both receive the same radius-1
+partial-observation sensor and action budget. Candidate model updates are
+permitted during the training split only. Validation uses unseen, disjoint
+conveyor layouts and a frozen transition model; the agent may build a fresh
+per-episode map from its sensor, but may not update transition counts. Each
+candidate action passes a legal-action allowlist and per-episode action-budget
+guard before execution. M11 receives only the held-out validation evidence.
+
+Run:
+
+```bash
+npm test
+npm run demo:m13
+```
+
+The CI artifact includes training and validation success rates, mean action
+counts, safety failures, the learned conveyor prediction, seed partitions,
+M10 hypothesis evidence, M11 decision, and a check that validation did not
+change transition-experience counts. The test reopens SQLite and verifies that
+the learned two-cell conveyor transition survives restart.
+
+**M13 qualification:** this is a simulator-grounded experiment using the actual
+Key-Lock environment implementation, not a physical robot or external real-world
+test. The changed mechanism is exposed through a bounded, targeted probe; this
+does not yet prove spontaneous discovery of arbitrary unknown mechanisms.
+The action guard is M7-compatible but is not a universal safety guarantee.
+The conventional baseline receives the same partial sensor and action budget.
+The full-information shortest-path oracle remains a separate reference, not
+the paired baseline. No candidate goal is automatically activated.
