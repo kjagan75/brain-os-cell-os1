@@ -55,11 +55,16 @@ test('M5.2 generates competing action-effect hypotheses with inspectable evidenc
     solver.learn('advance',
       { 'world.position': 1, 'world.gateOpen': true },
       { 'world.position': 2, 'world.gateOpen': true });
+    solver.learn('advance',
+      { 'world.position': 2, 'world.gateOpen': true },
+      { 'world.position': 4, 'world.gateOpen': true });
     const hypotheses = solver.hypothesisSummary();
     const position = hypotheses.find(h => h.action === 'advance' && h.feature === 'world.position');
     assert.equal(position.effect, 'delta');
     assert.equal(position.value, 1);
     assert.equal(position.evidence, 2);
+    const alternative = hypotheses.find(h => h.action === 'advance' && h.feature === 'world.position' && h.value === 2);
+    assert.equal(alternative.evidence, 1);
     kernel.close();
   });
 });
