@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GeneralCognitiveKernel } from '../src/general-cognitive-kernel.mjs';
+import { UnifiedCognitiveEngine } from '../src/unified-cognitive-engine.mjs';
 
 function fixture(run) {
   const dir = mkdtempSync(join(tmpdir(), 'brain-os-m4-'));
@@ -111,5 +112,21 @@ test('M4.6 shared kernel handles multiple task identities without task-specific 
     assert.ok(taskTables.some(row => row.name === 'm4_transition_outcomes'));
     assert.equal(kernel.db.prepare('SELECT COUNT(*) AS count FROM m4_transition_outcomes').get().count, 2);
     kernel.close();
+  });
+});
+
+
+test('M4 general adapter cycle is routed through UnifiedCognitiveEngine', () => {
+  fixture(path => {
+    const kernel = new GeneralCognitiveKernel(path);
+    const engine = new UnifiedCognitiveEngine({
+      spatialAgent: { close() {} }, discreteAgent: { close() {} }, generalKernel: kernel
+    });
+    const world = new SequenceWorld({ seed: 4107, taskId: 'unified-general' });
+    const result = engine.cycle(world, { adapter: adapter('unified-general') });
+    assert.equal(result.acted, true);
+    assert.equal(result.action, 'advance');
+    assert.equal(result.taskType, 'unified-general');
+    engine.close();
   });
 });
