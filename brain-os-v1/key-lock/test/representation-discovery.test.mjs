@@ -92,7 +92,6 @@ test('M9.1 discovers cross-task feature roles and action effects without canonic
     assert.equal(source.status, 'completed');
     assert.equal(source.goalVerified, true);
     assert.ok(source.representationDiscovery.discoveredFeatureCount >= 2);
-    console.log('M9_SOURCE_DEBUG', JSON.stringify({actions: source.actionCount, concepts: source.finalConcepts, decisions: source.decisionTrace, discovery: source.representationDiscovery}));
     assert.ok(source.representationDiscovery.discoveredActionCount >= 2);
     const target = s.runtime.submit(request('m9-unfamiliar-task', 'm9-target-9201'),
       new UnfamiliarWorld(), new UnfamiliarAdapter());
@@ -204,7 +203,6 @@ test('M9.6 task-local action identity conflicts are quarantined', () => {
       { y: false }, { y: true });
     assert.ok(first.operator);
     assert.equal(second.operator, null);
-    console.log('M9_CONFLICT_DEBUG', JSON.stringify({first, second, summary: d.summary('conflict-task')}));
     const row = d.summary('conflict-task').actionProfiles.find(x => x.local_action === 'doThing');
     assert.equal(row.ambiguous, 1);
     assert.equal(d.operatorFor('conflict-task', 'doThing'), null);
