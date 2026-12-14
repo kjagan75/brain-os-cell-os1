@@ -276,3 +276,10 @@ Run: `npm run demo:m15.3`. CI artifact: `m15-3-planning-efficiency-report`.
 M15.3.1 adds a bounded target-continuity cost to coverage selection. When repeated replanning finds several reachable evidence targets, it avoids switching targets for a marginal score gain; a materially better candidate can still win when its information gain justifies the switch cost. The route to a target continues to use only supported learned transitions, and only the first action is executed. Passive telemetry measures Manhattan distance to the selected target before and after each completed action, separately from goal-distance movement. The independent paired validation uses fresh seeds 15501–15560 and retains M13 and conventional partial-map BFS comparators. No safety threshold is relaxed and no automatic promotion occurs.
 
 Run: `npm run demo:m15.3.1`. CI artifact: `m15-3-1-coverage-routing-report`.
+
+
+## M15.3.2 — Target-continuity ablation
+
+M15.3.2 isolates the M15.3.1 target-switch penalty rather than introducing another planner change. It compares the unchanged selector (`targetSwitchCost=0`) with the M15.3.1 candidate (`targetSwitchCost=1`) on identical held-out seeds in two independent batches (16501–16560 and 17501–17560), using the same fixed training seeds (10501–10512). Each arm uses separate persistent SQLite databases; validation models remain frozen. Reports include paired action wins/ties/losses, per-seed success and safety, target-switch counts, target-distance progress, prediction mismatches, and the conventional partial-map BFS gap. The cost-one candidate is only eligible for review if both batches show positive paired action savings, fewer target switches, and no success, safety, or prediction regression. No automatic promotion.
+
+Run: `npm run demo:m15.3.2`. CI artifact: `m15-3-2-target-continuity-ablation-report`.
