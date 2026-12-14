@@ -306,6 +306,25 @@ export function randomBaseline(seed, budget = 80) {
   return { success: environment.done, steps: environment.steps };
 }
 
+// Conventional reactive baseline: reduce Manhattan distance to the goal without
+// a learned transition model or a representation of the key-before-door dependency.
+export function greedyGoalBaseline(seed, budget = 80) {
+  const environment = new KeyLockEnvironment({ seed });
+  while (!environment.done && environment.steps < budget) {
+    const observation = environment.observe();
+    const ranked = ACTIONS.map(action => {
+      const [dx, dy] = DELTA[action];
+      return {
+        action,
+        distance: Math.abs(observation.goal.x - (observation.position.x + dx)) +
+          Math.abs(observation.goal.y - (observation.position.y + dy))
+      };
+    }).sort((a, b) => a.distance - b.distance || ACTIONS.indexOf(a.action) - ACTIONS.indexOf(b.action));
+    environment.step(ranked[0].action);
+  }
+  return { success: environment.done, steps: environment.steps };
+}
+
 export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds = 20 } = {}) {
   const agent = new KeyLockAgent(databasePath);
   const training = [];
@@ -318,10 +337,12 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
   const restored = new KeyLockAgent(databasePath);
   const learned = [];
   const random = [];
+  const greedy = [];
   for (let i = 0; i < evaluationSeeds; i++) {
     const seed = 1001 + i;
     learned.push(solveEpisode(restored, seed));
     random.push(randomBaseline(seed));
+    greedy.push(greedyGoalBaseline(seed));
   }
   const experienceCountAfterEvaluation = restored.store.experienceCount;
   restored.close();
@@ -345,10 +366,13 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
       episodes: evaluationSeeds,
       learnedSuccessRate: rate(learned),
       randomSuccessRate: rate(random),
+      greedyGoalSuccessRate: rate(greedy),
       learnedMeanSteps: meanSteps(learned),
       randomMeanSteps: meanSteps(random),
+      greedyGoalMeanSteps: meanSteps(greedy),
       learnedEpisodes: learned,
-      randomEpisodes: random
+      randomEpisodes: random,
+      greedyGoalEpisodes: greedy
     }
   };
 }
