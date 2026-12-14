@@ -44,12 +44,12 @@ function fitCandidate(rows,kind,lambda,thresholds){
  return {kind,lambda,condition,coefficients:coeff,means:mu,scales:sd,predict};
 }
 function rollout(model,start,actions,limit){
- let state=[...start.state],previousState=[...(start.previousState??[])],previousAction=[...(start.previousAction??[])],states=[],maxAbs=0;
- for(const action of actions){const next=model.predict({state,action,previousState,previousAction});if(!finite(next))return {stable:false,reason:"non-finite prediction",states,maxAbs:Infinity};
+ let state=[...start.state],previousState=[...(start.previousState??[])],previousAction=[...(start.previousAction??[])],states=[],maxAbs=0,lastRow=start;
+ for(const action of actions){const row={state,action,previousState,previousAction};lastRow=row;const next=model.predict(row);if(!finite(next))return {stable:false,reason:"non-finite prediction",states,maxAbs:Infinity};
   maxAbs=Math.max(maxAbs,...next.map(Math.abs));if(maxAbs>limit)return {stable:false,reason:"state magnitude exceeded training envelope",states,maxAbs};
   states.push(next);previousState=state;previousAction=action;state=next;
  }
- return {stable:true,states,maxAbs};
+ return {stable:true,states,maxAbs,lastRow};
 }
 function sequenceStarts(rows,h){const out=[];for(let i=0;i<=rows.length-h-1;i++)out.push({start:rows[i],actions:rows.slice(i,i+h).map(r=>r.action),truth:rows[i+h-1].nextState});return out;}
 function assess(model,validation,limit){
@@ -67,7 +67,7 @@ export class StabilityConstrainedWorldModel{
   if(![train,validation,calibration].every(x=>Array.isArray(x)&&x.length>=24))throw new TypeError("train, validation and calibration each require at least 24 rows");
   const sorted=[...train].sort((a,b)=>a.state[0]-b.state[0]),thresholds=[.25,.5,.75].map(q=>sorted[Math.floor(q*(sorted.length-1))].state[0]);
   const kinds=["current-linear","current-poly","current-piecewise","temporal-linear","temporal-poly","temporal-piecewise"];
-  const stateScale=Math.max(1e-6,...train.flatMap(r=>[...r.state,...r.nextState].map(Math.abs))),limit=stateScale*this.maxStateMultiplier;
+  const stateScale=Math.max(1e-6,...train.flatMap(r=>[...r.state,...r.nextState].map(Math.abs))),limit=stateScale*this.maxStateMultiplier;\n  const trainingBounds=Array.from({length:rawVars(train[0],true).length},(_,i)=>{const v=train.map(r=>rawVars(r,true)[i]);return {min:Math.min(...v),max:Math.max(...v)};});
   const candidates=[];
   for(const kind of kinds)for(const lambda of this.lambdas){const model=fitCandidate(train,kind,lambda,thresholds);if(!model)continue;
    const stability=assess(model,validation,limit);const conditioning=model.condition;
@@ -83,7 +83,7 @@ export class StabilityConstrainedWorldModel{
   return {schemaVersion:1,selected:{kind:selected.kind,lambda:selected.lambda,conditionNumber:selected.conditioning,validation:selected.stability},candidates:candidates.map(c=>({kind:c.kind,lambda:c.lambda,conditionNumber:c.conditioning,eligible:c.eligible,validation:c.stability})),riskCalibration:calibrator,
    predict:r=>selected.model.predict(r),
    rollout:(start,actions)=>rollout(selected.model,start,actions,limit),
-   risk:(start,result)=>this.risk(selected.model,start,result,limit),
+   risk:(start,result)=>this.risk(selected.model,start,result,limit,trainingBounds),
    interval:(h,risk)=>calibrator.radius(h,risk),
    baselineModels:{selected:selected.kind}};
  }
