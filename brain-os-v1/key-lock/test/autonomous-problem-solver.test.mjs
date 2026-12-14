@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GeneralCognitiveKernel } from '../src/general-cognitive-kernel.mjs';
 import { AutonomousProblemSolver, discoverObservationFeatures } from '../src/autonomous-problem-solver.mjs';
+import { AutonomousTaskAdapter } from '../src/task-adapter.mjs';
+import { UnifiedCognitiveEngine } from '../src/unified-cognitive-engine.mjs';
 
 function fixture(run) {
   const dir = mkdtempSync(join(tmpdir(), 'brain-os-m5-'));
@@ -27,14 +29,12 @@ class GateWorld {
     this.stepCount++;
   }
 }
-function gateAdapter(taskId) {
-  return {
-    taskId,
-    observe: world => world.observe(),
-    actions: () => ['advance', 'open'],
-    isGoal: (_observation, features) => features['world.position'] >= features['world.goal']
-  };
+class GateAdapter extends AutonomousTaskAdapter {
+  observe(world) { return world.observe(); }
+  actions() { return ['advance', 'open']; }
+  isGoal(_observation, features) { return features['world.position'] >= features['world.goal']; }
 }
+function gateAdapter(taskId) { return new GateAdapter(taskId); }
 
 test('M5.1 discovers nested features and excludes episode metadata', () => {
   const features = discoverObservationFeatures({
@@ -132,7 +132,26 @@ test('M5.6 knowledge transfers to a held-out goal while cold-start remains separ
     const coldResult = coldSolver.run(cold, gateAdapter('cold'), { goalId: 'cold-5103', maxActions: 12 });
     assert.equal(coldResult.status, 'completed');
     assert.ok(Number.isInteger(coldResult.actions));
+    assert.ok(targetResult.actions < coldResult.actions, `transfer actions ${targetResult.actions} should beat cold-start ${coldResult.actions}`);
     coldKernel.close();
     kernel.close();
+  });
+});
+
+
+test('M5 autonomous goal execution is exposed by the unified cognitive engine', () => {
+  fixture(path => {
+    const kernel = new GeneralCognitiveKernel(path);
+    const solver = new AutonomousProblemSolver(kernel);
+    const engine = new UnifiedCognitiveEngine({
+      spatialAgent: { close() {} }, discreteAgent: { close() {} },
+      generalKernel: kernel, autonomousSolver: solver
+    });
+    const world = new GateWorld({ seed: 5201, goal: 2 });
+    const result = engine.runAutonomousGoal(world, gateAdapter('unified-m5'), {
+      goalId: 'unified-m5-5201', maxActions: 10
+    });
+    assert.equal(result.status, 'completed');
+    engine.close();
   });
 });
