@@ -23,6 +23,7 @@ class SequenceWorld {
 }
 function adapter(taskId) {
   return {
+    engineKind: 'general',
     taskId,
     observe: world => world.observe(),
     features: observation => ({ level: observation.stage }),
@@ -39,6 +40,9 @@ test('M4.1 transfers canonical action consequences to a different task before ta
     const trained = kernel.executeGoal(source, adapter('source-task'), { goalId: 'source-4101', maxSteps: 10 });
     assert.equal(trained.status, 'completed');
     const target = new SequenceWorld({ seed: 4102, taskId: 'target-task' });
+    const transferred = kernel.predict({ level: 0 }, 'advance');
+    assert.equal(transferred.supported, true);
+    assert.equal(kernel.db.prepare("SELECT COUNT(*) AS count FROM m4_experiences WHERE task_id = 'target-task'").get().count, 0);
     const result = kernel.executeGoal(target, adapter('target-task'), { goalId: 'target-4102', maxSteps: 5 });
     assert.equal(result.status, 'completed');
     assert.equal(result.steps, 2);
