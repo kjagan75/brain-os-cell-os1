@@ -235,3 +235,11 @@ npm run demo:m14
 ```
 
 **M14 qualification:** this is a controlled simulator comparison, not a physical-world test. A goal-directed frontier score is a heuristic; it is not guaranteed to improve every layout. The report must be judged by paired held-out results, not by the fact that the new policy exists. M11 promotion and human-review gates remain unchanged.
+
+## M15 risk-aware multi-step predictive planning
+
+M15 adds a bounded Dijkstra planner over complete action-conditioned state trajectories. Each transition is simulated using the persisted learned model; path cost includes action count, predictive confidence and evidence support. Unsupported or conflicting transitions are never assumed traversable. The runtime executes only the first action, checks the next observation against the predicted state, and replans. If no supported plan exists, it falls back to the existing guarded M13 exploration policy.
+
+The M15 experiment compares M13 control, M15 treatment and the conventional partial-map BFS baseline on identical training and untouched held-out conveyor layouts, using separate SQLite databases. The transition model is frozen during validation; local observation maps may still update. The report includes paired per-seed action counts, safety outcomes, prediction mismatches, replanning and search diagnostics. A passing test or successful episode does not itself qualify M15 for promotion; held-out comparative evidence and M11 review gates remain required.
+
+Run: `npm run demo:m15`.
