@@ -1,0 +1,109 @@
+import { ACTIONS } from './key-lock.mjs';
+import { planRiskAware } from './m15-multistep-planner.mjs';
+
+const DELTA={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0]};
+const SIZE=7;
+const key=s=>s.x+','+s.y+','+(s.hasKey?1:0);
+
+/**
+ * Coverage-driven fallback for M15.2.
+ *
+ * It searches only through already observed, model-supported transitions.
+ * At reachable states it ranks unknown map edges and known-but-unlearned
+ * action contexts by expected information gain per action. It never treats
+ * an unsupported transition as traversable and never changes the learned
+ * model during planning; the environment feedback path remains authoritative.
+ */
+export function chooseCoverageProbe(agent,observation) {
+  if(!agent?.store?.rememberGrid||!agent?.store?.loadMap||!agent?.model?.predict||
+     !observation?.position||!Array.isArray(observation.grid))
+    throw new TypeError('M15.2 requires a KeyLockAgent and observation');
+  agent.store.rememberGrid(observation.seed,observation.grid);
+  const grid=agent.store.loadMap(observation.seed);
+  const start={x:observation.position.x,y:observation.position.y,
+    hasKey:Boolean(observation.hasKey),path:[]};
+  const queue=[start],visited=new Set([key(start)]),candidates=[];
+  let expanded=0,unknownMapEdges=0,missingTransitionEdges=0,conflictingEdges=0;
+  for(let head=0;head<queue.length;head++){
+    const current=queue[head]; expanded++;
+    for(const action of ACTIONS){
+      const [dx,dy]=DELTA[action],x=current.x+dx,y=current.y+dy;
+      if(x<0||y<0||x>=SIZE||y>=SIZE) continue;
+      const tile=grid[y][x],path=[...current.path,action];
+      if(tile==='?'){
+        unknownMapEdges++;
+        candidates.push({path,kind:'map-frontier',informationGain:1.0,
+          score:1.0/path.length,x,y,action});
+        continue;
+      }
+      if(tile==='#') continue;
+      const prediction=agent.model.predict({targetTile:tile,hasKey:current.hasKey,action});
+      if(!prediction){
+        missingTransitionEdges++;
+        candidates.push({path,kind:'missing-transition',informationGain:0.8,
+          score:0.8/path.length,x,y,action});
+        continue;
+      }
+      if(!prediction.supported){
+        if(prediction.reason==='conflicting-outcomes'){
+          conflictingEdges++;
+          const uncertainty=Math.max(0,Math.min(1,1-(prediction.confidence??0)));
+          const gain=Math.max(0.05,uncertainty)*Math.min(1,2/Math.max(1,prediction.support??1));
+          candidates.push({path,kind:'conflicting-transition',informationGain:gain,
+            score:gain/path.length,x,y,action});
+        }
+        continue;
+      }
+      if(!prediction.moved) continue;
+      const nx=current.x+prediction.deltaX,ny=current.y+prediction.deltaY;
+      if(nx<0||ny<0||nx>=SIZE||ny>=SIZE) continue;
+      const next={x:nx,y:ny,hasKey:Boolean(prediction.nextHasKey),path};
+      const state=key(next);
+      if(!visited.has(state)){visited.add(state);queue.push(next);}
+    }
+  }
+  candidates.sort((a,b)=>b.score-a.score||a.path.length-b.path.length||
+    ACTIONS.indexOf(a.action)-ACTIONS.indexOf(b.action)||a.y-b.y||a.x-b.x);
+  const selected=candidates[0]??null;
+  return {action:selected?.path[0]??null,selected,diagnostics:{
+    reachableStates:expanded,unknownMapEdges,missingTransitionEdges,conflictingEdges,
+    candidateCount:candidates.length
+  }};
+}
+
+export function createM152ActionSelector(options={}) {
+  const diagnostics={plans:0,completePlans:0,coverageSelections:0,
+    fallbackSelections:0,selectedKinds:{},coverageSearches:0,
+    reachableStates:0,unknownMapEdges:0,missingTransitionEdges:0,conflictingEdges:0};
+  const selector=(agent,observation)=>{
+    const plan=planRiskAware(agent,observation,options);
+    diagnostics.plans++;
+    if(plan.firstAction){
+      diagnostics.completePlans++;
+      agent.m15LastPlan={actions:plan.actions,confidenceProduct:plan.confidenceProduct,
+        expectedCost:plan.expectedCost,expandedStates:plan.expandedStates};
+      return plan.firstAction;
+    }
+    const coverage=chooseCoverageProbe(agent,observation);
+    diagnostics.coverageSearches++;
+    for(const field of ['reachableStates','unknownMapEdges','missingTransitionEdges','conflictingEdges'])
+      diagnostics[field]+=coverage.diagnostics[field];
+    if(coverage.action){
+      diagnostics.coverageSelections++;
+      const kind=coverage.selected.kind;
+      diagnostics.selectedKinds[kind]=(diagnostics.selectedKinds[kind]??0)+1;
+      agent.m15LastPlan={actions:[],stopReason:plan.stopReason,
+        coverageTarget:{kind,x:coverage.selected.x,y:coverage.selected.y},
+        coverageDiagnostics:coverage.diagnostics};
+      agent.lastActionWasFrontier=kind==='map-frontier';
+      agent.lastActionWasUnsupportedProbe=kind!=='map-frontier';
+      return coverage.action;
+    }
+    diagnostics.fallbackSelections++;
+    agent.m15LastPlan={actions:[],stopReason:plan.stopReason,
+      coverageDiagnostics:coverage.diagnostics};
+    return agent.nextAction(observation);
+  };
+  selector.getDiagnostics=()=>({...diagnostics,selectedKinds:{...diagnostics.selectedKinds}});
+  return selector;
+}
