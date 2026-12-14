@@ -1,0 +1,43 @@
+name: BRAIN-OS C.7.2.5 robust selection and calibration
+on:
+  push:
+    branches: [agi/c7-2-5-robust-selection-calibration]
+  pull_request:
+    branches: [agi/c7-2-4-stability-accuracy-refinement]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  c7-2-5:
+    name: C.7.2.5 tests and fresh development-seed evaluation
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test C.7.2.3, C.7.2.4 and C.7.2.5
+        run: |
+          node --test brain-os-v1/integrated-mvp/test/phase-c7-2-3-stability-constrained.test.mjs
+          node --test brain-os-v1/integrated-mvp/test/phase-c7-2-4-stability-refinement.test.mjs
+          node --test brain-os-v1/integrated-mvp/test/phase-c7-2-5-robust-selection.test.mjs
+      - name: Run C.7.2.5 paired fresh development evaluation
+        env:
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRAIN_OS_EVAL_MODE: development
+          BRAIN_OS_DEV_SEED_BASE: "17000000"
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-5-stability.mjs ${{ runner.temp }}/brain-os-phase-c7-2-5.json
+      - name: Audit C.7.2.5 protocol, stability margin, regret, calibration and parity
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-5-audit.mjs ${{ runner.temp }}/brain-os-phase-c7-2-5.json
+      - name: Retain C.7.2.5 development evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-phase-c7-2-5-evidence
+          path: |
+            ${{ runner.temp }}/brain-os-phase-c7-2-5.json
+            ${{ runner.temp }}/brain-os-phase-c7-2-5-audit.json
+          if-no-files-found: error
+          retention-days: 90
