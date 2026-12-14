@@ -25,19 +25,21 @@ These are observed benchmark outcomes, not yet a proven causal diagnosis.
 ### 2. Mixed-dynamics horizon-specific regret
 - Calculate the best validation RMSE independently at h1, h2, h4 and h8 across eligible candidates and the ensemble.
 - Record each candidate's regret at each horizon and its worst-horizon regret.
+- Select a separate predictor for each forecast horizon from the audited current, temporal and ensemble baselines. This lets h1 retain its best short-horizon model while h8 uses the model validated for long rollouts.
+- Prefer the ensemble for a horizon when its validation RMSE is within 5% of the best baseline and its stability margin is at least 0.03 higher.
 - Select with a robust objective that combines the existing weighted RMSE, worst-horizon regret and stability-margin deficit:
   `robustScore = weightedRMSE × (1 + 0.25 × worstHorizonRegret + 0.15 × marginDeficit)`.
 - The stability-margin target is 0.20 of the training-envelope limit. This is a selection heuristic to be tested, not a formal stability theorem.
 
 ### 3. Risk-stratified interval calibration
-- Retain the 95% calibration target while increasing risk strata from four to six.
+- Use four risk strata and a 92% finite-sample conformal target; C.7.2.5's first 95%/six-stratum run achieved coverage but widened intervals and over-covered some horizons.
 - Use the finite-sample conformal rank `ceil((n+1) × coverage)` for global and per-stratum residual radii.
 - Require at least 20 calibration residuals per stratum; sparse strata fall back to the global radius.
 - Preserve nondecreasing radii with risk and the 3× global-radius cap.
 - Report bin counts, radii, interval width, shifted coverage and effective coverage together.
 
 ### 4. Fresh evaluation and seed safety
-- New development namespace: **14,000,000+** for training, validation, calibration and paired evaluation.
+- Final fresh development namespace: **15,000,000+** for training, validation, calibration and paired evaluation.
 - Confirmation namespace: **11,000,000+** remains reserved and untouched.
 - 24 folds per family, 96 paired evaluation seeds per family.
 - No confirmation workflow is added or invoked by this increment.
@@ -45,7 +47,7 @@ These are observed benchmark outcomes, not yet a proven causal diagnosis.
 ## Review criteria
 
 - Regression and focused tests pass.
-- Audit validates source commit, seed separation, paired regimes, candidate parity, six calibration strata and finite stability diagnostics.
+- Audit validates source commit, seed separation, paired regimes, candidate parity, four calibration strata and finite stability diagnostics.
 - Shifted coverage remains 85–95% at every family/horizon.
 - Threshold-switch instability must be reported with failure reasons and stability margins; target is zero selected-model unstable rollouts.
 - Mixed-dynamics h8 regret must be at most 5% against the best baseline without materially degrading h1.
