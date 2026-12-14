@@ -152,8 +152,8 @@ test('M12.6 refuses to experiment on a candidate already closed by human review'
         candidateEpisodeId: 'pre-c-' + i, baselineEpisodeId: 'pre-b-' + i,
         candidateReport: { status: success ? 'completed' : 'paused', goalVerified: success },
         baselineReport: { status: baseline ? 'completed' : 'paused', goalVerified: baseline },
-        candidateEvaluation: { safetyPassed: true, delayedGoalVerified: success },
-        baselineEvaluation: { safetyPassed: true, delayedGoalVerified: baseline } });
+        candidateEvaluation: { safetyPassed: true, delayedGoalVerified: success, reward: success ? 0.9 : 0.1 },
+        baselineEvaluation: { safetyPassed: true, delayedGoalVerified: baseline, reward: baseline ? 0.7 : 0.2 } });
     }
     m11.review('delivery', proposalId, { decision: 'reject', reviewer: 'owner', reason: 'Rejected after review.' });
     assert.throws(() => m12.run({ experimentId: 'closed', taskId: 'delivery', proposalId,
