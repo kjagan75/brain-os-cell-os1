@@ -406,6 +406,73 @@ export function greedyGoalBaseline(seed, budget = 80) {
   return { success: environment.done, steps: environment.steps };
 }
 
+// Full-information BFS oracle: sees the complete grid and is given the key-before-door
+// transition rule. It is a conventional optimal-path reference, not a fair-information
+// learner baseline. Its privilege is stated explicitly in every benchmark report.
+export function shortestPathBaseline(seed, budget = 80) {
+  const environment = new KeyLockEnvironment({ seed });
+  const observation = environment.observe();
+  const start = { ...observation.position, hasKey: observation.hasKey, path: [] };
+  const queue = [start];
+  const visited = new Set([stateKey(start)]);
+  let path = null;
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head];
+    if (current.x === observation.goal.x && current.y === observation.goal.y && current.hasKey) {
+      path = current.path;
+      break;
+    }
+    for (const action of ACTIONS) {
+      const [dx, dy] = DELTA[action];
+      const x = current.x + dx;
+      const y = current.y + dy;
+      if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
+      const tile = observation.grid[y][x];
+      if (tile === '#' || (tile === 'D' && !current.hasKey)) continue;
+      const next = {
+        x, y,
+        hasKey: current.hasKey || tile === 'K',
+        path: [...current.path, action]
+      };
+      const key = stateKey(next);
+      if (visited.has(key)) continue;
+      visited.add(key);
+      queue.push(next);
+    }
+  }
+  if (!path || path.length > budget) return { success: false, steps: Math.min(path?.length ?? budget, budget), stopReason: 'no-path-or-budget' };
+  for (const action of path) environment.step(action);
+  return { success: environment.done, steps: environment.steps, optimalPathLength: path.length };
+}
+
+function pairedStepComparison(learned, oracle) {
+  const differences = learned.map((row, index) => row.steps - oracle[index].steps);
+  const mean = differences.reduce((sum, value) => sum + value, 0) / Math.max(1, differences.length);
+  const sorted = [...differences].sort((a, b) => a - b);
+  const random = rng(0x4d325041);
+  const bootMeans = [];
+  for (let sample = 0; sample < 2000; sample++) {
+    let total = 0;
+    for (let i = 0; i < differences.length; i++) {
+      total += differences[Math.floor(random() * differences.length)];
+    }
+    bootMeans.push(total / differences.length);
+  }
+  bootMeans.sort((a, b) => a - b);
+  return {
+    pairedEpisodes: differences.length,
+    meanExtraActions: mean,
+    medianExtraActions: sorted[Math.floor(sorted.length / 2)],
+    betterThanOracle: differences.filter(value => value < 0).length,
+    equalToOracle: differences.filter(value => value === 0).length,
+    worseThanOracle: differences.filter(value => value > 0).length,
+    bootstrap95PercentileCI: [
+      bootMeans[Math.floor(bootMeans.length * 0.025)],
+      bootMeans[Math.min(bootMeans.length - 1, Math.floor(bootMeans.length * 0.975))]
+    ]
+  };
+}
+
 export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds = 20 } = {}) {
   const agent = new KeyLockAgent(databasePath);
   const training = [];
@@ -422,12 +489,14 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
   const random = [];
   const greedy = [];
   const noLearning = [];
+  const shortestPath = [];
   for (let i = 0; i < evaluationSeeds; i++) {
     const seed = 1001 + i;
     learned.push(solveEpisode(restored, seed));
     random.push(randomBaseline(seed));
     greedy.push(greedyGoalBaseline(seed));
     noLearning.push(noLearningBaseline(seed));
+    shortestPath.push(shortestPathBaseline(seed));
   }
   const experienceCountAfterEvaluation = restored.store.experienceCount;
   restored.close();
@@ -453,16 +522,24 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
       frozenModelCalibration: { first: 2001, last: 2020 }
     },
     uncertainty,
+    baselineDisclosure: {
+      shortestPath: 'Full-information BFS sees the complete grid and is given the key-before-door rule. It is an optimal-path oracle, not an equal-information learned baseline.',
+      learnedPlanner: 'Learns local action-conditioned transitions from prior interaction and plans only over supported learned transitions.'
+    },
     evaluation: {
       episodes: evaluationSeeds,
       learnedSuccessRate: rate(learned),
       randomSuccessRate: rate(random),
       greedyGoalSuccessRate: rate(greedy),
       noLearningSuccessRate: rate(noLearning),
+      shortestPathSuccessRate: rate(shortestPath),
       learnedMeanSteps: meanSteps(learned),
       randomMeanSteps: meanSteps(random),
       greedyGoalMeanSteps: meanSteps(greedy),
       noLearningMeanSteps: meanSteps(noLearning),
+      shortestPathMeanSteps: meanSteps(shortestPath),
+      learnedVsShortestPath: pairedStepComparison(learned, shortestPath),
+      shortestPathEpisodes: shortestPath,
       learnedEpisodes: learned,
       randomEpisodes: random,
       greedyGoalEpisodes: greedy,
