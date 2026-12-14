@@ -165,6 +165,17 @@ jobs:
           path: m13-real-environment-learning-report.json
           if-no-files-found: error
           retention-days: 90
+      - name: Run M14 goal-directed exploration and planner comparison
+        env:
+          BRAIN_OS_M14_DIR: ${{ runner.temp }}/brain-os-m14
+        run: mkdir -p "$BRAIN_OS_M14_DIR" && npm --prefix brain-os-v1/key-lock run demo:m14 > m14-planner-report.json
+      - name: Retain M14 planner report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m14-planner-report
+          path: m14-planner-report.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Run held-out Key-Lock benchmark
         env:
           BRAIN_OS_KEYLOCK_DB: ${{ runner.temp }}/brain-os-key-lock.sqlite
