@@ -3,7 +3,7 @@ const file=process.argv[2];if(!file)throw new Error("benchmark path required");
 const r=JSON.parse(fs.readFileSync(file,"utf8")),families=["delayed-memory","threshold-switch","mixed-dynamics"],horizons=[1,2,4,8],folds=families.flatMap(x=>r.families?.[x]?.foldsDetail??[]);
 const ids=folds.flatMap(f=>r.mode==="development"?Object.values(f.seedPartition??{}).flat():f.seedPartition?.evaluation??[]);
 const checks=[
- ["schema, mode and exact source commit",r.schemaVersion===2&&["development","confirmation"].includes(r.mode)&&/^[0-9a-f]{40}$/i.test(r.sourceCommit??"")],
+ ["schema, mode and exact source commit",r.schemaVersion===2&&["development","confirmation","frozen-generalisation"].includes(r.mode)&&/^[0-9a-f]{40}$/i.test(r.sourceCommit??"")],
  ["three expected mechanism families",families.every(x=>r.families?.[x])&&Object.keys(r.families).length===3],
  ["24 folds and 96 evaluation seeds per family",families.every(x=>r.families[x].folds===24&&r.families[x].untouchedEvaluationSeeds===96&&r.families[x].foldsDetail.length===24)],
  ["evaluation seeds globally disjoint",ids.length===new Set(ids).size],
