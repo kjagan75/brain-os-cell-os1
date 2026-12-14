@@ -10,7 +10,7 @@ const encode = value => JSON.stringify(stable(value));
  * guarded executor and M6 shared knowledge store. No LLM is used for control.
  */
 export class GeneralIntelligenceRuntime {
-  constructor({ kernel, knowledge, reliableAutonomy, engine, representationDiscovery = null }) {
+  constructor({ kernel, knowledge, reliableAutonomy, engine, representationDiscovery = null, semanticIntelligence = null }) {
     if (!kernel?.db || knowledge?.db !== kernel.db || reliableAutonomy?.db !== kernel.db) {
       throw new TypeError('M8 requires kernel, M6 knowledge and M7 executor sharing one SQLite database');
     }
@@ -24,8 +24,12 @@ export class GeneralIntelligenceRuntime {
     if (representationDiscovery && representationDiscovery.db !== kernel.db) {
       throw new TypeError('M9 discovery must share the existing SQLite database');
     }
+    if (semanticIntelligence && semanticIntelligence.db !== kernel.db) {
+      throw new TypeError('M10 semantic intelligence must share the existing SQLite database');
+    }
     this.engine = engine;
     this.representationDiscovery = representationDiscovery;
+    this.semanticIntelligence = semanticIntelligence;
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS m8_task_submissions (
         request_id TEXT PRIMARY KEY, task_id TEXT NOT NULL, goal TEXT NOT NULL,
@@ -129,6 +133,7 @@ export class GeneralIntelligenceRuntime {
       },
       decisionTrace: decisions,
       representationDiscovery: this.representationDiscovery?.summary(task.taskId) ?? null,
+      semanticIntelligence: this.semanticIntelligence?.summary(task.taskId) ?? null,
       explanation: this.explain(task, execution, sourceTasks, transferredEffects.length)
     };
     this.db.prepare(`UPDATE m8_task_submissions SET status=?, report_json=?,
