@@ -228,7 +228,7 @@ export class ReliableAutonomy {
       safetyRejections: row.safety_rejections, concepts: JSON.parse(row.concepts_json),
       stopReason: row.stop_reason,
       decisions: decisions.map(item => ({ step: item.step, action: item.action,
-        decision: item.decision, reason: item.reason, confidence: item.confidence,
+        decision: item.decision, reason: item.reason, operator: item.operator, confidence: item.confidence,
         risk: item.risk, predictionError: item.prediction_error,
         prediction: item.prediction_json ? JSON.parse(item.prediction_json) : null,
         observed: item.observed_json ? JSON.parse(item.observed_json) : null }))
