@@ -77,7 +77,7 @@ export class StabilityConstrainedWorldModel{
   const eligible=candidates.filter(c=>c.eligible).sort((a,b)=>a.stability.multiHorizonScore-b.stability.multiHorizonScore||b.lambda-a.lambda||a.kind.localeCompare(b.kind));
   if(!eligible.length)throw new Error("no candidate passed conditioning and multi-horizon rollout stability gates");
   const selected=eligible[0], calibrationMetrics={};
-  for(const h of HORIZONS){const residuals=[],risks=[];for(const rows of calibration){for(const s of sequenceStarts(rows,h)){const r=rollout(selected.model,s.start,s.actions,limit);if(!r.stable)continue;const pred=r.states[h-1],res=Math.sqrt(mean(pred.map((v,i)=>(v-s.truth[i])**2)));const risk=this.risk(selected.model,s.start,r,limit);residuals.push(res);risks.push(risk);}}
+  for(const h of HORIZONS){const residuals=[],risks=[];for(const rows of calibration){for(const s of sequenceStarts(rows,h)){const r=rollout(selected.model,s.start,s.actions,limit);if(!r.stable)continue;const pred=r.states[h-1],res=Math.sqrt(mean(pred.map((v,i)=>(v-s.truth[i])**2)));const risk=this.risk(selected.model,s.start,r,limit,trainingBounds);residuals.push(res);risks.push(risk);}}
    calibrationMetrics[h]={residuals,risks};
   }
   const calibrator=fitRiskCalibration(calibrationMetrics);
