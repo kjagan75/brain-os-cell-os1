@@ -94,7 +94,7 @@ function pairwiseRegimeGuard(candidate,baseline,h){
  let featuresSafe=true;
  for(const feature of strata){
   const baseCount=baseline.stability.byH[h].byRegime.inDomain.featureTrajectoryCounts?.[feature]??0,candidateCount=candidate.stability.byH[h].byRegime.inDomain.featureTrajectoryCounts?.[feature]??0;
-  if(Math.max(baseCount,candidateCount)>=8){
+  if(Math.max(baseCount,candidateCount)>0){
    const evidence=pairedRegimeEvidence(candidate,baseline,h,"inDomain",feature);featureEvidence[feature]=evidence;
    if(!evidence.sufficient||evidence.lowerBound<-.02)featuresSafe=false;
   }else featureEvidence[feature]={trajectoryPairs:Math.min(baseCount,candidateCount),sufficient:false,required:false};
@@ -150,7 +150,7 @@ export class StabilityConstrainedWorldModel{
    }
    const ensembleRegret=ensembleValidation.stable?Math.max(0,(ensembleCandidate.stability.byH[h].rmse-best.stability.byH[h].rmse)/Math.max(1e-9,best.stability.byH[h].rmse)):1e6;
    const ensembleMarginAdvantage=ensembleCandidate.stability.byH[h].minStabilityMargin-best.stability.byH[h].minStabilityMargin;
-   const useSaferEnsemble=ensembleValidation.stable&&best.kind!=="ensemble"&&ensembleMarginAdvantage>=.03&&ensembleRegret<=.05;
+   const useSaferEnsemble=this.selectionPolicy!=="regime-pairwise"&&ensembleValidation.stable&&best.kind!=="ensemble"&&ensembleMarginAdvantage>=.03&&ensembleRegret<=.05;
    const chosen=useSaferEnsemble?ensembleCandidate:best;
    const diagnostics={horizon:h,confidenceAware:confidenceDiagnostics,validationRmse:chosen.stability.byH[h].rmse,bestValidationRmse:best.stability.byH[h].rmse,horizonRegret:Math.max(0,(chosen.stability.byH[h].rmse-best.stability.byH[h].rmse)/Math.max(1e-9,best.stability.byH[h].rmse)),minStabilityMargin:chosen.stability.byH[h].minStabilityMargin,ensembleMarginAdvantage,ensembleRegret,saferEnsembleSelected:useSaferEnsemble};
    return [h,{...chosen,selectionDiagnostics:diagnostics}];
