@@ -4,7 +4,7 @@ on:
   push:
     branches: [agi/sprint-1-1-9-c6-final-validation, agi/sprint-1-1-7-phase-c4-3-through-c4-6, agi/sprint-1-1-7-phase-c4-3-causal-dependency-learning, agi/sprint-1-1-7-phase-c4-3-through-c4-6, agi/sprint-1-1-8-open-world-representation, agi/sprint-1-1-7-phase-c4-compositional-causal-generalisation, agi/sprint-1-1-7-phase-c4-compositional-causal-generalisation, agi/sprint-1-1-7-phase-c3-robust-generalisation, agi/sprint-1-1-7-phase-c-independent-discovery, agi/sprint-1-1-7-phase-c-task-rules, agi/keylock-cross-layout-learning, agi/keylock-layout-diversity, agi/model-driven-keylock-planning, main, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention]
   pull_request:
-    branches: [agi/sprint-1-1-9-active-exploration, agi/sprint-1-1-7-phase-c4-3-causal-dependency-learning, agi/sprint-1-1-7-phase-c3-robust-generalisation, agi/sprint-1-1-7-phase-c-independent-discovery, agi/sprint-1-1-7-phase-c-task-rules, agi/keylock-layout-diversity, agi/model-driven-keylock-planning, main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, sprint-1/integrated-learning-loop]
+    branches: [agi/sprint-1-1-9-c6-ci-final, agi/sprint-1-1-9-active-exploration, agi/sprint-1-1-7-phase-c4-3-causal-dependency-learning, agi/sprint-1-1-7-phase-c3-robust-generalisation, agi/sprint-1-1-7-phase-c-independent-discovery, agi/sprint-1-1-7-phase-c-task-rules, agi/keylock-layout-diversity, agi/model-driven-keylock-planning, main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, sprint-1/integrated-learning-loop]
   workflow_dispatch:
 
 permissions:
@@ -314,6 +314,8 @@ jobs:
           retention-days: 90
       - name: Run Sprint 1.1.9 C.6 active exploration and novelty tests
         run: npm run test:phase-c6 --prefix brain-os-v1/integrated-mvp
+      - name: Run Sprint 1.1.10 C.7.1 learner-generated hypothesis tests
+        run: node --test brain-os-v1/integrated-mvp/test/phase-c7-1-hypothesis-generator.test.mjs
       - name: Run Sprint 1.1.9 C.6 held-out active-learning benchmark
         run: node brain-os-v1/integrated-mvp/bench/phase-c6-active-learning.mjs > ${{ runner.temp }}/brain-os-phase-c6-benchmark.json
       - name: Run Sprint 1.1.9 C.6 independent methodology audit
