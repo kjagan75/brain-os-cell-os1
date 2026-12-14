@@ -282,3 +282,73 @@ test('benchmark reports per-episode outcomes and restart evidence', () => {
     assert.deepEqual(report.seedPartitions.changedMechanismEvaluation, { first: 6001, last: 6005 });
   });
 });
+
+
+test('M2.5: agent probes an under-supported known transition, persists evidence, restarts and recovers', () => {
+  temporaryDatabase(databasePath => {
+    const trained = new KeyLockAgent(databasePath);
+    for (let seed = 1; seed <= 24; seed++) exploreEpisode(trained, seed, 220);
+
+    // Remove one well-known action-conditioned context to simulate a restored
+    // model with a critical evidence gap. Other learned contexts remain intact.
+    trained.store.db.prepare(
+      "DELETE FROM transition_counts WHERE signature = ?"
+    ).run('.|0|right');
+    trained.close();
+
+    const recovering = new KeyLockAgent(databasePath);
+    const before = recovering.model.predict({
+      targetTile: '.', hasKey: false, action: 'right'
+    });
+    assert.equal(before, null, 'the deliberately withheld transition has no evidence');
+
+    // The known floor tile is not a map frontier. The agent must identify the
+    // missing dynamics and probe it rather than silently route through it.
+    const environment = new KeyLockEnvironment({ seed: 9001 });
+    const firstObservation = environment.observe();
+    const firstAction = recovering.nextAction(firstObservation);
+    assert.equal(firstAction, 'right');
+    assert.equal(recovering.lastActionWasUnsupportedProbe, true);
+    recovering.actAndLearn(environment, firstAction);
+
+    const oneSample = recovering.model.predict({
+      targetTile: '.', hasKey: false, action: 'right'
+    });
+    assert.equal(oneSample?.supported, false);
+    assert.equal(oneSample?.support, 1);
+    assert.equal(oneSample?.reason, 'insufficient-support');
+
+    const secondAction = recovering.nextAction(environment.observe());
+    assert.equal(secondAction, 'right');
+    assert.equal(recovering.lastActionWasUnsupportedProbe, true);
+    recovering.actAndLearn(environment, secondAction);
+
+    const twoSamples = recovering.model.predict({
+      targetTile: '.', hasKey: false, action: 'right'
+    });
+    assert.equal(twoSamples?.supported, true);
+    assert.equal(twoSamples?.support, 2);
+    const experienceCount = recovering.store.experienceCount;
+    recovering.close();
+
+    // A new process must restore the evidence, then solve a disjoint held-out
+    // layout using the repaired shared model.
+    const restarted = new KeyLockAgent(databasePath);
+    const restored = restarted.model.predict({
+      targetTile: '.', hasKey: false, action: 'right'
+    });
+    assert.equal(restored?.supported, true);
+    assert.equal(restored?.support, 2);
+    assert.equal(restarted.store.experienceCount, experienceCount);
+
+    const control = restarted.model.predict({
+      targetTile: '.', hasKey: false, action: 'left'
+    });
+    assert.equal(control?.supported, true, 'supported control dynamics remain usable');
+
+    const heldOut = solveEpisode(restarted, 1001, 80);
+    assert.equal(heldOut.success, true);
+    assert.equal(heldOut.stopReason, 'goal-reached');
+    restarted.close();
+  });
+});
