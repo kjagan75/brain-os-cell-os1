@@ -52,6 +52,7 @@ export function recordM153PlanningStep(diagnostics, agent, observation, result) 
   if (after < before) diagnostics.goalDistanceDecreases++;
   else if (after > before) diagnostics.goalDistanceIncreases++;
   else diagnostics.goalDistanceUnchanged++;
+  diagnostics.visitedPositions.add(POSITION_KEY(observation.position));
   const nextKey = POSITION_KEY(next);
   if (diagnostics.visitedPositions.has(nextKey)) diagnostics.revisitedPositions++;
   diagnostics.visitedPositions.add(nextKey);

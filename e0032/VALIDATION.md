@@ -1,1 +1,0 @@
-Validation trigger: E003.2 test assertion corrected to verify that x=0 produces identical predictions under both hypotheses. No experiment thresholds or benchmark settings changed.
