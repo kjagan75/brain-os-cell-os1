@@ -488,6 +488,81 @@ export function solvePartialEpisode(agent, seed, budget = 180, visibilityRadius 
   };
 }
 
+function rememberVisibleTiles(knownGrid, observation) {
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      if (observation.grid[y][x] !== '?') knownGrid[y][x] = observation.grid[y][x];
+    }
+  }
+}
+
+function conventionalKnownMapPath(observation, knownGrid) {
+  const start = { ...observation.position, hasKey: observation.hasKey, path: [] };
+  const queue = [start];
+  const visited = new Set([stateKey(start)]);
+  let nearestFrontier = null;
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head];
+    if (current.x === observation.goal.x && current.y === observation.goal.y && current.hasKey) {
+      return current.path;
+    }
+    for (const action of ACTIONS) {
+      const [dx, dy] = DELTA[action];
+      const x = current.x + dx;
+      const y = current.y + dy;
+      if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
+      const tile = knownGrid[y][x];
+      if (tile === '?') {
+        if (nearestFrontier === null) nearestFrontier = [...current.path, action];
+        continue;
+      }
+      if (tile === '#' || (tile === 'D' && !current.hasKey)) continue;
+      const next = {
+        x, y, hasKey: current.hasKey || tile === 'K',
+        path: [...current.path, action]
+      };
+      const key = stateKey(next);
+      if (!visited.has(key)) {
+        visited.add(key);
+        queue.push(next);
+      }
+    }
+  }
+  return nearestFrontier;
+}
+
+// Conventional partial-observation baseline: same radius-limited sensor and
+// feedback, an incrementally built map, and ordinary one-cell BFS movement.
+// It does not use the learned transition model or hidden simulator state.
+export function solvePartialBfsBaseline(seed, budget = 180, visibilityRadius = 1) {
+  const environment = new KeyLockEnvironment({ seed, visibilityRadius });
+  const knownGrid = Array.from({ length: SIZE }, () => Array(SIZE).fill('?'));
+  let frontierProbes = 0;
+  while (!environment.done && environment.steps < budget) {
+    const observation = environment.observe();
+    rememberVisibleTiles(knownGrid, observation);
+    const path = conventionalKnownMapPath(observation, knownGrid);
+    if (!path?.length) break;
+    const action = path[0];
+    const [dx, dy] = DELTA[action];
+    const attemptedX = observation.position.x + dx;
+    const attemptedY = observation.position.y + dy;
+    if (attemptedX >= 0 && attemptedY >= 0 && attemptedX < SIZE && attemptedY < SIZE &&
+        knownGrid[attemptedY][attemptedX] === '?') frontierProbes++;
+    const result = environment.step(action);
+    if (attemptedX >= 0 && attemptedY >= 0 && attemptedX < SIZE && attemptedY < SIZE) {
+      knownGrid[attemptedY][attemptedX] = result.target;
+    }
+    rememberVisibleTiles(knownGrid, result.observation);
+  }
+  return {
+    success: environment.done,
+    steps: environment.steps,
+    frontierProbes,
+    stopReason: environment.done ? 'goal-reached' : 'no-known-route-or-frontier'
+  };
+}
+
 export function noLearningBaseline(seed, budget = 80) {
   const agent = new KeyLockAgent(':memory:');
   const environment = new KeyLockEnvironment({ seed });
