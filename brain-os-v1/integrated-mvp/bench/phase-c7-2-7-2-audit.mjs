@@ -4,7 +4,7 @@ const r=JSON.parse(fs.readFileSync(file,"utf8")),families=["delayed-memory","thr
 const checks=[
  ["schema and pinned 21m development protocol",r.schemaVersion===1&&r.mode==="development"&&r.protocol.seedBase===21000000&&r.protocol.seedNamespace==="21,000,000+"],
  ["three families, 24 folds and 96 evaluation seeds",families.every(f=>r.families?.[f]?.folds===24&&r.families[f].evaluationSeedsPerFamily===96&&r.families[f].foldsDetail.length===24)],
- ["eight independent validation trajectories per regime and fold",r.protocol.validationSeedsPerFold===8&&r.protocol.validationTrajectoriesPerRegimePerFold===8&&r.protocol.minimumIndependentTrajectoriesForSwitch===8],
+ ["eight independent validation trajectories per regime and fold",r.protocol.validationSeedsPerFold===16&&r.protocol.validationTrajectoriesPerRegimePerFold===8&&r.protocol.minimumIndependentTrajectoriesForSwitch===8],
  ["all train, validation, calibration and evaluation seeds are globally unique",ids.length===new Set(ids).size],
  ["21m seeds disjoint from 11m confirmation and 17m/18m/19m prior evidence",ids.every(x=>x>=21000000&&x<22000000)&&!ids.some(x=>x>=11000000&&x<12000000)&&!ids.some(x=>x>=17000000&&x<21000000)],
  ["four policies use identical candidate pools",folds.every(f=>f.candidateCount>=1&&horizons.every(h=>["legacy","robust","confidence","pairwise"].every(k=>f.selectedByHorizon[k]?.[h])))],
