@@ -20,6 +20,9 @@ function fit(){
 }
 test("robust selection records horizon regret and stability margin",()=>{
   const model=fit(),d=model.selected.selectionDiagnostics;
+  assert.deepEqual(Object.keys(model.selectedIdentityByHorizon).sort(),["1","2","4","8"]);
+  assert.deepEqual(Object.keys(model.selectionDiagnosticsByHorizon).sort(),["1","2","4","8"]);
+  for(const h of [1,2,4,8])assert.ok(Number.isFinite(model.selectionDiagnosticsByHorizon[h].validationRmse));
   assert.ok(Number.isFinite(d.weightedRmse));
   assert.ok(Number.isFinite(d.worstHorizonRegret));
   assert.ok(Number.isFinite(d.minStabilityMargin));
