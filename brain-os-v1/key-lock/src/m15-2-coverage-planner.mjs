@@ -95,8 +95,8 @@ export function createM152ActionSelector(options={}) {
       agent.m15LastPlan={actions:[],stopReason:plan.stopReason,
         coverageTarget:{kind,x:coverage.selected.x,y:coverage.selected.y},
         coverageDiagnostics:coverage.diagnostics};
-      agent.lastActionWasFrontier=kind==='map-frontier';
-      agent.lastActionWasUnsupportedProbe=kind!=='map-frontier';
+      agent.lastActionWasFrontier=coverage.selected.path.length===1&&kind==='map-frontier';
+      agent.lastActionWasUnsupportedProbe=coverage.selected.path.length===1&&kind!=='map-frontier';
       return coverage.action;
     }
     diagnostics.fallbackSelections++;
