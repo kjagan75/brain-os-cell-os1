@@ -220,6 +220,17 @@ jobs:
           path: m15-3-planning-efficiency-report.json
           if-no-files-found: error
           retention-days: 90
+      - name: Run M15.3.1 coverage-efficient routing experiment
+        env:
+          BRAIN_OS_M15_3_1_DIR: ${{ runner.temp }}/brain-os-m15-3-1
+        run: mkdir -p "$BRAIN_OS_M15_3_1_DIR" && node brain-os-v1/key-lock/src/m15-3-1-efficiency-demo.mjs > m15-3-1-coverage-routing-report.json
+      - name: Retain M15.3.1 coverage-routing report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-3-1-coverage-routing-report
+          path: m15-3-1-coverage-routing-report.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Run held-out Key-Lock benchmark
         env:
           BRAIN_OS_KEYLOCK_DB: ${{ runner.temp }}/brain-os-key-lock.sqlite
