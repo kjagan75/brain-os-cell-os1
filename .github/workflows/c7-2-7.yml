@@ -34,6 +34,7 @@ jobs:
       - name: Audit seed separation, validation ranking, regret, shifted coverage and stability
         run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-7-audit.mjs "${RUNNER_TEMP}/brain-os-phase-c7-2-7.json"
       - name: Retain C.7.2.7 diagnostic and paired evaluation evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: brain-os-phase-c7-2-7-selection-regret
