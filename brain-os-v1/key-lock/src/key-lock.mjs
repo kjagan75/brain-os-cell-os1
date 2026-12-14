@@ -447,6 +447,11 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
       experiencesAfterEvaluation: experienceCountAfterEvaluation,
       evaluationAddedExperiences: experienceCountAfterEvaluation - trainingExperiences
     },
+    seedPartitions: {
+      training: { first: 1, last: trainingSeeds },
+      decisionEvaluation: { first: 1001, last: 1000 + evaluationSeeds },
+      frozenModelCalibration: { first: 2001, last: 2020 }
+    },
     uncertainty,
     evaluation: {
       episodes: evaluationSeeds,
