@@ -93,9 +93,11 @@ test('M4.5 bounded goal execution persists progress and resumes after restart', 
     assert.equal(first.steps, 1);
     kernel.close();
     kernel = new GeneralCognitiveKernel(path);
-    const resumed = kernel.executeGoal(world, adapter('resume-task'), { goalId: 'resume-4105', maxSteps: 5 });
+    const restoredWorld = new SequenceWorld({ seed: 4105, start: 1, taskId: 'resume-task' });
+    const resumed = kernel.executeGoal(restoredWorld, adapter('resume-task'), { goalId: 'resume-4105', maxSteps: 5 });
     assert.equal(resumed.status, 'completed');
     assert.equal(resumed.steps, 2);
+    assert.throws(() => kernel.executeGoal(new SequenceWorld({ seed: 4105, start: 0 }), adapter('resume-task'), { goalId: 'resume-4105', maxSteps: 5 }), /does not match persisted goal progress/);
     kernel.close();
   });
 });
