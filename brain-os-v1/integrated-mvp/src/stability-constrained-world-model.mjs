@@ -54,14 +54,15 @@ function rollout(model,start,actions,limit){
 function sequenceStarts(rows,h){const out=[];for(let i=0;i<=rows.length-h-1;i+=Math.max(1,Math.floor(h/2)))out.push({index:i,start:rows[i],actions:rows.slice(i,i+h).map(r=>r.action),truth:rows[i+h-1].nextState});return out;}
 function assess(model,validation,limit){
  const byH={},rollouts=[];
- for(const h of HORIZONS){const groups={};for(const item of validation){const rows=Array.isArray(item)?item:item.rows,regime=Array.isArray(item)?"combined":item.regime;groups[regime]??={errors:[],unstable:0,total:0};const samples=sequenceStarts(rows,h);groups[regime].total+=samples.length;for(const s of samples){const r=rollout(model,s.start,s.actions,limit);if(!r.stable){groups[regime].unstable++;continue;}groups[regime].errors.push(...r.states[h-1].map((v,i)=>v-s.truth[i]));}}
-  const byRegime=Object.fromEntries(Object.entries(groups).map(([name,g])=>[name,{rmse:g.errors.length?rmse(g.errors):Infinity,unstableRollouts:g.unstable,totalRollouts:g.total,stableFraction:g.total?1-g.unstable/g.total:0}]));
+ for(const h of HORIZONS){const groups={};for(const item of validation){const rows=Array.isArray(item)?item:item.rows,regime=Array.isArray(item)?"combined":item.regime;groups[regime]??={errors:[],unstable:0,total:0,minMargin:Infinity,marginSum:0,stableCount:0};const samples=sequenceStarts(rows,h);groups[regime].total+=samples.length;for(const s of samples){const r=rollout(model,s.start,s.actions,limit);if(!r.stable){groups[regime].unstable++;continue;}groups[regime].errors.push(...r.states[h-1].map((v,i)=>v-s.truth[i]));const margin=1-r.maxAbs/limit;groups[regime].minMargin=Math.min(groups[regime].minMargin,margin);groups[regime].marginSum+=margin;groups[regime].stableCount++;}}
+  const byRegime=Object.fromEntries(Object.entries(groups).map(([name,g])=>[name,{rmse:g.errors.length?rmse(g.errors):Infinity,unstableRollouts:g.unstable,totalRollouts:g.total,stableFraction:g.total?1-g.unstable/g.total:0,minStabilityMargin:g.stableCount?g.minMargin:0,meanStabilityMargin:g.stableCount?g.marginSum/g.stableCount:0}]));
   const score=Math.max(...Object.values(byRegime).map(x=>x.rmse)),unstable=Object.values(byRegime).reduce((s,x)=>s+x.unstableRollouts,0),total=Object.values(byRegime).reduce((s,x)=>s+x.totalRollouts,0);
-  byH[h]={rmse:score,byRegime,unstableRollouts:unstable,totalRollouts:total,stableFraction:total?1-unstable/total:0};rollouts.push({h,score,unstable});
+  byH[h]={rmse:score,byRegime,unstableRollouts:unstable,totalRollouts:total,stableFraction:total?1-unstable/total:0,minStabilityMargin:Math.min(...Object.values(byRegime).map(x=>x.minStabilityMargin)),meanStabilityMargin:mean(Object.values(byRegime).map(x=>x.meanStabilityMargin))};rollouts.push({h,score,unstable});
  }
  const stable=rollouts.every(x=>x.unstable===0&&Number.isFinite(x.score));
  const weightedScore=0.4*byH[1].rmse+0.25*byH[2].rmse+0.2*byH[4].rmse+0.15*byH[8].rmse;
- return {stable,byH,multiHorizonScore:stable?weightedScore:Infinity};
+ const minStabilityMargin=Math.min(...HORIZONS.map(h=>byH[h].minStabilityMargin));
+ return {stable,byH,multiHorizonScore:stable?weightedScore:Infinity,minStabilityMargin};
 }
 export class StabilityConstrainedWorldModel{
  constructor({lambdas=[.01,.1,1],maxStateMultiplier=4,maxConditionNumber=1e10}={}){if(!lambdas.length||lambdas.some(x=>!(x>0))||!(maxStateMultiplier>1)||!(maxConditionNumber>1))throw new TypeError("invalid stability configuration");this.lambdas=lambdas;this.maxStateMultiplier=maxStateMultiplier;this.maxConditionNumber=maxConditionNumber;}
@@ -81,14 +82,17 @@ export class StabilityConstrainedWorldModel{
   const eligibleSorted=[...eligible].sort((a,b)=>a.stability.multiHorizonScore-b.stability.multiHorizonScore);
   const ensembleMembers=eligibleSorted.slice(0,Math.min(3,eligibleSorted.length)),ensembleModel={predict:r=>r.state.map((_,j)=>mean(ensembleMembers.map(c=>c.model.predict(r)[j])))};
   const ensembleValidation=assess(ensembleModel,validation,limit);
-  const bestCurrent=eligibleSorted.find(c=>c.kind.startsWith("current"));
-  const selected=bestCurrent&&bestCurrent.stability.multiHorizonScore<=eligible[0].stability.multiHorizonScore*1.03?bestCurrent:ensembleValidation.stable&&ensembleValidation.multiHorizonScore<eligible[0].stability.multiHorizonScore*0.99?{kind:"ensemble",lambda:null,conditioning:Math.max(...ensembleMembers.map(c=>c.conditioning)),stability:ensembleValidation,model:ensembleModel}:eligible[0], calibrationMetrics={};
+  const ensembleCandidate={kind:"ensemble",lambda:null,conditioning:Math.max(...ensembleMembers.map(c=>c.conditioning)),stability:ensembleValidation,model:ensembleModel};
+  const selectionPool=ensembleValidation.stable?[...eligible,ensembleCandidate]:eligible;
+  const horizonBest=Object.fromEntries(HORIZONS.map(h=>[h,Math.min(...selectionPool.map(c=>c.stability.byH[h].rmse))]));
+  const scoredPool=selectionPool.map(c=>{const regrets=HORIZONS.map(h=>Math.max(0,(c.stability.byH[h].rmse-horizonBest[h])/Math.max(1e-9,horizonBest[h]))),worstHorizonRegret=Math.max(...regrets),margin=c.stability.minStabilityMargin,marginDeficit=Math.max(0,.2-margin)/.2,robustScore=c.stability.multiHorizonScore*(1+.25*worstHorizonRegret+.15*marginDeficit);return {...c,selectionDiagnostics:{weightedRmse:c.stability.multiHorizonScore,worstHorizonRegret,minStabilityMargin:margin,marginDeficit,robustScore,horizonRegret:Object.fromEntries(HORIZONS.map((h,i)=>[h,regrets[i]]))}};});
+  const selected=[...scoredPool].sort((a,b)=>a.selectionDiagnostics.robustScore-b.selectionDiagnostics.robustScore||a.conditioning-b.conditioning)[0],calibrationMetrics={};
   for(const h of HORIZONS){const residuals=[],risks=[];for(const rows of calibration){for(const s of sequenceStarts(rows,h)){const r=rollout(selected.model,s.start,s.actions,limit);if(!r.stable)continue;const pred=r.states[h-1],res=Math.sqrt(mean(pred.map((v,i)=>(v-s.truth[i])**2)));const innovation=s.index>0?rmse(selected.model.predict(rows[s.index-1]).map((v,j)=>v-rows[s.index].state[j])):0;const risk=this.risk(selected.model,s.start,r,limit,trainingBounds,innovation);residuals.push(res);risks.push(risk);}}
    calibrationMetrics[h]={residuals,risks};
   }
   const calibrator=fitRiskCalibration(calibrationMetrics);
   const freezeCandidate=c=>({kind:c.kind,lambda:c.lambda,conditionNumber:c.conditioning,thresholds,means:c.model.means,scales:c.model.scales,coefficients:c.model.coefficients,validation:c.stability});
-  const frozen={schemaVersion:1,limit,trainingBounds,candidates:eligibleSorted.map(freezeCandidate),selectedKind:selected.kind,selectedLambda:selected.lambda,ensembleValidation,riskCalibration:{schemaVersion:calibrator.schemaVersion,coverage:calibrator.coverage,bins:calibrator.bins,maxRadiusMultiplier:calibrator.maxRadiusMultiplier,horizons:calibrator.horizons}};
+  const frozen={schemaVersion:1,limit,trainingBounds,candidates:eligibleSorted.map(freezeCandidate),selectedKind:selected.kind,selectedLambda:selected.lambda,selectionDiagnostics:selected.selectionDiagnostics,ensembleValidation,riskCalibration:{schemaVersion:calibrator.schemaVersion,coverage:calibrator.coverage,bins:calibrator.bins,minBinCount:calibrator.minBinCount,maxRadiusMultiplier:calibrator.maxRadiusMultiplier,horizons:calibrator.horizons}};
   return restoreStabilityConstrainedWorldModel(frozen);
  }
  risk(model,start,result,limit,bounds,innovation=0){
@@ -102,16 +106,17 @@ export class StabilityConstrainedWorldModel{
  }
 }
 function quantile(xs,q){const a=[...xs].sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.max(0,Math.ceil(q*a.length)-1))]??0;}
-function fitRiskCalibration(byH,{coverage=.95,bins=4,maxRadiusMultiplier=3}={}){
+function conformalQuantile(xs,q){const a=[...xs].sort((x,y)=>x-y),rank=Math.ceil((a.length+1)*q)-1;return a[Math.min(a.length-1,Math.max(0,rank))]??0;}
+function fitRiskCalibration(byH,{coverage=.95,bins=6,minBinCount=20,maxRadiusMultiplier=3}={}){
  const fitted={};for(const h of HORIZONS){const d=byH[h],pairs=d.residuals.map((residual,i)=>({residual,risk:d.risks[i]})).filter(x=>Number.isFinite(x.residual)&&Number.isFinite(x.risk));
   if(pairs.length<20)throw new Error("insufficient independent calibration episodes");
-  const edges=Array.from({length:bins-1},(_,i)=>quantile(pairs.map(x=>x.risk),(i+1)/bins)),global=quantile(pairs.map(x=>x.residual),coverage),cap=Math.max(global,global*maxRadiusMultiplier);
+  const edges=Array.from({length:bins-1},(_,i)=>quantile(pairs.map(x=>x.risk),(i+1)/bins)),global=conformalQuantile(pairs.map(x=>x.residual),coverage),cap=Math.max(global,global*maxRadiusMultiplier);
   const groups=Array.from({length:bins},()=>[]);for(const p of pairs){let b=0;while(b<edges.length&&p.risk>edges[b])b++;groups[b].push(p.residual);}
-  const radii=groups.map(g=>g.length>=8?quantile(g,coverage):global);
+  const radii=groups.map(g=>g.length>=minBinCount?conformalQuantile(g,coverage):global);
   for(let i=1;i<radii.length;i++)radii[i]=Math.max(radii[i],radii[i-1]);
   fitted[h]={edges,radii:radii.map(x=>Math.min(cap,x)),globalRadius:global,maxRadius:cap,calibrationCount:pairs.length,binCounts:groups.map(g=>g.length)};
  }
- return {schemaVersion:1,coverage,bins,maxRadiusMultiplier,horizons:fitted,radius(h,risk){const c=fitted[h];if(!c)throw new RangeError("unsupported horizon");let b=0;while(b<c.edges.length&&risk>c.edges[b])b++;return c.radii[b];}};
+ return {schemaVersion:1,coverage,bins,minBinCount,maxRadiusMultiplier,horizons:fitted,radius(h,risk){const c=fitted[h];if(!c)throw new RangeError("unsupported horizon");let b=0;while(b<c.edges.length&&risk>c.edges[b])b++;return c.radii[b];}};
 }
 
 export function restoreStabilityConstrainedWorldModel(frozen){
@@ -129,5 +134,5 @@ export function restoreStabilityConstrainedWorldModel(frozen){
  const identity=c=>({kind:c.kind,lambda:c.lambda,conditionNumber:c.conditionNumber});
  const baselineModels={ensemble:predictEnsemble,current:r=>current.predict(r),temporal:r=>temporal.predict(r)};
  const baselineIdentities={ensemble:ensembleMembers.map(identity),current:identity(current),temporal:identity(temporal)};
- return {schemaVersion:1,selected:{kind:selected.kind,lambda:selected.lambda,conditionNumber:selected.conditionNumber,validation:selected.validation},selectedIdentity:identity(selected),baselineIdentities,candidates:frozen.candidates.map(c=>({kind:c.kind,lambda:c.lambda,conditionNumber:c.conditionNumber,validation:c.validation})),riskCalibration:frozen.riskCalibration,frozen,predict,rollout:(start,actions)=>doRollout(selected,start,actions),risk,interval:radius,baselineModels};
+ return {schemaVersion:1,selected:{kind:selected.kind,lambda:selected.lambda,conditionNumber:selected.conditionNumber,validation:selected.validation,selectionDiagnostics:frozen.selectionDiagnostics},selectedIdentity:identity(selected),baselineIdentities,candidates:frozen.candidates.map(c=>({kind:c.kind,lambda:c.lambda,conditionNumber:c.conditionNumber,validation:c.validation})),riskCalibration:frozen.riskCalibration,frozen,predict,rollout:(start,actions)=>doRollout(selected,start,actions),risk,interval:radius,baselineModels};
 }
