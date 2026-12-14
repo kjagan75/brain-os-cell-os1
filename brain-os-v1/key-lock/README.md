@@ -119,3 +119,26 @@ npm run demo:m10
 M10.1–M10.6 scope: typed concept profiles; outcome evidence; co-change relations; conservative goal proposals; persistence and idempotent episode identity; integrated demonstration. M10 shares SQLite with the existing M6–M9 stack and can consume M9 representation evidence when supplied. It does not replace the M7 safety policy or adapter goal predicate.
 
 **M10 qualification:** success/failure labels are supplied by the evaluator or task adapter. Correlation/co-change is not proof of causation, feature names are not independently grounded in human meaning, and proposed goals are not automatically adopted or executed. Natural-language goal interpretation, arbitrary semantic equivalence, causal identification and real-world generalisation require separate evaluation. M10 is a semantic-learning research increment, not an AGI claim.
+
+## M11 — Closed-loop goal learning
+
+M11 evaluates M10's structured goal hypotheses against a baseline using paired
+candidate/baseline trajectories. Only held-out validation pairs count toward
+eligibility. Each arm requires a distinct episode identity; evidence is immutable
+and idempotent. The decision gate checks candidate success-rate improvement,
+paired wins, delayed goal verification and safety failures. Insufficient evidence
+abstains; materially worse outcomes or repeated safety failures reject a candidate.
+
+A candidate can become **eligible for human review**, never automatically active.
+Explicit approval only authorizes a later guarded trial; M7 safety policy and the
+task adapter's goal verifier remain authoritative. Evaluator-supplied delayed and
+safety labels must be independently measured. The included M11 demo uses
+deterministic synthetic evaluator reports to exercise the evidence gate; it is
+not a real-world performance claim.
+
+Run:
+
+```bash
+npm test
+npm run demo:m11
+```
