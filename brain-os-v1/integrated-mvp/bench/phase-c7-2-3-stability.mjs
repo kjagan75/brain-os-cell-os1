@@ -10,7 +10,8 @@ function make(seed,family,shift=false){const random=rng(seed);let x=.18+random()
   else y=(shift?.42:.55)*x+(shift?.38:.22)*prev+(shift?.16:.09)*prevAction+.22*action[0]+(x>(shift?.4:.52)?.09:0);
   y+=(random()-.5)*.018;out.push({state:[x],action,previousState:[prev],previousAction:[prevAction],nextState:[y]});prev=x;prevAction=action[0];x=y;
  }return out;}
-const MODE=process.env.BRAIN_OS_EVAL_MODE==="confirmation"?"confirmation":"development";\nfunction partition(fi,fold){const start=(MODE==="confirmation"?6000000:5000000)+fi*1000000+fold*12;return {train:[0,1,2,3].map(i=>start+i),validation:[4,5].map(i=>start+i),calibration:[6,7].map(i=>start+i),confirmation:[8,9,10,11].map(i=>start+i)};}
+const MODE=process.env.BRAIN_OS_EVAL_MODE==="confirmation"?"confirmation":"development";
+function partition(fi,fold){const start=(MODE==="confirmation"?6000000:5000000)+fi*1000000+fold*12;return {train:[0,1,2,3].map(i=>start+i),validation:[4,5].map(i=>start+i),calibration:[6,7].map(i=>start+i),confirmation:[8,9,10,11].map(i=>start+i)};}
 const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0,root=a=>Math.sqrt(avg(a));
 function rollout(predict,start,actions,limit=Infinity){let state=[...start.state],previousState=[...(start.previousState??[])],previousAction=[...(start.previousAction??[])],states=[],maxAbs=0;
  for(const action of actions){const next=predict({state,action,previousState,previousAction});if(!next.every(Number.isFinite))return {stable:false,states};maxAbs=Math.max(maxAbs,...next.map(Math.abs));if(maxAbs>limit)return {stable:false,states};states.push(next);previousState=state;previousAction=action;state=next;}return {stable:true,states};}
