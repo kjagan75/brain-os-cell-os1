@@ -3,36 +3,35 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {GeneralCognitiveKernel} from '../src/general-cognitive-kernel.mjs';
-import {KeyLockAgent,KeyLockEnvironment,TransitionModel} from '../src/key-lock.mjs';
+import {KeyLockAgent,KeyLockEnvironment} from '../src/key-lock.mjs';
 import {planRiskAware,createM15ActionSelector} from '../src/m15-multistep-planner.mjs';
 import {makeM13Cases} from '../src/m13-real-environment-learning.mjs';
 import {runM15PlannerExperiment} from '../src/m15-planner-experiment.mjs';
 
-test('M15 plans a complete multi-step route using learned action-conditioned transitions',()=>{
-  const dir=mkdtempSync(join(tmpdir(),'brain-os-m15-unit-'));
-  const db=join(dir,'agent.sqlite');
-  const agent=new KeyLockAgent(db);
-  try {
-    const env=new KeyLockEnvironment({seed:71,mechanism:'standard'});
-    const obs=env.observe();
-    // Build a fully observed model for every traversable tile/action context.
-    for(const tile of ['.','K','D','G','>']) for(const hasKey of [false,true])
-      for(const action of ['up','right','down','left']) {
-        const model=agent.model;
-        model.learn({targetTile:tile,hasKey,action,moved:tile!=='#'&&!(tile==='D'&&!hasKey),
-          deltaX:0,deltaY:0,nextHasKey:hasKey||tile==='K'});
-      }
-    // A real learned route is required; the planner must either find a supported
-    // complete path or explicitly decline rather than inventing a transition.
-    const plan=planRiskAware(agent,obs);
-    assert.ok(Array.isArray(plan.actions));
-    assert.ok(plan.expandedStates>0);
-    assert.ok(['predicted-goal-reached','no-supported-model-plan','search-bound-reached'].includes(plan.stopReason));
-  } finally {agent.close();rmSync(dir,{recursive:true,force:true});}
+test('M15 predicts a complete key-door-goal sequence from action-conditioned transitions',()=>{
+  const grid=Array.from({length:7},()=> '#######'.split(''));
+  grid[6][0]='.'; grid[6][1]='K'; grid[5][1]='D'; grid[4][1]='G';
+  const observation={seed:71,position:{x:0,y:6},hasKey:false,goal:{x:1,y:4},
+    grid:grid.map(row=>row.join(''))};
+  const fakeAgent={
+    store:{rememberGrid(){},loadMap(){return observation.grid;}},
+    model:{predict({targetTile,hasKey,action}){
+      if(targetTile==='#') return {supported:false};
+      if(targetTile==='D'&&!hasKey) return {supported:true,moved:false,confidence:1,support:20,nextHasKey:false};
+      const delta={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0]}[action];
+      return {supported:true,moved:true,deltaX:delta[0],deltaY:delta[1],
+        nextHasKey:hasKey||targetTile==='K',confidence:0.99,support:20};
+    }}
+  };
+  const plan=planRiskAware(fakeAgent,observation);
+  assert.equal(plan.stopReason,'predicted-goal-reached');
+  assert.deepEqual(plan.actions,['right','up','up']);
+  assert.deepEqual(plan.predictedFinalState,{x:1,y:4,hasKey:true});
+  assert.ok(plan.confidenceProduct>0.9);
+  assert.equal(plan.firstAction,'right');
 });
 
-test('M15 selector records prediction checks and exposes bounded-search diagnostics',()=>{
+test('M15 selector exposes bounded-search diagnostics and uses safe fallback',()=>{
   const dir=mkdtempSync(join(tmpdir(),'brain-os-m15-selector-'));
   const agent=new KeyLockAgent(join(dir,'agent.sqlite'));
   try {
@@ -43,6 +42,7 @@ test('M15 selector records prediction checks and exposes bounded-search diagnost
     const metrics=selector.getDiagnostics();
     assert.equal(metrics.plans,1);
     assert.ok(metrics.meanExpandedStates<=2);
+    assert.ok(metrics.fallbackActions<=1);
   } finally {agent.close();rmSync(dir,{recursive:true,force:true});}
 });
 
