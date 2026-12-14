@@ -7,6 +7,9 @@ import { GeneralCognitiveKernel } from '../src/general-cognitive-kernel.mjs';
 import { SemanticIntelligence } from '../src/semantic-intelligence.mjs';
 import { ClosedLoopGoalLearning } from '../src/closed-loop-goal-learning.mjs';
 import { AutonomousExperimentalLearning } from '../src/autonomous-experimental-learning.mjs';
+import { CrossTaskKnowledge } from '../src/cross-task-knowledge.mjs';
+import { ReliableAutonomy } from '../src/reliable-autonomy.mjs';
+import { GeneralIntelligenceRuntime } from '../src/general-intelligence-runtime.mjs';
 
 const proposal = { feature: 'delivery.complete', candidate: 'prefer true', confidence: 0.9,
   evidence: { success: 12, comparison: 12 }, status: 'proposed-not-verified' };
@@ -156,5 +159,25 @@ test('M12.6 refuses to experiment on a candidate already closed by human review'
     assert.throws(() => m12.run({ experimentId: 'closed', taskId: 'delivery', proposalId,
       adapter: adapter(), trainingCases: cases(1, 1), validationCases: cases(100, 8) }),
       /after human review has closed it/);
+  });
+});
+
+test('M12.7 integrated M8 runtime exposes the M12 experiment runner on the shared store', () => {
+  setup(({ kernel, m11, m12, proposalId }) => {
+    const knowledge = new CrossTaskKnowledge(kernel);
+    const reliableAutonomy = new ReliableAutonomy(kernel, knowledge);
+    const engine = { reliableAutonomy, runReliableGoal() {
+      return { status: 'completed', actions: 0, mismatches: 0, abstentions: 0,
+        safetyRejections: 0, stopReason: null, concepts: {}, decisions: [] };
+    }};
+    const runtime = new GeneralIntelligenceRuntime({ kernel, knowledge, reliableAutonomy,
+      engine, closedLoopLearning: m11, experimentalLearning: m12 });
+    const result = runtime.runExperiments({ experimentId: 'runtime-m12', taskId: 'delivery',
+      proposalId, adapter: adapter(), trainingCases: cases(1, 2), validationCases: cases(100, 8) });
+    assert.equal(result.status, 'completed');
+    assert.equal(result.evaluation.metrics.validationPairs, 8);
+    assert.throws(() => new GeneralIntelligenceRuntime({ kernel, knowledge, reliableAutonomy,
+      engine, closedLoopLearning: m11, experimentalLearning: { db: kernel.db, m11: {} } }),
+      /same M11 closed-loop learning instance/);
   });
 });
