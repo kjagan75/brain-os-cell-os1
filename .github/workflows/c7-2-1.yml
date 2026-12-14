@@ -1,0 +1,36 @@
+name: BRAIN-OS C.7.2.1 validation
+on:
+  pull_request:
+    branches: [agi/sprint-1-1-9-c6-ci-final]
+    paths:
+      - 'brain-os-v1/integrated-mvp/src/adaptive-temporal-world-model.mjs'
+      - 'brain-os-v1/integrated-mvp/test/phase-c7-2-1-*'
+      - 'brain-os-v1/integrated-mvp/bench/phase-c7-2-1-*'
+      - '.github/workflows/c7-2-1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  c7-2-1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: C.7.2.1 temporal and piecewise model tests
+        run: node --test brain-os-v1/integrated-mvp/test/phase-c7-2-1-adaptive-temporal-world-model.test.mjs
+      - name: C.7.2.1 paired untouched-seed benchmark
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-1-temporal-diversity.mjs "$RUNNER_TEMP/c7-2-1-benchmark.json"
+      - name: C.7.2.1 independent integrity audit
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-1-audit.mjs "$RUNNER_TEMP/c7-2-1-benchmark.json"
+      - name: Retain C.7.2.1 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-phase-c7-2-1-evidence
+          path: |
+            ${{ runner.temp }}/c7-2-1-benchmark.json
+            ${{ runner.temp }}/c7-2-1-benchmark-audit.json
+          if-no-files-found: error
+          retention-days: 90
