@@ -102,6 +102,13 @@ function pairwiseRegimeGuard(candidate,baseline,h){
  const accepted=inDomain.sufficient&&shifted.sufficient&&shifted.confident&&inDomain.lowerBound>=-.02&&featuresSafe;
  return {accepted,inDomain,shifted,featureEvidence,rule:"switch only if shifted-regime paired improvement >=5% with positive 95% lower bound, in-domain non-inferiority lower bound >= -2%, and available threshold/delayed-state/previous-action strata show no >2% degradation; minimum 8 independent validation trajectories per comparison"};
 }
+function pairedSwitchConfidence(candidate,baseline,h){
+ const regimes=Object.keys(baseline.stability.byH[h].byRegime).filter(k=>candidate.stability.byH[h].byRegime[k]);
+ const deltas=regimes.flatMap(regime=>{const a=baseline.stability.byH[h].byRegime[regime].trajectoryRmse,b=candidate.stability.byH[h].byRegime[regime].trajectoryRmse,n=Math.min(a.length,b.length);return Array.from({length:n},(_,i)=>(a[i]-b[i])/Math.max(1e-9,a[i]));});
+ if(deltas.length<8)return {meanImprovement:0,lowerBound:-Infinity,trajectoryPairs:deltas.length,confident:false,sufficient:false};
+ const improvement=mean(deltas),se=Math.sqrt(mean(deltas.map(x=>(x-improvement)**2))/deltas.length),lowerBound=improvement-1.96*se;
+ return {meanImprovement:improvement,lowerBound,trajectoryPairs:deltas.length,confident:improvement>=.02&&lowerBound>0,sufficient:true};
+}
 export class StabilityConstrainedWorldModel{
  constructor({lambdas=[.01,.1,1],maxStateMultiplier=4,maxConditionNumber=1e10,selectionPolicy="legacy"}={}){if(!lambdas.length||lambdas.some(x=>!(x>0))||!(maxStateMultiplier>1)||!(maxConditionNumber>1)||!["legacy","all-candidate-robust","confidence-aware","regime-pairwise"].includes(selectionPolicy))throw new TypeError("invalid stability configuration");this.lambdas=lambdas;this.maxStateMultiplier=maxStateMultiplier;this.maxConditionNumber=maxConditionNumber;this.selectionPolicy=selectionPolicy;}
  fit({train,validation,calibration}){
