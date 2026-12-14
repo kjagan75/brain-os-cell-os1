@@ -80,7 +80,7 @@ export class StabilityConstrainedWorldModel{
   const eligibleSorted=[...eligible].sort((a,b)=>a.stability.multiHorizonScore-b.stability.multiHorizonScore);
   const ensembleMembers=eligibleSorted.slice(0,Math.min(3,eligibleSorted.length)),ensembleModel={predict:r=>r.state.map((_,j)=>mean(ensembleMembers.map(c=>c.model.predict(r)[j])))};
   const ensembleValidation=assess(ensembleModel,validation,limit);
-  const selected=ensembleValidation.stable&&ensembleValidation.multiHorizonScore<eligible[0].stability.multiHorizonScore?{kind:"ensemble",lambda:null,conditioning:Math.max(...ensembleMembers.map(c=>c.conditioning)),stability:ensembleValidation,model:ensembleModel}:eligible[0], calibrationMetrics={};
+  const selected=ensembleValidation.stable&&ensembleValidation.multiHorizonScore<=eligible[0].stability.multiHorizonScore*1.1?{kind:"ensemble",lambda:null,conditioning:Math.max(...ensembleMembers.map(c=>c.conditioning)),stability:ensembleValidation,model:ensembleModel}:eligible[0], calibrationMetrics={};
   for(const h of HORIZONS){const residuals=[],risks=[];for(const rows of calibration){for(const s of sequenceStarts(rows,h)){const r=rollout(selected.model,s.start,s.actions,limit);if(!r.stable)continue;const pred=r.states[h-1],res=Math.sqrt(mean(pred.map((v,i)=>(v-s.truth[i])**2)));const innovation=s.index>0?rmse(selected.model.predict(rows[s.index-1]).map((v,j)=>v-rows[s.index].state[j])):0;const risk=this.risk(selected.model,s.start,r,limit,trainingBounds,innovation);residuals.push(res);risks.push(risk);}}
    calibrationMetrics[h]={residuals,risks};
   }
@@ -99,7 +99,7 @@ export class StabilityConstrainedWorldModel{
  }
 }
 function quantile(xs,q){const a=[...xs].sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.max(0,Math.ceil(q*a.length)-1))]??0;}
-function fitRiskCalibration(byH,{coverage=.9,bins=3,maxRadiusMultiplier=3}={}){
+function fitRiskCalibration(byH,{coverage=.95,bins=3,maxRadiusMultiplier=3}={}){
  const fitted={};for(const h of HORIZONS){const d=byH[h],pairs=d.residuals.map((residual,i)=>({residual,risk:d.risks[i]})).filter(x=>Number.isFinite(x.residual)&&Number.isFinite(x.risk));
   if(pairs.length<20)throw new Error("insufficient independent calibration episodes");
   const edges=Array.from({length:bins-1},(_,i)=>quantile(pairs.map(x=>x.risk),(i+1)/bins)),global=quantile(pairs.map(x=>x.residual),coverage),cap=Math.max(global,global*maxRadiusMultiplier);
