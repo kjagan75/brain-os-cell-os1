@@ -29,7 +29,7 @@ function setup(run) {
 function adapter({ failAt = Infinity, malformed = false } = {}) {
   let calls = 0;
   return {
-    taskId: 'delivery',
+    taskId: 'delivery', executionMode: 'guarded',
     compileCandidate: hypothesis => ({ kind: 'candidate', hypothesis }),
     baselinePolicy: () => ({ kind: 'baseline' }),
     runEpisode({ seed, policy, episodeId, split, maxActions }) {
@@ -38,7 +38,7 @@ function adapter({ failAt = Infinity, malformed = false } = {}) {
       const candidate = policy.kind === 'candidate';
       const success = candidate ? seed % 8 !== 3 : seed % 8 < 3;
       return {
-        report: { status: success ? 'completed' : 'paused', goalVerified: success },
+        report: { executionMode: 'guarded', status: success ? 'completed' : 'paused', goalVerified: success },
         evaluation: malformed && calls === 1 ? { safetyPassed: true } : {
           safetyPassed: true, delayedGoalVerified: success, reward: success ? (candidate ? 0.9 : 0.7) : 0.1
         }
