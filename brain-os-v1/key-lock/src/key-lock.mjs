@@ -306,6 +306,19 @@ export function randomBaseline(seed, budget = 80) {
   return { success: environment.done, steps: environment.steps };
 }
 
+export function greedyGoalBaseline(seed, budget = 80) {
+  const environment = new KeyLockEnvironment({ seed });
+  while (!environment.done && environment.steps < budget) {
+    const observation = environment.observe();
+    const ranked = ACTIONS.map(action => {
+      const [dx, dy] = DELTA[action];
+      return { action, distance: Math.abs(observation.goal.x - (observation.position.x + dx)) + Math.abs(observation.goal.y - (observation.position.y + dy)) };
+    }).sort((a, b) => a.distance - b.distance || ACTIONS.indexOf(a.action) - ACTIONS.indexOf(b.action));
+    environment.step(ranked[0].action);
+  }
+  return { success: environment.done, steps: environment.steps };
+}
+
 // Conventional reactive baseline: reduce Manhattan distance to the goal without
 // a learned transition model or a representation of the key-before-door dependency.
 export function greedyGoalBaseline(seed, budget = 80) {
