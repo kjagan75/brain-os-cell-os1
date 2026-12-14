@@ -122,7 +122,12 @@ test('M11.6 pair ingestion is idempotent and conflicting episode reuse is reject
       candidateReport: report(false), baselineReport: report(false),
       candidateEvaluation: evaluation(false), baselineEvaluation: evaluation(false)
     }), /different evaluation evidence/);
-    assert.throws(() => addPair(m11, proposalId, 2, true, false), /UNIQUE constraint/);
+    assert.throws(() => m11.recordPairedTrial({
+      taskId: 'delivery', proposalId, pairId: 'pair-conflict', split: 'validation',
+      candidateEpisodeId: 'candidate-episode-1', baselineEpisodeId: 'baseline-episode-conflict',
+      candidateReport: report(true), baselineReport: report(false),
+      candidateEvaluation: evaluation(true), baselineEvaluation: evaluation(false)
+    }), /UNIQUE constraint/);
   });
 });
 
