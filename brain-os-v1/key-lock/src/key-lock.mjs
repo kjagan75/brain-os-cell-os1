@@ -16,7 +16,7 @@ function rng(seed) {
   };
 }
 
-export function createKeyLockLayout(seed) {
+export function createKeyLockLayout(seed, mechanism = 'standard') {
   const random = rng(seed);
   const grid = Array.from({ length: SIZE }, () => Array(SIZE).fill('#'));
   // A guaranteed corridor forces the agent to acquire a variably placed key
@@ -36,16 +36,19 @@ export function createKeyLockLayout(seed) {
   grid[SIZE - 1][keyX] = 'K';
   grid[doorY][0] = 'D';
   grid[doorY - 1][0] = 'G';
+  if (mechanism === 'conveyor') grid[3][3] = '>';
+  else if (mechanism !== 'standard') throw new Error('unknown mechanism: ' + mechanism);
   return grid.map(row => row.join(''));
 }
 
 export class KeyLockEnvironment {
-  constructor({ seed, grid = createKeyLockLayout(seed), visibilityRadius = null }) {
+  constructor({ seed, grid = createKeyLockLayout(seed), visibilityRadius = null, mechanism = 'standard' }) {
     if (!Array.isArray(grid) || grid.length !== SIZE || grid.some(row => row.length !== SIZE)) {
       throw new TypeError('Key-Lock grid must be a 7x7 array of strings');
     }
     this.seed = seed;
     this.visibilityRadius = visibilityRadius;
+    this.mechanism = mechanism;
     this.grid = grid.map(row => [...row]);
     const findTile = tile => {
       for (let y = 0; y < SIZE; y++) {
@@ -87,14 +90,28 @@ export class KeyLockEnvironment {
     const y = this.position.y + dy;
     const target = x < 0 || y < 0 || x >= SIZE || y >= SIZE ? '#' : this.grid[y][x];
     let moved = false;
-    if (target !== '#' && !(target === 'D' && !this.hasKey)) {
-      this.position = { x, y };
+    const start = { ...this.position };
+    const canEnter = tile => tile !== '#' && !(tile === 'D' && !this.hasKey);
+    const enter = (nextX, nextY) => {
+      const tile = this.grid[nextY][nextX];
+      this.position = { x: nextX, y: nextY };
       moved = true;
-      if (target === 'K') this.hasKey = true;
-      if (target === 'G' && this.hasKey) this.done = true;
+      if (tile === 'K') this.hasKey = true;
+      if (tile === 'G' && this.hasKey) this.done = true;
+    };
+    if (canEnter(target)) {
+      enter(x, y);
+      if (target === '>') {
+        const pushedX = this.position.x + 1;
+        const pushedY = this.position.y;
+        if (pushedX < SIZE && canEnter(this.grid[pushedY][pushedX])) enter(pushedX, pushedY);
+      }
     }
     this.steps++;
-    return Object.freeze({ observation: this.observe(), moved, target, done: this.done });
+    return Object.freeze({
+      observation: this.observe(), moved, target, done: this.done,
+      deltaX: this.position.x - start.x, deltaY: this.position.y - start.y
+    });
   }
 }
 
@@ -110,9 +127,12 @@ export class TransitionModel {
     }
   }
 
-  learn({ targetTile, hasKey, action, moved, nextHasKey }) {
+  learn({ targetTile, hasKey, action, moved, deltaX, deltaY, nextHasKey }) {
     const key = signature(targetTile, hasKey, action);
-    const outcome = (moved ? '1' : '0') + '|' + (nextHasKey ? '1' : '0');
+    const [actionDx, actionDy] = DELTA[action];
+    const dx = deltaX ?? (moved ? actionDx : 0);
+    const dy = deltaY ?? (moved ? actionDy : 0);
+    const outcome = dx + '|' + dy + '|' + (nextHasKey ? '1' : '0');
     if (!this.counts.has(key)) this.counts.set(key, new Map());
     const outcomes = this.counts.get(key);
     outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
@@ -126,8 +146,21 @@ export class TransitionModel {
     const [outcome, count] = entries[0];
     const confidence = count / total;
     if (confidence < 0.95) return { supported: false, confidence, support: total };
-    const [moved, nextHasKey] = outcome.split('|').map(value => value === '1');
-    return { supported: true, moved, nextHasKey, confidence, support: total };
+    const parts = outcome.split('|');
+    let dx, dy, nextHasKey;
+    if (parts.length === 2) {
+      const [actionDx, actionDy] = DELTA[action];
+      const moved = parts[0] === '1';
+      dx = moved ? actionDx : 0;
+      dy = moved ? actionDy : 0;
+      nextHasKey = parts[1] === '1';
+    } else {
+      dx = Number(parts[0]);
+      dy = Number(parts[1]);
+      nextHasKey = parts[2] === '1';
+    }
+    return { supported: true, moved: dx !== 0 || dy !== 0, deltaX: dx, deltaY: dy,
+      nextHasKey, confidence, support: total };
   }
 
   toRows() {
@@ -274,7 +307,7 @@ export class KeyLockAgent {
     const targetTile = result.target;
     this.model.learn({
       targetTile, hasKey: observation.hasKey, action,
-      moved: result.moved, nextHasKey: result.observation.hasKey
+      moved: result.moved, deltaX: result.deltaX, deltaY: result.deltaY, nextHasKey: result.observation.hasKey
     });
     this.store.record({
       observation, action, targetTile, moved: result.moved,
@@ -301,11 +334,12 @@ export class KeyLockAgent {
         const prediction = this.model.predict({ targetTile, hasKey: current.hasKey, action });
         if (!prediction?.supported || !prediction.moved) continue;
         const next = {
-          x: current.x + dx, y: current.y + dy,
+          x: current.x + prediction.deltaX, y: current.y + prediction.deltaY,
           hasKey: prediction.nextHasKey,
           path: [...current.path, action]
         };
         if (next.x === planningObservation.goal.x && next.y === planningObservation.goal.y && next.hasKey) return next.path;
+        if (next.x < 0 || next.y < 0 || next.x >= SIZE || next.y >= SIZE) continue;
         const key = stateKey(next);
         if (!visited.has(key)) {
           visited.add(key);
