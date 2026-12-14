@@ -1,0 +1,45 @@
+name: BRAIN-OS C.7.2.7 selection regret diagnosis
+on:
+  push:
+    branches: [agi/c7-2-7-selection-regret]
+  pull_request:
+    branches: [agi/c7-2-6-frozen-generalisation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  selection-regret:
+    name: C.7.2.7 paired 19m selector diagnosis and robust comparison
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test C.7.2.3 through C.7.2.7
+        run: |
+          node --test brain-os-v1/integrated-mvp/test/phase-c7-2-3-stability-constrained.test.mjs
+          node --test brain-os-v1/integrated-mvp/test/phase-c7-2-4-stability-refinement.test.mjs
+          node --test brain-os-v1/integrated-mvp/test/phase-c7-2-5-robust-selection.test.mjs
+          node --test brain-os-v1/integrated-mvp/test/phase-c7-2-6-frozen-generalisation.test.mjs
+          node --test brain-os-v1/integrated-mvp/test/phase-c7-2-7-selection-regret.test.mjs
+      - name: Run paired legacy and all-candidate robust selector experiment on 19m development partition
+        env:
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRAIN_OS_DEV_SEED_BASE: "19000000"
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-7-selection-regret.mjs "${RUNNER_TEMP}/brain-os-phase-c7-2-7.json"
+      - name: Audit seed separation, validation ranking, regret, shifted coverage and stability
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-7-audit.mjs "${RUNNER_TEMP}/brain-os-phase-c7-2-7.json"
+      - name: Retain C.7.2.7 diagnostic and paired evaluation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-phase-c7-2-7-selection-regret
+          path: |
+            ${{ runner.temp }}/brain-os-phase-c7-2-7.json
+            ${{ runner.temp }}/brain-os-phase-c7-2-7-audit.json
+          if-no-files-found: error
+          retention-days: 90
