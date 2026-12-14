@@ -5,6 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GeneralCognitiveKernel } from '../src/general-cognitive-kernel.mjs';
 import { SemanticIntelligence } from '../src/semantic-intelligence.mjs';
+import { CrossTaskKnowledge } from '../src/cross-task-knowledge.mjs';
+import { ReliableAutonomy } from '../src/reliable-autonomy.mjs';
+import { GeneralIntelligenceRuntime } from '../src/general-intelligence-runtime.mjs';
 
 function fixture(run) {
   const dir=mkdtempSync(join(tmpdir(),'brain-os-m10-')), kernel=new GeneralCognitiveKernel(join(dir,'brain.sqlite'));
@@ -61,5 +64,30 @@ test('M10.5 rejects conflicting reuse of an episode identity',()=>{
     const m10=new SemanticIntelligence(kernel);
     m10.recordExample('task',{x:1},{episodeId:'same',outcome:'success'});
     assert.throws(()=>m10.recordExample('task',{x:2},{episodeId:'same',outcome:'success'}),/different evidence/);
+  });
+});
+
+
+test('M10.6 integrates with the M8 runtime and enforces the shared SQLite store',()=>{
+  fixture(kernel=>{
+    const knowledge=new CrossTaskKnowledge(kernel);
+    const reliableAutonomy=new ReliableAutonomy(kernel,knowledge);
+    const semanticIntelligence=new SemanticIntelligence(kernel);
+    const engine={reliableAutonomy,runReliableGoal(){
+      return {status:'completed',actions:0,mismatches:0,abstentions:0,safetyRejections:0,
+        stopReason:null,concepts:{},decisions:[]};
+    }};
+    const runtime=new GeneralIntelligenceRuntime({kernel,knowledge,reliableAutonomy,engine,semanticIntelligence});
+    const adapter={taskId:'m10-integrated',observe:world=>world,
+      actions:()=>[],concepts:()=>({}),operators:()=>({}),actionPolicy:()=>({safe:true,risk:0}),
+      isGoal:()=>true};
+    const report=runtime.submit({requestId:'m10-integrated-1',taskId:'m10-integrated',
+      goal:'Verify M10 report integration',successCriteria:['adapter verifies goal'],maxActions:2},
+      {ready:true},adapter);
+    assert.equal(report.goalVerified,true);
+    assert.equal(report.semanticIntelligence.taskId,'m10-integrated');
+    assert.equal(report.semanticIntelligence.goalProposals.status,'insufficient-evidence');
+    assert.throws(()=>new GeneralIntelligenceRuntime({kernel,knowledge,reliableAutonomy,engine,
+      semanticIntelligence:{db:{}}}),/same SQLite database/);
   });
 });
