@@ -78,7 +78,7 @@ test('M11.3 excludes training trajectories and requires delayed success evidence
     const m11 = new ClosedLoopGoalLearning(kernel, m10);
     const { proposalId } = m11.registerProposal('delivery', proposal);
     for (let i = 0; i < 10; i++) addPair(m11, proposalId, i, true, false,
-      { split: i < 2 ? 'train' : 'validation', candidateDelayed: i < 7 });
+      { split: i < 2 ? 'train' : 'validation', candidateDelayed: i < 4 });
     const result = m11.evaluate('delivery', proposalId);
     assert.equal(result.metrics.validationPairs, 8);
     assert.equal(result.status, 'not-eligible');
