@@ -50,7 +50,7 @@ export class CognitiveLoopAgent {
 
   retrieve(observation, action, targetTile) {
     if (!this.retrievalEnabled) return [];
-    return this.retrieveStatement.all(targetTile, action, observation.hasKey ? 1 : 0)
+    return this.retrieveStatement.all(targetTile, action, observation.hasKey ? 1 : 0, this.retrievalLimit)
       .filter(row => row.seed !== observation.seed || row.step !== observation.step);
   }
 
