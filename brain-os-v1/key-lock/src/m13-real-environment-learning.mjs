@@ -2,6 +2,7 @@ import {
   ACTIONS, KeyLockAgent, KeyLockEnvironment, createKeyLockLayout,
   exploreEpisode, randomBaseline, shortestPathBaseline, solvePartialBfsBaseline
 } from './key-lock.mjs';
+import { createM153EpisodeDiagnostics, recordM153PlanningStep, summarizeM153EpisodeDiagnostics } from './m15-3-diagnostics.mjs';
 
 const findTile = (grid, tile) => {
   for (let y = 0; y < grid.length; y++) {
@@ -103,7 +104,9 @@ export function runM13RealEnvironmentExperiment({
         let frontierProbes = 0;
         let safetyPassed = true;
         let goalVerified = false;
+        let planningDiagnostics = null;
         if (policy.kind === 'learned-model-candidate') {
+          const planningTrace = createM153EpisodeDiagnostics();
           const environment = new KeyLockEnvironment({
             seed, mechanism: 'conveyor', visibilityRadius: 1
           });
@@ -119,12 +122,14 @@ export function runM13RealEnvironmentExperiment({
             }
             if (agent.lastActionWasFrontier) frontierProbes++;
             const result = environment.step(action);
+            if (actionSelector) recordM153PlanningStep(planningTrace, agent, observation, result);
             steps++;
             if (split === 'train') agent.observeAndLearn(observation, action, result);
           }
           goalVerified = environment.done && environment.hasKey &&
             environment.position.x === environment.goal.x &&
             environment.position.y === environment.goal.y;
+          if (actionSelector) planningDiagnostics = summarizeM153EpisodeDiagnostics(planningTrace);
           if (split === 'validation') {
             if (beforeValidationExperienceCount === null) {
               beforeValidationExperienceCount = agent.store.experienceCount;
@@ -142,7 +147,8 @@ export function runM13RealEnvironmentExperiment({
         const report = {
           executionMode: 'guarded',
           status: goalVerified ? 'completed' : 'paused',
-          goalVerified, steps, frontierProbes, episodeId, split, seed
+          goalVerified, steps, frontierProbes, episodeId, split, seed,
+          planningDiagnostics
         };
         return {
           report,
