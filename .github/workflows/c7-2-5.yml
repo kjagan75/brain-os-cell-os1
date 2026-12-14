@@ -28,6 +28,7 @@ jobs:
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           BRAIN_OS_EVAL_MODE: development
+          BRAIN_OS_DEV_SEED_BASE: "16000000"
         run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-5-stability.mjs ${{ runner.temp }}/brain-os-phase-c7-2-5.json
       - name: Audit C.7.2.5 protocol, stability margin, regret, calibration and parity
         run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-5-audit.mjs ${{ runner.temp }}/brain-os-phase-c7-2-5.json
