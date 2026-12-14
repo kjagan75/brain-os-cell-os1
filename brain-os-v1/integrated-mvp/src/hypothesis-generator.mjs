@@ -10,11 +10,11 @@ function validateRows(rows){
  for(const [i,r] of rows.entries())if(!r||r.state?.length!==d||r.action?.length!==a||r.nextState?.length!==o||[...r.state,...r.action,...r.nextState].some(v=>!Number.isFinite(v)))throw new TypeError("malformed numeric transition at row "+i);
  return {stateSize:d,actionSize:a,outputSize:o};
 }
-function grammar(d,a){
+function grammar(d,a,{includeSquares=true,includeInteractions=true}={}){
  const vars=[...Array.from({length:d},(_,i)=>({name:`s${i}`,kind:"state",i})),...Array.from({length:a},(_,i)=>({name:`a${i}`,kind:"action",i}))];
  const terms=[...vars.map(v=>({name:v.name,vars:[v],eval:r=>v.kind==="state"?r.state[v.i]:r.action[v.i]})),
-  ...vars.map(v=>({name:`${v.name}^2`,vars:[v],eval:r=>{const x=v.kind==="state"?r.state[v.i]:r.action[v.i];return x*x;}}))];
- for(let i=0;i<vars.length;i++)for(let j=i+1;j<vars.length;j++){
+  ...(includeSquares?vars.map(v=>({name:`${v.name}^2`,vars:[v],eval:r=>{const x=v.kind==="state"?r.state[v.i]:r.action[v.i];return x*x;}})):[])];
+ if(includeInteractions)for(let i=0;i<vars.length;i++)for(let j=i+1;j<vars.length;j++){
   const x=vars[i],y=vars[j];terms.push({name:`${x.name}*${y.name}`,vars:[x,y],eval:r=>(x.kind==="state"?r.state[x.i]:r.action[x.i])*(y.kind==="state"?r.state[y.i]:r.action[y.i])});
  }
  return terms;
@@ -40,12 +40,12 @@ function fit(rows,terms,target){
  return {coefficients,rss,bic,variance};
 }
 export class CompositionalHypothesisGenerator{
- constructor({maxTerms=5,minBicImprovement=1e-6}={}){
-  if(!Number.isInteger(maxTerms)||maxTerms<1||!(minBicImprovement>=0))throw new TypeError("invalid hypothesis search configuration");
-  this.maxTerms=maxTerms;this.minBicImprovement=minBicImprovement;
+ constructor({maxTerms=5,minBicImprovement=1e-6,includeSquares=true,includeInteractions=true}={}){
+  if(!Number.isInteger(maxTerms)||maxTerms<1||!(minBicImprovement>=0)||typeof includeSquares!=="boolean"||typeof includeInteractions!=="boolean")throw new TypeError("invalid hypothesis search configuration");
+  this.maxTerms=maxTerms;this.minBicImprovement=minBicImprovement;this.includeSquares=includeSquares;this.includeInteractions=includeInteractions;
  }
  propose(experiences){
-  const shape=validateRows(experiences),terms=grammar(shape.stateSize,shape.actionSize),targets=[];
+  const shape=validateRows(experiences),terms=grammar(shape.stateSize,shape.actionSize,{includeSquares:this.includeSquares,includeInteractions:this.includeInteractions}),targets=[];
   for(let target=0;target<shape.outputSize;target++){
    let selected=[],current=fit(experiences,selected,target);
    const trace=[];
