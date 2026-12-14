@@ -234,9 +234,11 @@ export class SqliteExperienceStore {
     return new TransitionModel([...grouped].map(([signature, outcomes]) => ({ signature, outcomes })));
   }
 
-  record({ observation, action, targetTile, moved, nextObservation }) {
+  record({ observation, action, targetTile, moved, deltaX, deltaY, nextObservation }) {
     const key = signature(targetTile, observation.hasKey, action);
-    const outcome = (moved ? '1' : '0') + '|' + (nextObservation.hasKey ? '1' : '0');
+    const [actionDx, actionDy] = DELTA[action];
+    const outcome = (deltaX ?? (moved ? actionDx : 0)) + '|' +
+      (deltaY ?? (moved ? actionDy : 0)) + '|' + (nextObservation.hasKey ? '1' : '0');
     this.db.exec('BEGIN');
     try {
       this.upsertCount.run(key, outcome);
@@ -379,7 +381,13 @@ export class KeyLockAgent {
         if (tile === '#') continue;
         const prediction = this.model.predict({ targetTile: tile, hasKey: current.hasKey, action });
         if (!prediction?.supported || !prediction.moved) continue;
-        const next = { x, y, hasKey: prediction.nextHasKey, path: [...current.path, action] };
+        const next = {
+          x: current.x + prediction.deltaX,
+          y: current.y + prediction.deltaY,
+          hasKey: prediction.nextHasKey,
+          path: [...current.path, action]
+        };
+        if (next.x < 0 || next.y < 0 || next.x >= SIZE || next.y >= SIZE) continue;
         const key = stateKey(next);
         if (!visited.has(key)) {
           visited.add(key);
