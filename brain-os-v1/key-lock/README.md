@@ -67,3 +67,21 @@ SQLite records run identity, seed, checkpoints, action decisions, prediction/out
 Run `npm test` for safe composition, unified-engine routing, injected no-progress disturbance, mismatch/replan and abstention, restart recovery, policy-contract validation, and six paired held-out seeds comparing guarded and unconstrained execution under the same action budget.
 
 **M7 qualification:** the policy is only as good as the adapter's safety and precondition declarations; this is not a universal safety guarantee. The paired test is a six-seed deterministic synthetic evaluation with an intentionally unsafe shortcut, not a broad stochastic benchmark or an AGI claim.
+
+
+## M8 integrated general-purpose task runtime
+
+M8 adds `GeneralIntelligenceRuntime`, the end-to-end task orchestration boundary over the existing shared cognitive system. A caller submits a structured task request (request ID, task ID, goal, success-criteria descriptions, action budget and guarded execution mode) with an environment and adapter. The runtime validates the contract and routes execution through `UnifiedCognitiveEngine.runReliableGoal`, M7 `ReliableAutonomy`, and M6 `CrossTaskKnowledge`. All knowledge, checkpoints, audit decisions and task reports use the same SQLite database.
+
+The persistent report contains verified completion status, final canonical concepts, action count, prediction mismatches, abstentions, policy rejections, decision trace, source-task provenance and a rule-generated explanation. A request ID is bound to its task specification. Paused requests can resume only through M7's matching task/seed/state checkpoint validation; completed requests are idempotent.
+
+Run:
+
+```bash
+npm test
+npm run demo:m8
+```
+
+The M8 end-to-end tests include a held-out task with different local action vocabulary that reuses the source tasks' canonical `activate` and `advance` operators; persistent report/idempotency; restart/resume; safe abstention; invalid intake rejection; and six equal-seed comparisons against an unsafe shortcut baseline.
+
+**M8 qualification:** task intent is supplied as structured data, and adapters still define observation concepts, legal actions, canonical operator mappings, safety/precondition policy and goal verification. The system does not yet independently interpret arbitrary natural language, invent its own sensors/actions, or autonomously discover semantic mappings between unrelated domains. The six-seed paired test is a deterministic integration demonstration, not broad real-world generalisation or an AGI claim.
