@@ -32,3 +32,14 @@ The kernel plans over supported learned transitions, probes an unknown action wh
 Run `npm test` to validate transfer across different task identities, canonical representation mapping, uncertainty under conflicting evidence, multi-step planning, recovery/restart, multiple task identities and unified-engine routing.
 
 **M4 qualification:** the first end-to-end transfer fixture uses a small deterministic sequential world and explicitly aligned canonical features/action semantics. It proves cross-task retrieval and execution plumbing, not automatic discovery that two unrelated real-world actions mean the same thing. A cold-start learner can learn online within the same two-step task budget, so this fixture demonstrates pre-task knowledge availability, not a measured reduction in total task actions. Broader task families, stochastic transfer, partial observability and equal-budget transfer benefit remain subsequent evaluation work. This is not an AGI claim.
+
+
+## M5 autonomous problem-solving engine
+
+M5 adds `AutonomousProblemSolver`, routed through `UnifiedCognitiveEngine.runAutonomousGoal`. Unlike M4's explicitly canonical feature mapping, the solver discovers scalar features recursively from structured observations and excludes episode metadata. It learns competing action-effect hypotheses (numeric deltas, boolean toggles, categorical assignments and unchanged effects), conditioned on the observed categorical context. Evidence counts and confidence are inspectable in SQLite.
+
+When no supported multi-step plan reaches the adapter-declared goal, the solver chooses an experiment using action-effect novelty and hypothesis entropy. It records predicted and observed outcomes, revises effect hypotheses after surprises, and replans on the next cycle. Goal progress, experiments and hypotheses persist across restart. The task adapter supplies only observations, legal actions, a goal predicate and environment stepping; it does not supply feature mappings or action-effect rules.
+
+Run `npm test` for feature discovery, competing hypotheses, active exploration, multi-step held-out planning, restart/recovery and transfer versus a cold-start agent.
+
+**M5 qualification:** feature paths are automatically discovered from structured observations, but goal semantics and the legal action list are supplied by the environment adapter. Effects generalise only within the tested numeric-delta/categorical-context hypothesis family. The deterministic gate-world benchmark is a controlled synthetic test, not broad real-world transfer or an AGI demonstration.
