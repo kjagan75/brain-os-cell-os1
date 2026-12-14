@@ -11,11 +11,12 @@ function targetTileAt(observation, action, store) {
 }
 
 class EpisodicMemoryModel {
-  constructor(model, store, { minimumSupport = 2, minimumConfidence = 0.8 } = {}) {
+  constructor(model, store, { minimumSupport = 2, minimumConfidence = 0.8, enabled = true } = {}) {
     this.model = model;
     this.store = store;
     this.minimumSupport = minimumSupport;
     this.minimumConfidence = minimumConfidence;
+    this.enabled = enabled;
     this.contextQuery = store.db.prepare(`
       SELECT next_observation_json, observation_json
       FROM experiences
@@ -29,7 +30,7 @@ class EpisodicMemoryModel {
 
   predict(context) {
     const base = this.model.predict(context);
-    if (base?.supported || !context.position) return base;
+    if (base?.supported || !this.enabled || !context.position) return base;
     const rows = this.contextQuery.all(
       context.targetTile, context.action, context.hasKey ? 1 : 0,
       context.position.x, context.position.y
@@ -69,9 +70,11 @@ export class CognitiveLoopAgent {
     this.agent = new KeyLockAgent(databasePath);
     this.store = this.agent.store;
     this.baseModel = this.agent.model;
-    this.memoryModel = new EpisodicMemoryModel(this.baseModel, this.store);
-    this.agent.model = this.memoryModel;
     this.retrievalEnabled = retrievalEnabled;
+    this.memoryModel = new EpisodicMemoryModel(this.baseModel, this.store, {
+      enabled: retrievalEnabled
+    });
+    this.agent.model = this.memoryModel;
     this.retrievalLimit = retrievalLimit;
     this.store.db.exec(`
       CREATE TABLE IF NOT EXISTS cognitive_decisions (
