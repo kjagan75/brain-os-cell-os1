@@ -5,8 +5,6 @@ const DELTA = Object.freeze({
   up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0]
 });
 const SIZE = 7;
-// Require repeated evidence before a transition is trusted for planning.
-const MIN_TRANSITION_SUPPORT = 2;
 
 function rng(seed) {
   let state = (seed >>> 0) || 1;
@@ -152,11 +150,8 @@ export class TransitionModel {
     const total = entries.reduce((sum, [, count]) => sum + count, 0);
     const [outcome, count] = entries[0];
     const confidence = count / total;
-    if (total < MIN_TRANSITION_SUPPORT || confidence < 0.95) {
-      return {
-        supported: false, confidence, support: total,
-        reason: total < MIN_TRANSITION_SUPPORT ? 'insufficient-support' : 'conflicting-outcomes'
-      };
+    if (confidence < 0.95) {
+      return { supported: false, confidence, support: total, reason: 'conflicting-outcomes' };
     }
     const parts = outcome.split('|');
     let dx, dy, nextHasKey;
