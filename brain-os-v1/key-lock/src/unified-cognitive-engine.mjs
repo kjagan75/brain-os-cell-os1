@@ -1,21 +1,26 @@
 import { KeyLockTaskAdapter } from './task-adapter.mjs';
 
 /**
- * One public cognitive-cycle contract for spatial and non-spatial tasks.
- * Domain-specific planners remain behind this boundary while sharing one
- * execution API, goal runner and persistent progress format.
+ * Unified public engine. M4 adapters can use the transferable general kernel;
+ * legacy spatial/discrete routes remain available during migration.
  */
 export class UnifiedCognitiveEngine {
-  constructor({ spatialAgent, discreteAgent }) {
+  constructor({ spatialAgent, discreteAgent, generalKernel = null }) {
     if (!spatialAgent || !discreteAgent) {
       throw new TypeError('UnifiedCognitiveEngine requires spatialAgent and discreteAgent');
     }
     this.spatialAgent = spatialAgent;
     this.discreteAgent = discreteAgent;
+    this.generalKernel = generalKernel;
   }
 
   cycle(environment, { adapter = new KeyLockTaskAdapter() } = {}) {
     const observation = adapter.observe(environment);
+    if (adapter.engineKind === 'general') {
+      if (!this.generalKernel) throw new Error('generalKernel is required for general task adapters');
+      return { ...this.generalKernel.cycle(environment, adapter),
+        taskType: adapter.taskId, observation: adapter.observe(environment) };
+    }
     if (adapter.isComplete?.(observation) ?? Boolean(observation.done)) {
       return { acted: false, stopReason: 'goal-reached', taskType: observation.taskType ?? 'spatial', observation };
     }
@@ -30,13 +35,19 @@ export class UnifiedCognitiveEngine {
     };
   }
 
+  executeGeneralGoal(environment, adapter, options) {
+    if (!this.generalKernel) throw new Error('generalKernel is required for general goal execution');
+    return this.generalKernel.executeGoal(environment, adapter, options);
+  }
+
   close() {
     this.spatialAgent.close();
     this.discreteAgent.close();
+    this.generalKernel?.close();
   }
 }
 
-/** Generic goal runner shared by both adapter families. */
+/** Generic goal runner shared by both legacy adapter families. */
 export class UnifiedGoalExecutor {
   constructor(engine, database) {
     this.engine = engine;
@@ -92,10 +103,7 @@ export class UnifiedGoalExecutor {
     let stopReason = null;
     while (!adapter.isComplete(current) && steps - saved.steps < maxSteps) {
       const result = this.engine.cycle(environment, { adapter });
-      if (!result.acted) {
-        stopReason = result.stopReason ?? 'engine-stopped';
-        break;
-      }
+      if (!result.acted) { stopReason = result.stopReason ?? 'engine-stopped'; break; }
       current = adapter.observe(environment);
       steps++;
       const progress = adapter.progressState(current);
