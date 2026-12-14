@@ -64,7 +64,7 @@ function assess(model,validation,limit){
 export class StabilityConstrainedWorldModel{
  constructor({lambdas=[.001,.01,.1,1,10],maxStateMultiplier=4,maxConditionNumber=1e10}={}){if(!lambdas.length||lambdas.some(x=>!(x>0))||!(maxStateMultiplier>1)||!(maxConditionNumber>1))throw new TypeError("invalid stability configuration");this.lambdas=lambdas;this.maxStateMultiplier=maxStateMultiplier;this.maxConditionNumber=maxConditionNumber;}
  fit({train,validation,calibration}){
-  if(![train,validation,calibration].every(x=>Array.isArray(x)&&x.length>=24))throw new TypeError("train, validation and calibration each require at least 24 rows");
+  if(!Array.isArray(train)||train.length<24||!Array.isArray(validation)||validation.reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0)<24||!Array.isArray(calibration)||calibration.reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0)<24)throw new TypeError("train, validation and calibration each require at least 24 rows in total");
   const sorted=[...train].sort((a,b)=>a.state[0]-b.state[0]),thresholds=[.25,.5,.75].map(q=>sorted[Math.floor(q*(sorted.length-1))].state[0]);
   const kinds=["current-linear","current-poly","current-piecewise","temporal-linear","temporal-poly","temporal-piecewise"];
   const stateScale=Math.max(1e-6,...train.flatMap(r=>[...r.state,...r.nextState].map(Math.abs))),limit=stateScale*this.maxStateMultiplier;\n  const trainingBounds=Array.from({length:rawVars(train[0],true).length},(_,i)=>{const v=train.map(r=>rawVars(r,true)[i]);return {min:Math.min(...v),max:Math.max(...v)};});
