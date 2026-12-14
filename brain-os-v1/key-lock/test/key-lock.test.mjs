@@ -19,9 +19,9 @@ test('generated Key-Lock layouts are visible, solvable and do not expose hidden 
   for (let seed = 1; seed <= 30; seed++) {
     const grid = createKeyLockLayout(seed);
     assert.equal(grid.length, 7);
-    assert.equal(grid[0][2], 'K');
-    assert.equal(grid[0][4], 'D');
-    assert.equal(grid[0][6], 'G');
+    assert.equal(grid[6][6], 'K');
+    assert.equal(grid[1][0], 'D');
+    assert.equal(grid[0][0], 'G');
     const environment = new KeyLockEnvironment({ seed, grid });
     const observation = environment.observe();
     assert.deepEqual(Object.keys(observation).sort(),
@@ -96,14 +96,18 @@ test('learned model planner beats random action selection on a paired held-out s
     const restored = new KeyLockAgent(databasePath);
     const learned = [];
     const random = [];
+    const greedy = [];
     for (let i = 0; i < 20; i++) {
       const seed = 1001 + i;
       learned.push(solveEpisode(restored, seed, 80));
       random.push(randomBaseline(seed, 80));
+      greedy.push(greedyGoalBaseline(seed, 80));
     }
     const learnedRate = learned.filter(row => row.success).length / learned.length;
     const randomRate = random.filter(row => row.success).length / random.length;
+    const greedyRate = greedy.filter(row => row.success).length / greedy.length;
     assert.ok(learnedRate > randomRate, `learned ${learnedRate}, random ${randomRate}`);
+    assert.ok(learnedRate > greedyRate, `learned ${learnedRate}, greedy ${greedyRate}`);
     assert.ok(learnedRate >= 0.85, `held-out learned success rate ${learnedRate}`);
     restored.close();
   });
