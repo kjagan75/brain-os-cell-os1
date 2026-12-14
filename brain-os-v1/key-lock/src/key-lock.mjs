@@ -228,7 +228,9 @@ export class SqliteExperienceStore {
   }
 
   rememberCell(seed, x, y, tile) {
-    if (tile !== '?') this.upsertMapTile.run(seed, x, y, tile);
+    if (x >= 0 && y >= 0 && x < SIZE && y < SIZE && tile !== '?') {
+      this.upsertMapTile.run(seed, x, y, tile);
+    }
   }
 
   loadMap(seed) {
