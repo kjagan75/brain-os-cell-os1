@@ -1,0 +1,108 @@
+// C.7.2.3: ridge-regularised candidates selected by stable multi-horizon rollout.
+const HORIZONS=[1,2,4,8];
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const rmse=a=>Math.sqrt(mean(a.map(x=>x*x)));
+const finite=a=>a.every(Number.isFinite);
+function solve(A,b){
+ const n=b.length,m=A.map((r,i)=>[...r,b[i]]);
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(m[r][c])>Math.abs(m[p][c]))p=r;
+  if(Math.abs(m[p][c])<1e-12)return null;[m[c],m[p]]=[m[p],m[c]];
+  const z=m[c][c];for(let j=c;j<=n;j++)m[c][j]/=z;
+  for(let r=0;r<n;r++)if(r!==c){const f=m[r][c];for(let j=c;j<=n;j++)m[r][j]-=f*m[c][j];}
+ }return m.map(r=>r[n]);
+}
+function eigenvaluesSymmetric(input){
+ const a=input.map(r=>[...r]),n=a.length;
+ for(let sweep=0;sweep<Math.min(80,n*n*8);sweep++){
+  let p=0,q=1,max=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(Math.abs(a[i][j])>max){max=Math.abs(a[i][j]);p=i;q=j;}
+  if(max<1e-10)break;
+  const phi=.5*Math.atan2(2*a[p][q],a[q][q]-a[p][p]),c=Math.cos(phi),s=Math.sin(phi);
+  const app=c*c*a[p][p]-2*s*c*a[p][q]+s*s*a[q][q],aqq=s*s*a[p][p]+2*s*c*a[p][q]+c*c*a[q][q];
+  for(let k=0;k<n;k++)if(k!==p&&k!==q){const x=a[k][p],y=a[k][q];a[k][p]=a[p][k]=c*x-s*y;a[k][q]=a[q][k]=s*x+c*y;}
+  a[p][p]=app;a[q][q]=aqq;a[p][q]=a[q][p]=0;
+ }
+ return a.map((r,i)=>r[i]);
+}
+const rawVars=(r,temporal)=>[...r.state,...r.action,...(temporal?(r.previousState??[]):[]),...(temporal?(r.previousAction??[]):[])];
+function rawFeatures(r,kind,thresholds){
+ const x=rawVars(r,kind.startsWith("temporal")),f=[1,...x];
+ if(kind.endsWith("poly"))f.push(...x.map(v=>v*v),...x.flatMap((v,i)=>x.slice(i+1).map(w=>v*w)));
+ if(kind.endsWith("piecewise"))for(const t of thresholds)f.push(Math.max(0,r.state[0]-t),Math.max(0,t-r.state[0]));
+ return f;
+}
+function fitCandidate(rows,kind,lambda,thresholds){
+ const raw=rows.map(r=>rawFeatures(r,kind,thresholds)),p=raw[0].length;
+ const mu=Array(p).fill(0),sd=Array(p).fill(1);
+ for(let j=1;j<p;j++){mu[j]=mean(raw.map(x=>x[j]));sd[j]=Math.sqrt(mean(raw.map(x=>(x[j]-mu[j])**2));if(sd[j]<1e-8)sd[j]=1;}
+ const X=raw.map(x=>x.map((v,j)=>j===0?1:(v-mu[j])/sd[j]));
+ const gram=Array.from({length:p},()=>Array(p).fill(0)),targets=rows[0].nextState.length,coeff=[];
+ for(let i=0;i<p;i++)for(let j=0;j<p;j++)gram[i][j]=mean(X.map(x=>x[i]*x[j]));
+ const eigen=eigenvaluesSymmetric(gram.map(r=>[...r]));const positive=eigen.filter(x=>x>1e-12);
+ const condition=positive.length?Math.max(...positive)/Math.min(...positive):Infinity;
+ for(let o=0;o<targets;o++){const A=gram.map((r,i)=>r.map((v,j)=>v+(i===j&&i>0?lambda:0)));const b=Array.from({length:p},(_,i)=>mean(X.map((x,k)=>x[i]*rows[k].nextState[o])));const c=solve(A,b);if(!c||!finite(c))return null;coeff.push(c);}
+ const predict=r=>{const x=rawFeatures(r,kind,thresholds).map((v,j)=>j===0?1:(v-mu[j])/sd[j]);return coeff.map(c=>x.reduce((s,v,i)=>s+v*c[i],0));};
+ return {kind,lambda,condition,coefficients:coeff,means:mu,scales:sd,predict};
+}
+function rollout(model,start,actions,limit){
+ let state=[...start.state],previousState=[...(start.previousState??[])],previousAction=[...(start.previousAction??[])],states=[],maxAbs=0;
+ for(const action of actions){const next=model.predict({state,action,previousState,previousAction});if(!finite(next))return {stable:false,reason:"non-finite prediction",states,maxAbs:Infinity};
+  maxAbs=Math.max(maxAbs,...next.map(Math.abs));if(maxAbs>limit)return {stable:false,reason:"state magnitude exceeded training envelope",states,maxAbs};
+  states.push(next);previousState=state;previousAction=action;state=next;
+ }
+ return {stable:true,states,maxAbs};
+}
+function sequenceStarts(rows,h){const out=[];for(let i=0;i<=rows.length-h-1;i+=Math.max(1,h))out.push({start:rows[i],actions:rows.slice(i,i+h).map(r=>r.action),truth:rows[i+h-1].nextState});return out;}
+function assess(model,validation,limit){
+ const byH={},rollouts=[];
+ for(const h of HORIZONS){const errors=[],samples=validation.flatMap(rows=>sequenceStarts(rows,h));let unstable=0;
+  for(const s of samples){const r=rollout(model,s.start,s.actions,limit);if(!r.stable){unstable++;continue;}const e=r.states[h-1].map((v,i)=>v-s.truth[i]);errors.push(...e);}
+  const score=errors.length?rmse(errors):Infinity;byH[h]={rmse:score,unstableRollouts:unstable,totalRollouts:samples.length,stableFraction:samples.length?1-unstable/samples.length:0};rollouts.push({h,score,unstable});
+ }
+ const stable=rollouts.every(x=>x.unstable===0&&Number.isFinite(x.score));
+ return {stable,byH,multiHorizonScore:stable?mean(rollouts.map(x=>x.score)):Infinity};
+}
+export class StabilityConstrainedWorldModel{
+ constructor({lambdas=[.001,.01,.1,1,10],maxStateMultiplier=4,maxConditionNumber=1e10}={}){if(!lambdas.length||lambdas.some(x=>!(x>0))||!(maxStateMultiplier>1)||!(maxConditionNumber>1))throw new TypeError("invalid stability configuration");this.lambdas=lambdas;this.maxStateMultiplier=maxStateMultiplier;this.maxConditionNumber=maxConditionNumber;}
+ fit({train,validation,calibration}){
+  if(![train,validation,calibration].every(x=>Array.isArray(x)&&x.length>=24))throw new TypeError("train, validation and calibration each require at least 24 rows");
+  const sorted=[...train].sort((a,b)=>a.state[0]-b.state[0]),thresholds=[.25,.5,.75].map(q=>sorted[Math.floor(q*(sorted.length-1))].state[0]);
+  const kinds=["current-linear","current-poly","current-piecewise","temporal-linear","temporal-poly","temporal-piecewise"];
+  const stateScale=Math.max(1e-6,...train.flatMap(r=>[...r.state,...r.nextState].map(Math.abs))),limit=stateScale*this.maxStateMultiplier;
+  const candidates=[];
+  for(const kind of kinds)for(const lambda of this.lambdas){const model=fitCandidate(train,kind,lambda,thresholds);if(!model)continue;
+   const stability=assess(model,validation,limit);const conditioning=model.condition;
+   candidates.push({model,kind,lambda,conditioning,stability,eligible:stability.stable&&conditioning<=this.maxConditionNumber});
+  }
+  const eligible=candidates.filter(c=>c.eligible).sort((a,b)=>a.stability.multiHorizonScore-b.stability.multiHorizonScore||b.lambda-a.lambda||a.kind.localeCompare(b.kind));
+  if(!eligible.length)throw new Error("no candidate passed conditioning and multi-horizon rollout stability gates");
+  const selected=eligible[0], calibrationMetrics={};
+  for(const h of HORIZONS){const residuals=[],risks=[];for(const rows of calibration){for(const s of sequenceStarts(rows,h)){const r=rollout(selected.model,s.start,s.actions,limit);if(!r.stable)continue;const pred=r.states[h-1],res=Math.sqrt(mean(pred.map((v,i)=>(v-s.truth[i])**2)));const risk=this.risk(selected.model,s.start,r,limit);residuals.push(res);risks.push(risk);}}
+   calibrationMetrics[h]={residuals,risks};
+  }
+  const calibrator=fitRiskCalibration(calibrationMetrics);
+  return {schemaVersion:1,selected:{kind:selected.kind,lambda:selected.lambda,conditionNumber:selected.conditioning,validation:selected.stability},candidates:candidates.map(c=>({kind:c.kind,lambda:c.lambda,conditionNumber:c.conditioning,eligible:c.eligible,validation:c.stability})),riskCalibration:calibrator,
+   predict:r=>selected.model.predict(r),
+   rollout:(start,actions)=>rollout(selected.model,start,actions,limit),
+   risk:(start,result)=>this.risk(selected.model,start,result,limit),
+   interval:(h,risk)=>calibrator.radius(h,risk),
+   baselineModels:{selected:selected.kind}};
+ }
+ risk(model,start,result,limit){
+  const final=result.states.at(-1)??start.state,initial=Math.max(1e-6,...start.state.map(Math.abs));
+  const growth=Math.max(...final.map(Math.abs))/initial;
+  const magnitude=Math.max(...final.map(Math.abs))/limit;
+  return Math.max(0,Math.log1p(Math.max(0,growth-1)))+magnitude;
+ }
+}
+function quantile(xs,q){const a=[...xs].sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.max(0,Math.ceil(q*a.length)-1))]??0;}
+function fitRiskCalibration(byH,{coverage=.9,bins=3,maxRadiusMultiplier=3}={}){
+ const fitted={};for(const h of HORIZONS){const d=byH[h],pairs=d.residuals.map((residual,i)=>({residual,risk:d.risks[i]})).filter(x=>Number.isFinite(x.residual)&&Number.isFinite(x.risk));
+  if(pairs.length<20)throw new Error("insufficient independent calibration episodes");
+  const edges=Array.from({length:bins-1},(_,i)=>quantile(pairs.map(x=>x.risk),(i+1)/bins)),global=quantile(pairs.map(x=>x.residual),coverage),cap=Math.max(global,global*maxRadiusMultiplier);
+  const groups=Array.from({length:bins},()=>[]);for(const p of pairs){let b=0;while(b<edges.length&&p.risk>edges[b])b++;groups[b].push(p.residual);}
+  const radii=groups.map(g=>g.length>=8?quantile(g,coverage):global);
+  for(let i=1;i<radii.length;i++)radii[i]=Math.max(radii[i],radii[i-1]);
+  fitted[h]={edges,radii:radii.map(x=>Math.min(cap,x)),globalRadius:global,maxRadius:cap,calibrationCount:pairs.length,binCounts:groups.map(g=>g.length)};
+ }
+ return {schemaVersion:1,coverage,bins,maxRadiusMultiplier,horizons:fitted,radius(h,risk){const c=fitted[h];if(!c)throw new RangeError("unsupported horizon");let b=0;while(b<c.edges.length&&risk>c.edges[b])b++;return c.radii[b];}};
+}
