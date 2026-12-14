@@ -126,3 +126,29 @@ test('prediction feedback records mismatches and aggregates accuracy by predicti
     cognitive.close();
   });
 });
+
+
+test('disabling episodic retrieval also disables episodic predictions inside the planner', () => {
+  withDatabase(path => {
+    const cognitive = new CognitiveLoopAgent(path, { retrievalEnabled: false });
+    for (let step = 0; step < 3; step++) {
+      const observation = {
+        seed: 777, step, position: { x: 2, y: 2 }, hasKey: false,
+        goal: { x: 6, y: 0 }, grid: Array(7).fill('.......')
+      };
+      const nextObservation = {
+        ...observation, position: { x: 3, y: 2 }, step: step + 1
+      };
+      cognitive.store.record({
+        observation, action: 'right', targetTile: '.', moved: true,
+        deltaX: 1, deltaY: 0, nextObservation
+      });
+    }
+    const prediction = cognitive.agent.model.predict({
+      targetTile: '.', hasKey: false, action: 'right',
+      position: { x: 2, y: 2 }
+    });
+    assert.equal(prediction, null);
+    cognitive.close();
+  });
+});
