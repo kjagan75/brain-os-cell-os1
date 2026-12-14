@@ -616,8 +616,11 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
     shortestPath.push(shortestPathBaseline(seed));
   }
   const partialObservation = [];
+  const partialObservationOracle = [];
   for (let i = 0; i < evaluationSeeds; i++) {
-    partialObservation.push(solvePartialEpisode(restored, 3001 + i, 180, 1));
+    const seed = 3001 + i;
+    partialObservation.push(solvePartialEpisode(restored, seed, 180, 1));
+    partialObservationOracle.push(shortestPathBaseline(seed, 180));
   }
   const experienceCountAfterEvaluation = restored.store.experienceCount;
   restored.close();
@@ -650,7 +653,10 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
       evaluation: partialObservation,
       successRate: rate(partialObservation),
       meanSteps: meanSteps(partialObservation),
-      meanFrontierProbes: partialObservation.reduce((sum, row) => sum + row.frontierProbes, 0) / partialObservation.length
+      meanFrontierProbes: partialObservation.reduce((sum, row) => sum + row.frontierProbes, 0) / partialObservation.length,
+      fullInformationOracleSuccessRate: rate(partialObservationOracle),
+      fullInformationOracleMeanSteps: meanSteps(partialObservationOracle),
+      pairedExplorationOverhead: pairedStepComparison(partialObservation, partialObservationOracle)
     },
     baselineDisclosure: {
       shortestPath: 'Full-information BFS sees the complete grid and is given the key-before-door rule. It is an optimal-path oracle, not an equal-information learned baseline.',
