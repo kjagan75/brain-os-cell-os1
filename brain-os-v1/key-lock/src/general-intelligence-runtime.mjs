@@ -96,12 +96,15 @@ export class GeneralIntelligenceRuntime {
     }
 
     const observation = executionAdapter.observe(environment);
-    const operators = Object.values(executionAdapter.operators(observation) ?? {});
+    const decisions = execution.decisions ?? [];
+    const operators = [
+      ...Object.values(executionAdapter.operators(observation) ?? {}),
+      ...decisions.map(item => item.operator)
+    ];
     const operatorSet = new Set(operators.filter(value => typeof value === 'string'));
     const provenance = this.knowledge.summary().filter(item => operatorSet.has(item.operator));
     const sourceTasks = [...new Set(provenance.flatMap(item => item.sourceTasks))].sort();
     const transferredEffects = provenance.filter(item => item.sourceTasks.some(id => id !== task.taskId));
-    const decisions = execution.decisions ?? [];
     const executed = decisions.filter(item => item.action && item.decision !== 'abstain');
     const report = {
       requestId: task.requestId,
