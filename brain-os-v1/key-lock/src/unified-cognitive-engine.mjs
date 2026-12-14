@@ -57,7 +57,7 @@ export class UnifiedGoalExecutor {
     this.getRun = this.db.prepare('SELECT * FROM unified_goal_runs WHERE goal_id = ?');
     this.insertRun = this.db.prepare(`
       INSERT INTO unified_goal_runs(goal_id, task_type, seed, status, progress_json)
-      VALUES (?, ?, 'running', ?)
+      VALUES (?, ?, ?, 'running', ?)
       ON CONFLICT(goal_id) DO NOTHING`);
     this.updateRun = this.db.prepare(`
       UPDATE unified_goal_runs SET status = ?, steps = ?, progress_json = ?,
