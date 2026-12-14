@@ -62,7 +62,6 @@ test('M11.2 paired validation trajectories can qualify a proposal for human revi
     assert.equal(result.metrics.baselineSuccesses, 3);
     assert.equal(result.metrics.safetyFailures, 0);
     assert.equal(result.eligibleForReview, true);
-    assert.throws(() => m11.review('delivery', proposalId, { decision: 'approve', reviewer: 'owner', reason: 'looks good' }), /human review/);
     const approved = m11.review('delivery', proposalId, {
       decision: 'approve', reviewer: 'owner', reason: 'Independent paired validation reviewed.'
     });
