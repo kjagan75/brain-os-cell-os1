@@ -1,4 +1,5 @@
 import { KeyLockAgent } from './key-lock.mjs';
+import { KeyLockTaskAdapter } from './task-adapter.mjs';
 
 function targetTileAt(observation, action, store) {
   const delta = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] }[action];
@@ -132,8 +133,9 @@ export class CognitiveLoopAgent {
       .filter(row => row.seed !== observation.seed || row.step !== observation.step);
   }
 
-  cycle(environment) {
-    const observation = environment.observe();
+  cycle(environment, { adapter = new KeyLockTaskAdapter() } = {}) {
+    const domainObservation = adapter.observe(environment);
+    const observation = adapter.toPlannerObservation(domainObservation);
     this.store.rememberGrid(observation.seed, observation.grid);
     const path = this.agent.plan(observation);
     if (!path?.length) {
@@ -145,7 +147,8 @@ export class CognitiveLoopAgent {
       targetTile, hasKey: observation.hasKey, action, position: observation.position
     });
     const retrieved = this.retrieve(observation, action, targetTile);
-    const result = this.agent.actAndLearn(environment, action);
+    const learningEnvironment = adapter.toLearningEnvironment(environment);
+    const result = this.agent.actAndLearn(learningEnvironment, action);
     const predictionError = prediction?.supported
       ? Math.abs(prediction.deltaX - result.deltaX) +
         Math.abs(prediction.deltaY - result.deltaY) +
