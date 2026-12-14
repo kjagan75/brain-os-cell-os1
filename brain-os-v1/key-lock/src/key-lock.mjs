@@ -5,6 +5,8 @@ const DELTA = Object.freeze({
   up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0]
 });
 const SIZE = 7;
+// Require repeated evidence before a transition is trusted for planning.
+const MIN_TRANSITION_SUPPORT = 2;
 
 function rng(seed) {
   let state = (seed >>> 0) || 1;
@@ -150,7 +152,12 @@ export class TransitionModel {
     const total = entries.reduce((sum, [, count]) => sum + count, 0);
     const [outcome, count] = entries[0];
     const confidence = count / total;
-    if (confidence < 0.95) return { supported: false, confidence, support: total };
+    if (total < MIN_TRANSITION_SUPPORT || confidence < 0.95) {
+      return {
+        supported: false, confidence, support: total,
+        reason: total < MIN_TRANSITION_SUPPORT ? 'insufficient-support' : 'conflicting-outcomes'
+      };
+    }
     const parts = outcome.split('|');
     let dx, dy, nextHasKey;
     if (parts.length === 2) {
@@ -360,6 +367,7 @@ export class KeyLockAgent {
 
   nextAction(observation) {
     this.lastActionWasFrontier = false;
+    this.lastActionWasUnsupportedProbe = false;
     this.store.rememberGrid(observation.seed, observation.grid);
     const knownGrid = this.store.loadMap(observation.seed);
     const path = this.plan(observation);
@@ -371,6 +379,7 @@ export class KeyLockAgent {
     const start = { ...observation.position, hasKey: observation.hasKey, path: [] };
     const queue = [start];
     const visited = new Set([stateKey(start)]);
+    let nearestUnsupportedProbe = null;
     for (let head = 0; head < queue.length; head++) {
       const current = queue[head];
       const currentObservation = { ...observation, position: current, hasKey: current.hasKey, grid: knownGrid };
@@ -386,7 +395,14 @@ export class KeyLockAgent {
         }
         if (tile === '#') continue;
         const prediction = this.model.predict({ targetTile: tile, hasKey: current.hasKey, action });
-        if (!prediction?.supported || !prediction.moved) continue;
+        if (!prediction?.supported) {
+          const probePath = [...current.path, action];
+          if (nearestUnsupportedProbe === null || probePath.length < nearestUnsupportedProbe.length) {
+            nearestUnsupportedProbe = probePath;
+          }
+          continue;
+        }
+        if (!prediction.moved) continue;
         const next = {
           x: current.x + prediction.deltaX,
           y: current.y + prediction.deltaY,
@@ -400,6 +416,10 @@ export class KeyLockAgent {
           queue.push(next);
         }
       }
+    }
+    if (nearestUnsupportedProbe?.length) {
+      this.lastActionWasUnsupportedProbe = true;
+      return nearestUnsupportedProbe[0];
     }
     return null;
   }
