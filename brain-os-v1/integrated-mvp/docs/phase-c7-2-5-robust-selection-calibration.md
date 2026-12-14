@@ -1,6 +1,6 @@
 # C.7.2.5 — Robust selection and risk-stratified calibration
 
-**Status:** implementation and fresh development CI pending. No freeze, confirmation run, or merge.
+**Status:** implementation and fresh development CI passed. No freeze, confirmation run, or merge.
 **Parent:** C.7.2.4 / PR #158.
 **Branch:** `agi/c7-2-5-robust-selection-calibration`
 
@@ -55,6 +55,31 @@ These are observed benchmark outcomes, not yet a proven causal diagnosis.
 - Every selected identity must map to an exact baseline identity; matching candidate parity must remain exact.
 
 Passing development checks permits a separate freeze review only. It does not authorize confirmation or merging.
+
+## Fresh development results (15,000,000+ namespace)
+
+Exact-head push and pull-request workflows passed. Audit integrity was **16/16**, with zero invalid selected metrics and exact per-horizon candidate parity.
+
+| Family | Horizon | Shifted RMSE | Best baseline RMSE | Regret | Shifted coverage | Effective coverage | Unstable selected rollouts |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| delayed-memory | 1 | 0.079596 | 0.079596 | 0.00% | 87.78% | 87.78% | 0 |
+| delayed-memory | 2 | 0.112776 | 0.112776 | 0.00% | 88.05% | 88.05% | 0 |
+| delayed-memory | 4 | 0.189364 | 0.189364 | 0.00% | 89.17% | 89.17% | 0 |
+| delayed-memory | 8 | 0.296954 | 0.296954 | 0.00% | 90.89% | 90.89% | 0 |
+| threshold-switch | 1 | 0.087900 | 0.088305 | -0.46% | 86.81% | 86.81% | 0 |
+| threshold-switch | 2 | 0.138061 | 0.138336 | -0.20% | 86.79% | 86.79% | 0 |
+| threshold-switch | 4 | 0.181925 | 0.183058 | -0.62% | 88.37% | 88.37% | 0 |
+| threshold-switch | 8 | 0.202896 | 0.203311 | -0.20% | 89.74% | 89.74% | 0 |
+| mixed-dynamics | 1 | 0.070796 | 0.071282 | -0.68% | 88.43% | 88.43% | 0 |
+| mixed-dynamics | 2 | 0.090729 | 0.094258 | -3.74% | 86.37% | 86.37% | 0 |
+| mixed-dynamics | 4 | 0.129635 | 0.128507 | 0.88% | 85.43% | 85.43% | 0 |
+| mixed-dynamics | 8 | 0.166596 | 0.166740 | -0.09% | 87.81% | 87.81% | 0 |
+
+The threshold-switch h8 current baseline itself had 1/96 unstable rollouts; the horizon selector chose the safer ensemble for most folds, yielding zero selected-model instability. Mixed-dynamics h1 and h8 both remained within 1% of the best baseline, and h1 improved slightly over the best baseline in this evaluation.
+
+The 92% four-stratum calibration retained all shifted coverage values in the required 85–95% band. The lowest value is 85.43%, so the margin above the lower bound is narrow for mixed-dynamics h4. The evidence supports this calibration setting on this fresh synthetic set, but does not prove a distribution-free coverage guarantee. The previous 95%/six-stratum trial was broader and over-covered some horizons; the final configuration was chosen to sharpen intervals while staying in range.
+
+Artifact: `brain-os-phase-c7-2-5-evidence`, workflow run [49284543388](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49284543388).
 
 ## Limitations
 
