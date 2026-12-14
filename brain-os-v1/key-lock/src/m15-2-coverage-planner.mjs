@@ -14,7 +14,7 @@ const key=s=>s.x+','+s.y+','+(s.hasKey?1:0);
  * an unsupported transition as traversable and never changes the learned
  * model during planning; the environment feedback path remains authoritative.
  */
-export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set()}={}) {
+export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set(),previousTarget=null,targetSwitchCost=0}={}) {
   if(!agent?.store?.rememberGrid||!agent?.store?.loadMap||!agent?.model?.predict||
      !observation?.position||!Array.isArray(observation.grid))
     throw new TypeError('M15.2 requires a KeyLockAgent and observation');
@@ -22,7 +22,10 @@ export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set()}
   const grid=agent.store.loadMap(observation.seed);
   const start={x:observation.position.x,y:observation.position.y,
     hasKey:Boolean(observation.hasKey),path:[],firstPrediction:null};
+  if(!(targetSwitchCost>=0)) throw new RangeError('targetSwitchCost must be non-negative');
   const queue=[start],visited=new Set([key(start)]),candidates=[];
+  const switchPenalty=(kind,x,y)=>previousTarget &&
+    (previousTarget.kind!==kind||previousTarget.x!==x||previousTarget.y!==y) ? targetSwitchCost : 0;
   let expanded=0,unknownMapEdges=0,missingTransitionEdges=0,conflictingEdges=0;
   for(let head=0;head<queue.length;head++){
     const current=queue[head]; expanded++;
@@ -35,7 +38,7 @@ export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set()}
         const goalDistance=Math.abs(observation.goal.x-x)+Math.abs(observation.goal.y-y);
         const estimatedTotalCost=path.length+goalDistance;
         candidates.push({path,kind:'map-frontier',informationGain:1.0,
-          goalDistance,estimatedTotalCost,score:1.0/estimatedTotalCost,x,y,action,firstPrediction:current.firstPrediction});
+          goalDistance,estimatedTotalCost,score:1.0/(estimatedTotalCost+switchPenalty('map-frontier',x,y)),switchPenalty:switchPenalty('map-frontier',x,y),x,y,action,firstPrediction:current.firstPrediction});
         continue;
       }
       if(tile==='#') continue;
@@ -47,7 +50,7 @@ export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set()}
           const goalDistance=Math.abs(observation.goal.x-x)+Math.abs(observation.goal.y-y);
           const estimatedTotalCost=path.length+goalDistance;
           candidates.push({path,kind:'missing-transition',probeKey,informationGain:0.8,
-            goalDistance,estimatedTotalCost,score:0.8/estimatedTotalCost,x,y,action,firstPrediction:current.firstPrediction});
+            goalDistance,estimatedTotalCost,score:0.8/(estimatedTotalCost+switchPenalty('missing-transition',x,y)),switchPenalty:switchPenalty('missing-transition',x,y),x,y,action,firstPrediction:current.firstPrediction});
         }
         continue;
       }
@@ -61,7 +64,7 @@ export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set()}
             const goalDistance=Math.abs(observation.goal.x-x)+Math.abs(observation.goal.y-y);
             const estimatedTotalCost=path.length+goalDistance;
             candidates.push({path,kind:'conflicting-transition',probeKey,informationGain:gain,
-              goalDistance,estimatedTotalCost,score:gain/estimatedTotalCost,x,y,action,firstPrediction:current.firstPrediction});
+              goalDistance,estimatedTotalCost,score:gain/(estimatedTotalCost+switchPenalty('conflicting-transition',x,y)),switchPenalty:switchPenalty('conflicting-transition',x,y),x,y,action,firstPrediction:current.firstPrediction});
           }
         }
         continue;
@@ -91,6 +94,8 @@ export function createM152ActionSelector(options={}) {
     totalEstimatedCoverageCost:0,meanEstimatedCoverageCost:0};
   let previousPrediction=null,previousSeed=null;
   const attemptedBySeed=new Map();
+  const previousTargetBySeed=new Map();
+  const targetSwitchCost=options.targetSwitchCost??0;
   const selector=(agent,observation)=>{
     agent.lastActionWasFrontier=false;
     agent.lastActionWasUnsupportedProbe=false;
@@ -107,13 +112,15 @@ export function createM152ActionSelector(options={}) {
     if(plan.firstAction){
       diagnostics.completePlans++;
       previousPrediction=plan.firstPrediction?.to??null;
+      previousTargetBySeed.delete(observation.seed);
       agent.m15LastPlan={actions:plan.actions,confidenceProduct:plan.confidenceProduct,
         expectedCost:plan.expectedCost,expandedStates:plan.expandedStates};
       return plan.firstAction;
     }
     const attempted=attemptedBySeed.get(observation.seed)??new Set();
     attemptedBySeed.set(observation.seed,attempted);
-    const coverage=chooseCoverageProbe(agent,observation,{excludedProbes:attempted});
+    const coverage=chooseCoverageProbe(agent,observation,{excludedProbes:attempted,
+      previousTarget:previousTargetBySeed.get(observation.seed)??null,targetSwitchCost});
     diagnostics.coverageSearches++;
     for(const field of ['reachableStates','unknownMapEdges','missingTransitionEdges','conflictingEdges'])
       diagnostics[field]+=coverage.diagnostics[field];
@@ -122,12 +129,14 @@ export function createM152ActionSelector(options={}) {
       diagnostics.totalEstimatedCoverageCost+=coverage.selected.estimatedTotalCost;
       diagnostics.meanEstimatedCoverageCost=diagnostics.totalEstimatedCoverageCost/diagnostics.coverageSelections;
       const kind=coverage.selected.kind;
+      const selectedTarget={kind,x:coverage.selected.x,y:coverage.selected.y};
+      previousTargetBySeed.set(observation.seed,selectedTarget);
       if(kind!=='map-frontier'&&coverage.selected.path.length===1&&coverage.selected.probeKey)
         attempted.add(coverage.selected.probeKey);
       previousPrediction=coverage.selected.path.length>1?coverage.selected.firstPrediction:null;
       diagnostics.selectedKinds[kind]=(diagnostics.selectedKinds[kind]??0)+1;
       agent.m15LastPlan={actions:[],stopReason:plan.stopReason,
-        coverageTarget:{kind,x:coverage.selected.x,y:coverage.selected.y},
+        coverageTarget:{...selectedTarget,switchPenalty:coverage.selected.switchPenalty??0},
         coverageDiagnostics:coverage.diagnostics};
       agent.lastActionWasFrontier=coverage.selected.path.length===1&&kind==='map-frontier';
       agent.lastActionWasUnsupportedProbe=coverage.selected.path.length===1&&kind!=='map-frontier';
