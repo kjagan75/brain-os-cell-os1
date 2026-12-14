@@ -5,7 +5,7 @@ import { KeyLockTaskAdapter } from './task-adapter.mjs';
  * legacy spatial/discrete routes remain available during migration.
  */
 export class UnifiedCognitiveEngine {
-  constructor({ spatialAgent, discreteAgent, generalKernel = null, autonomousSolver = null, transferKnowledge = null }) {
+  constructor({ spatialAgent, discreteAgent, generalKernel = null, autonomousSolver = null, transferKnowledge = null, reliableAutonomy = null }) {
     if (!spatialAgent || !discreteAgent) {
       throw new TypeError('UnifiedCognitiveEngine requires spatialAgent and discreteAgent');
     }
@@ -14,6 +14,7 @@ export class UnifiedCognitiveEngine {
     this.generalKernel = generalKernel;
     this.autonomousSolver = autonomousSolver;
     this.transferKnowledge = transferKnowledge;
+    this.reliableAutonomy = reliableAutonomy;
   }
 
   cycle(environment, { adapter = new KeyLockTaskAdapter() } = {}) {
@@ -45,6 +46,11 @@ export class UnifiedCognitiveEngine {
   runTransferGoal(environment, adapter, options) {
     if (!this.transferKnowledge) throw new Error('transferKnowledge is required for cross-task transfer');
     return this.transferKnowledge.run(environment, adapter, options);
+  }
+
+  runReliableGoal(environment, adapter, options) {
+    if (!this.reliableAutonomy) throw new Error('reliableAutonomy is required for guarded goal execution');
+    return this.reliableAutonomy.run(environment, adapter, options);
   }
 
   executeGeneralGoal(environment, adapter, options) {

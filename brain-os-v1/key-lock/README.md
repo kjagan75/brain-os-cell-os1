@@ -54,3 +54,16 @@ The layer records task/action observations, reuses source evidence on a held-out
 Run `npm test` for separate source-task acquisition, composition in a third held-out task, paired equal-budget transfer versus cold start, SQLite restart, unified-engine routing and paused-goal recovery.
 
 **M6 qualification:** the first experiment demonstrates composition of two learned capabilities (power activation and movement) from two source task identities in a third task with different local action names. Canonical concept/operator mappings are explicitly supplied by adapters. The test measures 3 actions with transfer versus 4 for cold start on one deterministic synthetic target; this is a proof of integration, not broad statistical evidence or automatic semantic discovery. It does not establish arbitrary real-world transfer or AGI.
+
+
+## M7 reliable autonomous execution under uncertainty
+
+M7 adds `ReliableAutonomy` on top of M6 `CrossTaskKnowledge`, using the same `GeneralCognitiveKernel` SQLite database. It is exposed through `UnifiedCognitiveEngine.runReliableGoal`.
+
+Each adapter supplies legal actions, canonical operators/concepts, a goal predicate, and an action policy containing explicit safety approval, precondition status, risk (0–1), cost and whether bounded exploration is allowed. M7 rejects actions that fail the policy, exceed the configured risk ceiling or repeatedly produce no progress. It executes one action at a time, compares predicted and observed concepts, feeds outcomes back into M6 knowledge, records mismatches, and replans. If no safe supported or explicitly exploration-approved action remains, it abstains.
+
+SQLite records run identity, seed, checkpoints, action decisions, prediction/outcome pairs, confidence, risk, mismatches, abstentions, safety rejections and repeated no-progress counts. A resumed run requires the same task, seed and restored canonical state.
+
+Run `npm test` for safe composition, unified-engine routing, injected no-progress disturbance, mismatch/replan and abstention, restart recovery, policy-contract validation, and six paired held-out seeds comparing guarded and unconstrained execution under the same action budget.
+
+**M7 qualification:** the policy is only as good as the adapter's safety and precondition declarations; this is not a universal safety guarantee. The paired test is a six-seed deterministic synthetic evaluation with an intentionally unsafe shortcut, not a broad stochastic benchmark or an AGI claim.
