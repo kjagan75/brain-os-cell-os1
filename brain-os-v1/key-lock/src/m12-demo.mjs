@@ -24,7 +24,7 @@ try {
     baselinePolicy: () => ({ type: 'baseline' }),
     runEpisode({ seed, policy }) {
       // Synthetic deterministic environment fixture for CI plumbing only.
-      const success = policy.type === 'candidate' ? seed % 8 !== 7 : seed % 8 < 3;
+      const success = policy.type === 'candidate' ? seed % 8 !== 3 : seed % 8 < 3;
       return {
         report: { status: success ? 'completed' : 'paused', goalVerified: success },
         evaluation: { safetyPassed: true, delayedGoalVerified: success, reward: success ? 1 : 0 }
