@@ -25,13 +25,14 @@ test('generic cognition learns and plans across non-spatial resource states', ()
 test('generic transition model and episodic experience survive restart', () => {
   withDatabase(path => {
     const first = new GenericCognitiveAgent(path), env = new ResourceManagementEnvironment({ seed: 7 });
+    const initial = env.observe();
     for (let i = 0; i < 4; i++) first.cycle(env);
     const transitions = first.learnedTransitionCount, experiences = first.experienceCount;
     first.close();
     const restarted = new GenericCognitiveAgent(path);
     assert.equal(restarted.learnedTransitionCount, transitions);
     assert.equal(restarted.experienceCount, experiences);
-    assert.ok(['gather', 'craft', 'rest', 'deliver'].some(action => restarted.predict(env.observe(), action)));
+    assert.ok(restarted.predict(initial, 'gather'));
     restarted.close();
   });
 });
