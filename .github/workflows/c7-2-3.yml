@@ -4,11 +4,6 @@ on:
     branches: [agi/c7-2-3-stability-constrained-learning]
   pull_request:
     branches: [agi/c7-2-2-shift-aware-uncertainty]
-    paths:
-      - 'brain-os-v1/integrated-mvp/src/stability-constrained-world-model.mjs'
-      - 'brain-os-v1/integrated-mvp/test/phase-c7-2-3-*'
-      - 'brain-os-v1/integrated-mvp/bench/phase-c7-2-3-*'
-      - '.github/workflows/c7-2-3.yml'
   workflow_dispatch:
     inputs:
       evaluation_mode:
