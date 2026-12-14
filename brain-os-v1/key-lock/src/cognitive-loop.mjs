@@ -10,10 +10,67 @@ function targetTileAt(observation, action, store) {
   return store.loadMap(observation.seed)[y][x];
 }
 
+class EpisodicMemoryModel {
+  constructor(model, store, { minimumSupport = 2, minimumConfidence = 0.8 } = {}) {
+    this.model = model;
+    this.store = store;
+    this.minimumSupport = minimumSupport;
+    this.minimumConfidence = minimumConfidence;
+    this.contextQuery = store.db.prepare(`
+      SELECT next_observation_json, observation_json
+      FROM experiences
+      WHERE target_tile = ? AND action = ?
+        AND json_extract(observation_json, '$.hasKey') = ?
+        AND json_extract(observation_json, '$.position.x') = ?
+        AND json_extract(observation_json, '$.position.y') = ?
+      ORDER BY id DESC LIMIT 20
+    `);
+  }
+
+  predict(context) {
+    const base = this.model.predict(context);
+    if (base?.supported || !context.position) return base;
+    const rows = this.contextQuery.all(
+      context.targetTile, context.action, context.hasKey ? 1 : 0,
+      context.position.x, context.position.y
+    );
+    if (rows.length < this.minimumSupport) return base;
+    const outcomes = new Map();
+    for (const row of rows) {
+      const before = JSON.parse(row.observation_json);
+      const after = JSON.parse(row.next_observation_json);
+      const key = [
+        after.position.x - before.position.x,
+        after.position.y - before.position.y,
+        after.hasKey ? 1 : 0
+      ].join('|');
+      outcomes.set(key, (outcomes.get(key) ?? 0) + 1);
+    }
+    const ranked = [...outcomes.entries()].sort((left, right) => right[1] - left[1]);
+    const [outcome, count] = ranked[0];
+    const confidence = count / rows.length;
+    if (confidence < this.minimumConfidence) return base;
+    const [deltaX, deltaY, hasKey] = outcome.split('|');
+    return {
+      supported: true, source: 'episodic-memory',
+      deltaX: Number(deltaX), deltaY: Number(deltaY),
+      moved: Number(deltaX) !== 0 || Number(deltaY) !== 0,
+      nextHasKey: hasKey === '1', confidence, support: rows.length
+    };
+  }
+
+  learn(experience) { return this.model.learn(experience); }
+  toRows() { return this.model.toRows(); }
+  get contextCount() { return this.model.contextCount; }
+}
+
 export class CognitiveLoopAgent {
   constructor(databasePath, { retrievalEnabled = true, retrievalLimit = 5 } = {}) {
     this.agent = new KeyLockAgent(databasePath);
     this.store = this.agent.store;
+    this.baseModel = this.agent.model;
+    this.memoryModel = new EpisodicMemoryModel(this.baseModel, this.store);
+    this.agent.model = this.memoryModel;
     this.retrievalEnabled = retrievalEnabled;
     this.retrievalLimit = retrievalLimit;
     this.store.db.exec(`
@@ -64,7 +121,7 @@ export class CognitiveLoopAgent {
     const action = path[0];
     const targetTile = targetTileAt(observation, action, this.store);
     const prediction = this.agent.model.predict({
-      targetTile, hasKey: observation.hasKey, action
+      targetTile, hasKey: observation.hasKey, action, position: observation.position
     });
     const retrieved = this.retrieve(observation, action, targetTile);
     const result = this.agent.actAndLearn(environment, action);
