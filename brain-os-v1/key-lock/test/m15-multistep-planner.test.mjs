@@ -69,3 +69,35 @@ test('M15 paired experiment uses disjoint held-out seeds and frozen validation m
     assert.ok(report.policyDiagnostics.replans>0);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+
+test('M15.1 attributes incomplete search to unknown map edges versus missing model support',()=>{
+  const observation={seed:73,position:{x:3,y:3},hasKey:false,goal:{x:6,y:6},
+    grid:Array.from({length:7},()=> '???????')};
+  const agent={store:{rememberGrid(){},loadMap(){return observation.grid;}},
+    model:{predict(){throw new Error('unknown map cells must not be sent to the transition model');}}};
+  const result=planRiskAware(agent,observation);
+  assert.equal(result.stopReason,'no-supported-model-plan');
+  assert.equal(result.searchDiagnostics.unknownTileEdges,4);
+  assert.equal(result.searchDiagnostics.missingModelEdges,0);
+  assert.equal(result.searchDiagnostics.expandedStates,1);
+});
+
+test('M15.1 reports pre-key and post-key fallback modes separately',()=>{
+  const observation={seed:74,position:{x:3,y:3},hasKey:false,goal:{x:6,y:6},
+    grid:Array.from({length:7},()=> '???????')};
+  const agent={store:{rememberGrid(){},loadMap(){return observation.grid;}},
+    model:{predict(){return null;}},
+    nextAction(){this.lastActionWasFrontier=true;this.lastActionWasUnsupportedProbe=false;return 'right';}};
+  const selector=createM15ActionSelector();
+  selector(agent,observation);
+  selector(agent,{...observation,hasKey:true});
+  const metrics=selector.getDiagnostics();
+  assert.equal(metrics.plans,2);
+  assert.equal(metrics.fallbackActions,2);
+  assert.equal(metrics.phases['pre-key'].frontierProbeFallbacks,1);
+  assert.equal(metrics.phases['post-key'].frontierProbeFallbacks,1);
+  assert.equal(metrics.phases['pre-key'].search.unknownTileEdges,4);
+  assert.equal(metrics.phases['post-key'].search.unknownTileEdges,4);
+  assert.equal(metrics.fallbackReasons['frontier-probe'],2);
+});
