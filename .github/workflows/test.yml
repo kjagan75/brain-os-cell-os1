@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention]
   pull_request:
-    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention]
+    branches: [main, m15-m14-integration, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention]
   workflow_dispatch:
 
 permissions:
@@ -174,6 +174,17 @@ jobs:
         with:
           name: m14-planner-report
           path: m14-planner-report.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Run M15 risk-aware multi-step planning experiment
+        env:
+          BRAIN_OS_M15_DIR: ${{ runner.temp }}/brain-os-m15
+        run: npm --prefix brain-os-v1/key-lock run demo:m15 > m15-multistep-planning-report.json
+      - name: Retain M15 multi-step planning report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-multistep-planning-report
+          path: m15-multistep-planning-report.json
           if-no-files-found: error
           retention-days: 90
       - name: Run held-out Key-Lock benchmark
