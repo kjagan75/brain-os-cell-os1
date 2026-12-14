@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   KeyLockAgent, KeyLockEnvironment, exploreEpisode, solveEpisode,
-  randomBaseline, runBenchmark, createKeyLockLayout
+  randomBaseline, greedyGoalBaseline, runBenchmark, createKeyLockLayout
 } from '../src/key-lock.mjs';
 
 function temporaryDatabase(run) {
@@ -117,5 +117,6 @@ test('benchmark reports per-episode outcomes and restart evidence', () => {
     assert.equal(report.restart.evaluationAddedExperiences > 0, true);
     assert.equal(report.evaluation.learnedEpisodes.length, 5);
     assert.equal(report.evaluation.randomEpisodes.length, 5);
+    assert.equal(report.evaluation.greedyGoalEpisodes.length, 5);
   });
 });
