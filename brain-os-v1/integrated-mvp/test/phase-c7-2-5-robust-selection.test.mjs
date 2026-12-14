@@ -38,13 +38,13 @@ test("validation exposes a finite stability margin at every horizon",()=>{
     assert.ok(v.minStabilityMargin<=v.meanStabilityMargin);
   }
 });
-test("risk calibration uses six sufficiently populated strata with monotone radii",()=>{
+test("risk calibration uses four sufficiently populated strata with monotone radii",()=>{
   const model=fit();
-  assert.equal(model.riskCalibration.bins,6);
+  assert.equal(model.riskCalibration.bins,4);
   assert.equal(model.riskCalibration.minBinCount,20);
   for(const h of [1,2,4,8]){
     const c=model.riskCalibration.horizons[h];
-    assert.equal(c.binCounts.length,6);
+    assert.equal(c.binCounts.length,4);
     assert.equal(c.binCounts.reduce((a,b)=>a+b,0),c.calibrationCount);
     assert.ok(c.radii.every(Number.isFinite));
     for(let i=1;i<c.radii.length;i++)assert.ok(c.radii[i]>=c.radii[i-1]);
