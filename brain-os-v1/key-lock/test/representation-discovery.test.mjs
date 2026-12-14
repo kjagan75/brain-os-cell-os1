@@ -115,14 +115,14 @@ test('M9.2 discovery and learned mappings persist across restart and resume', ()
   fixture(path => {
     let s = stack(path);
     const first = s.runtime.submit(request('m9-resume-task', 'm9-resume-9301', 1),
-      Object.assign(new SourceWorld(9301), { powered: true }), new SourceAdapter('m9-resume-task'));
+      new SourceWorld(9301), new SourceAdapter('m9-resume-task'));
     assert.equal(first.status, 'paused');
     assert.equal(first.finalConcepts['boolean:enable'], true);
     s.engine.close();
 
     s = stack(path);
     const resumed = s.runtime.submit(request('m9-resume-task', 'm9-resume-9301', 8),
-      new SourceWorld(9301), new SourceAdapter('m9-resume-task'));
+      Object.assign(new SourceWorld(9301), { powered: true }), new SourceAdapter('m9-resume-task'));
     assert.equal(resumed.status, 'completed');
     assert.equal(resumed.finalConcepts['number:increase'], 2);
     assert.ok(s.representationDiscovery.summary('m9-resume-task').discoveredActionCount >= 2);
