@@ -1,4 +1,4 @@
-const DEFAULT_KEY_LOCK_GOAL_SPEC = {
+const KEY_LOCK_GOAL_SPEC_DEFINITION = {
   id: 'key-lock-v1',
   description: 'Acquire the key and reach the goal tile.',
   successCondition: { path: 'done', equals: true },
@@ -59,4 +59,4 @@ export class GoalSpecification {
   toJSON() { return structuredClone(this.definition); }
 }
 
-export const DEFAULT_KEY_LOCK_GOAL_SPEC = Object.freeze(DEFAULT_KEY_LOCK_GOAL_SPEC);
+export const DEFAULT_KEY_LOCK_GOAL_SPEC = Object.freeze(KEY_LOCK_GOAL_SPEC_DEFINITION);
