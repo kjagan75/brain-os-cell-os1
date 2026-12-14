@@ -341,7 +341,7 @@ export class KeyLockAgent {
       for (const action of ACTIONS) {
         const [dx, dy] = DELTA[action];
         const targetTile = targetAt(currentObservation, action);
-        const prediction = this.model.predict({ targetTile, hasKey: current.hasKey, action });
+        const prediction = this.model.predict({ targetTile, hasKey: current.hasKey, action, position: current });
         if (!prediction?.supported || !prediction.moved) continue;
         const next = {
           x: current.x + prediction.deltaX, y: current.y + prediction.deltaY,
