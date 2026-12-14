@@ -43,3 +43,14 @@ When no supported multi-step plan reaches the adapter-declared goal, the solver 
 Run `npm test` for feature discovery, competing hypotheses, active exploration, multi-step held-out planning, restart/recovery and transfer versus a cold-start agent.
 
 **M5 qualification:** feature paths are automatically discovered from structured observations, but goal semantics and the legal action list are supplied by the environment adapter. Effects generalise only within the tested numeric-delta/categorical-context hypothesis family. The deterministic gate-world benchmark is a controlled synthetic test, not broad real-world transfer or an AGI demonstration.
+
+
+## M6 cross-task knowledge composition
+
+M6 adds `CrossTaskKnowledge`, a persistent knowledge layer over the existing SQLite cognitive store. It stores action effects by canonical operator and concept role rather than task ID, retains evidence counts and source-task provenance, and composes supported effects into bounded multi-step plans. Task adapters provide explicit mappings from local feature names to canonical concept roles and local action names to canonical operators. The target environment can therefore use different vocabulary while reusing effects learned separately in other task families.
+
+The layer records task/action observations, reuses source evidence on a held-out task, explores when no supported plan exists, updates the shared model from observed outcomes, and persists both knowledge and goal progress. It is exposed through `UnifiedCognitiveEngine.runTransferGoal`.
+
+Run `npm test` for separate source-task acquisition, composition in a third held-out task, paired equal-budget transfer versus cold start, SQLite restart, unified-engine routing and paused-goal recovery.
+
+**M6 qualification:** the first experiment demonstrates composition of two learned capabilities (power activation and movement) from two source task identities in a third task with different local action names. Canonical concept/operator mappings are explicitly supplied by adapters. The test measures 3 actions with transfer versus 4 for cold start on one deterministic synthetic target; this is a proof of integration, not broad statistical evidence or automatic semantic discovery. It does not establish arbitrary real-world transfer or AGI.
