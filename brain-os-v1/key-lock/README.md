@@ -260,3 +260,12 @@ M15.2 preserves the bounded M15 predictive planner and its conservative safety r
 M15.2.1 ranks reachable evidence gaps using information gain divided by estimated total route cost: travel to the evidence gap plus Manhattan distance from that gap to the goal. Reachability still traverses only supported transitions, and only the first selected action is executed. Its independent paired validation uses seeds 13501–13560.
 
 Run: `npm run demo:m15.2`. CI artifact: `m15-2-1-coverage-efficiency-report`.
+
+
+## M15.3 — Action-level planning-efficiency diagnosis
+
+M15.3 adds passive per-episode telemetry to explain the remaining action-cost gap between learned planning and the conventional incremental-map BFS baseline. It separates predictive-plan actions, travel toward map frontiers, direct frontier probes, travel toward missing transition evidence, direct transition probes, and fallback actions. It also records newly observed map coverage, goal-distance movement, and position revisits. Telemetry reads only public observations and completed action results; it does not influence action selection, model updates, safety checks, or evaluation thresholds.
+
+The M15.3 experiment reuses the M15.2.1 planner unchanged, keeps the training partition fixed, and evaluates on fresh paired seeds 14501–14560 against the M13 control and conventional partial-map BFS. Its purpose is diagnosis, not a claimed efficiency improvement. Any subsequent planner optimization must be a separate increment with frozen criteria and independent validation.
+
+Run: `npm run demo:m15.3`. CI artifact: `m15-3-planning-efficiency-report`.
