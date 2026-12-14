@@ -33,7 +33,7 @@ function rawFeatures(r,kind,thresholds){
 function fitCandidate(rows,kind,lambda,thresholds){
  const raw=rows.map(r=>rawFeatures(r,kind,thresholds)),p=raw[0].length;
  const mu=Array(p).fill(0),sd=Array(p).fill(1);
- for(let j=1;j<p;j++){mu[j]=mean(raw.map(x=>x[j]));sd[j]=Math.sqrt(mean(raw.map(x=>(x[j]-mu[j])**2));if(sd[j]<1e-8)sd[j]=1;}
+ for(let j=1;j<p;j++){mu[j]=mean(raw.map(x=>x[j]));sd[j]=Math.sqrt(mean(raw.map(x=>(x[j]-mu[j])**2)));if(sd[j]<1e-8)sd[j]=1;}
  const X=raw.map(x=>x.map((v,j)=>j===0?1:(v-mu[j])/sd[j]));
  const gram=Array.from({length:p},()=>Array(p).fill(0)),targets=rows[0].nextState.length,coeff=[];
  for(let i=0;i<p;i++)for(let j=0;j<p;j++)gram[i][j]=mean(X.map(x=>x[i]*x[j]));
