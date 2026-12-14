@@ -13,7 +13,7 @@ const checks=[
  ["selected model metrics present",families.every(x=>["inDomain","shifted"].every(reg=>horizons.every(h=>["rmse","coverage","meanIntervalWidth","unstableRollouts","totalRollouts"].every(k=>Number.isFinite(r.families[x].summary[reg].selected[h][k])))))],
  ["ensemble/current/temporal baseline metrics present",families.every(x=>["inDomain","shifted"].every(reg=>horizons.every(h=>["ensemble","current","temporal"].every(b=>Number.isFinite(r.families[x].summary[reg].baselines[h][b].unstableRollouts)))))],
  ["limitations and paired-seed protocol disclosed",Array.isArray(r.limitations)&&r.limitations.length>=4&&r.protocol.pairedInDomainAndShifted===true],
- ["development and confirmation seed namespaces are separate",r.protocol.developmentSeedNamespace==="5,000,000+"&&r.protocol.confirmationSeedNamespace==="6,000,000+"],
+ ["development and confirmation seed namespaces are separate",r.protocol.developmentSeedNamespace==="8,000,000+"&&r.protocol.confirmationSeedNamespace==="11,000,000+"],
  ["mode-specific seed protocol and frozen model provenance",r.mode==="development"?folds.every(f=>f.seedPartition.train.length===4&&f.seedPartition.validation.length===2&&f.seedPartition.calibration.length===2&&f.seedPartition.evaluation.length===4&&f.frozenModel?.schemaVersion===1):r.protocol.modelAndCalibrationFrozen===true&&/^[0-9a-f]{40}$/i.test(r.frozenFromCommit??"")&&folds.every(f=>Object.keys(f.seedPartition).length===1&&f.seedPartition.evaluation.length===4)]
 ];
 const integrity=checks.every(x=>x[1]),gates=[];
