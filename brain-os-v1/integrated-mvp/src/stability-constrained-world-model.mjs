@@ -60,7 +60,8 @@ function assess(model,validation,limit){
   byH[h]={rmse:score,byRegime,unstableRollouts:unstable,totalRollouts:total,stableFraction:total?1-unstable/total:0};rollouts.push({h,score,unstable});
  }
  const stable=rollouts.every(x=>x.unstable===0&&Number.isFinite(x.score));
- return {stable,byH,multiHorizonScore:stable?mean(rollouts.map(x=>x.score)):Infinity};
+ const weightedScore=0.4*byH[1].rmse+0.25*byH[2].rmse+0.2*byH[4].rmse+0.15*byH[8].rmse;
+ return {stable,byH,multiHorizonScore:stable?weightedScore:Infinity};
 }
 export class StabilityConstrainedWorldModel{
  constructor({lambdas=[.01,.1,1],maxStateMultiplier=4,maxConditionNumber=1e10}={}){if(!lambdas.length||lambdas.some(x=>!(x>0))||!(maxStateMultiplier>1)||!(maxConditionNumber>1))throw new TypeError("invalid stability configuration");this.lambdas=lambdas;this.maxStateMultiplier=maxStateMultiplier;this.maxConditionNumber=maxConditionNumber;}
@@ -81,7 +82,7 @@ export class StabilityConstrainedWorldModel{
   const ensembleMembers=eligibleSorted.slice(0,Math.min(3,eligibleSorted.length)),ensembleModel={predict:r=>r.state.map((_,j)=>mean(ensembleMembers.map(c=>c.model.predict(r)[j])))};
   const ensembleValidation=assess(ensembleModel,validation,limit);
   const bestCurrent=eligibleSorted.find(c=>c.kind.startsWith("current"));
-  const selected=bestCurrent&&bestCurrent.stability.multiHorizonScore<=eligible[0].stability.multiHorizonScore*1.25?bestCurrent:ensembleValidation.stable&&ensembleValidation.multiHorizonScore<eligible[0].stability.multiHorizonScore?{kind:"ensemble",lambda:null,conditioning:Math.max(...ensembleMembers.map(c=>c.conditioning)),stability:ensembleValidation,model:ensembleModel}:eligible[0], calibrationMetrics={};
+  const selected=bestCurrent&&bestCurrent.stability.multiHorizonScore<=eligible[0].stability.multiHorizonScore*1.03?bestCurrent:ensembleValidation.stable&&ensembleValidation.multiHorizonScore<eligible[0].stability.multiHorizonScore*0.99?{kind:"ensemble",lambda:null,conditioning:Math.max(...ensembleMembers.map(c=>c.conditioning)),stability:ensembleValidation,model:ensembleModel}:eligible[0], calibrationMetrics={};
   for(const h of HORIZONS){const residuals=[],risks=[];for(const rows of calibration){for(const s of sequenceStarts(rows,h)){const r=rollout(selected.model,s.start,s.actions,limit);if(!r.stable)continue;const pred=r.states[h-1],res=Math.sqrt(mean(pred.map((v,i)=>(v-s.truth[i])**2)));const innovation=s.index>0?rmse(selected.model.predict(rows[s.index-1]).map((v,j)=>v-rows[s.index].state[j])):0;const risk=this.risk(selected.model,s.start,r,limit,trainingBounds,innovation);residuals.push(res);risks.push(risk);}}
    calibrationMetrics[h]={residuals,risks};
   }
@@ -96,11 +97,12 @@ export class StabilityConstrainedWorldModel{
   const magnitude=Math.max(...final.map(Math.abs))/limit;
   const row=result.lastRow??start,values=rawVars(row,true),actionStart=start.state.length,previousActionStart=start.state.length*2+start.action.length;
   const indexes=[...Array.from({length:start.action.length},(_,i)=>actionStart+i),...Array.from({length:start.previousAction?.length??0},(_,i)=>previousActionStart+i)];
-  return (indexes.length?mean(indexes.map(i=>{const v=values[i],b=bounds[i],span=Math.max(1e-6,b.max-b.min);return v<b.min?(b.min-v)/span:v>b.max?(v-b.max)/span:0;})):0)+innovation;
+  const novelty=indexes.length?mean(indexes.map(i=>{const v=values[i],b=bounds[i],span=Math.max(1e-6,b.max-b.min);return v<b.min?(b.min-v)/span:v>b.max?(v-b.max)/span:0;})):0;
+  return novelty+innovation+Math.log1p(Math.max(0,growth-1))+Math.max(0,magnitude-0.5);
  }
 }
 function quantile(xs,q){const a=[...xs].sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.max(0,Math.ceil(q*a.length)-1))]??0;}
-function fitRiskCalibration(byH,{coverage=.93,bins=3,maxRadiusMultiplier=3}={}){
+function fitRiskCalibration(byH,{coverage=.95,bins=4,maxRadiusMultiplier=3}={}){
  const fitted={};for(const h of HORIZONS){const d=byH[h],pairs=d.residuals.map((residual,i)=>({residual,risk:d.risks[i]})).filter(x=>Number.isFinite(x.residual)&&Number.isFinite(x.risk));
   if(pairs.length<20)throw new Error("insufficient independent calibration episodes");
   const edges=Array.from({length:bins-1},(_,i)=>quantile(pairs.map(x=>x.risk),(i+1)/bins)),global=quantile(pairs.map(x=>x.residual),coverage),cap=Math.max(global,global*maxRadiusMultiplier);
@@ -122,7 +124,7 @@ export function restoreStabilityConstrainedWorldModel(frozen){
  const selected=frozen.selectedKind==="ensemble"?{kind:"ensemble",lambda:null,conditionNumber:Math.max(...ensembleMembers.map(c=>c.conditionNumber)),validation:frozen.ensembleValidation,predict:predictEnsemble}:(candidates.find(c=>c.kind===frozen.selectedKind&&c.lambda===frozen.selectedLambda)??candidates[0]);
  const predict=(r)=>selected.predict(r);
  const doRollout=(candidate,start,actions)=>rollout(candidate,start,actions,frozen.limit);
- const risk=(start,result,innovation=0)=>{const row=result.lastRow??start,values=rawVars(row,true),actionStart=start.state.length,previousActionStart=start.state.length*2+start.action.length,indexes=[...Array.from({length:start.action.length},(_,i)=>actionStart+i),...Array.from({length:start.previousAction?.length??0},(_,i)=>previousActionStart+i)];return (indexes.length?mean(indexes.map(i=>{const v=values[i],b=frozen.trainingBounds[i],span=Math.max(1e-6,b.max-b.min);return v<b.min?(b.min-v)/span:v>b.max?(v-b.max)/span:0;})):0)+innovation;};
+ const risk=(start,result,innovation=0)=>{const row=result.lastRow??start,values=rawVars(row,true),actionStart=start.state.length,previousActionStart=start.state.length*2+start.action.length,indexes=[...Array.from({length:start.action.length},(_,i)=>actionStart+i),...Array.from({length:start.previousAction?.length??0},(_,i)=>previousActionStart+i)];const novelty=indexes.length?mean(indexes.map(i=>{const v=values[i],b=frozen.trainingBounds[i],span=Math.max(1e-6,b.max-b.min);return v<b.min?(b.min-v)/span:v>b.max?(v-b.max)/span:0;})):0;const initial=Math.max(1e-6,...start.state.map(Math.abs)),final=result.states.at(-1)??start.state,growth=Math.max(...final.map(Math.abs))/initial,magnitude=Math.max(...final.map(Math.abs))/frozen.limit;return novelty+innovation+Math.log1p(Math.max(0,growth-1))+Math.max(0,magnitude-0.5);};
  const radius=(h,riskValue)=>{const c=frozen.riskCalibration.horizons[h];if(!c)throw new RangeError("unsupported horizon");let b=0;while(b<c.edges.length&&riskValue>c.edges[b])b++;return c.radii[b];};
  const identity=c=>({kind:c.kind,lambda:c.lambda,conditionNumber:c.conditionNumber});
  const baselineModels={ensemble:predictEnsemble,current:r=>current.predict(r),temporal:r=>temporal.predict(r)};
