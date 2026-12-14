@@ -81,7 +81,10 @@ export function createM15ActionSelector(options={}) {
     predictionChecks:0,predictionMismatches:0,fallbackActions:0,
     totalPredictedSteps:0,totalExpandedStates:0};
   let previousPrediction=null;
+  let previousSeed=null;
   const selector=(agent,observation)=>{
+    if(previousSeed!==null && observation.seed!==previousSeed) previousPrediction=null;
+    previousSeed=observation.seed;
     if(previousPrediction) {
       diagnostics.predictionChecks++;
       const actual=observation.position;
