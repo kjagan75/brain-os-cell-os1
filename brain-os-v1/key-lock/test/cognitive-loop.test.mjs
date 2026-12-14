@@ -61,3 +61,37 @@ test('retrieval ablation preserves the same shared planner and records empty ret
     cognitive.close();
   });
 });
+
+
+test('position-matched episodic memory resolves an ambiguous global transition for planning', () => {
+  withDatabase(path => {
+    const cognitive = new CognitiveLoopAgent(path);
+    const add = (x, y, nextX, count) => {
+      for (let step = 0; step < count; step++) {
+        const observation = {
+          seed: x * 10 + y, step, position: { x, y }, hasKey: false,
+          goal: { x: 6, y: 0 }, grid: Array(7).fill('.......')
+        };
+        const nextObservation = {
+          ...observation, position: { x: nextX, y }, step: step + 1
+        };
+        cognitive.store.record({
+          observation, action: 'right', targetTile: '.', moved: nextX !== x,
+          deltaX: nextX - x, deltaY: 0, nextObservation
+        });
+      }
+    };
+    add(2, 2, 3, 3);
+    add(4, 4, 4, 3);
+
+    const prediction = cognitive.agent.model.predict({
+      targetTile: '.', hasKey: false, action: 'right', position: { x: 2, y: 2 }
+    });
+    assert.equal(prediction.supported, true);
+    assert.equal(prediction.source, 'episodic-memory');
+    assert.equal(prediction.deltaX, 1);
+    assert.equal(prediction.confidence, 1);
+    assert.equal(prediction.support, 3);
+    cognitive.close();
+  });
+});
