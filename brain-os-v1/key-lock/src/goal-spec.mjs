@@ -17,7 +17,7 @@ function readPath(value, path) {
 
 function validateCondition(condition, label) {
   const validSyntax = typeof condition?.path === 'string' &&
-    /^[A-Za-z_$][\\w$]*(\\.[A-Za-z_$][\\w$]*)*$/.test(condition.path);
+    /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(condition.path);
   const safeSegments = validSyntax &&
     condition.path.split('.').every(segment => !UNSAFE_PATH_SEGMENTS.has(segment));
   if (!condition || !safeSegments || !Object.hasOwn(condition, 'equals')) {
