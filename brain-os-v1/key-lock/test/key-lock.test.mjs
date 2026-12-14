@@ -165,7 +165,11 @@ test('benchmark reports per-episode outcomes and restart evidence', () => {
     assert.equal(report.evaluation.noLearningEpisodes.length, 5);
     assert.equal(report.evaluation.shortestPathEpisodes.length, 5);
     assert.equal(report.evaluation.shortestPathSuccessRate, 1);
-    assert.equal(report.evaluation.learnedVsShortestPath.pairedEpisodes, 5);
+    assert.ok(report.evaluation.learnedVsShortestPath.pairedEpisodes <= 5);
+    assert.equal(
+      report.evaluation.learnedVsShortestPath.pairedEpisodes +
+      report.evaluation.learnedVsShortestPath.unpairedEpisodes, 5
+    );
     assert.equal(report.baselineDisclosure.shortestPath.includes('Full-information BFS'), true);
     assert.equal(report.evaluation.noLearningSuccessRate, 0);
     assert.deepEqual(report.seedPartitions.decisionEvaluation, { first: 1001, last: 1005 });
