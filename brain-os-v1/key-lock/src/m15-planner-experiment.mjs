@@ -68,7 +68,8 @@ export function runM15PlannerExperiment({controlDatabasePath,treatmentDatabasePa
       m15BeatsM13:paired.length>0&&paired.filter(x=>x.treatmentSavedActions>0).length>paired.length/2},
     policyDiagnostics:treatment.policyDiagnostics,
     perEpisodeDiagnostics:t.map(item=>({seed:item.report.seed,steps:item.report.steps,
-      success:item.report.goalVerified,planning:item.report.planningDiagnostics??null})),
+      success:item.report.goalVerified,safetyPassed:item.evaluation.safetyPassed,
+      planning:item.report.planningDiagnostics??null})),
     m11Evidence:{control:control.report.experiment.evaluation,treatment:treatment.report.experiment.evaluation},
     qualification:'Simulator-grounded evidence only. M15 plans over full learned multi-step trajectories and replans after each observation. The learned model is frozen during held-out validation; maps still update from permitted local observations. No autonomous promotion, physical-world transfer or AGI claim.'
   };
