@@ -1,0 +1,53 @@
+name: BRAIN-OS C.7.2.3 stability-constrained learning
+on:
+  push:
+    branches: [agi/c7-2-3-stability-constrained-learning]
+  pull_request:
+    branches: [agi/c7-2-2-shift-aware-uncertainty]
+    paths:
+      - 'brain-os-v1/integrated-mvp/src/stability-constrained-world-model.mjs'
+      - 'brain-os-v1/integrated-mvp/test/phase-c7-2-3-*'
+      - 'brain-os-v1/integrated-mvp/bench/phase-c7-2-3-*'
+      - '.github/workflows/c7-2-3.yml'
+  workflow_dispatch:
+    inputs:
+      evaluation_mode:
+        description: Development first; confirmation only after the candidate and calibration are frozen
+        required: true
+        default: development
+        type: choice
+        options:
+          - development
+          - confirmation
+permissions:
+  contents: read
+jobs:
+  c7-2-3:
+    name: C.7.2.3 tests and isolated seed evaluation
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test ridge regularisation, conditioning, rollout stability and risk calibration
+        run: node --test brain-os-v1/integrated-mvp/test/phase-c7-2-3-stability-constrained.test.mjs
+      - name: Run C.7.2.3 paired evaluation
+        env:
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRAIN_OS_EVAL_MODE: ${{ github.event.inputs.evaluation_mode || 'development' }}
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-3-stability.mjs ${{ runner.temp }}/brain-os-phase-c7-2-3.json
+      - name: Audit C.7.2.3 protocol and acceptance gates
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-3-audit.mjs ${{ runner.temp }}/brain-os-phase-c7-2-3.json
+      - name: Retain C.7.2.3 evaluation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-phase-c7-2-3-evidence
+          path: |
+            ${{ runner.temp }}/brain-os-phase-c7-2-3.json
+            ${{ runner.temp }}/brain-os-phase-c7-2-3-audit.json
+          if-no-files-found: error
+          retention-days: 90
