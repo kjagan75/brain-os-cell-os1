@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   KeyLockAgent, KeyLockEnvironment, exploreEpisode, solveEpisode,
-  randomBaseline, greedyGoalBaseline, noLearningBaseline, shortestPathBaseline, solvePartialEpisode, solveFrozenEpisode, evaluateFrozenModel, runBenchmark, createKeyLockLayout
+  randomBaseline, greedyGoalBaseline, noLearningBaseline, shortestPathBaseline, solvePartialEpisode, solvePartialBfsBaseline, solveFrozenEpisode, evaluateFrozenModel, runBenchmark, createKeyLockLayout
 } from '../src/key-lock.mjs';
 
 function temporaryDatabase(run) {
@@ -119,6 +119,15 @@ test('partial observations hide remote cells and reveal only the local sensor wi
   assert.equal(observation.grid[6][0] === '?', false);
   assert.equal(observation.grid[0][6], '?');
   assert.equal(observation.grid[5][6], '?');
+});
+
+test('conventional partial-observation map-and-BFS baseline uses the same local sensor and solves held-out layouts', () => {
+  const outcomes = [];
+  for (let seed = 3001; seed <= 3005; seed++) {
+    outcomes.push(solvePartialBfsBaseline(seed, 180, 1));
+  }
+  assert.equal(outcomes.filter(row => row.success).length, 5);
+  assert.ok(outcomes.every(row => row.steps <= 180));
 });
 
 test('partial-observation agent accumulates a persistent map and solves held-out layouts', () => {
@@ -254,6 +263,9 @@ test('benchmark reports per-episode outcomes and restart evidence', () => {
     assert.ok(Number.isFinite(report.uncertainty.expectedCalibrationError));
     assert.ok(report.uncertainty.supportedAccuracy === null || Number.isFinite(report.uncertainty.supportedAccuracy));
     assert.equal(report.partialObservation.evaluation.length, 5);
+    assert.equal(report.partialObservation.conventionalBaseline.evaluation.length, 5);
+    assert.equal(report.partialObservation.conventionalBaseline.successRate, 1);
+    assert.ok(report.partialObservation.conventionalBaseline.pairedLearnedVsConventional.pairedEpisodes <= 5);
     assert.ok(report.partialObservation.successRate >= 0 && report.partialObservation.successRate <= 1);
     assert.equal(report.partialObservation.fullInformationOracleSuccessRate, 1);
     assert.ok(report.partialObservation.pairedExplorationOverhead.pairedEpisodes <= 5);
