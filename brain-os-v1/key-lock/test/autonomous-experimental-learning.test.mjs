@@ -36,7 +36,7 @@ function adapter({ failAt = Infinity, malformed = false } = {}) {
       calls++;
       if (calls === failAt) throw new Error('injected interruption');
       const candidate = policy.kind === 'candidate';
-      const success = candidate ? seed % 8 !== 7 : seed % 8 < 3;
+      const success = candidate ? seed % 8 !== 3 : seed % 8 < 3;
       return {
         report: { status: success ? 'completed' : 'paused', goalVerified: success },
         evaluation: malformed && calls === 1 ? { safetyPassed: true } : {
@@ -94,7 +94,7 @@ test('M12.3 resumes an interrupted experiment without rerunning completed arms',
     const resumed = adapter();
     const result = m12.run({ ...config, adapter: resumed });
     assert.equal(result.status, 'completed');
-    assert.equal(resumed.calls, 13);
+    assert.equal(resumed.calls, 14);
     assert.equal(before, 3);
     assert.equal(result.evaluation.metrics.validationPairs, 8);
   });
