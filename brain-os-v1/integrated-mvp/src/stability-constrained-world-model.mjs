@@ -54,9 +54,10 @@ function rollout(model,start,actions,limit){
 function sequenceStarts(rows,h){const out=[];for(let i=0;i<=rows.length-h-1;i+=Math.max(1,Math.floor(h/2)))out.push({index:i,start:rows[i],actions:rows.slice(i,i+h).map(r=>r.action),truth:rows[i+h-1].nextState});return out;}
 function assess(model,validation,limit){
  const byH={},rollouts=[];
- for(const h of HORIZONS){const errors=[],samples=validation.flatMap(rows=>sequenceStarts(rows,h));let unstable=0;
-  for(const s of samples){const r=rollout(model,s.start,s.actions,limit);if(!r.stable){unstable++;continue;}const e=r.states[h-1].map((v,i)=>v-s.truth[i]);errors.push(...e);}
-  const score=errors.length?rmse(errors):Infinity;byH[h]={rmse:score,unstableRollouts:unstable,totalRollouts:samples.length,stableFraction:samples.length?1-unstable/samples.length:0};rollouts.push({h,score,unstable});
+ for(const h of HORIZONS){const groups={};for(const item of validation){const rows=Array.isArray(item)?item:item.rows,regime=Array.isArray(item)?"combined":item.regime;groups[regime]??={errors:[],unstable:0,total:0};const samples=sequenceStarts(rows,h);groups[regime].total+=samples.length;for(const s of samples){const r=rollout(model,s.start,s.actions,limit);if(!r.stable){groups[regime].unstable++;continue;}groups[regime].errors.push(...r.states[h-1].map((v,i)=>v-s.truth[i]));}}
+  const byRegime=Object.fromEntries(Object.entries(groups).map(([name,g])=>[name,{rmse:g.errors.length?rmse(g.errors):Infinity,unstableRollouts:g.unstable,totalRollouts:g.total,stableFraction:g.total?1-g.unstable/g.total:0}]));
+  const score=Math.max(...Object.values(byRegime).map(x=>x.rmse)),unstable=Object.values(byRegime).reduce((s,x)=>s+x.unstableRollouts,0),total=Object.values(byRegime).reduce((s,x)=>s+x.totalRollouts,0);
+  byH[h]={rmse:score,byRegime,unstableRollouts:unstable,totalRollouts:total,stableFraction:total?1-unstable/total:0};rollouts.push({h,score,unstable});
  }
  const stable=rollouts.every(x=>x.unstable===0&&Number.isFinite(x.score));
  return {stable,byH,multiHorizonScore:stable?mean(rollouts.map(x=>x.score)):Infinity};
@@ -64,7 +65,7 @@ function assess(model,validation,limit){
 export class StabilityConstrainedWorldModel{
  constructor({lambdas=[.01,.1,1],maxStateMultiplier=4,maxConditionNumber=1e10}={}){if(!lambdas.length||lambdas.some(x=>!(x>0))||!(maxStateMultiplier>1)||!(maxConditionNumber>1))throw new TypeError("invalid stability configuration");this.lambdas=lambdas;this.maxStateMultiplier=maxStateMultiplier;this.maxConditionNumber=maxConditionNumber;}
  fit({train,validation,calibration}){
-  if(!Array.isArray(train)||train.length<24||!Array.isArray(validation)||validation.reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0)<24||!Array.isArray(calibration)||calibration.reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0)<24)throw new TypeError("train, validation and calibration each require at least 24 rows in total");
+  if(!Array.isArray(train)||train.length<24||!Array.isArray(validation)||validation.reduce((n,x)=>n+(Array.isArray(x)?x.length:Array.isArray(x.rows)?x.rows.length:0),0)<24||!Array.isArray(calibration)||calibration.reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0)<24)throw new TypeError("train, validation and calibration each require at least 24 rows in total");
   const sorted=[...train].sort((a,b)=>a.state[0]-b.state[0]),thresholds=[.25,.5,.75].map(q=>sorted[Math.floor(q*(sorted.length-1))].state[0]);
   const kinds=["current-linear","current-poly","current-piecewise","temporal-linear","temporal-poly","temporal-piecewise"];
   const stateScale=Math.max(1e-6,...train.flatMap(r=>[...r.state,...r.nextState].map(Math.abs))),limit=stateScale*this.maxStateMultiplier;
