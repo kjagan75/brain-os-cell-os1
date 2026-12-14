@@ -27,7 +27,7 @@ jobs:
           node --test brain-os-v1/integrated-mvp/test/phase-c7-2-6-frozen-generalisation.test.mjs
           node --test brain-os-v1/integrated-mvp/test/phase-c7-2-7-selection-regret.test.mjs
           node --test brain-os-v1/integrated-mvp/test/phase-c7-2-7-2-regime-pairwise.test.mjs
-      - name: Run paired legacy, robust, confidence-aware and regime-pairwise comparison on fresh 21m development seeds with eight independent validation trajectories per regime
+      - name: Run paired legacy versus regime-pairwise comparison on fresh 21m development seeds with eight independent validation trajectories per regime
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           BRAIN_OS_DEV_SEED_BASE: "21000000"
