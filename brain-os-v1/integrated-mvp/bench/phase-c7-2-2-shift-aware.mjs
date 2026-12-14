@@ -45,7 +45,7 @@ for(let fi=0;fi<FAMILIES.length;fi++){
  for(let f=0;f<FOLDS;f++){
   const p=partition(fi,f),train=p.train.flatMap(s=>make(s,family).slice(0,100)),validation=p.validation.flatMap(s=>make(s,family).slice(100,140)),calibrationRows=p.calibration.flatMap(s=>make(s,family).slice(140,180));
   const model=new AdaptiveTemporalWorldModel().fit({train,validation,calibration:calibrationRows}),bounds=featureBounds(train);
-  const calibration=calibrationCases(model,calibrationRows,bounds),calibrator=fitShiftAwareUncertainty(calibration);
+  const calibration=Object.fromEntries(H.map(h=>[h,p.calibration.flatMap(seed=>calibrationCases(model,make(seed,family).slice(140,180),bounds)[h])])),calibrator=fitShiftAwareUncertainty(calibration);
   const regimes={};
   for(const [name,shift] of [["inDomain",false],["shifted",true]]){
    const perSeed=p.test.map(seed=>score(model,calibrator,make(seed,family,shift).slice(180),bounds));
