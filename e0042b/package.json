@@ -1,0 +1,11 @@
+{
+  "name": "brain-os-e004-2b-knowledge-classification",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

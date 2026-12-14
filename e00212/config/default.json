@@ -1,0 +1,16 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "phaseLength": 120,
+  "seed": 12029,
+  "neighbours": 4,
+  "sensorsPerCell": 2,
+  "learningRate": 0.14,
+  "exploration": 0.08,
+  "observationNoise": 0.02,
+  "packetInterval": 6,
+  "packetSupportMin": 3,
+  "acceptanceMargin": 0.015,
+  "validationTrials": 2,
+  "knowledgeWeight": 0.22
+}

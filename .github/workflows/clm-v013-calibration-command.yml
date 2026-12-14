@@ -1,0 +1,62 @@
+name: CLM v0.1.3 Calibration Command
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: clm-v013-calibration-one-shot
+  cancel-in-progress: false
+
+jobs:
+  calibrate:
+    if: github.event.issue.number == 118 && github.event.comment.user.login == 'kjagan75' && github.event.comment.body == '!run-clm-v013-calibration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Claim the one-shot calibration before execution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          comments="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/118/comments" --jq '.[].body')"
+          if grep -Fq '<!-- CLM_V013_CALIBRATION_CLAIMED -->' <<< "$comments"; then
+            echo "The v0.1.3 calibration one-shot claim already exists. Refusing to run again."
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/118/comments" -f body="<!-- CLM_V013_CALIBRATION_CLAIMED -->"$'\n'"CLM v0.1.3 calibration claimed by workflow run $GITHUB_RUN_ID. This is the only permitted calibration execution for this frozen protocol."
+      - name: Check out the isolated v0.1.3 implementation
+        uses: actions/checkout@v4
+        with:
+          ref: brain-os-core-learning-model-v0-1-3
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run fresh v0.1.3 calibration
+        run: |
+          actual_commit="$(git rev-parse HEAD)"
+          echo "Calibration source commit: $actual_commit"
+          BRAIN_OS_SOURCE_COMMIT="$actual_commit" npm run clm:discovery:v013:calibrate --prefix brain-os-v1/world-model > clm-v013-calibration.json
+          node --input-type=module -e "import fs from 'node:fs'; const r=JSON.parse(fs.readFileSync('clm-v013-calibration.json','utf8')); if (r.freezeRecord?.sourceCommit !== '$actual_commit') process.exit(2); if (r.freezeRecord?.protocolId !== 'CLM-V0.1.3-FRESH-VALIDATION-PROTOCOL') process.exit(3); console.log('Calibration freeze record validated.');"
+      - name: Retain v0.1.3 calibration freeze and diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: clm-v013-calibration
+          path: clm-v013-calibration.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Report calibration outcome
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source_commit="not-produced"
+          if [[ -f clm-v013-calibration.json ]]; then
+            candidate="$(jq -r '.freezeRecord.sourceCommit // empty' clm-v013-calibration.json 2>/dev/null || true)"
+            if [[ "$candidate" =~ ^[0-9a-f]{40}$ ]]; then source_commit="$candidate"; fi
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/118/comments" -f body="CLM v0.1.3 calibration workflow ${{ job.status }}. Source commit: $source_commit. One-shot claim remains in place. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

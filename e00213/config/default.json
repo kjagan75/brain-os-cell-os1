@@ -1,0 +1,13 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "phaseLength": 60,
+  "seed": 13029,
+  "learningRate": 0.25,
+  "exploration": 0.12,
+  "noise": 0.025,
+  "minEvidence": 3,
+  "validationPairs": 3,
+  "acceptanceMargin": 0.008,
+  "retentionProbability": 0.82
+}

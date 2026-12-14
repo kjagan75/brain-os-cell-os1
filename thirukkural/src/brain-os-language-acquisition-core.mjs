@@ -1,0 +1,138 @@
+import { contentFingerprint, BrainOsIngestionPipeline } from "../../brain-os/learning/ingestion.mjs";
+import { toBrainOsKnowledgeRecords } from "./brain-os-knowledge-adapter.mjs";
+
+const nonEmpty = value => typeof value === "string" && value.trim().length > 0;
+const canonicalLanguage = value => {
+  if (!nonEmpty(value)) throw new TypeError("language must be a BCP-47 language tag");
+  try { return Intl.getCanonicalLocales(value)[0]; }
+  catch { throw new TypeError("language must be a valid BCP-47 language tag"); }
+};
+
+function codePointSpan(text, token, fromIndex) {
+  const points = Array.from(text);
+  const target = Array.from(token);
+  outer: for (let start = fromIndex; start <= points.length - target.length; start += 1) {
+    for (let offset = 0; offset < target.length; offset += 1) {
+      if (points[start + offset] !== target[offset]) continue outer;
+    }
+    return { start, end: start + target.length, next: start + target.length };
+  }
+  return null;
+}
+
+/**
+ * Language-neutral acquisition. A language analyser is supplied by the caller;
+ * every resulting record is adapted into the shared BRAIN-OS P2/E004 pipeline.
+ * The analyser supplies evidence candidates, never automatic truth approval.
+ */
+export function buildLanguageAcquisitionRecords({ entries, source, recordedAt, language, analyse }) {
+  const languageTag = canonicalLanguage(language);
+  if (!Array.isArray(entries) || entries.length === 0) throw new TypeError("entries must be a non-empty array");
+  if (typeof analyse !== "function") throw new TypeError("a language analyser function is required");
+  if (!source || !nonEmpty(source.sourceId) || !nonEmpty(source.sourceType) ||
+      !nonEmpty(source.licence) || !nonEmpty(source.register)) {
+    throw new TypeError("a registered source descriptor is required");
+  }
+  if (!nonEmpty(recordedAt) || !Number.isFinite(Date.parse(recordedAt))) {
+    throw new TypeError("recordedAt must be an explicit ISO timestamp");
+  }
+  if (source.languages && !source.languages.map(canonicalLanguage).includes(languageTag)) {
+    throw new TypeError(`source must allow ${languageTag}`);
+  }
+
+  const records = [];
+  const diagnostics = [];
+  const locators = new Set();
+
+  for (const [entryIndex, entry] of entries.entries()) {
+    if (!entry || !nonEmpty(entry.text) || !nonEmpty(entry.locator)) {
+      throw new TypeError(`entries[${entryIndex}] requires text and a stable locator`);
+    }
+    if (locators.has(entry.locator)) throw new Error(`duplicate source locator: ${entry.locator}`);
+    locators.add(entry.locator);
+
+    const normalizedText = entry.text.normalize("NFC");
+    const analysis = analyse(normalizedText);
+    if (!analysis || !Array.isArray(analysis.tokens)) {
+      throw new TypeError("language analyser must return a tokens array");
+    }
+    let cursor = 0;
+    const unknownTokens = [];
+    let acquiredCount = 0;
+
+    for (const token of analysis.tokens) {
+      if (!token || !nonEmpty(token.surface)) {
+        diagnostics.push({ locator: entry.locator, status: "unresolved", reason: "analyser returned an invalid token" });
+        continue;
+      }
+      const span = codePointSpan(normalizedText, token.surface, cursor);
+      if (!span) {
+        diagnostics.push({ locator: entry.locator, token: token.surface, status: "unresolved", reason: "source span could not be located" });
+        continue;
+      }
+      cursor = span.next;
+      if (token.category === "unknown" || !nonEmpty(token.english)) {
+        unknownTokens.push(token.surface);
+        diagnostics.push({
+          locator: entry.locator, token: token.surface, status: "unresolved",
+          reason: token.category === "unknown" ? "unknown token" : "no supplied gloss",
+          span: { start: span.start, end: span.end }
+        });
+        continue;
+      }
+
+      const evidenceRef = `${source.sourceId}#${entry.locator}:codepoints:${span.start}-${span.end}`;
+      const identity = contentFingerprint({
+        language: languageTag, sourceId: source.sourceId, locator: entry.locator,
+        position: token.position ?? records.length + 1, surface: token.surface
+      }).slice(0, 20);
+      const claims = [
+        { claimId: `claim:${identity}:category`, type: "lexical-category", value: token.category, confidence: 0.8, evidenceRefs: [evidenceRef] },
+        { claimId: `claim:${identity}:gloss`, type: "gloss", value: token.english, confidence: 0.6, evidenceRefs: [evidenceRef] }
+      ];
+      records.push({
+        schemaVersion: 1,
+        recordId: `${languageTag}:acquired:${identity}`,
+        language: languageTag,
+        unitType: "lexeme",
+        register: source.register,
+        surface: token.surface,
+        normalised: token.surface.normalize("NFC"),
+        lemma: token.lemma ?? token.surface,
+        claims,
+        provenance: {
+          sourceId: source.sourceId, sourceType: source.sourceType, locator: entry.locator,
+          licence: source.licence, recordedAt
+        },
+        reviewStatus: "candidate",
+        sourceSpan: { start: span.start, end: span.end }
+      });
+      acquiredCount += 1;
+    }
+
+    diagnostics.push({
+      locator: entry.locator, status: "analysed", language: languageTag,
+      engine: analysis.engine ?? "caller-supplied-analyser",
+      tokenCount: analysis.tokens.length, acquiredCount, unknownTokens
+    });
+  }
+  return { records, diagnostics };
+}
+
+export async function runLanguageAcquisition({
+  entries, source, recordedAt, language, analyse, runId, sourceRegistry,
+  repository, classificationStore, batchSize = 25
+}) {
+  if (!sourceRegistry || typeof sourceRegistry.register !== "function") {
+    throw new TypeError("shared BRAIN-OS sourceRegistry is required");
+  }
+  sourceRegistry.register(source);
+  const acquired = buildLanguageAcquisitionRecords({ entries, source, recordedAt, language, analyse });
+  const pipeline = new BrainOsIngestionPipeline({
+    sourceRegistry, repository, classificationStore, adaptRecord: toBrainOsKnowledgeRecords
+  });
+  const run = await pipeline.ingest({
+    runId, sourceId: source.sourceId, records: acquired.records, batchSize
+  });
+  return { ...acquired, run };
+}

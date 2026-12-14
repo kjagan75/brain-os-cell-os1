@@ -1,0 +1,15 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "phaseLength": 120,
+  "seed": 8028,
+  "neighbours": 4,
+  "sensorsPerCell": 2,
+  "learningRate": 0.16,
+  "exploration": 0.035,
+  "observationNoise": 0.02,
+  "negotiationWeight": 0.72,
+  "commitmentWeight": 0.38,
+  "capabilityWeight": 0.12,
+  "temperature": 7
+}

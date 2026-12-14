@@ -1,0 +1,76 @@
+name: CLM v0.1.2 calibration command
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: clm-v012-calibration-one-shot
+  cancel-in-progress: false
+
+jobs:
+  calibrate:
+    if: >-
+      github.event.issue.number == 118 &&
+      github.event.comment.user.login == 'kjagan75' &&
+      github.event.comment.body == '!run-clm-v012-calibration'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout workflow scripts from main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: runner
+          persist-credentials: false
+      - name: Claim one-shot calibration
+        id: claim
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const marker = '<!-- CLM_V012_CALIBRATION_CLAIMED -->';
+            const { data: comments } = await github.rest.issues.listComments({ owner: context.repo.owner, repo: context.repo.repo, issue_number: 118, per_page: 100 });
+            if (comments.some(c => c.body && c.body.includes(marker))) { core.setFailed('Calibration has already been claimed. This one-shot experiment will not be rerun.'); return; }
+            await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: 118, body: marker + '\nCLM v0.1.2 calibration claimed by workflow run ' + context.runId + '. This is the only permitted calibration execution.' });
+      - name: Checkout approved experiment commit
+        if: steps.claim.outcome == 'success'
+        uses: actions/checkout@v4
+        with:
+          ref: 422ae537522ece60babb3bd68cdd29e3b3a6a21f
+          path: experiment
+          persist-credentials: false
+      - name: Set up Node.js
+        if: steps.claim.outcome == 'success'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+      - name: Set up Python
+        if: steps.claim.outcome == 'success'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Run Python -> PowerShell -> Node calibration
+        id: run_calibration
+        if: steps.claim.outcome == 'success'
+        shell: pwsh
+        run: |
+          python runner/scripts/run-clm-v012-calibration.py --repo experiment --expected-commit 422ae537522ece60babb3bd68cdd29e3b3a6a21f --output clm-v012-calibration.json
+      - name: Upload calibration result
+        if: always() && steps.claim.outcome == 'success' && hashFiles('clm-v012-calibration.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: clm-v0.1.2-calibration
+          path: clm-v012-calibration.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Report calibration result
+        if: always() && steps.claim.outcome == 'success'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const failed = '${{ steps.run_calibration.outcome }}' !== 'success';
+            const body = failed ? 'CLM v0.1.2 calibration workflow failed. The one-shot claim remains in place; do not retry or remove the marker. Inspect workflow logs before any further action. Run: ' + context.runId : 'CLM v0.1.2 calibration completed. Download the clm-v0.1.2-calibration artifact from workflow run ' + context.runId + ' and upload the JSON here for review. Confirmatory evaluation has NOT been run.';
+            await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: 118, body });

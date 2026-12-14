@@ -1,0 +1,50 @@
+name: BRAIN-OS Monitor
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: brain-os-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summarise active BRAIN-OS workflows
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { data } = await github.rest.actions.listWorkflowRunsForRepo({ owner, repo, per_page: 100 });
+            const activeNames = ['BRAIN-OS CI', 'BRAIN-OS Release Validation'];
+            const relevant = data.workflow_runs
+              .filter(run => activeNames.includes(run.name))
+              .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            const latestByName = Object.fromEntries(activeNames.map(name => [name, relevant.find(run => run.name === name)]));
+            const lines = [
+              '# BRAIN-OS Monitor',
+              '',
+              'This monitor tracks only the active shared-core CI and release-validation workflows.',
+              '',
+              '| Workflow | Status | Branch | Commit | Updated | Run |',
+              '|---|---|---|---|---|---|'
+            ];
+            for (const name of activeNames) {
+              const run = latestByName[name];
+              lines.push(run
+                ? `| ${name} | ${run.status === 'completed' ? run.conclusion : run.status} | ${run.head_branch} | \`${run.head_sha.slice(0,12)}\` | ${run.updated_at} | [#${run.run_number}](${run.html_url}) |`
+                : `| ${name} | no run found | — | — | — | — |`);
+            }
+            const ci = latestByName['BRAIN-OS CI'];
+            let next = 'Wait for the latest BRAIN-OS CI run to complete, then review its E005.1 artifact and acceptance criteria.';
+            if (!ci) next = 'Start or inspect the BRAIN-OS CI workflow for the active branch.';
+            else if (ci.status === 'completed' && ci.conclusion !== 'success') next = 'Inspect the failed BRAIN-OS CI job and make the smallest reviewed correction; do not lower acceptance thresholds.';
+            else if (ci.status === 'completed' && ci.conclusion === 'success') next = 'Review the E005.1 benchmark artifact and scientific acceptance gates. A green workflow alone is not milestone acceptance.';
+            lines.push('', '## Next action', '', next, '', '## Guardrails', '', '- Read-only: this monitor does not edit code, commit, rerun or merge.', '- Deferred application and historical experiment workflows are excluded.', '- E005.1 candidate performance remains pending the shared cognitive lifecycle in S3.', '');
+            await core.summary.addRaw(lines.join('\n')).write();

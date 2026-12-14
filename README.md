@@ -1,0 +1,65 @@
+# BRAIN-OS / CELL-OS
+
+An incremental research project exploring adaptive collectives, independent learning, persistent knowledge and a future general-purpose, model-independent intelligence architecture. The current repository contains reproducible experiments; it does not claim AGI.
+
+- [General BRAIN-OS architecture](architecture/BRAIN_OS_AGI_ARCHITECTURE.md) — cognitive core, model-independent GenAI, Quick BRAIN, autonomous cluster intelligence and application interfaces.
+- [BRAIN-OS Master Plan](docs/BRAIN_OS_MASTER_PLAN.md) — canonical long-term vision, architecture rules, milestones, applications and continuity policy.
+- [Experiment roadmap](docs/EXPERIMENT_ROADMAP.md) — verified experiment status, evidence and active gates.
+- [E005 Knowledge Improvement](e005/E005_PLAN.md) — active knowledge-revision experiment and sprint plan.
+- [E005.1 Benchmark](e005/E005_1_BENCHMARK_PLAN.md) — deterministic scenarios, baselines, metrics and leakage controls.
+- [E004.2B knowledge classification](e0042b/E0042B_PLAN.md) — explicit knowledge types, epistemic status, provenance, evidence and semantic relationships.
+- [CIV-001 integrated cognitive validation](civ001/CIV001_PLAN.md) — cross-milestone validation across the E001–E004 foundations.
+- [Thirukkural Intelligence](thirukkural/PROJECT_PLAN.md) — Tamil-to-English understanding, layered explanation, interpretation and provenance.
+- [Humanoid robotics application architecture](architecture/HUMANOID_BRAIN_OS_ARCHITECTURE.md) — one application of the general core, not the definition of BRAIN-OS.
+
+- **E001 — Baseline:** 100 identical agents, no learning or communication.
+- **E002 — Adaptive collective:** initial learning and communication prototype; retained for comparison.
+- **E002.1 — Contextual learning:** context-specific learning and reward-weighted neighbour messages.
+- **E002.2 — Demand-responsive collective:** public scarcity feedback rewards under-supplied actions.
+- **E002.3 — Local adaptive collective:** partial local sensing, private episodic memory, local reinforcement and adaptive reward-weighted peer communication.
+- **E002.4 — Emergent specialisation and resilience:** persistent demand, local sensing, communication and energy failures.
+- **E002.5 — Resilience and emergent specialization:** controlled workload phases, permanent cell loss, role metrics and four network topologies.
+- **E002.6 — Dynamic cell population:** temporary failures and recovery, joining, permanent departures, reproduction and inherited learning under a population cap.
+- **E002.7 — Self-organising specialisation:** partial local sensing, peer observation sharing, decentralized niche formation and role reorganisation across changing demand phases.
+- **E002.8 — Decentralized capacity negotiation:** cells advertise local capacity and commitments, estimate unmet neighbourhood demand and coordinate without a central allocator.
+- **E002.9 — Confidence-weighted local reservations:** expiring commitments, damped local deficits and neighbour acknowledgements, tested against independent and naive coordination baselines.
+- **E002.10 — Persistence and hysteresis-based coordination:** persistent shortage signals, minimum commitment duration and switching margins, with acknowledgement ablations.
+- **E002.11 — Optional bounded peer influence:** independent local decisions remain primary; neighbour observations can provide a small bounded correction, with confidence and persistence ablations.
+- **E002.12 — Receiver-validated knowledge transfer:** cells exchange compact experience packets; receivers test transferred knowledge against their own outcomes before accepting it, compared with unvalidated sharing and no-sharing baselines.
+- **E002.13 — Independent knowledge acquisition:** each cell privately acquires experience, forms and tests hypotheses against alternatives, and retains validated context-specific knowledge across recurring contexts; includes local-UCB and forgetting controls.
+- **E002.14 — Stale knowledge detection and self-correction:** cells monitor prediction errors, invalidate outdated knowledge and relearn when recurring contexts change; includes stationary, drifting and misleading-evidence environments.
+- **E002.15 — Competing hypotheses and selective revalidation:** cells compare competing action hypotheses, calibrate confidence, distinguish sustained reward shifts from transient noise and revise only affected context knowledge.
+- **E002.16 — Active information acquisition and curiosity:** cells choose observations using fixed exploration, uncertainty, expected information gain or information gain per acquisition cost.
+- **E002.17 — Value-of-information learning:** cells estimate whether another observation could change their best decision, account for acquisition cost and stop exploring when further information is not worth its cost.
+- **E002.18 — Selective experiment acquisition:** cells evaluate whether testing an alternative action could change their best decision, subtract immediate opportunity cost, and report which observations actually change the selected action.
+
+These are computational abstractions inspired by biology, not biologically faithful simulations or claims of consciousness. Genetic evolution remains disabled in all experiments.
+
+## Requirements
+Node.js 20+. No external dependencies.
+
+## Run in Codespaces
+```bash
+npm test
+npm run e001
+npm run e002
+npm run e0022
+npm run e0023
+npm run e0024
+npm run e0025
+npm run e0026
+npm run e0027
+npm run e0028
+npm run e0029
+npm run e00210
+npm run e00211
+npm run e00212
+npm run e00213
+npm run e00214
+npm run e00215
+npm run e00216
+npm run e00217
+npm run e00218
+```
+
+E002.3 through E002.18 have independent test suites and multi-seed benchmarks. E002.4 compares random control, local learning, fixed-neighbour communication and adaptive-trust communication under changing demand and energy failures. Outcomes are hypotheses to measure, not guaranteed improvements.

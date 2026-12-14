@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {runExperiment,runSuite,runBenchmark,contextAt,ACTIONS} from "../src/e00217.mjs";
+const cfg={population:12,epochs:180,phaseLength:60,seed:17,voiSamples:4};
+test("five actions and three recurring contexts are defined",()=>{assert.equal(ACTIONS.length,5);assert.deepEqual([0,60,120].map(x=>contextAt(x,60)),[0,1,2]);});
+test("all six decision policies return bounded metrics",()=>{for(const x of runSuite(cfg)){assert.ok(x.meanReward>=0&&x.meanReward<=1);assert.ok(x.observations>0);assert.ok(x.budgetUtilization>0&&x.budgetUtilization<=1);assert.ok(x.meanRegret>=0);}});
+test("fixed seed is reproducible",()=>{assert.deepEqual(runExperiment({...cfg,policy:"value_of_information"}),runExperiment({...cfg,policy:"value_of_information"}));});
+test("value-of-information policy makes explicit information-seeking decisions",()=>{const x=runExperiment({...cfg,policy:"value_of_information"});assert.ok(x.voiDrivenDecisions>0);assert.ok(x.meanEstimatedValueOfInformation>=0);});
+test("thresholded policy can stop acquiring when value is below threshold",()=>{const x=runExperiment({...cfg,policy:"thresholded_voi",voiThreshold:10});assert.equal(x.voiDrivenDecisions,0);});
+test("cost-aware VOI accounts for action costs and stays within budget",()=>{const x=runExperiment({...cfg,policy:"cost_aware_voi"});assert.ok(x.meanCost>0);assert.ok(x.budgetUtilization<=1);});
+test("context-shift and high-noise environments execute",()=>{for(const environment of ["context_shift","high_noise"])assert.ok(runExperiment({...cfg,environment}).observations>0);});
+test("benchmark pairs all policies on common seeds",()=>{const b=runBenchmark({...cfg,seeds:[1,2],environments:["stationary"]});assert.equal(b.results[0].policies.length,6);assert.equal(b.results[0].policies[0].runs,2);});
+test("invalid policy, environment, budget and VOI settings are rejected",()=>{assert.throws(()=>runExperiment({...cfg,policy:"magic"}),/invalid policy/);assert.throws(()=>runExperiment({...cfg,environment:"unknown"}),/invalid environment/);assert.throws(()=>runExperiment({...cfg,energyBudget:0}),/energyBudget/);assert.throws(()=>runExperiment({...cfg,voiSamples:2}),/value-of-information/);});
+test("all policies respect the same configured budget ceiling",()=>{for(const x of runSuite(cfg))assert.ok(x.budgetUtilization<=1);});

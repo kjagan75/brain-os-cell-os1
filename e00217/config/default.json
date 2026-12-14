@@ -1,0 +1,18 @@
+{
+  "population": 100,
+  "epochs": 360,
+  "phaseLength": 60,
+  "seed": 17029,
+  "noise": 0.035,
+  "priorStd": 0.12,
+  "voiSamples": 8,
+  "voiThreshold": 0.0005,
+  "voiCostWeight": 0.0008,
+  "ucbBeta": 0.1,
+  "energyBudget": 360,
+  "environments": [
+    "stationary",
+    "context_shift",
+    "high_noise"
+  ]
+}

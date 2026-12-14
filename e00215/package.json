@@ -1,0 +1,10 @@
+{
+  "name": "brain-os-e00215",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/e00215.mjs"
+  }
+}

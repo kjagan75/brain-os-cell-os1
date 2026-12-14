@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {runExperiment,runSuite,runBenchmark,contextAt,demandAt} from "../src/e00213.mjs";
+const small={population:30,epochs:180,phaseLength:30,seed:77};
+test("context schedule repeats three contexts across six windows",()=>{assert.deepEqual([0,30,60,90,120,150].map(x=>contextAt(x,30)),[0,1,2,0,1,2]);assert.equal(demandAt(0)[0],.36);assert.equal(demandAt(1)[1],.36);});
+test("four independent learning conditions execute",()=>{assert.deepEqual(runSuite(small).map(x=>x.mode),["random","local_ucb","hypothesis_retention","hypothesis_forgetting"]);});
+test("same seed produces identical results",()=>{assert.deepEqual(runExperiment({...small,mode:"hypothesis_retention"}),runExperiment({...small,mode:"hypothesis_retention"}));});
+test("random baseline does not generate hypotheses",()=>{const r=runExperiment({...small,mode:"random"});assert.equal(r.hypothesisGenerated,0);assert.equal(r.retainedKnowledge,0);});
+test("hypothesis lifecycle generates and tests candidates",()=>{const r=runExperiment({...small,mode:"hypothesis_retention"});assert.ok(r.hypothesisGenerated>0);assert.ok(r.hypothesisTested>0);});
+test("accepted knowledge has evidence and bounded accuracy",()=>{const r=runExperiment({...small,mode:"hypothesis_retention"});assert.ok(r.retainedKnowledge>=0);assert.ok(r.knowledgeAccuracy>=0&&r.knowledgeAccuracy<=1);assert.ok(r.meanEvidencePerKnowledge>=0);});
+test("forgetting ablation explicitly discards context knowledge",()=>{const r=runExperiment({...small,mode:"hypothesis_forgetting"});assert.ok(r.knowledgeForgotten>=0);});
+test("all conditions operate without messages or peer dependencies",()=>{for(const r of runSuite(small))assert.equal(r.messages,undefined);});
+test("paired benchmark compares common seeds against local UCB",()=>{const r=runBenchmark({population:20,epochs:180,phaseLength:30,seeds:[1,2,3]});assert.equal(r.conditions.length,4);const base=r.conditions.find(x=>x.mode==="local_ucb");assert.equal(base.pairedDeltaVsLocalUcb,0);assert.ok(r.conditions.every(x=>x.runs===3&&Number.isFinite(x.pairedDeltaStdDev)));});
+test("invalid population, schedule and mode are rejected",()=>{assert.throws(()=>runExperiment({population:5}),/population/);assert.throws(()=>runExperiment({epochs:100}),/six context windows/);assert.throws(()=>runExperiment({mode:"network"}),/invalid mode/);});

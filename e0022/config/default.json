@@ -1,0 +1,14 @@
+{
+  "population": 100,
+  "epochs": 240,
+  "seed": 20261206,
+  "neighbours": 6,
+  "learningRate": 0.18,
+  "temperature": 0.075,
+  "exploration": 0.025,
+  "communicationInfluence": 0.015,
+  "hebbianRate": 0.006,
+  "energyCost": 0.003,
+  "energyRecovery": 0.006,
+  "evolution": false
+}
