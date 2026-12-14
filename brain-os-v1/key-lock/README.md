@@ -222,6 +222,20 @@ The full-information shortest-path oracle remains a separate reference, not
 the paired baseline. No candidate goal is automatically activated.
 
 
+## M14 goal-directed exploration and planner regret
+
+M14 adds a goal-directed frontier selector to the M13 partial-observation learner. Instead of taking the first reachable unknown frontier, it scores reachable frontiers using travel cost, estimated remaining distance to the visible goal, and local information gain. Unsupported known transitions remain explicit probes and are never treated as traversable edges.
+
+The M14 experiment runs the original M13 frontier policy and the goal-directed policy in isolated SQLite databases, using identical training and held-out validation seeds, the same Key-Lock environment, the same action budget, the same M10–M12 evidence gates, and a conventional partial-map BFS comparison. It reports per-seed action savings, success, safety failures, and whether the model remained frozen during validation.
+
+Run:
+
+```bash
+npm run demo:m14
+```
+
+**M14 qualification:** this is a controlled simulator comparison, not a physical-world test. A goal-directed frontier score is a heuristic; it is not guaranteed to improve every layout. The report must be judged by paired held-out results, not by the fact that the new policy exists. M11 promotion and human-review gates remain unchanged.
+
 ## M15 risk-aware multi-step predictive planning
 
 M15 adds a bounded Dijkstra planner over complete action-conditioned state trajectories. Each transition is simulated using the persisted learned model; path cost includes action count, predictive confidence and evidence support. Unsupported or conflicting transitions are never assumed traversable. The runtime executes only the first action, checks the next observation against the predicted state, and replans. If no supported plan exists, it falls back to the existing guarded M13 exploration policy.
@@ -229,7 +243,6 @@ M15 adds a bounded Dijkstra planner over complete action-conditioned state traje
 The M15 experiment compares M13 control, M15 treatment and the conventional partial-map BFS baseline on identical training and untouched held-out conveyor layouts, using separate SQLite databases. The transition model is frozen during validation; local observation maps may still update. The report includes paired per-seed action counts, safety outcomes, prediction mismatches, replanning and search diagnostics. A passing test or successful episode does not itself qualify M15 for promotion; held-out comparative evidence and M11 review gates remain required.
 
 Run: `npm run demo:m15`.
-
 
 ## M15.1 planner diagnostics
 
@@ -240,13 +253,10 @@ Run: `npm run demo:m15.1`. The CI artifact is `m15-1-planner-diagnostics-report`
 
 ## M15.2 — Coverage-driven predictive planning
 
-M15.2 keeps the M15 bounded predictive planner and its conservative safety rules. When no complete supported plan exists, it searches reachable states using only known, model-supported transitions, then ranks unknown map edges and known-but-unlearned action-conditioned transitions by information gain per action. Unknown cells are probed only as the next executed action; observed outcomes remain the source of truth. Conflicting transitions are candidates for additional evidence but are never traversed as if supported. A transition probe is attempted at most once per episode and model context; this prevents repeated probes from consuming the action budget when the validation model is frozen. If all reachable coverage opportunities are exhausted after a probe, the selector stops rather than looping on an unlearnable transition; the existing M13 fallback is retained only when no prior transition probe has been exhausted.
+M15.2 preserves the bounded M15 predictive planner and its conservative safety rules. When no complete supported plan exists, it searches reachable states using only known, model-supported transitions, then ranks unknown map edges and known-but-unlearned action-conditioned transitions by information gain per action. Unknown cells are probed only as the next executed action; observed outcomes remain the source of truth. Conflicting transitions are candidates for additional evidence but are never traversed as if supported. A transition probe is attempted at most once per episode and model context.
 
-The paired experiment uses separate SQLite databases and fresh replication validation seeds 12501–12540 (with the initial 11501–11520 batch retained as a separate report), disjoint from the earlier M15/M15.1 validation ranges. M13 and M15.2 receive identical held-out layouts; the conventional partial-map BFS baseline is retained. The report includes coverage-selection diagnostics, success, action efficiency, safety and prediction checks. Promotion requires measured improvement without safety or prediction regression; CI success alone is not evidence of performance improvement.
+## M15.2.1 — Goal-directed coverage efficiency
 
-Run: `npm run demo:m15.2`.
+M15.2.1 ranks reachable evidence gaps using information gain divided by estimated total route cost: travel to the evidence gap plus Manhattan distance from that gap to the goal. Reachability still traverses only supported transitions, and only the first selected action is executed. Its independent paired validation uses seeds 13501–13560.
 
-
-### M15.2.1 — goal-directed coverage efficiency
-
-M15.2.1 changes coverage candidate ranking from information gain per distance-to-probe to information gain per estimated total cost (travel to the evidence gap plus Manhattan distance from that gap to the goal). This is a lightweight goal-direction heuristic, not a learned transition assumption: reachability still traverses only supported transitions, and only the first selected action is executed. A 60-pair untouched validation batch uses seeds 13501–13560.
+Run: `npm run demo:m15.2`. CI artifact: `m15-2-1-coverage-efficiency-report`.
