@@ -19,13 +19,14 @@ function fixture({unknown=[],missing=[]}={}) {
   return {agent,observation};
 }
 
-test('M15.2 chooses a reachable unknown map edge and ranks nearest information first',()=>{
+test('M15.2.1 chooses a reachable unknown map edge by estimated total goal cost',()=>{
   const {agent,observation}=fixture({unknown:[[3,2],[5,3]]});
   const result=chooseCoverageProbe(agent,observation);
   assert.equal(result.selected.kind,'map-frontier');
-  assert.equal(result.action,'up');
-  assert.equal(result.selected.x,3);
-  assert.equal(result.selected.y,2);
+  assert.equal(result.action,'right');
+  assert.equal(result.selected.x,5);
+  assert.equal(result.selected.y,3);
+  assert.equal(result.selected.estimatedTotalCost,5);
   assert.ok(result.diagnostics.unknownMapEdges>=2);
 });
 
