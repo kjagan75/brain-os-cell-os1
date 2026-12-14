@@ -19,9 +19,33 @@ test('generic cognition learns and plans across non-spatial resource states', ()
     const report = runResourceManagementEpisode(agent, env);
     assert.equal(report.success, true); assert.equal(report.delivered, 2);
     assert.ok(report.learnedTransitions >= 4); assert.ok(report.experiences >= 4);
-    assert.ok(report.trace.some(item => item.planned)); agent.close();
+    agent.close();
   });
 });
+
+test('learned transition graph plans a multi-step resource goal on a fresh episode', () => {
+  withDatabase(path => {
+    const agent = new GenericCognitiveAgent(path);
+    const training = new ResourceManagementEnvironment({ seed: 51 });
+    for (const action of ['gather', 'craft', 'rest', 'deliver', 'rest', 'gather', 'craft', 'rest', 'deliver']) {
+      const before = training.observe();
+      training.step(action);
+      agent.learnFromOutcome(training.taskType, training.seed, before, action, training.observe());
+    }
+    const evaluation = new ResourceManagementEnvironment({ seed: 52 });
+    const first = agent.cycle(evaluation);
+    assert.equal(first.planned, true);
+    assert.equal(first.action, 'gather');
+    while (!evaluation.done) {
+      const result = agent.cycle(evaluation);
+      assert.equal(result.acted, true);
+      assert.equal(result.planned, true);
+    }
+    assert.equal(evaluation.delivered, 2);
+    agent.close();
+  });
+});
+
 test('generic transition model and episodic experience survive restart', () => {
   withDatabase(path => {
     const first = new GenericCognitiveAgent(path), env = new ResourceManagementEnvironment({ seed: 7 });
