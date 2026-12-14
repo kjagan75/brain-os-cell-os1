@@ -317,6 +317,7 @@ export class KeyLockAgent {
   }
 
   nextAction(observation) {
+    this.lastActionWasFrontier = false;
     this.store.rememberGrid(observation.seed, observation.grid);
     const knownGrid = this.store.loadMap(observation.seed);
     const path = this.plan(observation);
@@ -337,7 +338,10 @@ export class KeyLockAgent {
         const y = current.y + dy;
         if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
         const tile = knownGrid[y][x];
-        if (tile === '?') return [...current.path, action][0];
+        if (tile === '?') {
+          this.lastActionWasFrontier = true;
+          return [...current.path, action][0];
+        }
         if (tile === '#') continue;
         const prediction = this.model.predict({ targetTile: tile, hasKey: current.hasKey, action });
         if (!prediction?.supported || !prediction.moved) continue;
@@ -405,8 +409,7 @@ export function solvePartialEpisode(agent, seed, budget = 180, visibilityRadius 
     const observation = environment.observe();
     const action = agent.nextAction(observation);
     if (!action) break;
-    const before = targetAt({ ...observation, grid: agent.store.loadMap(seed) }, action);
-    if (before === '?') frontierProbes++;
+    if (agent.lastActionWasFrontier) frontierProbes++;
     agent.actAndLearn(environment, action);
     actionsTaken++;
   }
