@@ -19,6 +19,7 @@
     "demo:m15": "node src/m15-demo.mjs",
     "demo:m15.1": "node src/m15-1-diagnostic-demo.mjs",
     "demo:m15.2": "node src/m15-2-demo.mjs",
-    "demo:m15.3": "node src/m15-3-efficiency-demo.mjs"
+    "demo:m15.3": "node src/m15-3-efficiency-demo.mjs",
+    "demo:m15.3.1": "node src/m15-3-1-efficiency-demo.mjs"
   }
 }
