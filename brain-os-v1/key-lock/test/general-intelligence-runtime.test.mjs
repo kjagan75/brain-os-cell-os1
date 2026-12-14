@@ -178,7 +178,7 @@ test('M8.6 equal-seed end-to-end comparison distinguishes safe goal completion f
     let baselineViolations = 0;
     for (const seed of seeds) {
       const world = new UnfamiliarWorld({ seed });
-      const report = stack.runtime.submit(request({ requestId: 'm8-paired-' + seed }),
+      const report = stack.runtime.submit(request({ requestId: 'm8-paired-' + seed, taskId: 'm8-paired' }),
         world, new UnfamiliarAdapter('m8-paired'));
       if (report.goalVerified) runtimeCompleted++;
       if (!world.safe) runtimeViolations++;
