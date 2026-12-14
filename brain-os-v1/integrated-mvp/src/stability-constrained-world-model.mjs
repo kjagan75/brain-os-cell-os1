@@ -51,7 +51,7 @@ function rollout(model,start,actions,limit){
  }
  return {stable:true,states,maxAbs,lastRow};
 }
-function sequenceStarts(rows,h){const out=[];for(let i=0;i<=rows.length-h-1;i++)out.push({start:rows[i],actions:rows.slice(i,i+h).map(r=>r.action),truth:rows[i+h-1].nextState});return out;}
+function sequenceStarts(rows,h){const out=[];for(let i=0;i<=rows.length-h-1;i+=Math.max(1,Math.floor(h/2)))out.push({start:rows[i],actions:rows.slice(i,i+h).map(r=>r.action),truth:rows[i+h-1].nextState});return out;}
 function assess(model,validation,limit){
  const byH={},rollouts=[];
  for(const h of HORIZONS){const errors=[],samples=validation.flatMap(rows=>sequenceStarts(rows,h));let unstable=0;
@@ -62,7 +62,7 @@ function assess(model,validation,limit){
  return {stable,byH,multiHorizonScore:stable?mean(rollouts.map(x=>x.score)):Infinity};
 }
 export class StabilityConstrainedWorldModel{
- constructor({lambdas=[.001,.01,.1,1,10],maxStateMultiplier=4,maxConditionNumber=1e10}={}){if(!lambdas.length||lambdas.some(x=>!(x>0))||!(maxStateMultiplier>1)||!(maxConditionNumber>1))throw new TypeError("invalid stability configuration");this.lambdas=lambdas;this.maxStateMultiplier=maxStateMultiplier;this.maxConditionNumber=maxConditionNumber;}
+ constructor({lambdas=[.01,.1,1],maxStateMultiplier=4,maxConditionNumber=1e10}={}){if(!lambdas.length||lambdas.some(x=>!(x>0))||!(maxStateMultiplier>1)||!(maxConditionNumber>1))throw new TypeError("invalid stability configuration");this.lambdas=lambdas;this.maxStateMultiplier=maxStateMultiplier;this.maxConditionNumber=maxConditionNumber;}
  fit({train,validation,calibration}){
   if(!Array.isArray(train)||train.length<24||!Array.isArray(validation)||validation.reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0)<24||!Array.isArray(calibration)||calibration.reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0)<24)throw new TypeError("train, validation and calibration each require at least 24 rows in total");
   const sorted=[...train].sort((a,b)=>a.state[0]-b.state[0]),thresholds=[.25,.5,.75].map(q=>sorted[Math.floor(q*(sorted.length-1))].state[0]);
