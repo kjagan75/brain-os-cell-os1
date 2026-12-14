@@ -10,6 +10,10 @@ export function createM153EpisodeDiagnostics() {
     goalDistanceIncreases: 0,
     goalDistanceUnchanged: 0,
     revisitedPositions: 0,
+    targetDistanceDecreases: 0,
+    targetDistanceIncreases: 0,
+    targetDistanceUnchanged: 0,
+    targetDistanceMeasured: 0,
     observedTiles: new Set(),
     visitedPositions: new Set()
   };
@@ -27,6 +31,16 @@ export function recordM153PlanningStep(diagnostics, agent, observation, result) 
   else if (target) source = 'transition-evidence-transit';
   else if (Array.isArray(agent?.m15LastPlan?.actions) && agent.m15LastPlan.actions.length)
     source = 'predictive-plan';
+  if(target && Number.isFinite(target.x) && Number.isFinite(target.y)) {
+    const beforeTarget=Math.abs(target.x-observation.position.x)+Math.abs(target.y-observation.position.y);
+    const nextPosition={x:observation.position.x+(Number.isFinite(result.deltaX)?result.deltaX:0),
+      y:observation.position.y+(Number.isFinite(result.deltaY)?result.deltaY:0)};
+    const afterTarget=Math.abs(target.x-nextPosition.x)+Math.abs(target.y-nextPosition.y);
+    diagnostics.targetDistanceMeasured++;
+    if(afterTarget<beforeTarget) diagnostics.targetDistanceDecreases++;
+    else if(afterTarget>beforeTarget) diagnostics.targetDistanceIncreases++;
+    else diagnostics.targetDistanceUnchanged++;
+  }
   diagnostics.actions++;
   diagnostics.actionSources[source] = (diagnostics.actionSources[source] ?? 0) + 1;
 
