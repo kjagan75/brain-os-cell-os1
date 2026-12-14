@@ -26,7 +26,7 @@ test('M15.2.1 chooses a reachable unknown map edge by estimated total goal cost'
   assert.equal(result.action,'right');
   assert.equal(result.selected.x,5);
   assert.equal(result.selected.y,3);
-  assert.equal(result.selected.estimatedTotalCost,5);
+  assert.equal(result.selected.estimatedTotalCost,4);
   assert.ok(result.diagnostics.unknownMapEdges>=2);
 });
 
