@@ -19,9 +19,9 @@ test('generated Key-Lock layouts are visible, solvable and do not expose hidden 
   for (let seed = 1; seed <= 30; seed++) {
     const grid = createKeyLockLayout(seed);
     assert.equal(grid.length, 7);
-    assert.equal(grid[6][6], 'K');
-    assert.equal(grid[1][0], 'D');
-    assert.equal(grid[0][0], 'G');
+    assert.equal(grid[0][2], 'K');
+    assert.equal(grid[0][4], 'D');
+    assert.equal(grid[0][6], 'G');
     const environment = new KeyLockEnvironment({ seed, grid });
     const observation = environment.observe();
     assert.deepEqual(Object.keys(observation).sort(),
@@ -117,7 +117,6 @@ test('benchmark reports per-episode outcomes and restart evidence', () => {
     assert.equal(report.restart.evaluationAddedExperiences > 0, true);
     assert.equal(report.evaluation.learnedEpisodes.length, 5);
     assert.equal(report.evaluation.randomEpisodes.length, 5);
-    assert.equal(report.evaluation.greedyGoalEpisodes.length, 5);
     assert.equal(report.evaluation.greedyGoalEpisodes.length, 5);
   });
 });
