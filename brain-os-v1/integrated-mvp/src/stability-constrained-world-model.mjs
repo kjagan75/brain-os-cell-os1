@@ -87,11 +87,13 @@ export class StabilityConstrainedWorldModel{
    interval:(h,risk)=>calibrator.radius(h,risk),
    baselineModels:{selected:selected.kind}};
  }
- risk(model,start,result,limit){
+ risk(model,start,result,limit,bounds){
   const final=result.states.at(-1)??start.state,initial=Math.max(1e-6,...start.state.map(Math.abs));
   const growth=Math.max(...final.map(Math.abs))/initial;
   const magnitude=Math.max(...final.map(Math.abs))/limit;
-  return Math.max(0,Math.log1p(Math.max(0,growth-1)))+magnitude;
+  const values=rawVars(result.lastRow??start,true);
+  const novelty=values.reduce((s,v,i)=>{const b=bounds[i],span=Math.max(1e-6,b.max-b.min);return s+(v<b.min?(b.min-v)/span:v>b.max?(v-b.max)/span:0);},0)/Math.max(1,values.length);
+  return Math.max(0,Math.log1p(Math.max(0,growth-1)))+magnitude+novelty;
  }
 }
 function quantile(xs,q){const a=[...xs].sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.max(0,Math.ceil(q*a.length)-1))]??0;}
