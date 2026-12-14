@@ -51,7 +51,7 @@ function rollout(model,start,actions,limit){
  }
  return {stable:true,states,maxAbs};
 }
-function sequenceStarts(rows,h){const out=[];for(let i=0;i<=rows.length-h-1;i+=Math.max(1,h))out.push({start:rows[i],actions:rows.slice(i,i+h).map(r=>r.action),truth:rows[i+h-1].nextState});return out;}
+function sequenceStarts(rows,h){const out=[];for(let i=0;i<=rows.length-h-1;i++)out.push({start:rows[i],actions:rows.slice(i,i+h).map(r=>r.action),truth:rows[i+h-1].nextState});return out;}
 function assess(model,validation,limit){
  const byH={},rollouts=[];
  for(const h of HORIZONS){const errors=[],samples=validation.flatMap(rows=>sequenceStarts(rows,h));let unstable=0;
