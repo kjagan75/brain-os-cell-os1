@@ -165,6 +165,17 @@ jobs:
           path: m13-real-environment-learning-report.json
           if-no-files-found: error
           retention-days: 90
+      - name: Run M15 risk-aware multi-step planning experiment
+        env:
+          BRAIN_OS_M15_DIR: ${{ runner.temp }}/brain-os-m15
+        run: npm --prefix brain-os-v1/key-lock run demo:m15 > m15-multistep-planning-report.json
+      - name: Retain M15 multi-step planning report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-multistep-planning-report
+          path: m15-multistep-planning-report.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Run held-out Key-Lock benchmark
         env:
           BRAIN_OS_KEYLOCK_DB: ${{ runner.temp }}/brain-os-key-lock.sqlite
