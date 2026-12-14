@@ -18,17 +18,21 @@ function rng(seed) {
 
 export function createKeyLockLayout(seed) {
   const random = rng(seed);
-  const grid = Array.from({ length: SIZE }, () => Array(SIZE).fill('.'));
-  // Keep the outside corridor open so every generated instance is solvable.
-  // Interior obstacles vary by seed and are visible to the agent's sensor.
+  const grid = Array.from({ length: SIZE }, () => Array(SIZE).fill('#'));
+  // A guaranteed corridor forces the agent to acquire the key before the door.
+  for (let x = 0; x < SIZE; x++) grid[SIZE - 1][x] = '.';
+  for (let y = 0; y < SIZE; y++) grid[y][SIZE - 1] = '.';
+  for (let x = 0; x < SIZE; x++) grid[3][x] = '.';
+  for (let y = 1; y <= 3; y++) grid[y][0] = '.';
+  // Seeded side passages create distinct layouts without breaking solvability.
   for (let y = 1; y < SIZE - 1; y++) {
     for (let x = 1; x < SIZE - 1; x++) {
-      if (random() < 0.22) grid[y][x] = '#';
+      if (random() < 0.22) grid[y][x] = '.';
     }
   }
-  grid[0][2] = 'K';
-  grid[0][4] = 'D';
-  grid[0][6] = 'G';
+  grid[SIZE - 1][SIZE - 1] = 'K';
+  grid[1][0] = 'D';
+  grid[0][0] = 'G';
   return grid.map(row => row.join(''));
 }
 
@@ -50,7 +54,7 @@ export class KeyLockEnvironment {
       seed: this.seed,
       position: { ...this.position },
       hasKey: this.hasKey,
-      goal: { x: SIZE - 1, y: 0 },
+      goal: { x: 0, y: 0 },
       grid: this.grid.map(row => row.join('')),
       legalActions: [...ACTIONS],
       step: this.steps,

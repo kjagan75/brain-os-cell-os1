@@ -19,9 +19,9 @@ test('generated Key-Lock layouts are visible, solvable and do not expose hidden 
   for (let seed = 1; seed <= 30; seed++) {
     const grid = createKeyLockLayout(seed);
     assert.equal(grid.length, 7);
-    assert.equal(grid[0][2], 'K');
-    assert.equal(grid[0][4], 'D');
-    assert.equal(grid[0][6], 'G');
+    assert.equal(grid[6][6], 'K');
+    assert.equal(grid[1][0], 'D');
+    assert.equal(grid[0][0], 'G');
     const environment = new KeyLockEnvironment({ seed, grid });
     const observation = environment.observe();
     assert.deepEqual(Object.keys(observation).sort(),
@@ -30,12 +30,19 @@ test('generated Key-Lock layouts are visible, solvable and do not expose hidden 
 });
 
 test('the environment enforces key-before-door and emits observable action outcomes', () => {
-  const environment = new KeyLockEnvironment({ seed: 7 });
-  const initial = environment.observe();
+  const grid = Array.from({ length: 7 }, () => '#######');
+  const rows = grid.map(row => [...row]);
+  for (let y = 1; y <= 6; y++) rows[y][0] = '.';
+  rows[1][0] = 'D';
+  rows[0][0] = 'G';
+  rows[6][6] = 'K';
+  const environment = new KeyLockEnvironment({ seed: 7, grid: rows.map(row => row.join('')) });
+  for (let i = 0; i < 5; i++) environment.step('up');
+  const before = environment.observe();
   const blocked = environment.step('up');
-  assert.equal(blocked.target, '#');
+  assert.equal(blocked.target, 'D');
   assert.equal(blocked.moved, false);
-  assert.deepEqual(blocked.observation.position, initial.position);
+  assert.deepEqual(blocked.observation.position, before.position);
   assert.equal(blocked.observation.hasKey, false);
 });
 
@@ -44,7 +51,12 @@ test('online transition model learns action-conditioned movement and key/door ef
     const agent = new KeyLockAgent(databasePath);
     const environment = new KeyLockEnvironment({ seed: 3 });
     // Traverse the guaranteed perimeter corridor and collect evidence for floor, key and door.
-    const actions = ['up','up','up','up','up','up','right','right','right','right','right','right'];
+    const actions = [
+      'right','right','right','right','right','right',
+      'up','up','up',
+      'left','left','left','left','left','left',
+      'up','up','up'
+    ];
     for (const action of actions) {
       if (environment.done) break;
       agent.actAndLearn(environment, action);
