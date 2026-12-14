@@ -1,9 +1,9 @@
 name: BRAIN-OS C.7.2.7.2 regime-pairwise selection
 on:
   push:
-    branches: [agi/c7-2-7-2-confidence-selection]
+    branches: [agi/c7-2-7-2-regime-pairwise-guard]
   pull_request:
-    branches: [agi/c7-2-7-selection-regret]
+    branches: [agi/c7-2-7-1-confidence-selection]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,14 +33,14 @@ jobs:
           BRAIN_OS_DEV_SEED_BASE: "21000000"
         run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-7-2-regime-pairwise.mjs "${RUNNER_TEMP}/brain-os-phase-c7-2-7-2.json"
       - name: Audit ranking, seed isolation, pairwise regime guard, feature strata and independent shifted calibration
-        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-7-2-audit.mjs "${RUNNER_TEMP}/brain-os-phase-c7-2-7-1.json"
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-7-2-audit.mjs "${RUNNER_TEMP}/brain-os-phase-c7-2-7-2.json"
       - name: Retain C.7.2.7.2 development evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: brain-os-phase-c7-2-7-2-regime-pairwise
           path: |
-            ${{ runner.temp }}/brain-os-phase-c7-2-7-1.json
+            ${{ runner.temp }}/brain-os-phase-c7-2-7-2.json
             ${{ runner.temp }}/brain-os-phase-c7-2-7-2-audit.json
           if-no-files-found: error
           retention-days: 90
