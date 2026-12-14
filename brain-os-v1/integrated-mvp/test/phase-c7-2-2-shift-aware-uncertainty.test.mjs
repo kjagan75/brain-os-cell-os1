@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {fitShiftAwareUncertainty,featureBounds,featureShiftScore} from "../src/shift-aware-uncertainty.mjs";
+const rows=()=>Object.fromEntries([1,2,4,8].map(h=>[h,Array.from({length:40},(_,i)=>({residual:.01+i*.001,proxy:.02+i*.001,oodScore:i<38?0:.1}))]));
+test("fits horizon-specific adaptive, residual and conservative policies from calibration only",()=>{const c=fitShiftAwareUncertainty(rows());for(const h of [1,2,4,8]){assert.ok(c.radius("adaptive",h,{proxy:.1,oodScore:0})>0);assert.ok(c.radius("residual",h)>0);assert.ok(c.radius("conservative",h,{oodScore:1})>=c.radius("residual",h));}});
+test("conservative fallback activates only beyond calibration OOD threshold",()=>{const c=fitShiftAwareUncertainty(rows());const h=4;assert.equal(c.radius("conservative",h,{oodScore:0}),c.horizons[h].residualRadius);assert.equal(c.radius("conservative",h,{oodScore:1}),c.horizons[h].conservativeRadius);});
+test("rejects inadequate or malformed calibration partitions",()=>{assert.throws(()=>fitShiftAwareUncertainty({1:[]}),/at least 20/);assert.throws(()=>fitShiftAwareUncertainty({1:Array(20).fill({residual:NaN,proxy:1,oodScore:0})}),/finite/);});
+test("feature shift score is zero in-range and positive outside training bounds",()=>{const data=[{state:[0],action:[0],previousState:[0],previousAction:[0]},{state:[1],action:[1],previousState:[1],previousAction:[1]}];const b=featureBounds(data);assert.equal(featureShiftScore(data[0],b),0);assert.ok(featureShiftScore({state:[2],action:[1],previousState:[1],previousAction:[1]},b)>0);});

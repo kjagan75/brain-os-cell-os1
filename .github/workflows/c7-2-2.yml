@@ -1,0 +1,43 @@
+name: BRAIN-OS C.7.2.2 shift-aware uncertainty
+on:
+  push:
+    branches: [agi/c7-2-2-shift-aware-uncertainty]
+  pull_request:
+    branches: [agi/c7-2-1-ci-bootstrap-hardening]
+    paths:
+      - 'brain-os-v1/integrated-mvp/src/shift-aware-uncertainty.mjs'
+      - 'brain-os-v1/integrated-mvp/test/phase-c7-2-2-*'
+      - 'brain-os-v1/integrated-mvp/bench/phase-c7-2-2-*'
+      - '.github/workflows/c7-2-2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  c7-2-2:
+    name: C.7.2.2 tests, paired untouched-seed benchmark and audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test shift-aware uncertainty strategies
+        run: node --test brain-os-v1/integrated-mvp/test/phase-c7-2-2-shift-aware-uncertainty.test.mjs
+      - name: Run paired 96-seed-per-family final confirmation benchmark
+        env:
+          BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-2-shift-aware.mjs ${{ runner.temp }}/brain-os-phase-c7-2-2.json
+      - name: Audit C.7.2.2 protocol and evidence
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-2-audit.mjs ${{ runner.temp }}/brain-os-phase-c7-2-2.json
+      - name: Retain C.7.2.2 benchmark and audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-phase-c7-2-2-evidence
+          path: |
+            ${{ runner.temp }}/brain-os-phase-c7-2-2.json
+            ${{ runner.temp }}/brain-os-phase-c7-2-2-audit.json
+          if-no-files-found: error
+          retention-days: 90
