@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   KeyLockAgent, KeyLockEnvironment, exploreEpisode, solveEpisode,
-  randomBaseline, greedyGoalBaseline, runBenchmark, createKeyLockLayout
+  randomBaseline, greedyGoalBaseline, evaluateFrozenModel, runBenchmark, createKeyLockLayout
 } from '../src/key-lock.mjs';
 
 function temporaryDatabase(run) {
@@ -19,14 +19,23 @@ test('generated Key-Lock layouts are visible, solvable and do not expose hidden 
   for (let seed = 1; seed <= 30; seed++) {
     const grid = createKeyLockLayout(seed);
     assert.equal(grid.length, 7);
-    assert.equal(grid[6][6], 'K');
-    assert.equal(grid[1][0], 'D');
-    assert.equal(grid[0][0], 'G');
+    assert.equal([...grid.join('')].filter(tile => tile === 'K').length, 1);
+    assert.equal([...grid.join('')].filter(tile => tile === 'D').length, 1);
+    assert.equal([...grid.join('')].filter(tile => tile === 'G').length, 1);
+    const doorY = grid.findIndex(row => row[0] === 'D');
+    const goalY = grid.findIndex(row => row[0] === 'G');
+    assert.ok(grid[6].indexOf('K') >= 1);
+    assert.equal(goalY, doorY - 1);
     const environment = new KeyLockEnvironment({ seed, grid });
     const observation = environment.observe();
     assert.deepEqual(Object.keys(observation).sort(),
       ['done', 'goal', 'grid', 'hasKey', 'legalActions', 'position', 'seed', 'step'].sort());
   }
+});
+
+test('seeded layouts vary key and door placement while retaining a valid route', () => {
+  const layouts = new Set(Array.from({ length: 30 }, (_, seed) => createKeyLockLayout(seed + 100).join('')));
+  assert.ok(layouts.size > 1, 'expected multiple layout combinations');
 });
 
 test('the environment enforces key-before-door and emits observable action outcomes', () => {
@@ -63,6 +72,16 @@ test('online transition model learns action-conditioned movement and key/door ef
     }
     assert.ok(agent.model.contextCount > 0);
     assert.ok(agent.store.experienceCount > 0);
+    agent.close();
+  });
+});
+
+test('an unsupported transition is not predicted or used as a planning edge', () => {
+  temporaryDatabase(databasePath => {
+    const agent = new KeyLockAgent(databasePath);
+    const environment = new KeyLockEnvironment({ seed: 77 });
+    assert.equal(agent.model.predict({ targetTile: '.', hasKey: false, action: 'right' }), null);
+    assert.equal(agent.plan(environment.observe()), null);
     agent.close();
   });
 });
@@ -122,5 +141,9 @@ test('benchmark reports per-episode outcomes and restart evidence', () => {
     assert.equal(report.evaluation.learnedEpisodes.length, 5);
     assert.equal(report.evaluation.randomEpisodes.length, 5);
     assert.equal(report.evaluation.greedyGoalEpisodes.length, 5);
+    assert.ok(report.uncertainty.samples > 0);
+    assert.ok(report.uncertainty.supportCoverage >= 0 && report.uncertainty.supportCoverage <= 1);
+    assert.ok(Number.isFinite(report.uncertainty.expectedCalibrationError));
+    assert.ok(report.uncertainty.supportedAccuracy === null || Number.isFinite(report.uncertainty.supportedAccuracy));
   });
 });
