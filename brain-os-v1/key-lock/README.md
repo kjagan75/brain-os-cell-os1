@@ -1,0 +1,23 @@
+# BRAIN-OS integrated Key-Lock MVP
+
+A single Node.js application for the first integrated cognitive-loop objective. It uses a visible observation contract, an action-conditioned online transition model, bounded model-based planning, feedback-driven updates and embedded SQLite persistence.
+
+## Requirements
+
+- Node.js >= 22.13 (uses the built-in `node:sqlite` module)
+- No external runtime dependencies
+
+## Run
+
+```bash
+npm test
+npm run demo
+```
+
+Set `BRAIN_OS_KEYLOCK_DB` to choose a persistent database path. The demo trains on generated source layouts, closes the process-owned store, reopens SQLite, and evaluates on disjoint layout seeds against a paired random baseline.
+
+## Scope and limitations
+
+The environment is a small synthetic 7x7 Key-Lock world. Its grid is explicitly observable; the agent is not given hidden simulator fields, the route, or a precomputed solution. The transition model learns local action outcomes from interaction and reuses them on held-out layouts. The current representation is hand-specified (tile class, key state, action); autonomous representation discovery, partial observability, changed mechanics and broad transfer are not yet demonstrated.
+
+This is an MVP increment, not an AGI claim. A green test is not a substitute for inspecting held-out per-seed outcomes and calibration/support evidence.

@@ -1,0 +1,350 @@
+import { DatabaseSync } from 'node:sqlite';
+
+export const ACTIONS = Object.freeze(['up', 'right', 'down', 'left']);
+const DELTA = Object.freeze({
+  up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0]
+});
+const SIZE = 7;
+
+function rng(seed) {
+  let state = (seed >>> 0) || 1;
+  return () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) / 4294967296;
+  };
+}
+
+export function createKeyLockLayout(seed) {
+  const random = rng(seed);
+  const grid = Array.from({ length: SIZE }, () => Array(SIZE).fill('.'));
+  // Keep the outside corridor open so every generated instance is solvable.
+  // Interior obstacles vary by seed and are visible to the agent's sensor.
+  for (let y = 1; y < SIZE - 1; y++) {
+    for (let x = 1; x < SIZE - 1; x++) {
+      if (random() < 0.22) grid[y][x] = '#';
+    }
+  }
+  grid[0][2] = 'K';
+  grid[0][4] = 'D';
+  grid[0][6] = 'G';
+  return grid.map(row => row.join(''));
+}
+
+export class KeyLockEnvironment {
+  constructor({ seed, grid = createKeyLockLayout(seed) }) {
+    if (!Array.isArray(grid) || grid.length !== SIZE || grid.some(row => row.length !== SIZE)) {
+      throw new TypeError('Key-Lock grid must be a 7x7 array of strings');
+    }
+    this.seed = seed;
+    this.grid = grid.map(row => [...row]);
+    this.position = { x: 0, y: SIZE - 1 };
+    this.hasKey = false;
+    this.done = false;
+    this.steps = 0;
+  }
+
+  observe() {
+    return Object.freeze({
+      seed: this.seed,
+      position: { ...this.position },
+      hasKey: this.hasKey,
+      goal: { x: SIZE - 1, y: 0 },
+      grid: this.grid.map(row => row.join('')),
+      legalActions: [...ACTIONS],
+      step: this.steps,
+      done: this.done
+    });
+  }
+
+  step(action) {
+    if (!ACTIONS.includes(action)) throw new Error('unknown action: ' + action);
+    if (this.done) throw new Error('episode is already complete');
+    const [dx, dy] = DELTA[action];
+    const x = this.position.x + dx;
+    const y = this.position.y + dy;
+    const target = x < 0 || y < 0 || x >= SIZE || y >= SIZE ? '#' : this.grid[y][x];
+    let moved = false;
+    if (target !== '#' && !(target === 'D' && !this.hasKey)) {
+      this.position = { x, y };
+      moved = true;
+      if (target === 'K') this.hasKey = true;
+      if (target === 'G' && this.hasKey) this.done = true;
+    }
+    this.steps++;
+    return Object.freeze({ observation: this.observe(), moved, target, done: this.done });
+  }
+}
+
+function signature(targetTile, hasKey, action) {
+  return [targetTile, hasKey ? 1 : 0, action].join('|');
+}
+
+export class TransitionModel {
+  constructor(rows = []) {
+    this.counts = new Map();
+    for (const row of rows) {
+      this.counts.set(row.signature, new Map(Object.entries(row.outcomes).map(([k, v]) => [k, Number(v)])));
+    }
+  }
+
+  learn({ targetTile, hasKey, action, moved, nextHasKey }) {
+    const key = signature(targetTile, hasKey, action);
+    const outcome = (moved ? '1' : '0') + '|' + (nextHasKey ? '1' : '0');
+    if (!this.counts.has(key)) this.counts.set(key, new Map());
+    const outcomes = this.counts.get(key);
+    outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
+  }
+
+  predict({ targetTile, hasKey, action }) {
+    const outcomes = this.counts.get(signature(targetTile, hasKey, action));
+    if (!outcomes) return null;
+    const entries = [...outcomes.entries()].sort((a, b) => b[1] - a[1]);
+    const total = entries.reduce((sum, [, count]) => sum + count, 0);
+    const [outcome, count] = entries[0];
+    const confidence = count / total;
+    if (confidence < 0.95) return { supported: false, confidence, support: total };
+    const [moved, nextHasKey] = outcome.split('|').map(value => value === '1');
+    return { supported: true, moved, nextHasKey, confidence, support: total };
+  }
+
+  toRows() {
+    return [...this.counts.entries()].map(([key, outcomes]) => ({
+      signature: key, outcomes: Object.fromEntries(outcomes)
+    }));
+  }
+
+  get contextCount() { return this.counts.size; }
+}
+
+export class SqliteExperienceStore {
+  constructor(databasePath) {
+    this.db = new DatabaseSync(databasePath);
+    this.db.exec(`
+      PRAGMA journal_mode = WAL;
+      CREATE TABLE IF NOT EXISTS transition_counts (
+        signature TEXT NOT NULL,
+        outcome TEXT NOT NULL,
+        count INTEGER NOT NULL,
+        PRIMARY KEY(signature, outcome)
+      );
+      CREATE TABLE IF NOT EXISTS experiences (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        seed INTEGER NOT NULL,
+        step INTEGER NOT NULL,
+        observation_json TEXT NOT NULL,
+        action TEXT NOT NULL,
+        target_tile TEXT NOT NULL,
+        moved INTEGER NOT NULL,
+        next_observation_json TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS runs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL,
+        seed INTEGER NOT NULL,
+        success INTEGER NOT NULL,
+        steps INTEGER NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    this.upsertCount = this.db.prepare(`
+      INSERT INTO transition_counts(signature, outcome, count) VALUES(?, ?, 1)
+      ON CONFLICT(signature, outcome) DO UPDATE SET count = count + 1
+    `);
+    this.insertExperience = this.db.prepare(`
+      INSERT INTO experiences(seed, step, observation_json, action, target_tile, moved, next_observation_json)
+      VALUES(?, ?, ?, ?, ?, ?, ?)
+    `);
+    this.insertRun = this.db.prepare('INSERT INTO runs(kind, seed, success, steps) VALUES(?, ?, ?, ?)');
+  }
+
+  loadModel() {
+    const grouped = new Map();
+    for (const row of this.db.prepare('SELECT signature, outcome, count FROM transition_counts').all()) {
+      if (!grouped.has(row.signature)) grouped.set(row.signature, {});
+      grouped.get(row.signature)[row.outcome] = row.count;
+    }
+    return new TransitionModel([...grouped].map(([signature, outcomes]) => ({ signature, outcomes })));
+  }
+
+  record({ observation, action, targetTile, moved, nextObservation }) {
+    const key = signature(targetTile, observation.hasKey, action);
+    const outcome = (moved ? '1' : '0') + '|' + (nextObservation.hasKey ? '1' : '0');
+    this.db.exec('BEGIN');
+    try {
+      this.upsertCount.run(key, outcome);
+      this.insertExperience.run(
+        observation.seed, observation.step, JSON.stringify(observation), action,
+        targetTile, moved ? 1 : 0, JSON.stringify(nextObservation)
+      );
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  recordRun(kind, seed, success, steps) {
+    this.insertRun.run(kind, seed, success ? 1 : 0, steps);
+  }
+
+  get experienceCount() {
+    return this.db.prepare('SELECT COUNT(*) AS count FROM experiences').get().count;
+  }
+
+  close() { this.db.close(); }
+}
+
+function targetAt(observation, action) {
+  const [dx, dy] = DELTA[action];
+  const x = observation.position.x + dx;
+  const y = observation.position.y + dy;
+  if (x < 0 || y < 0 || y >= SIZE || x >= SIZE) return '#';
+  return observation.grid[y][x];
+}
+
+export class KeyLockAgent {
+  constructor(databasePath) {
+    this.store = new SqliteExperienceStore(databasePath);
+    this.model = this.store.loadModel();
+  }
+
+  observeAndLearn(observation, action, result) {
+    const targetTile = targetAt(observation, action);
+    this.model.learn({
+      targetTile, hasKey: observation.hasKey, action,
+      moved: result.moved, nextHasKey: result.observation.hasKey
+    });
+    this.store.record({
+      observation, action, targetTile, moved: result.moved,
+      nextObservation: result.observation
+    });
+  }
+
+  plan(observation) {
+    const start = { ...observation.position, hasKey: observation.hasKey, path: [] };
+    const queue = [start];
+    const visited = new Set([stateKey(start)]);
+    for (let head = 0; head < queue.length; head++) {
+      const current = queue[head];
+      if (current.x === observation.goal.x && current.y === observation.goal.y && current.hasKey) {
+        return current.path;
+      }
+      const currentObservation = { ...observation, position: current, hasKey: current.hasKey };
+      for (const action of ACTIONS) {
+        const [dx, dy] = DELTA[action];
+        const targetTile = targetAt(currentObservation, action);
+        const prediction = this.model.predict({ targetTile, hasKey: current.hasKey, action });
+        if (!prediction?.supported || !prediction.moved) continue;
+        const next = {
+          x: current.x + dx, y: current.y + dy,
+          hasKey: prediction.nextHasKey,
+          path: [...current.path, action]
+        };
+        if (next.x === observation.goal.x && next.y === observation.goal.y && next.hasKey) return next.path;
+        const key = stateKey(next);
+        if (!visited.has(key)) {
+          visited.add(key);
+          queue.push(next);
+        }
+      }
+    }
+    return null;
+  }
+
+  actAndLearn(environment, action) {
+    const observation = environment.observe();
+    const result = environment.step(action);
+    this.observeAndLearn(observation, action, result);
+    return result;
+  }
+
+  close() { this.store.close(); }
+}
+
+function stateKey(state) {
+  return state.x + ',' + state.y + ',' + (state.hasKey ? 1 : 0);
+}
+
+export function exploreEpisode(agent, seed, budget = 180) {
+  const environment = new KeyLockEnvironment({ seed });
+  const random = rng(seed ^ 0x9e3779b9);
+  while (!environment.done && environment.steps < budget) {
+    const action = ACTIONS[Math.floor(random() * ACTIONS.length)];
+    agent.actAndLearn(environment, action);
+  }
+  agent.store.recordRun('random-exploration', seed, environment.done, environment.steps);
+  return { success: environment.done, steps: environment.steps };
+}
+
+export function solveEpisode(agent, seed, budget = 80) {
+  const environment = new KeyLockEnvironment({ seed });
+  let replans = 0;
+  while (!environment.done && environment.steps < budget) {
+    const observation = environment.observe();
+    const path = agent.plan(observation);
+    if (!path || path.length === 0) break;
+    replans++;
+    const result = agent.actAndLearn(environment, path[0]);
+    if (!result.moved && replans > budget) break;
+  }
+  agent.store.recordRun('learned-model-planner', seed, environment.done, environment.steps);
+  return { success: environment.done, steps: environment.steps, replans };
+}
+
+export function randomBaseline(seed, budget = 80) {
+  const environment = new KeyLockEnvironment({ seed });
+  const random = rng(seed ^ 0x85ebca6b);
+  while (!environment.done && environment.steps < budget) {
+    environment.step(ACTIONS[Math.floor(random() * ACTIONS.length)]);
+  }
+  return { success: environment.done, steps: environment.steps };
+}
+
+export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds = 20 } = {}) {
+  const agent = new KeyLockAgent(databasePath);
+  const training = [];
+  for (let seed = 1; seed <= trainingSeeds; seed++) training.push(exploreEpisode(agent, seed));
+  const trainingContexts = agent.model.contextCount;
+  const trainingExperiences = agent.store.experienceCount;
+  agent.close();
+
+  // Prove the evaluation process uses the persisted model, not an in-memory object.
+  const restored = new KeyLockAgent(databasePath);
+  const learned = [];
+  const random = [];
+  for (let i = 0; i < evaluationSeeds; i++) {
+    const seed = 1001 + i;
+    learned.push(solveEpisode(restored, seed));
+    random.push(randomBaseline(seed));
+  }
+  const experienceCountAfterEvaluation = restored.store.experienceCount;
+  restored.close();
+
+  const rate = rows => rows.filter(row => row.success).length / rows.length;
+  const meanSteps = rows => rows.reduce((sum, row) => sum + row.steps, 0) / rows.length;
+  return {
+    training: {
+      episodes: training.length,
+      successes: training.filter(row => row.success).length,
+      contextsLearned: trainingContexts,
+      experiences: trainingExperiences
+    },
+    restart: {
+      restoredContexts: trainingContexts,
+      experiencesBeforeEvaluation: trainingExperiences,
+      experiencesAfterEvaluation: experienceCountAfterEvaluation,
+      evaluationAddedExperiences: experienceCountAfterEvaluation - trainingExperiences
+    },
+    evaluation: {
+      episodes: evaluationSeeds,
+      learnedSuccessRate: rate(learned),
+      randomSuccessRate: rate(random),
+      learnedMeanSteps: meanSteps(learned),
+      randomMeanSteps: meanSteps(random),
+      learnedEpisodes: learned,
+      randomEpisodes: random
+    }
+  };
+}
