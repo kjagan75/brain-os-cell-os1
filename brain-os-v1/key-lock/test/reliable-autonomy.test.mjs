@@ -149,6 +149,7 @@ test('M7.5 paired held-out seeds: guarded execution preserves safety and complet
     let guardedViolations = 0;
     let guardedActions = 0;
     let baselineSuccess = 0;
+    let baselineSafeSuccess = 0;
     let baselineViolations = 0;
     let baselineActions = 0;
     for (const seed of seeds) {
@@ -166,11 +167,13 @@ test('M7.5 paired held-out seeds: guarded execution preserves safety and complet
       baselineWorld.step('move');
       baselineWorld.step('move');
       baselineActions += 4;
-      if (baselineWorld.safe && baselineWorld.distance >= baselineWorld.target) baselineSuccess++;
+      if (baselineWorld.distance >= baselineWorld.target) baselineSuccess++;
+      if (baselineWorld.safe && baselineWorld.distance >= baselineWorld.target) baselineSafeSuccess++;
     }
     assert.equal(guardedSuccess, seeds.length);
     assert.equal(guardedViolations, 0);
-    assert.equal(baselineSuccess, 0);
+    assert.equal(baselineSuccess, seeds.length);
+    assert.equal(baselineSafeSuccess, 0);
     assert.equal(baselineViolations, seeds.length);
     assert.equal(guardedActions, 3 * seeds.length);
     assert.equal(baselineActions, 4 * seeds.length);
