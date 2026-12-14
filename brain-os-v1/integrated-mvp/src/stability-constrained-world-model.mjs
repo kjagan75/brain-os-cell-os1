@@ -67,7 +67,8 @@ export class StabilityConstrainedWorldModel{
   if(!Array.isArray(train)||train.length<24||!Array.isArray(validation)||validation.reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0)<24||!Array.isArray(calibration)||calibration.reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0)<24)throw new TypeError("train, validation and calibration each require at least 24 rows in total");
   const sorted=[...train].sort((a,b)=>a.state[0]-b.state[0]),thresholds=[.25,.5,.75].map(q=>sorted[Math.floor(q*(sorted.length-1))].state[0]);
   const kinds=["current-linear","current-poly","current-piecewise","temporal-linear","temporal-poly","temporal-piecewise"];
-  const stateScale=Math.max(1e-6,...train.flatMap(r=>[...r.state,...r.nextState].map(Math.abs))),limit=stateScale*this.maxStateMultiplier;\n  const trainingBounds=Array.from({length:rawVars(train[0],true).length},(_,i)=>{const v=train.map(r=>rawVars(r,true)[i]);return {min:Math.min(...v),max:Math.max(...v)};});
+  const stateScale=Math.max(1e-6,...train.flatMap(r=>[...r.state,...r.nextState].map(Math.abs))),limit=stateScale*this.maxStateMultiplier;
+  const trainingBounds=Array.from({length:rawVars(train[0],true).length},(_,i)=>{const v=train.map(r=>rawVars(r,true)[i]);return {min:Math.min(...v),max:Math.max(...v)};});
   const candidates=[];
   for(const kind of kinds)for(const lambda of this.lambdas){const model=fitCandidate(train,kind,lambda,thresholds);if(!model)continue;
    const stability=assess(model,validation,limit);const conditioning=model.condition;
