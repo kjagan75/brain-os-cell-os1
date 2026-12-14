@@ -35,6 +35,12 @@ function pathToCommittedFrontier(agent, observation, grid, target) {
 export function goalDirectedFrontierAction(agent, observation) {
   agent.lastActionWasFrontier=false;
   agent.lastActionWasUnsupportedProbe=false;
+  // Before key acquisition, preserve M13's empirically stronger exploration
+  // policy. Goal-directed routing is only used for the post-key subgoal.
+  if (!observation.hasKey) {
+    agent.m14CommittedFrontier=null;
+    return agent.nextAction(observation);
+  }
   agent.store.rememberGrid(observation.seed,observation.grid);
   const grid=agent.store.loadMap(observation.seed);
   const committed=agent.m14CommittedFrontier;
