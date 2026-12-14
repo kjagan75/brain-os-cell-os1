@@ -89,11 +89,13 @@ export class StabilityConstrainedWorldModel{
   const overallSelected=[...scoredPool].sort((a,b)=>a.selectionDiagnostics.robustScore-b.selectionDiagnostics.robustScore||a.conditioning-b.conditioning)[0];
   // Fit a horizon-specialised selector: a predictor used for h8 should not be
   // forced to inherit the h1 winner when the validation evidence disagrees.
+  const bestCurrentBaseline=eligibleSorted.find(c=>c.kind.startsWith("current")),bestTemporalBaseline=eligibleSorted.find(c=>c.kind.startsWith("temporal"));
+  const horizonSelectionPool=[bestCurrentBaseline,bestTemporalBaseline,...(ensembleValidation.stable?[ensembleCandidate]:[])].filter(Boolean);
   const horizonSelections=Object.fromEntries(HORIZONS.map(h=>{
-   const best=[...selectionPool].sort((a,b)=>a.stability.byH[h].rmse-b.stability.byH[h].rmse||b.stability.byH[h].minStabilityMargin-a.stability.byH[h].minStabilityMargin)[0];
-   const ensembleRegret=Math.max(0,(ensembleCandidate.stability.byH[h].rmse-best.stability.byH[h].rmse)/Math.max(1e-9,best.stability.byH[h].rmse));
+   const best=[...horizonSelectionPool].sort((a,b)=>a.stability.byH[h].rmse-b.stability.byH[h].rmse||b.stability.byH[h].minStabilityMargin-a.stability.byH[h].minStabilityMargin)[0];
+   const ensembleRegret=ensembleValidation.stable?Math.max(0,(ensembleCandidate.stability.byH[h].rmse-best.stability.byH[h].rmse)/Math.max(1e-9,best.stability.byH[h].rmse)):Infinity;
    const ensembleMarginAdvantage=ensembleCandidate.stability.byH[h].minStabilityMargin-best.stability.byH[h].minStabilityMargin;
-   const useSaferEnsemble=best.kind!=="ensemble"&&ensembleMarginAdvantage>=.03&&ensembleRegret<=.05;
+   const useSaferEnsemble=ensembleValidation.stable&&best.kind!=="ensemble"&&ensembleMarginAdvantage>=.03&&ensembleRegret<=.05;
    const chosen=useSaferEnsemble?ensembleCandidate:best;
    const diagnostics={horizon:h,validationRmse:chosen.stability.byH[h].rmse,bestValidationRmse:best.stability.byH[h].rmse,horizonRegret:Math.max(0,(chosen.stability.byH[h].rmse-best.stability.byH[h].rmse)/Math.max(1e-9,best.stability.byH[h].rmse)),minStabilityMargin:chosen.stability.byH[h].minStabilityMargin,ensembleMarginAdvantage,ensembleRegret,saferEnsembleSelected:useSaferEnsemble};
    return [h,{...chosen,selectionDiagnostics:diagnostics}];
