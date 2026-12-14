@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { CognitiveLoopAgent } from '../src/cognitive-loop.mjs';
 import { GoalDirectedExecutor } from '../src/goal-executor.mjs';
 import { ResourceDeliveryEnvironment, exploreResourceDelivery } from '../src/resource-delivery.mjs';
+import { ResourceDeliveryTaskAdapter } from '../src/task-adapter.mjs';
 
 function withDatabase(run) {
   const dir = mkdtempSync(join(tmpdir(), 'brain-os-m36-'));
@@ -30,6 +31,7 @@ test('resource-delivery environment exposes the shared task observation/action c
   assert.equal(before.taskType, 'resource-delivery');
   assert.deepEqual(before.position, { x: 6, y: 6 });
   assert.equal(before.hasParcel, false);
+  assert.equal(Object.hasOwn(before, 'hasKey'), false);
   assert.deepEqual(before.legalActions, ['up', 'right', 'down', 'left']);
   const result = environment.step('left');
   assert.equal(result.moved, true);
@@ -49,7 +51,8 @@ test('same cognitive loop and SQLite memory learn, collect and deliver in the se
     const result = executor.execute(environment, {
       goalId: 'resource-delivery-9001',
       maxSteps: 80,
-      goalSpec: deliveryGoal
+      goalSpec: deliveryGoal,
+      taskAdapter: new ResourceDeliveryTaskAdapter()
     });
 
     assert.equal(result.status, 'completed');
@@ -71,4 +74,20 @@ test('resource-delivery task rejects invalid overlapping locations and unknown a
   }), /different cells/);
   const environment = new ResourceDeliveryEnvironment({ seed: 3 });
   assert.throws(() => environment.step('pickup'), /unknown action/);
+});
+
+test('resource task adapter maps domain state only at the planner boundary', () => {
+  const environment = new ResourceDeliveryEnvironment({ seed: 77 });
+  const adapter = new ResourceDeliveryTaskAdapter();
+  const domainObservation = adapter.observe(environment);
+  const plannerObservation = adapter.toPlannerObservation(domainObservation);
+  assert.equal(domainObservation.hasParcel, false);
+  assert.equal(Object.hasOwn(domainObservation, 'hasKey'), false);
+  assert.equal(plannerObservation.hasKey, false);
+  assert.deepEqual(adapter.progressState(domainObservation), {
+    position: { x: 6, y: 6 }, carrying: false, complete: false
+  });
+  const learningEnvironment = adapter.toLearningEnvironment(environment);
+  assert.equal(learningEnvironment.observe().hasKey, false);
+  assert.equal(Object.hasOwn(environment.observe(), 'hasKey'), false);
 });
