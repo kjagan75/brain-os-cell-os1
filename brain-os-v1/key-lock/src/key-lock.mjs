@@ -412,8 +412,8 @@ function stateKey(state) {
   return state.x + ',' + state.y + ',' + (state.hasKey ? 1 : 0);
 }
 
-export function exploreEpisode(agent, seed, budget = 180) {
-  const environment = new KeyLockEnvironment({ seed });
+export function exploreEpisode(agent, seed, budget = 180, mechanism = 'standard') {
+  const environment = new KeyLockEnvironment({ seed, mechanism });
   const random = rng(seed ^ 0x9e3779b9);
   while (!environment.done && environment.steps < budget) {
     const action = ACTIONS[Math.floor(random() * ACTIONS.length)];
@@ -423,8 +423,8 @@ export function exploreEpisode(agent, seed, budget = 180) {
   return { success: environment.done, steps: environment.steps };
 }
 
-export function solveEpisode(agent, seed, budget = 80) {
-  const environment = new KeyLockEnvironment({ seed });
+export function solveEpisode(agent, seed, budget = 80, mechanism = 'standard') {
+  const environment = new KeyLockEnvironment({ seed, mechanism });
   let replans = 0;
   while (!environment.done && environment.steps < budget) {
     const observation = environment.observe();
@@ -560,8 +560,8 @@ export function greedyGoalBaseline(seed, budget = 80) {
 // Full-information BFS oracle: sees the complete grid and is given the key-before-door
 // transition rule. It is a conventional optimal-path reference, not a fair-information
 // learner baseline. Its privilege is stated explicitly in every benchmark report.
-export function shortestPathBaseline(seed, budget = 80) {
-  const environment = new KeyLockEnvironment({ seed });
+export function shortestPathBaseline(seed, budget = 80, mechanism = 'standard') {
+  const environment = new KeyLockEnvironment({ seed, mechanism });
   const observation = environment.observe();
   const start = { ...observation.position, hasKey: observation.hasKey, path: [] };
   const queue = [start];
@@ -579,10 +579,21 @@ export function shortestPathBaseline(seed, budget = 80) {
       const y = current.y + dy;
       if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
       const tile = observation.grid[y][x];
-      if (tile === '#' || (tile === 'D' && !current.hasKey)) continue;
+      const canEnter = candidate => candidate !== '#' && !(candidate === 'D' && !current.hasKey);
+      if (!canEnter(tile)) continue;
+      let nextX = x;
+      let nextY = y;
+      let landedTile = tile;
+      if (tile === '>') {
+        const pushedX = x + 1;
+        if (pushedX < SIZE && canEnter(observation.grid[y][pushedX])) {
+          nextX = pushedX;
+          landedTile = observation.grid[y][pushedX];
+        }
+      }
       const next = {
-        x, y,
-        hasKey: current.hasKey || tile === 'K',
+        x: nextX, y: nextY,
+        hasKey: current.hasKey || tile === 'K' || landedTile === 'K',
         path: [...current.path, action]
       };
       const key = stateKey(next);
