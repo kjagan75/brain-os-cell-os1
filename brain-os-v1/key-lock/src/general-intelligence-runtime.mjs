@@ -10,7 +10,7 @@ const encode = value => JSON.stringify(stable(value));
  * guarded executor and M6 shared knowledge store. No LLM is used for control.
  */
 export class GeneralIntelligenceRuntime {
-  constructor({ kernel, knowledge, reliableAutonomy, engine, representationDiscovery = null, semanticIntelligence = null }) {
+  constructor({ kernel, knowledge, reliableAutonomy, engine, representationDiscovery = null, semanticIntelligence = null, closedLoopLearning = null }) {
     if (!kernel?.db || knowledge?.db !== kernel.db || reliableAutonomy?.db !== kernel.db) {
       throw new TypeError('M8 requires kernel, M6 knowledge and M7 executor sharing one SQLite database');
     }
@@ -30,6 +30,10 @@ export class GeneralIntelligenceRuntime {
     this.engine = engine;
     this.representationDiscovery = representationDiscovery;
     this.semanticIntelligence = semanticIntelligence;
+    if (closedLoopLearning && closedLoopLearning.db !== kernel.db) {
+      throw new TypeError('M11 closed-loop learning must share the existing SQLite database');
+    }
+    this.closedLoopLearning = closedLoopLearning;
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS m8_task_submissions (
         request_id TEXT PRIMARY KEY, task_id TEXT NOT NULL, goal TEXT NOT NULL,
@@ -134,12 +138,18 @@ export class GeneralIntelligenceRuntime {
       decisionTrace: decisions,
       representationDiscovery: this.representationDiscovery?.summary(task.taskId) ?? null,
       semanticIntelligence: this.semanticIntelligence?.summary(task.taskId) ?? null,
+      closedLoopLearning: this.closedLoopLearning?.summary(task.taskId) ?? null,
       explanation: this.explain(task, execution, sourceTasks, transferredEffects.length)
     };
     this.db.prepare(`UPDATE m8_task_submissions SET status=?, report_json=?,
       updated_at=CURRENT_TIMESTAMP WHERE request_id=?`)
       .run(report.status, encode(report), task.requestId);
     return report;
+  }
+
+  recordPairedEvaluation(evaluation) {
+    if (!this.closedLoopLearning) throw new Error('M11 closed-loop learning is not configured');
+    return this.closedLoopLearning.recordPairedTrial(evaluation);
   }
 
   explain(task, execution, sourceTasks, transferredEffects) {
