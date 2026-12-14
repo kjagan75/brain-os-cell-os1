@@ -27,7 +27,7 @@ Two disjoint modes are provided:
 - **Development mode:** namespace starts at 8,000,000. Use only to diagnose and tune.
 - **Confirmation mode:** namespace starts at 11,000,000. Do not run until model family, regularisation, stability thresholds and calibration method are frozen.
 
-Each mode has 24 folds per family, 4 training seeds, 2 validation seeds, 2 calibration seeds and 4 paired evaluation seeds per fold (96 per family). The three families remain delayed-memory, threshold-switch and mixed-dynamics. Confirmation seeds are never used for selection. The same confirmation seeds are evaluated in-domain and shifted.
+Each mode has 24 folds per family, 4 training seeds, 2 validation seeds, 2 calibration seeds and 4 paired evaluation seeds per fold (96 per family). Validation and calibration episodes include both in-domain and the explicitly defined synthetic shift variants for each development seed; confirmation seeds are never used to fit, calibrate or select. The three families remain delayed-memory, threshold-switch and mixed-dynamics. Confirmation seeds are never used for selection. The same confirmation seeds are evaluated in-domain and shifted.
 
 ## Confirmation acceptance gates
 
