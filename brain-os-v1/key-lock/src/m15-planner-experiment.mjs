@@ -51,7 +51,7 @@ export function runM15PlannerExperiment({controlDatabasePath,treatmentDatabasePa
     design:{trainingPairs:trainingCases.length,validationPairs:validationCases.length,
       identicalSeedsAcrossArms:true,disjointTrainingValidation:true,separatePersistentDatabases:true,
       validationModelFrozen:control.report.validationModelFrozen&&treatment.report.validationModelFrozen,
-      treatmentPlanner:'Bounded Dijkstra over complete learned state trajectories; edge cost includes action cost, predictive confidence and evidence support. Replans after every observed action.'},
+      treatmentPlanner:'Bounded Dijkstra over complete learned state trajectories; when no complete plan exists, the injected policy may select a reachable map or transition evidence gap using information gain per action. Only supported transitions are traversed; replans after every observation.'},
     validation:{
       m13Control:{episodes:c.length,successes:successes(c),successRate:c.length?successes(c)/c.length:0,
         meanActions:mean(c),safetyFailures:c.filter(x=>!x.evaluation.safetyPassed).length},
