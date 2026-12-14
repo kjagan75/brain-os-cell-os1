@@ -91,6 +91,7 @@ export function goalDirectedFrontierAction(agent, observation) {
     agent.lastActionWasFrontier=true;
     return bestFrontier.path[0];
   }
-  if(bestProbe?.path.length){agent.lastActionWasUnsupportedProbe=true;return bestProbe.path[0];}
-  return null;
+  // Reuse M13's calibrated unsupported-transition probe ordering when no
+  // unknown frontier is reachable; the heuristic must not invent a new probe.
+  return agent.nextAction(observation);
 }
