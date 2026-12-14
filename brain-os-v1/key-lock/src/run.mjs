@@ -25,6 +25,7 @@ const resources = {
 };
 console.log(JSON.stringify({
   experiment: 'BRAIN-OS integrated Key-Lock learning, prediction, planning and SQLite restart',
+  sourceCommit: process.env.BRAIN_OS_SOURCE_COMMIT ?? null,
   databasePath,
   resources,
   report
