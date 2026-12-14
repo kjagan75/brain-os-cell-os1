@@ -15,6 +15,7 @@
     "demo:m11": "node src/m11-demo.mjs",
     "demo:m12": "node src/m12-demo.mjs",
     "demo:m13": "node src/m13-demo.mjs",
-    "demo:m15": "node src/m15-demo.mjs"
+    "demo:m15": "node src/m15-demo.mjs",
+    "demo:m15.1": "node src/m15-1-diagnostic-demo.mjs"
   }
 }
