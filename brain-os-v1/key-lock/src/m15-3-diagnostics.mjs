@@ -14,6 +14,8 @@ export function createM153EpisodeDiagnostics() {
     targetDistanceIncreases: 0,
     targetDistanceUnchanged: 0,
     targetDistanceMeasured: 0,
+    targetSwitches: 0,
+    lastCoverageTarget: null,
     observedTiles: new Set(),
     visitedPositions: new Set()
   };
@@ -25,6 +27,11 @@ export function recordM153PlanningStep(diagnostics, agent, observation, result) 
     throw new TypeError('M15.3 telemetry requires an observation and completed step');
   const target = agent?.m15LastPlan?.coverageTarget;
   let source = 'fallback';
+  if(target && Number.isFinite(target.x) && Number.isFinite(target.y)) {
+    const previous=diagnostics.lastCoverageTarget;
+    if(previous && (previous.kind!==target.kind||previous.x!==target.x||previous.y!==target.y)) diagnostics.targetSwitches++;
+    diagnostics.lastCoverageTarget={kind:target.kind,x:target.x,y:target.y};
+  } else diagnostics.lastCoverageTarget=null;
   if (agent?.lastActionWasFrontier) source = 'map-frontier-probe';
   else if (agent?.lastActionWasUnsupportedProbe) source = 'transition-evidence-probe';
   else if (target?.kind === 'map-frontier') source = 'map-frontier-transit';
