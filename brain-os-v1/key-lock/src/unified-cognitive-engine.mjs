@@ -5,13 +5,14 @@ import { KeyLockTaskAdapter } from './task-adapter.mjs';
  * legacy spatial/discrete routes remain available during migration.
  */
 export class UnifiedCognitiveEngine {
-  constructor({ spatialAgent, discreteAgent, generalKernel = null }) {
+  constructor({ spatialAgent, discreteAgent, generalKernel = null, autonomousSolver = null }) {
     if (!spatialAgent || !discreteAgent) {
       throw new TypeError('UnifiedCognitiveEngine requires spatialAgent and discreteAgent');
     }
     this.spatialAgent = spatialAgent;
     this.discreteAgent = discreteAgent;
     this.generalKernel = generalKernel;
+    this.autonomousSolver = autonomousSolver;
   }
 
   cycle(environment, { adapter = new KeyLockTaskAdapter() } = {}) {
@@ -33,6 +34,11 @@ export class UnifiedCognitiveEngine {
       observation: result.observation ?? result.observed ?? observation,
       outcome: result.observed ?? result.observation ?? null
     };
+  }
+
+  runAutonomousGoal(environment, adapter, options) {
+    if (!this.autonomousSolver) throw new Error('autonomousSolver is required for autonomous goal execution');
+    return this.autonomousSolver.run(environment, adapter, options);
   }
 
   executeGeneralGoal(environment, adapter, options) {
