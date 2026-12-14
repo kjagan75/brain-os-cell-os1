@@ -8,15 +8,19 @@ const KEY_LOCK_GOAL_SPEC_DEFINITION = {
   ]
 };
 
+const UNSAFE_PATH_SEGMENTS = new Set(['__proto__', 'prototype', 'constructor']);
+
 function readPath(value, path) {
   return path.split('.').reduce((current, key) =>
     current !== null && current !== undefined ? current[key] : undefined, value);
 }
 
 function validateCondition(condition, label) {
-  if (!condition || typeof condition.path !== 'string' ||
-      !/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(condition.path) ||
-      !Object.hasOwn(condition, 'equals')) {
+  const validSyntax = typeof condition?.path === 'string' &&
+    /^[A-Za-z_$][\\w$]*(\\.[A-Za-z_$][\\w$]*)*$/.test(condition.path);
+  const safeSegments = validSyntax &&
+    condition.path.split('.').every(segment => !UNSAFE_PATH_SEGMENTS.has(segment));
+  if (!condition || !safeSegments || !Object.hasOwn(condition, 'equals')) {
     throw new TypeError(label + ' must contain a safe property path and an equals value');
   }
 }
