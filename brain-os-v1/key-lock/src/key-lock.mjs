@@ -19,20 +19,23 @@ function rng(seed) {
 export function createKeyLockLayout(seed) {
   const random = rng(seed);
   const grid = Array.from({ length: SIZE }, () => Array(SIZE).fill('#'));
-  // A guaranteed corridor forces the agent to acquire the key before the door.
+  // A guaranteed corridor forces the agent to acquire a variably placed key
+  // before reaching a door whose location also varies between generated layouts.
   for (let x = 0; x < SIZE; x++) grid[SIZE - 1][x] = '.';
   for (let y = 0; y < SIZE; y++) grid[y][SIZE - 1] = '.';
   for (let x = 0; x < SIZE; x++) grid[3][x] = '.';
   for (let y = 1; y <= 3; y++) grid[y][0] = '.';
-  // Seeded side passages create distinct layouts without breaking solvability.
+  // Seeded side passages create distinct maps without breaking solvability.
   for (let y = 1; y < SIZE - 1; y++) {
     for (let x = 1; x < SIZE - 1; x++) {
       if (random() < 0.22) grid[y][x] = '.';
     }
   }
-  grid[SIZE - 1][SIZE - 1] = 'K';
-  grid[1][0] = 'D';
-  grid[0][0] = 'G';
+  const keyX = 1 + Math.floor(random() * (SIZE - 1));
+  const doorY = 1 + Math.floor(random() * 3);
+  grid[SIZE - 1][keyX] = 'K';
+  grid[doorY][0] = 'D';
+  grid[doorY - 1][0] = 'G';
   return grid.map(row => row.join(''));
 }
 
@@ -43,6 +46,15 @@ export class KeyLockEnvironment {
     }
     this.seed = seed;
     this.grid = grid.map(row => [...row]);
+    const findTile = tile => {
+      for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) if (this.grid[y][x] === tile) return { x, y };
+      }
+      throw new Error('Key-Lock layout is missing tile ' + tile);
+    };
+    this.goal = findTile('G');
+    findTile('K');
+    findTile('D');
     this.position = { x: 0, y: SIZE - 1 };
     this.hasKey = false;
     this.done = false;
@@ -54,7 +66,7 @@ export class KeyLockEnvironment {
       seed: this.seed,
       position: { ...this.position },
       hasKey: this.hasKey,
-      goal: { x: 0, y: 0 },
+      goal: { ...this.goal },
       grid: this.grid.map(row => row.join('')),
       legalActions: [...ACTIONS],
       step: this.steps,
@@ -294,7 +306,12 @@ export function solveEpisode(agent, seed, budget = 80) {
     if (!result.moved && replans > budget) break;
   }
   agent.store.recordRun('learned-model-planner', seed, environment.done, environment.steps);
-  return { success: environment.done, steps: environment.steps, replans };
+  return {
+    success: environment.done,
+    steps: environment.steps,
+    replans,
+    stopReason: environment.done ? 'goal-reached' : 'no-supported-plan-or-budget-exhausted'
+  };
 }
 
 export function randomBaseline(seed, budget = 80) {
@@ -304,6 +321,62 @@ export function randomBaseline(seed, budget = 80) {
     environment.step(ACTIONS[Math.floor(random() * ACTIONS.length)]);
   }
   return { success: environment.done, steps: environment.steps };
+}
+
+export function evaluateFrozenModel(agent, seeds = 2001, episodes = 20, budget = 80) {
+  let samples = 0;
+  let supported = 0;
+  let correct = 0;
+  let confidenceSum = 0;
+  let supportSum = 0;
+  const bins = Array.from({ length: 10 }, () => ({ count: 0, confidence: 0, correct: 0 }));
+  for (let i = 0; i < episodes; i++) {
+    const seed = seeds + i;
+    const environment = new KeyLockEnvironment({ seed });
+    const random = rng(seed ^ 0xc2b2ae35);
+    while (!environment.done && environment.steps < budget) {
+      const observation = environment.observe();
+      const action = ACTIONS[Math.floor(random() * ACTIONS.length)];
+      const targetTile = targetAt(observation, action);
+      const prediction = agent.model.predict({ targetTile, hasKey: observation.hasKey, action });
+      const result = environment.step(action);
+      samples++;
+      if (prediction?.supported) {
+        supported++;
+        const isCorrect = prediction.moved === result.moved &&
+          prediction.nextHasKey === result.observation.hasKey;
+        if (isCorrect) correct++;
+        confidenceSum += prediction.confidence;
+        supportSum += prediction.support;
+        const binIndex = Math.min(9, Math.floor(prediction.confidence * 10));
+        bins[binIndex].count++;
+        bins[binIndex].confidence += prediction.confidence;
+        bins[binIndex].correct += isCorrect ? 1 : 0;
+      }
+    }
+  }
+  const calibrationError = bins.reduce((sum, bin) => {
+    if (!bin.count) return sum;
+    const accuracy = bin.correct / bin.count;
+    const confidence = bin.confidence / bin.count;
+    return sum + (bin.count / Math.max(1, supported)) * Math.abs(accuracy - confidence);
+  }, 0);
+  return {
+    samples,
+    supported,
+    unsupported: samples - supported,
+    supportCoverage: samples ? supported / samples : 0,
+    supportedAccuracy: supported ? correct / supported : null,
+    meanConfidence: supported ? confidenceSum / supported : null,
+    expectedCalibrationError: calibrationError,
+    meanSupport: supported ? supportSum / supported : null,
+    bins: bins.map((bin, index) => ({
+      lower: index / 10, upper: (index + 1) / 10,
+      count: bin.count,
+      accuracy: bin.count ? bin.correct / bin.count : null,
+      confidence: bin.count ? bin.confidence / bin.count : null
+    })).filter(bin => bin.count > 0)
+  };
 }
 
 // Conventional reactive baseline: reduce Manhattan distance to the goal without
@@ -331,6 +404,8 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
 
   // Prove the evaluation process uses the persisted model, not an in-memory object.
   const restored = new KeyLockAgent(databasePath);
+  // Frozen-model calibration/support evaluation uses disjoint seeds and does not update the model.
+  const uncertainty = evaluateFrozenModel(restored, 2001, 20, 80);
   const learned = [];
   const random = [];
   const greedy = [];
@@ -358,6 +433,7 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
       experiencesAfterEvaluation: experienceCountAfterEvaluation,
       evaluationAddedExperiences: experienceCountAfterEvaluation - trainingExperiences
     },
+    uncertainty,
     evaluation: {
       episodes: evaluationSeeds,
       learnedSuccessRate: rate(learned),
