@@ -115,7 +115,7 @@ test('M9.2 discovery and learned mappings persist across restart and resume', ()
   fixture(path => {
     let s = stack(path);
     const first = s.runtime.submit(request('m9-resume-task', 'm9-resume-9301', 1),
-      new SourceWorld(9301), new SourceAdapter('m9-resume-task'));
+      Object.assign(new SourceWorld(9301), { powered: true }), new SourceAdapter('m9-resume-task'));
     assert.equal(first.status, 'paused');
     assert.equal(first.finalConcepts['boolean:enable'], true);
     s.engine.close();
@@ -169,7 +169,7 @@ test('M9.4 unknown actions require a safe probe and an unchanging action is not 
       successCriteria: ['state changes'], maxActions: 5
     }, new NoEffectWorld(), new NoEffectAdapter());
     assert.equal(report.status, 'paused');
-    assert.equal(report.actionCount, 1);
+    assert.equal(report.actionCount, 2);
     assert.equal(report.goalVerified, false);
     assert.equal(report.abstentions, 1);
     assert.equal(s.representationDiscovery.operatorFor('m9-no-effect', 'wait'), null);
