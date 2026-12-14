@@ -47,7 +47,7 @@ export function createKeyLockLayout(seed, mechanism = 'standard') {
 }
 
 export class KeyLockEnvironment {
-  constructor({ seed, grid = createKeyLockLayout(seed), visibilityRadius = null, mechanism = 'standard' }) {
+  constructor({ seed, mechanism = 'standard', grid = createKeyLockLayout(seed, mechanism), visibilityRadius = null }) {
     if (!Array.isArray(grid) || grid.length !== SIZE || grid.some(row => row.length !== SIZE)) {
       throw new TypeError('Key-Lock grid must be a 7x7 array of strings');
     }
@@ -449,6 +449,23 @@ export function solveEpisode(agent, seed, budget = 80, mechanism = 'standard') {
   };
 }
 
+export function solveFrozenEpisode(agent, seed, budget = 100, mechanism = 'standard') {
+  const environment = new KeyLockEnvironment({ seed, mechanism });
+  let replans = 0;
+  while (!environment.done && environment.steps < budget) {
+    const path = agent.plan(environment.observe());
+    if (!path?.length) break;
+    replans++;
+    environment.step(path[0]);
+  }
+  return {
+    success: environment.done,
+    steps: environment.steps,
+    replans,
+    stopReason: environment.done ? 'goal-reached' : 'no-supported-plan-or-budget-exhausted'
+  };
+}
+
 export function solvePartialEpisode(agent, seed, budget = 180, visibilityRadius = 1) {
   const environment = new KeyLockEnvironment({ seed, visibilityRadius });
   let actionsTaken = 0;
@@ -699,7 +716,7 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
   const changedMechanismOracle = [];
   for (let i = 0; i < evaluationSeeds; i++) {
     const seed = 6001 + i;
-    changedMechanism.push(solveEpisode(adapted, seed, 100, 'conveyor'));
+    changedMechanism.push(solveFrozenEpisode(adapted, seed, 100, 'conveyor'));
     changedMechanismOracle.push(shortestPathBaseline(seed, 100, 'conveyor'));
   }
   const experienceCountAfterEvaluation = adapted.store.experienceCount;
@@ -732,6 +749,7 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
     changedMechanism: {
       mechanism: 'conveyor: entering > pushes the agent one additional cell to the right when traversable',
       adaptationEpisodes: conveyorAdaptation.length,
+      adaptationInteractions: conveyorAdaptation.length * 3,
       learnedRightwardDisplacement: conveyorAdaptation[conveyorAdaptation.length - 1]?.observedDisplacement ?? null,
       evaluation: changedMechanism,
       successRate: rate(changedMechanism),
