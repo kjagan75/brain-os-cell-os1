@@ -11,6 +11,7 @@
     "demo": "node src/run.mjs",
     "demo:m8": "node src/m8-demo.mjs",
     "demo:m9": "node src/m9-demo.mjs",
-    "demo:m10": "node src/m10-demo.mjs"
+    "demo:m10": "node src/m10-demo.mjs",
+    "demo:m11": "node src/m11-demo.mjs"
   }
 }
