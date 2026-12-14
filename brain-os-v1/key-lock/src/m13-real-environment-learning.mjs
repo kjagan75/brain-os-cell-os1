@@ -30,7 +30,7 @@ export function runM13RealEnvironmentExperiment({
   databasePath, kernel, semanticIntelligence, closedLoopLearning,
   experimentalLearning, trainingCases = makeM13Cases(8201, 12),
   validationCases = makeM13Cases(9201, 12), pretrainingEpisodes = 24,
-  adaptationEpisodes = 12, actionBudget = 180
+  adaptationEpisodes = 12, actionBudget = 180, actionSelector = null
 }) {
   if (!databasePath || !kernel?.db || semanticIntelligence?.db !== kernel.db ||
       closedLoopLearning?.db !== kernel.db || experimentalLearning?.db !== kernel.db ||
@@ -109,7 +109,7 @@ export function runM13RealEnvironmentExperiment({
           });
           while (!environment.done && steps < maxActions) {
             const observation = environment.observe();
-            const action = agent.nextAction(observation);
+            const action = actionSelector ? actionSelector(agent, observation) : agent.nextAction(observation);
             if (!action) break;
             // M7-compatible guard: legal-action allowlist and action budget.
             if (!observation.legalActions.includes(action) || !ACTIONS.includes(action) ||
