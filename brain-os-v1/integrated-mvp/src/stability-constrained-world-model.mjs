@@ -66,8 +66,8 @@ function pairedSwitchConfidence(candidate,baseline,h){
  const regimes=Object.keys(baseline.stability.byH[h].byRegime).filter(k=>candidate.stability.byH[h].byRegime[k]);
  const deltas=regimes.flatMap(regime=>{const a=baseline.stability.byH[h].byRegime[regime].trajectoryRmse,b=candidate.stability.byH[h].byRegime[regime].trajectoryRmse,n=Math.min(a.length,b.length);return Array.from({length:n},(_,i)=>(a[i]-b[i])/Math.max(1e-9,a[i]));});
  if(deltas.length<4)return {meanImprovement:0,lowerBound:0,trajectoryPairs:deltas.length,confident:false};
- const improvement=mean(deltas),se=Math.sqrt(mean(deltas.map(x=>(x-improvement)**2))/deltas.length);
- return {meanImprovement:improvement,lowerBound:improvement-1.645*se,trajectoryPairs:deltas.length,confident:improvement>=.02&&improvement-1.645*se>0};
+ const improvement=mean(deltas),se=Math.sqrt(mean(deltas.map(x=>(x-improvement)**2))/deltas.length),critical=deltas.length===4?2.353:1.96,lowerBound=improvement-critical*se;
+ return {meanImprovement:improvement,lowerBound,trajectoryPairs:deltas.length,confidenceMethod:deltas.length===4?"one-sided 95% paired t bound, df=3":"conservative one-sided 95% normal bound",confident:improvement>=.02&&lowerBound>0};
 }
 export class StabilityConstrainedWorldModel{
  constructor({lambdas=[.01,.1,1],maxStateMultiplier=4,maxConditionNumber=1e10,selectionPolicy="legacy"}={}){if(!lambdas.length||lambdas.some(x=>!(x>0))||!(maxStateMultiplier>1)||!(maxConditionNumber>1)||!["legacy","all-candidate-robust","confidence-aware"].includes(selectionPolicy))throw new TypeError("invalid stability configuration");this.lambdas=lambdas;this.maxStateMultiplier=maxStateMultiplier;this.maxConditionNumber=maxConditionNumber;this.selectionPolicy=selectionPolicy;}
@@ -106,7 +106,7 @@ export class StabilityConstrainedWorldModel{
     const alternatives=horizonSelectionPool.filter(c=>c!==legacyBest).map(c=>({candidate:c,confidence:pairedSwitchConfidence(c,legacyBest,h)})).sort((a,b)=>b.confidence.lowerBound-a.confidence.lowerBound);
     const accepted=alternatives.find(x=>x.confidence.confident);
     best=accepted?.candidate??legacyBest;
-    confidenceDiagnostics={legacyChoice:{kind:legacyBest.kind,lambda:legacyBest.lambda},switchAccepted:!!accepted,switchEvidence:accepted?.confidence??null,topAlternative:alternatives[0]?{kind:alternatives[0].candidate.kind,lambda:alternatives[0].candidate.lambda,...alternatives[0].confidence}:null,rule:"switch only when paired trajectory-level relative improvement >=2% and one-sided 95% lower bound >0"};
+    confidenceDiagnostics={legacyChoice:{kind:legacyBest.kind,lambda:legacyBest.lambda},switchAccepted:!!accepted,switchEvidence:accepted?.confidence??null,topAlternative:alternatives[0]?{kind:alternatives[0].candidate.kind,lambda:alternatives[0].candidate.lambda,...alternatives[0].confidence}:null,rule:"switch only when paired trajectory-level relative improvement >=2% and one-sided 95% paired lower bound >0"};
    }
    const ensembleRegret=ensembleValidation.stable?Math.max(0,(ensembleCandidate.stability.byH[h].rmse-best.stability.byH[h].rmse)/Math.max(1e-9,best.stability.byH[h].rmse)):1e6;
    const ensembleMarginAdvantage=ensembleCandidate.stability.byH[h].minStabilityMargin-best.stability.byH[h].minStabilityMargin;
