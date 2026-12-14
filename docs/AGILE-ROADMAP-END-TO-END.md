@@ -1,14 +1,14 @@
 # BRAIN-OS Agile Roadmap — End-to-End First
 
-Status: active delivery plan, updated 2026-12-13. All three E2E-10.3 experimental modules are implemented and have passed their pilot empirical gates. Latest 200-seed policy validation is recorded in `RESULTS-E2E-10.3-PILOT.md`.
-Current integration point: PR #132, branch `brain-os-e2e-10-3-calibration-missingness`.
-Baseline: E2E-10 v0.1 and E2E-10.2 are frozen historical evidence. Do not rewrite or duplicate them.
+Status: active delivery plan, updated 2026-12-13. Sprint 0 is complete: PR #134 was merged to main at dbfe9019b064be7f3d26e0fe8cc183470c5b1054; fresh BRAIN-OS CI and E2E research validation both passed. Sprint 1 first implementation is on branch sprint-1/integrated-learning-loop; exact-head BRAIN-OS CI #49082978151 and E2E Research Validation #49082978164 passed. The measured result and remaining Sprint 1 gaps are recorded in brain-os-v1/sprint1/SPRINT-1-IMPLEMENTATION.md. The earlier PR #132 references below are historical experiment records, not current integration status.
+Current integration point: sprint-1/integrated-learning-loop.
+Baseline: E2E-4 through E2E-10.3 are retained as the stable research baseline. E2E-10 v0.1 and E2E-10.2 remain frozen historical evidence; do not rewrite or duplicate them.
 
 ## Delivery principle
 
 Prefer one working end-to-end cognitive loop over many disconnected demonstrations. Reuse stable E2E-10 mechanisms and tests; add only the missing E2E-10.3 capabilities. Keep experiments isolated, reproducible, low-resource, and runnable locally on a normal home machine. Preserve failed runs and negative findings. No merge to the parent branch or main without explicit approval.
 
-## Sprint 0 — Close E2E-10.3 experimental gaps
+## Sprint 0 — Historical E2E-10.3 experimental closeout (completed by PR #134)
 
 ### Existing evidence / completed
 - E2E-10 v0.1 and E2E-10.2 benchmark, learner, synthetic worlds, intervention API, SQLite restart test, held-out evaluation and evidence remain the baseline.
@@ -68,6 +68,21 @@ Deliverables:
 
 Acceptance: the integrated loop works without manually stitching separate demos; held-out episodes are not used for learning; persistence is demonstrated by restart; results include baseline comparisons and uncertainty. Do not call this AGI.
 
+## Sprint 1.1 — Episodic memory informs prediction and planning (partial; validated on synthetic data)
+
+- Implemented distance-weighted residual correction from retrieved episodic transitions; candidate action scoring uses the memory-aware predictor.
+- Default retrieval gate is conservative and abstains outside close support.
+- Exact-head CI #49084012713 and E2E Research Validation #49084012697 passed; seven Sprint 1 tests and all eight historical E2E experiment suites passed.
+- Held-out result: model-only MAE 0.037276. Wide memory retrieval worsened it to 0.050091; medium retrieval to 0.042366. Tight default gate retrieved no held-out cases and preserved model-only error.
+- Two new goal targets were evaluated across 40 episodes. Memory and model-only policies made identical decisions; memory has not yet shown a transfer advantage.
+- This is new-goal transfer within the same dynamics, not changed-dynamics transfer. See `brain-os-v1/sprint1/SPRINT-1-IMPLEMENTATION.md` for full metrics and limitations.
+
+### Sprint 1.1 exit work still open
+- Improve similarity/retrieval and residual estimation; require non-inferiority on held-out predictions before widening the memory gate.
+- Show a memory-driven action change with better outcomes than model-only and equal-budget random policies.
+- Test changed dynamics and surface variables; integrate E004.1P semantic knowledge without a second semantic store.
+- Continue to keep this PR draft until the user reviews and explicitly approves any merge.
+
 ## Sprint 2 — Generalisation and transfer
 - Test the learned representation and predictive model on a new environment with changed surface variables and dynamics.
 - Measure zero-shot transfer, adaptation sample efficiency, forgetting and uncertainty-based abstention.
@@ -89,5 +104,37 @@ Acceptance: the integrated loop works without manually stitching separate demos;
 - Do not restart BRAIN-OS or replace the current stable E2E-10 baseline.
 - Do not duplicate existing causal learner, three-world simulator, intervention API, SQLite restart, seed audit, abstention, held-out evaluation or reporting. Extend/reuse them.
 - Do not claim open-world discovery, human-level intelligence, AGI, or real-world causal validity from bounded synthetic experiments.
-- Do not merge PR #132, PR #133, parent PRs, or change main without explicit approval.
-- Keep PR #133 documentation-only and stacked on PR #132; reconcile it after the roadmap is committed.
+- Do not merge the Sprint 1 feature branch without exact-head CI, evidence review and explicit user approval.
+- Keep Sprint 1 changes isolated until the end-to-end loop and restart evidence are reviewed.
+
+
+## Sprint 1.1.1 — Reliability-aware retrieval (in progress)
+- Existing episodic SQLite store and memory-informed action path are retained.
+- Implemented local residual-dispersion and effective-support reliability shrinkage; contradictory memories should exert less influence than mutually consistent memories.
+- Added a regression test for consistency-sensitive reliability; all Sprint 1 integration tests passed.
+- Exact-head BRAIN-OS CI #49085848091 and E2E Research Validation #49085848093 passed.
+- On the 100-transition held-out diagnostic (seed 9001), model-only MAE was 0.037276; reliability-aware memory MAE was 0.049790 (wide gate) and 0.049468 (medium gate). Tight gates abstained on all cases. Neither memory setting beat model-only.
+- Memory and model-only policies remained identical on all 40 paired new-goal episodes. The benefit gate remains failed; this is a useful negative result, not a performance improvement.
+- Disjoint calibration, frozen validation and untouched tests are now implemented and passed exact-head CI/E2E.
+- Final same-dynamics test: memory reduced prediction MAE from 0.081450 to 0.043700, but changed 107/700 policy actions and lost to model-only on all 20 paired episodes (mean paired outcome delta -0.005956; 95% interval [-0.008390, -0.003523]).
+- Changed dynamics: prediction MAE improved 4.9%, but memory-assisted policy lost to model-only on all 8 episodes where its action sequence differed (4 additional ties).
+- Alternate sensor mapping: prediction MAE worsened 2.9%; memory-assisted policy beat model-only on 2/12 episodes and lost on 9/12.
+- Therefore memory helps held-out prediction on the base distribution, but has not improved planning and is not robust to transfer. The next increment is action-level memory utility gating with a fresh calibration/validation/test split.
+- CPU/RAM, query cost and latency profiling remain open.
+- Do not retune on final test seeds. Do not mark the performance gate complete or merge without further evidence and explicit user approval.
+
+
+## Sprint 1.1.2 — Action-level memory utility gating (under validation)
+- Added an independent controller gate that evaluates memory-proposed actions using regret under the base dynamics model relative to the model-only action.
+- Threshold selection uses fresh calibration seeds, a disjoint validation split, and a frozen threshold before untouched paired tests.
+- Runner compares gated memory, ungated memory, model-only and equal-budget random; it also runs changed-dynamics and alternate-sensor stress splits.
+- This is a conservative action-safety/utility proxy, not yet a learned causal value function. The performance gate remains open until exact-head results show gated memory beats both model-only and random on untouched same-dynamics outcomes.
+- Preserve Sprint 1.1.1 negative-control evidence. Exact-head CI and E2E validation are required; PR #135 remains draft/unmerged pending explicit approval.
+
+
+### Sprint 1.1.2 evidence update
+- Exact-head BRAIN-OS CI #49088218276 passed, including Sprint 1 integration tests and full runner evidence.
+- The frozen action-regret threshold was 0. Same-dynamics gated memory equalled model-only (1.861250 mean goal improvement) and exceeded random (1.468666), but it rejected all 88 proposed memory action changes. Ungated memory was worse than model-only (1.847991 vs 1.861250; paired delta -0.013259, 95% interval [-0.017520, -0.008998]).
+- Changed-dynamics and alternate-sensor tests also selected the model-only fallback; ungated memory underperformed model-only on both.
+- Conclusion: the gate prevented harmful memory actions through complete abstention; it did not demonstrate useful memory-driven planning. Performance gate remains failed. The next research increment should learn a separate action-utility estimator from observed outcomes.
+- E2E Research Validation is still required on the final documentation head. PR #135 remains draft/unmerged.
