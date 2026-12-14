@@ -6,6 +6,9 @@ on:
       - 'brain-os-v1/integrated-mvp/src/competing-world-model.mjs'
       - 'brain-os-v1/integrated-mvp/test/phase-c7-2-*'
       - 'brain-os-v1/integrated-mvp/bench/phase-c7-2-*'
+      - 'brain-os-v1/integrated-mvp/src/adaptive-temporal-world-model.mjs'
+      - 'brain-os-v1/integrated-mvp/test/phase-c7-2-1-*'
+      - 'brain-os-v1/integrated-mvp/bench/phase-c7-2-1-*'
       - '.github/workflows/c7-2.yml'
   workflow_dispatch:
 permissions:
@@ -19,6 +22,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: C.7.2.1 temporal and piecewise model tests
+        run: node --test brain-os-v1/integrated-mvp/test/phase-c7-2-1-adaptive-temporal-world-model.test.mjs
+      - name: C.7.2.1 paired untouched-seed benchmark
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-1-temporal-diversity.mjs "$RUNNER_TEMP/c7-2-1-benchmark.json"
+      - name: C.7.2.1 independent integrity audit
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-1-audit.mjs "$RUNNER_TEMP/c7-2-1-benchmark.json"
       - name: C.7.2 competing-model tests
         run: node --test brain-os-v1/integrated-mvp/test/phase-c7-2-competing-world-model.test.mjs
       - name: C.7.2 held-out three-family benchmark
