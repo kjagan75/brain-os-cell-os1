@@ -92,7 +92,7 @@ export class StabilityConstrainedWorldModel{
   const bestCurrentBaseline=eligibleSorted.find(c=>c.kind.startsWith("current")),bestTemporalBaseline=eligibleSorted.find(c=>c.kind.startsWith("temporal"));
   const horizonSelectionPool=this.selectionPolicy==="all-candidate-robust"?[...eligible,...(ensembleValidation.stable?[ensembleCandidate]:[])]:[bestCurrentBaseline,bestTemporalBaseline,...(ensembleValidation.stable?[ensembleCandidate]:[])].filter(Boolean);
   const horizonSelections=Object.fromEntries(HORIZONS.map(h=>{
-   const rank=c=>{const rmseScore=c.stability.byH[h].rmse,margin=c.stability.byH[h].minStabilityMargin,marginDeficit=Math.max(0,.2-margin)/.2,conditionPenalty=this.selectionPolicy==="all-candidate-robust"?.002*Math.log10(Math.max(1,c.conditioning)):0;return rmseScore*(1+(this.selectionPolicy==="all-candidate-robust"?.25*marginDeficit:0))+conditionPenalty;};
+   const rank=c=>{const rmseScore=c.stability.byH[h].rmse,margin=c.stability.byH[h].minStabilityMargin,marginDeficit=Math.max(0,.2-margin)/.2,conditionPenalty=this.selectionPolicy==="all-candidate-robust" ? .002*Math.log10(Math.max(1,c.conditioning)):0;return rmseScore*(1+(this.selectionPolicy==="all-candidate-robust" ? .25*marginDeficit:0))+conditionPenalty;};
    const best=[...horizonSelectionPool].sort((a,b)=>rank(a)-rank(b)||b.stability.byH[h].minStabilityMargin-a.stability.byH[h].minStabilityMargin||a.conditioning-b.conditioning)[0];
    const ensembleRegret=ensembleValidation.stable?Math.max(0,(ensembleCandidate.stability.byH[h].rmse-best.stability.byH[h].rmse)/Math.max(1e-9,best.stability.byH[h].rmse)):1e6;
    const ensembleMarginAdvantage=ensembleCandidate.stability.byH[h].minStabilityMargin-best.stability.byH[h].minStabilityMargin;
