@@ -21,7 +21,7 @@ export function chooseCoverageProbe(agent,observation) {
   agent.store.rememberGrid(observation.seed,observation.grid);
   const grid=agent.store.loadMap(observation.seed);
   const start={x:observation.position.x,y:observation.position.y,
-    hasKey:Boolean(observation.hasKey),path:[]};
+    hasKey:Boolean(observation.hasKey),path:[],firstPrediction:null};
   const queue=[start],visited=new Set([key(start)]),candidates=[];
   let expanded=0,unknownMapEdges=0,missingTransitionEdges=0,conflictingEdges=0;
   for(let head=0;head<queue.length;head++){
@@ -33,7 +33,7 @@ export function chooseCoverageProbe(agent,observation) {
       if(tile==='?'){
         unknownMapEdges++;
         candidates.push({path,kind:'map-frontier',informationGain:1.0,
-          score:1.0/path.length,x,y,action});
+          score:1.0/path.length,x,y,action,firstPrediction:current.firstPrediction});
         continue;
       }
       if(tile==='#') continue;
@@ -41,7 +41,7 @@ export function chooseCoverageProbe(agent,observation) {
       if(!prediction){
         missingTransitionEdges++;
         candidates.push({path,kind:'missing-transition',informationGain:0.8,
-          score:0.8/path.length,x,y,action});
+          score:0.8/path.length,x,y,action,firstPrediction:current.firstPrediction});
         continue;
       }
       if(!prediction.supported){
@@ -50,14 +50,15 @@ export function chooseCoverageProbe(agent,observation) {
           const uncertainty=Math.max(0,Math.min(1,1-(prediction.confidence??0)));
           const gain=Math.max(0.05,uncertainty)*Math.min(1,2/Math.max(1,prediction.support??1));
           candidates.push({path,kind:'conflicting-transition',informationGain:gain,
-            score:gain/path.length,x,y,action});
+            score:gain/path.length,x,y,action,firstPrediction:current.firstPrediction});
         }
         continue;
       }
       if(!prediction.moved) continue;
       const nx=current.x+prediction.deltaX,ny=current.y+prediction.deltaY;
       if(nx<0||ny<0||nx>=SIZE||ny>=SIZE) continue;
-      const next={x:nx,y:ny,hasKey:Boolean(prediction.nextHasKey),path};
+      const next={x:nx,y:ny,hasKey:Boolean(prediction.nextHasKey),path,
+        firstPrediction:current.firstPrediction??{x:nx,y:ny,hasKey:Boolean(prediction.nextHasKey)}};
       const state=key(next);
       if(!visited.has(state)){visited.add(state);queue.push(next);}
     }
@@ -73,13 +74,25 @@ export function chooseCoverageProbe(agent,observation) {
 
 export function createM152ActionSelector(options={}) {
   const diagnostics={plans:0,completePlans:0,coverageSelections:0,
-    fallbackSelections:0,selectedKinds:{},coverageSearches:0,
+    fallbackSelections:0,selectedKinds:{},coverageSearches:0,predictionChecks:0,predictionMismatches:0,
     reachableStates:0,unknownMapEdges:0,missingTransitionEdges:0,conflictingEdges:0};
+  let previousPrediction=null,previousSeed=null;
   const selector=(agent,observation)=>{
+    agent.lastActionWasFrontier=false;
+    agent.lastActionWasUnsupportedProbe=false;
+    if(previousSeed!==null&&observation.seed!==previousSeed) previousPrediction=null;
+    previousSeed=observation.seed;
+    if(previousPrediction){
+      diagnostics.predictionChecks++;
+      if(observation.position.x!==previousPrediction.x||observation.position.y!==previousPrediction.y||
+         Boolean(observation.hasKey)!==previousPrediction.hasKey) diagnostics.predictionMismatches++;
+      previousPrediction=null;
+    }
     const plan=planRiskAware(agent,observation,options);
     diagnostics.plans++;
     if(plan.firstAction){
       diagnostics.completePlans++;
+      previousPrediction=plan.firstPrediction?.to??null;
       agent.m15LastPlan={actions:plan.actions,confidenceProduct:plan.confidenceProduct,
         expectedCost:plan.expectedCost,expandedStates:plan.expandedStates};
       return plan.firstAction;
@@ -91,6 +104,7 @@ export function createM152ActionSelector(options={}) {
     if(coverage.action){
       diagnostics.coverageSelections++;
       const kind=coverage.selected.kind;
+      previousPrediction=coverage.selected.path.length>1?coverage.selected.firstPrediction:null;
       diagnostics.selectedKinds[kind]=(diagnostics.selectedKinds[kind]??0)+1;
       agent.m15LastPlan={actions:[],stopReason:plan.stopReason,
         coverageTarget:{kind,x:coverage.selected.x,y:coverage.selected.y},
