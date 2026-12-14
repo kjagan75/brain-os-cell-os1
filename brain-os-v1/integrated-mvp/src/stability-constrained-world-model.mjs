@@ -80,7 +80,8 @@ export class StabilityConstrainedWorldModel{
   const eligibleSorted=[...eligible].sort((a,b)=>a.stability.multiHorizonScore-b.stability.multiHorizonScore);
   const ensembleMembers=eligibleSorted.slice(0,Math.min(3,eligibleSorted.length)),ensembleModel={predict:r=>r.state.map((_,j)=>mean(ensembleMembers.map(c=>c.model.predict(r)[j])))};
   const ensembleValidation=assess(ensembleModel,validation,limit);
-  const bestCurrent=eligibleSorted.find(c=>c.kind.startsWith("current"));\n  const selected=bestCurrent&&bestCurrent.stability.multiHorizonScore<=eligible[0].stability.multiHorizonScore*1.25?bestCurrent:ensembleValidation.stable&&ensembleValidation.multiHorizonScore<eligible[0].stability.multiHorizonScore?{kind:"ensemble",lambda:null,conditioning:Math.max(...ensembleMembers.map(c=>c.conditioning)),stability:ensembleValidation,model:ensembleModel}:eligible[0], calibrationMetrics={};
+  const bestCurrent=eligibleSorted.find(c=>c.kind.startsWith("current"));
+  const selected=bestCurrent&&bestCurrent.stability.multiHorizonScore<=eligible[0].stability.multiHorizonScore*1.25?bestCurrent:ensembleValidation.stable&&ensembleValidation.multiHorizonScore<eligible[0].stability.multiHorizonScore?{kind:"ensemble",lambda:null,conditioning:Math.max(...ensembleMembers.map(c=>c.conditioning)),stability:ensembleValidation,model:ensembleModel}:eligible[0], calibrationMetrics={};
   for(const h of HORIZONS){const residuals=[],risks=[];for(const rows of calibration){for(const s of sequenceStarts(rows,h)){const r=rollout(selected.model,s.start,s.actions,limit);if(!r.stable)continue;const pred=r.states[h-1],res=Math.sqrt(mean(pred.map((v,i)=>(v-s.truth[i])**2)));const innovation=s.index>0?rmse(selected.model.predict(rows[s.index-1]).map((v,j)=>v-rows[s.index].state[j])):0;const risk=this.risk(selected.model,s.start,r,limit,trainingBounds,innovation);residuals.push(res);risks.push(risk);}}
    calibrationMetrics[h]={residuals,risks};
   }
