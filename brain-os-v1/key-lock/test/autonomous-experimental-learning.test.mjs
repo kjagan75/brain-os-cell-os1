@@ -89,7 +89,7 @@ test('M12.2 rejects overlapping seeds, duplicate cases and malformed adapters be
 test('M12.3 resumes an interrupted experiment without rerunning completed arms', () => {
   setup(({ m12, proposalId }) => {
     const config = { experimentId: 'resume-me', taskId: 'delivery', proposalId,
-      trainingCases: [], validationCases: cases(100, 8) };
+      trainingCases: cases(1, 1), validationCases: cases(100, 8) };
     const broken = adapter({ failAt: 3 });
     assert.throws(() => m12.run({ ...config, adapter: broken }), /injected interruption/);
     assert.equal(m12.summary('resume-me').status, 'interrupted');
@@ -97,7 +97,7 @@ test('M12.3 resumes an interrupted experiment without rerunning completed arms',
     const resumed = adapter();
     const result = m12.run({ ...config, adapter: resumed });
     assert.equal(result.status, 'completed');
-    assert.equal(resumed.calls, 14);
+    assert.equal(resumed.calls, 16);
     assert.equal(before, 3);
     assert.equal(result.evaluation.metrics.validationPairs, 8);
   });
