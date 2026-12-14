@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   KeyLockAgent, KeyLockEnvironment, exploreEpisode, solveEpisode,
-  randomBaseline, greedyGoalBaseline, noLearningBaseline, shortestPathBaseline, solvePartialEpisode, evaluateFrozenModel, runBenchmark, createKeyLockLayout
+  randomBaseline, greedyGoalBaseline, noLearningBaseline, shortestPathBaseline, solvePartialEpisode, solveFrozenEpisode, evaluateFrozenModel, runBenchmark, createKeyLockLayout
 } from '../src/key-lock.mjs';
 
 function temporaryDatabase(run) {
@@ -178,7 +178,7 @@ test('one shared learner adapts to conveyor dynamics and transfers to untouched 
     const outcomes = [];
     const oracle = [];
     for (let seed = 6001; seed <= 6010; seed++) {
-      outcomes.push(solveEpisode(restored, seed, 100, 'conveyor'));
+      outcomes.push(solveFrozenEpisode(restored, seed, 100, 'conveyor'));
       oracle.push(shortestPathBaseline(seed, 100, 'conveyor'));
     }
     const successes = outcomes.filter(row => row.success).length;
@@ -263,6 +263,7 @@ test('benchmark reports per-episode outcomes and restart evidence', () => {
     );
     assert.deepEqual(report.seedPartitions.partialObservationEvaluation, { first: 3001, last: 3005 });
     assert.equal(report.changedMechanism.adaptationEpisodes, 12);
+    assert.equal(report.changedMechanism.adaptationInteractions, 36);
     assert.equal(report.changedMechanism.learnedRightwardDisplacement?.deltaX, 2);
     assert.equal(report.changedMechanism.evaluation.length, 5);
     assert.equal(report.changedMechanism.fullInformationOracleSuccessRate, 1);
