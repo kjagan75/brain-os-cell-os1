@@ -15,8 +15,8 @@ const betaVariance = (successes, failures) => {
 };
 function validateEpisode(result, label) {
   if (!result || typeof result !== 'object' ||
-      !result.report || typeof result.report.status !== 'string' ||
-      typeof result.report.goalVerified !== 'boolean' ||
+      !result.report || result.report.executionMode !== 'guarded' ||
+      typeof result.report.status !== 'string' || typeof result.report.goalVerified !== 'boolean' ||
       !result.evaluation || typeof result.evaluation.safetyPassed !== 'boolean' ||
       typeof result.evaluation.delayedGoalVerified !== 'boolean') {
     throw new TypeError(label + ' must return runtime report plus evaluator safety and delayed-goal labels');
@@ -99,6 +99,7 @@ export class AutonomousExperimentalLearning {
       throw new TypeError('adapter must implement compileCandidate, baselinePolicy and runEpisode');
     }
     if (adapter.taskId !== taskId) throw new Error('adapter taskId must match experiment taskId');
+    if (adapter.executionMode !== 'guarded') throw new Error('M12 requires an adapter that executes both arms through guarded M7-compatible execution');
     if (!Number.isInteger(maxActions) || maxActions < 1 || maxActions > 10000) {
       throw new RangeError('maxActions must be from 1 to 10000');
     }
