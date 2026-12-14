@@ -27,7 +27,8 @@ try {
       const success = policy.type === 'candidate' ? seed % 8 !== 3 : seed % 8 < 3;
       return {
         report: { executionMode: 'guarded', status: success ? 'completed' : 'paused', goalVerified: success },
-        evaluation: { safetyPassed: true, delayedGoalVerified: success, reward: success ? 1 : 0 }
+        evaluation: { safetyPassed: true, delayedGoalVerified: success,
+          reward: success ? (policy.type === 'candidate' ? 0.9 : 0.7) : (policy.type === 'candidate' ? 0.1 : 0.2) }
       };
     }
   };
