@@ -1,9 +1,9 @@
+import { GoalSpecification } from './goal-spec.mjs';
+
 /**
- * Goal-directed execution over the shared M3 cognitive loop.
- * Key-Lock's explicit task decomposition is:
- *   1. acquire-key
- *   2. reach-goal (door access is represented in the learned transition model)
- * Completion is accepted only from the environment's terminal state.
+ * Executes a declarative goal through the shared cognitive loop.
+ * Environments provide observations; the goal specification defines success
+ * and ordered subgoal completion without embedding task-specific branch logic.
  */
 export class GoalDirectedExecutor {
   constructor(cognitiveLoop) {
@@ -19,6 +19,11 @@ export class GoalDirectedExecutor {
         final_position_json TEXT,
         stop_reason TEXT,
         updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE TABLE IF NOT EXISTS goal_definitions (
+        goal_id TEXT PRIMARY KEY REFERENCES goal_runs(goal_id),
+        spec_json TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
       CREATE TABLE IF NOT EXISTS goal_progress (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -37,9 +42,14 @@ export class GoalDirectedExecutor {
         ON goal_progress(goal_id, step);
     `);
     this.getRun = this.db.prepare('SELECT * FROM goal_runs WHERE goal_id = ?');
+    this.getDefinition = this.db.prepare('SELECT spec_json FROM goal_definitions WHERE goal_id = ?');
     this.insertRun = this.db.prepare(`
       INSERT INTO goal_runs(goal_id, seed, status, active_subgoal, steps)
-      VALUES (?, ?, 'running', 'acquire-key', 0)
+      VALUES (?, ?, 'running', 'pending', 0)
+      ON CONFLICT(goal_id) DO NOTHING
+    `);
+    this.insertDefinition = this.db.prepare(`
+      INSERT INTO goal_definitions(goal_id, spec_json) VALUES (?, ?)
       ON CONFLICT(goal_id) DO NOTHING
     `);
     this.insertProgress = this.db.prepare(`
@@ -57,9 +67,11 @@ export class GoalDirectedExecutor {
   status(goalId) {
     const run = this.getRun.get(goalId);
     if (!run) return null;
+    const definition = this.getDefinition.get(goalId);
     return {
       goalId: run.goal_id, seed: run.seed, status: run.status,
       activeSubgoal: run.active_subgoal, steps: run.steps,
+      goalSpecification: definition ? JSON.parse(definition.spec_json) : null,
       finalPosition: run.final_position_json ? JSON.parse(run.final_position_json) : null,
       stopReason: run.stop_reason,
       progress: this.db.prepare(
@@ -72,34 +84,45 @@ export class GoalDirectedExecutor {
     };
   }
 
-  execute(environment, { goalId = `key-lock:${environment.seed}`, maxSteps = 80 } = {}) {
+  execute(environment, {
+    goalId = `key-lock:${environment.seed}`,
+    maxSteps = 80,
+    goalSpec = undefined
+  } = {}) {
+    const specification = goalSpec instanceof GoalSpecification
+      ? goalSpec : new GoalSpecification(goalSpec);
     this.insertRun.run(goalId, environment.seed);
     const existing = this.getRun.get(goalId);
     if (existing.seed !== environment.seed) {
       throw new Error('goalId is already associated with a different environment seed');
     }
+    this.insertDefinition.run(goalId, specification.serialized);
+    const savedDefinition = this.getDefinition.get(goalId);
+    if (savedDefinition.spec_json !== specification.serialized) {
+      throw new Error('goalId is already associated with a different goal specification');
+    }
     if (existing.status === 'completed') return this.status(goalId);
 
     let steps = existing.steps;
     let stopReason = null;
-    while (!environment.done && steps - existing.steps < maxSteps) {
-      const before = environment.observe();
-      const subgoal = before.hasKey ? 'reach-goal' : 'acquire-key';
+    let observation = environment.observe();
+    while (!specification.isComplete(observation) && steps - existing.steps < maxSteps) {
+      const subgoal = specification.activeSubgoal(observation);
       const result = this.cognitive.cycle(environment);
       if (!result.acted) {
         stopReason = result.stopReason ?? 'planner-stopped';
         this.insertProgress.run(
-          goalId, steps, subgoal, null, JSON.stringify(before.position),
-          before.hasKey ? 1 : 0, before.done ? 1 : 0, JSON.stringify({ stopReason })
+          goalId, steps, subgoal, null, JSON.stringify(observation.position),
+          observation.hasKey ? 1 : 0, observation.done ? 1 : 0, JSON.stringify({ stopReason })
         );
         break;
       }
       steps++;
-      const after = environment.observe();
-      const nextSubgoal = after.done ? 'completed' : after.hasKey ? 'reach-goal' : 'acquire-key';
+      observation = environment.observe();
+      const nextSubgoal = specification.activeSubgoal(observation);
       this.insertProgress.run(
-        goalId, steps, subgoal, result.action, JSON.stringify(after.position),
-        after.hasKey ? 1 : 0, after.done ? 1 : 0,
+        goalId, steps, subgoal, result.action, JSON.stringify(observation.position),
+        observation.hasKey ? 1 : 0, observation.done ? 1 : 0,
         JSON.stringify({
           prediction: result.prediction,
           predictionError: result.predictionError,
@@ -107,19 +130,18 @@ export class GoalDirectedExecutor {
         })
       );
       this.updateRun.run(
-        after.done ? 'completed' : 'running', nextSubgoal, steps,
-        JSON.stringify(after.position), null, goalId
+        specification.isComplete(observation) ? 'completed' : 'running',
+        nextSubgoal, steps, JSON.stringify(observation.position), null, goalId
       );
     }
 
-    const final = environment.observe();
-    if (final.done) {
+    if (specification.isComplete(observation)) {
       this.updateRun.run('completed', 'completed', steps,
-        JSON.stringify(final.position), null, goalId);
+        JSON.stringify(observation.position), null, goalId);
     } else {
       stopReason ??= 'step-budget-exhausted';
-      this.updateRun.run('paused', final.hasKey ? 'reach-goal' : 'acquire-key',
-        steps, JSON.stringify(final.position), stopReason, goalId);
+      this.updateRun.run('paused', specification.activeSubgoal(observation),
+        steps, JSON.stringify(observation.position), stopReason, goalId);
     }
     return this.status(goalId);
   }
