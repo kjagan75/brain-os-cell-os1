@@ -10,7 +10,7 @@ function runArm(databasePath, actionSelector, trainingCases, validationCases) {
   try {
     const semantic=new SemanticIntelligence(kernel);
     const closedLoop=new ClosedLoopGoalLearning(kernel,semantic);
-    const experimental=new AutonomousExperimentalLearning(kernel,closedLoop,{maxPairs:40,maxActions:180});
+    const experimental=new AutonomousExperimentalLearning(kernel,closedLoop,{maxPairs:60,maxActions:180});
     const report=runM13RealEnvironmentExperiment({databasePath,kernel,semanticIntelligence:semantic,
       closedLoopLearning:closedLoop,experimentalLearning:experimental,trainingCases,validationCases,
       pretrainingEpisodes:24,adaptationEpisodes:12,actionBudget:180,actionSelector});
