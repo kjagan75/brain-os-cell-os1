@@ -31,12 +31,17 @@ export function createKeyLockLayout(seed, mechanism = 'standard') {
       if (random() < 0.22) grid[y][x] = '.';
     }
   }
-  const keyX = 1 + Math.floor(random() * (SIZE - 1));
+  const keyX = mechanism === 'conveyor' ? SIZE - 1 : 1 + Math.floor(random() * (SIZE - 1));
   const doorY = 1 + Math.floor(random() * 3);
   grid[SIZE - 1][keyX] = 'K';
   grid[doorY][0] = 'D';
   grid[doorY - 1][0] = 'G';
-  if (mechanism === 'conveyor') grid[3][3] = '>';
+  if (mechanism === 'conveyor') {
+    // The start-to-key corridor crosses the conveyor; a lower bypass permits
+    // return travel without assuming reversible conveyor dynamics.
+    grid[SIZE - 1][3] = '>';
+    for (const x of [2, 3, 4]) grid[SIZE - 2][x] = '.';
+  }
   else if (mechanism !== 'standard') throw new Error('unknown mechanism: ' + mechanism);
   return grid.map(row => row.join(''));
 }
