@@ -14,7 +14,7 @@ const key=s=>s.x+','+s.y+','+(s.hasKey?1:0);
  * an unsupported transition as traversable and never changes the learned
  * model during planning; the environment feedback path remains authoritative.
  */
-export function chooseCoverageProbe(agent,observation) {
+export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set()}={}) {
   if(!agent?.store?.rememberGrid||!agent?.store?.loadMap||!agent?.model?.predict||
      !observation?.position||!Array.isArray(observation.grid))
     throw new TypeError('M15.2 requires a KeyLockAgent and observation');
@@ -40,7 +40,8 @@ export function chooseCoverageProbe(agent,observation) {
       const prediction=agent.model.predict({targetTile:tile,hasKey:current.hasKey,action});
       if(!prediction){
         missingTransitionEdges++;
-        candidates.push({path,kind:'missing-transition',informationGain:0.8,
+        const probeKey=[tile,current.hasKey?1:0,action].join('|');
+        if(!excludedProbes.has(probeKey)) candidates.push({path,kind:'missing-transition',probeKey,informationGain:0.8,
           score:0.8/path.length,x,y,action,firstPrediction:current.firstPrediction});
         continue;
       }
@@ -49,7 +50,8 @@ export function chooseCoverageProbe(agent,observation) {
           conflictingEdges++;
           const uncertainty=Math.max(0,Math.min(1,1-(prediction.confidence??0)));
           const gain=Math.max(0.05,uncertainty)*Math.min(1,2/Math.max(1,prediction.support??1));
-          candidates.push({path,kind:'conflicting-transition',informationGain:gain,
+          const probeKey=[tile,current.hasKey?1:0,action].join('|');
+          if(!excludedProbes.has(probeKey)) candidates.push({path,kind:'conflicting-transition',probeKey,informationGain:gain,
             score:gain/path.length,x,y,action,firstPrediction:current.firstPrediction});
         }
         continue;
@@ -74,9 +76,10 @@ export function chooseCoverageProbe(agent,observation) {
 
 export function createM152ActionSelector(options={}) {
   const diagnostics={plans:0,completePlans:0,coverageSelections:0,
-    fallbackSelections:0,selectedKinds:{},coverageSearches:0,predictionChecks:0,predictionMismatches:0,
+    fallbackSelections:0,exhaustedCoverageStops:0,selectedKinds:{},coverageSearches:0,predictionChecks:0,predictionMismatches:0,
     reachableStates:0,unknownMapEdges:0,missingTransitionEdges:0,conflictingEdges:0};
   let previousPrediction=null,previousSeed=null;
+  const attemptedBySeed=new Map();
   const selector=(agent,observation)=>{
     agent.lastActionWasFrontier=false;
     agent.lastActionWasUnsupportedProbe=false;
@@ -97,13 +100,17 @@ export function createM152ActionSelector(options={}) {
         expectedCost:plan.expectedCost,expandedStates:plan.expandedStates};
       return plan.firstAction;
     }
-    const coverage=chooseCoverageProbe(agent,observation);
+    const attempted=attemptedBySeed.get(observation.seed)??new Set();
+    attemptedBySeed.set(observation.seed,attempted);
+    const coverage=chooseCoverageProbe(agent,observation,{excludedProbes:attempted});
     diagnostics.coverageSearches++;
     for(const field of ['reachableStates','unknownMapEdges','missingTransitionEdges','conflictingEdges'])
       diagnostics[field]+=coverage.diagnostics[field];
     if(coverage.action){
       diagnostics.coverageSelections++;
       const kind=coverage.selected.kind;
+      if(kind!=='map-frontier'&&coverage.selected.path.length===1&&coverage.selected.probeKey)
+        attempted.add(coverage.selected.probeKey);
       previousPrediction=coverage.selected.path.length>1?coverage.selected.firstPrediction:null;
       diagnostics.selectedKinds[kind]=(diagnostics.selectedKinds[kind]??0)+1;
       agent.m15LastPlan={actions:[],stopReason:plan.stopReason,
@@ -112,6 +119,12 @@ export function createM152ActionSelector(options={}) {
       agent.lastActionWasFrontier=coverage.selected.path.length===1&&kind==='map-frontier';
       agent.lastActionWasUnsupportedProbe=coverage.selected.path.length===1&&kind!=='map-frontier';
       return coverage.action;
+    }
+    if(attempted.size){
+      diagnostics.exhaustedCoverageStops++;
+      agent.m15LastPlan={actions:[],stopReason:plan.stopReason,coverageExhausted:true,
+        coverageDiagnostics:coverage.diagnostics};
+      return null;
     }
     diagnostics.fallbackSelections++;
     agent.m15LastPlan={actions:[],stopReason:plan.stopReason,
