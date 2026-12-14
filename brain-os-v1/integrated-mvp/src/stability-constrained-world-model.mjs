@@ -93,7 +93,7 @@ export class StabilityConstrainedWorldModel{
   const horizonSelectionPool=[bestCurrentBaseline,bestTemporalBaseline,...(ensembleValidation.stable?[ensembleCandidate]:[])].filter(Boolean);
   const horizonSelections=Object.fromEntries(HORIZONS.map(h=>{
    const best=[...horizonSelectionPool].sort((a,b)=>a.stability.byH[h].rmse-b.stability.byH[h].rmse||b.stability.byH[h].minStabilityMargin-a.stability.byH[h].minStabilityMargin)[0];
-   const ensembleRegret=ensembleValidation.stable?Math.max(0,(ensembleCandidate.stability.byH[h].rmse-best.stability.byH[h].rmse)/Math.max(1e-9,best.stability.byH[h].rmse)):Infinity;
+   const ensembleRegret=ensembleValidation.stable?Math.max(0,(ensembleCandidate.stability.byH[h].rmse-best.stability.byH[h].rmse)/Math.max(1e-9,best.stability.byH[h].rmse)):1e6;
    const ensembleMarginAdvantage=ensembleCandidate.stability.byH[h].minStabilityMargin-best.stability.byH[h].minStabilityMargin;
    const useSaferEnsemble=ensembleValidation.stable&&best.kind!=="ensemble"&&ensembleMarginAdvantage>=.03&&ensembleRegret<=.05;
    const chosen=useSaferEnsemble?ensembleCandidate:best;
