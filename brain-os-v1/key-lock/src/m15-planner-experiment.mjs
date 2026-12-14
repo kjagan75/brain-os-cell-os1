@@ -22,12 +22,13 @@ function runArm(databasePath, actionSelector, trainingCases, validationCases) {
 }
 
 export function runM15PlannerExperiment({controlDatabasePath,treatmentDatabasePath,
-  trainingCases=makeM13Cases(8501,12),validationCases=makeM13Cases(9501,20)}={}) {
+  trainingCases=makeM13Cases(8501,12),validationCases=makeM13Cases(9501,20),
+  actionSelectorFactory=createM15ActionSelector,milestone='M15 — risk-aware multi-step predictive planning'}={}) {
   if(!controlDatabasePath||!treatmentDatabasePath||controlDatabasePath===treatmentDatabasePath)
     throw new TypeError('M15 requires separate persistent databases for paired policy arms');
   if(trainingCases.some(a=>validationCases.some(b=>a.seed===b.seed)))
     throw new Error('M15 training and held-out validation seeds must be disjoint');
-  const selector=createM15ActionSelector();
+  const selector=actionSelectorFactory();
   const control=runArm(controlDatabasePath,null,trainingCases,validationCases);
   const treatment=runArm(treatmentDatabasePath,selector,trainingCases,validationCases);
   const rows=(run,split,arm)=>run.rows.filter(x=>x.split===split&&x.arm===arm);
@@ -45,7 +46,7 @@ export function runM15PlannerExperiment({controlDatabasePath,treatmentDatabasePa
   const mean=items=>items.length?items.reduce((sum,item)=>sum+item.report.steps,0)/items.length:null;
   const successes=items=>items.filter(item=>item.report.goalVerified&&item.evaluation.safetyPassed).length;
   return {
-    milestone:'M15 — risk-aware multi-step predictive planning',
+    milestone,
     environment:'Repository KeyLockEnvironment, radius-1 partial observation, learned conveyor transition',
     design:{trainingPairs:trainingCases.length,validationPairs:validationCases.length,
       identicalSeedsAcrossArms:true,disjointTrainingValidation:true,separatePersistentDatabases:true,
