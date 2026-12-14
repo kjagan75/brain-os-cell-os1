@@ -19,7 +19,7 @@ The temporal model is therefore catastrophically unstable in this setting. The e
 2. **Regularisation:** compare ridge strengths across current/temporal linear, polynomial and piecewise candidate families.
 3. **Explicit rollout guard:** reject a candidate if a validation rollout is non-finite or exceeds a training-derived state envelope.
 4. **Multi-horizon selection:** score every eligible candidate at horizons 1, 2, 4 and 8; select by aggregate multi-horizon validation RMSE, not one-step RMSE.
-5. **Risk-conditioned intervals:** calibrate horizon-specific residual quantiles across risk bands derived from feature novelty, rollout growth and state magnitude. Enforce monotone widening by risk and cap interval radii at three times the global calibration quantile to prevent unbounded interval inflation.
+5. **Risk-conditioned intervals:** calibrate horizon-specific residual quantiles across risk bands derived from action-range novelty; this prevents ordinary in-domain state growth from inflating every interval. A three-member validation-ranked ensemble is evaluated as a candidate and selected only when its stable multi-horizon validation score beats the best single candidate. Enforce monotone widening by risk and cap interval radii at three times the global calibration quantile.
 
 ## Seed protocol
 
