@@ -62,3 +62,16 @@ export class KeyLockTaskAdapter extends SpatialTaskAdapter {
 export class ResourceDeliveryTaskAdapter extends SpatialTaskAdapter {
   carryingFromObservation(observation) { return observation.hasParcel; }
 }
+
+
+/** Adapter contract for M5 hypothesis-driven autonomous problem solving. */
+export class AutonomousTaskAdapter extends TaskAdapter {
+  constructor(taskId) {
+    super();
+    if (typeof taskId !== 'string' || !taskId) throw new TypeError('taskId is required');
+    this.taskId = taskId;
+    this.engineKind = 'autonomous';
+  }
+  actions() { throw new Error('AutonomousTaskAdapter.actions must be implemented'); }
+  isGoal() { throw new Error('AutonomousTaskAdapter.isGoal must be implemented'); }
+}
