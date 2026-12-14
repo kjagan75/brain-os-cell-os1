@@ -314,6 +314,21 @@ jobs:
           retention-days: 90
       - name: Run Sprint 1.1.9 C.6 active exploration and novelty tests
         run: npm run test:phase-c6 --prefix brain-os-v1/integrated-mvp
+      - name: Run Sprint 1.1.10 C.7.2.1 temporal and piecewise tests
+        run: node --test brain-os-v1/integrated-mvp/test/phase-c7-2-1-adaptive-temporal-world-model.test.mjs
+      - name: Run Sprint 1.1.10 C.7.2.1 paired benchmark
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-1-temporal-diversity.mjs ${{ runner.temp }}/brain-os-phase-c7-2-1-benchmark.json
+      - name: Audit C.7.2.1 benchmark
+        run: node brain-os-v1/integrated-mvp/bench/phase-c7-2-1-audit.mjs ${{ runner.temp }}/brain-os-phase-c7-2-1-benchmark.json
+      - name: Retain C.7.2.1 benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-os-phase-c7-2-1-evidence
+          path: |
+            ${{ runner.temp }}/brain-os-phase-c7-2-1-benchmark.json
+            ${{ runner.temp }}/brain-os-phase-c7-2-1-benchmark-audit.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Run Sprint 1.1.10 C.7.2 competing-model tests
         run: node --test brain-os-v1/integrated-mvp/test/phase-c7-2-competing-world-model.test.mjs
       - name: Run Sprint 1.1.10 C.7.2 held-out three-family benchmark
