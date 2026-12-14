@@ -229,3 +229,10 @@ M15 adds a bounded Dijkstra planner over complete action-conditioned state traje
 The M15 experiment compares M13 control, M15 treatment and the conventional partial-map BFS baseline on identical training and untouched held-out conveyor layouts, using separate SQLite databases. The transition model is frozen during validation; local observation maps may still update. The report includes paired per-seed action counts, safety outcomes, prediction mismatches, replanning and search diagnostics. A passing test or successful episode does not itself qualify M15 for promotion; held-out comparative evidence and M11 review gates remain required.
 
 Run: `npm run demo:m15`.
+
+
+## M15.1 planner diagnostics
+
+M15.1 adds passive diagnostics to the unchanged M15 planner. It counts map-frontier gaps, missing or conflicting learned transitions, predicted blocked transitions, invalid predicted positions, search-bound exits, and supported transitions. It reports these by pre-key/post-key phase and held-out episode, and classifies the M13 fallback as frontier probing, unsupported-transition probing, known-model planning, or no action. It does not change planning costs, confidence thresholds, expansion limits, action selection, or fallback behavior.
+
+Run: `npm run demo:m15.1`. The CI artifact is `m15-1-planner-diagnostics-report`. This is a diagnostic increment, not a claimed performance improvement.
