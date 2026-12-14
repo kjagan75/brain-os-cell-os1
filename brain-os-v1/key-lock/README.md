@@ -142,3 +142,40 @@ Run:
 npm test
 npm run demo:m11
 ```
+
+
+## M12 — Autonomous experimental learning
+
+M12 adds `AutonomousExperimentalLearning` on the same SQLite database as M11.
+An environment adapter compiles the registered M10 hypothesis into a candidate
+policy, supplies a baseline policy, and executes each policy on a fresh isolated
+episode for the same seed. Candidate and baseline runs are paired; execution
+reports and evaluator-provided safety, delayed-goal and optional reward labels
+are persisted per arm before complete pairs are ingested into M11.
+
+Training cases are allocated adaptively by stratum using Beta-Bernoulli posterior
+variance and a coverage bonus. Validation cases are disjoint, never used to tune
+the training allocation, and are evaluated in a fixed order. Only M11's held-out
+validation gate can make a proposal eligible for human review. M12 never
+activates a goal or overrides M7's guarded execution and safety policy.
+
+Experiments are identified by a stable ID and bound to their task, proposal,
+policy IDs, seed partitions and action budget. Completed arms survive interruption;
+rerunning the same specification resumes missing arms and does not rerun
+completed ones. Conflicting reuse of an experiment ID is rejected.
+
+Run:
+
+```bash
+npm test
+npm run demo:m12
+```
+
+**M12 qualification:** the runner relies on the adapter to create fresh,
+independent environment instances for each invocation, preserve seed/split
+provenance, compile a meaningful policy from the M10 hypothesis, and provide
+trustworthy outcome and delayed/safety labels. The included CI demo is a
+deterministic synthetic fixture that validates the experiment loop and
+persistence; it is not an external-world evaluation, causal identification,
+or an AGI claim. Adaptive allocation orders the supplied training pool; it
+does not generate new environment seeds or prove statistical independence.
