@@ -116,13 +116,13 @@ test('prediction feedback records mismatches and aggregates accuracy by predicti
       JSON.stringify(prediction),
       JSON.stringify({ deltaX: 0, deltaY: 0, nextHasKey: false })
     );
-    assert.deepEqual(cognitive.feedbackSummary, {
-      total: 1, evaluated: 1,
-      sources: [{
-        source: 'episodic-memory', predictions: 1, matches: 0,
-        mismatches: 1, meanError: 1, evaluated: 1
-      }]
-    });
+    const summary = cognitive.feedbackSummary;
+    assert.equal(summary.total, 1);
+    assert.equal(summary.evaluated, 1);
+    assert.deepEqual(summary.sources.map(row => ({ ...row })), [{
+      source: 'episodic-memory', predictions: 1, matches: 0,
+      mismatches: 1, meanError: 1, evaluated: 1
+    }]);
     cognitive.close();
   });
 });
