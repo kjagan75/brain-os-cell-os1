@@ -193,7 +193,7 @@ export class RepresentationDiscovery {
       ? this.db.prepare('SELECT * FROM m9_feature_roles WHERE task_id = ? ORDER BY feature_path').all(taskId)
       : this.db.prepare('SELECT * FROM m9_feature_roles ORDER BY task_id, feature_path').all();
     const actions = taskId
-      ? this.db.prepare('SELECT * FROM m9_action_profiles WHERE task_id = ? ORDER BY local_action').all()
+      ? this.db.prepare('SELECT * FROM m9_action_profiles WHERE task_id = ? ORDER BY local_action').all(taskId)
       : this.db.prepare('SELECT * FROM m9_action_profiles ORDER BY task_id, local_action').all();
     const operators = this.db.prepare('SELECT * FROM m9_operator_profiles ORDER BY operator').all()
       .map(row => ({ ...row, sourceTasks: JSON.parse(row.source_tasks_json) }));
