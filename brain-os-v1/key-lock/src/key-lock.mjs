@@ -681,8 +681,29 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
     partialObservation.push(solvePartialEpisode(restored, seed, 180, 1));
     partialObservationOracle.push(shortestPathBaseline(seed, 180));
   }
-  const experienceCountAfterEvaluation = restored.store.experienceCount;
+  const conveyorAdaptation = [];
+  for (let seed = 5001; seed <= 5012; seed++) {
+    const environment = new KeyLockEnvironment({ seed, mechanism: 'conveyor' });
+    for (const action of ['right', 'right', 'right']) {
+      if (environment.done) break;
+      restored.actAndLearn(environment, action);
+    }
+    conveyorAdaptation.push({ seed, observedDisplacement: restored.model.predict({
+      targetTile: '>', hasKey: false, action: 'right'
+    }) });
+  }
   restored.close();
+
+  const adapted = new KeyLockAgent(databasePath);
+  const changedMechanism = [];
+  const changedMechanismOracle = [];
+  for (let i = 0; i < evaluationSeeds; i++) {
+    const seed = 6001 + i;
+    changedMechanism.push(solveEpisode(adapted, seed, 100, 'conveyor'));
+    changedMechanismOracle.push(shortestPathBaseline(seed, 100, 'conveyor'));
+  }
+  const experienceCountAfterEvaluation = adapted.store.experienceCount;
+  adapted.close();
 
   const rate = rows => rows.filter(row => row.success).length / rows.length;
   const meanSteps = rows => rows.reduce((sum, row) => sum + row.steps, 0) / rows.length;
@@ -703,9 +724,22 @@ export function runBenchmark({ databasePath, trainingSeeds = 24, evaluationSeeds
       training: { first: 1, last: trainingSeeds },
       decisionEvaluation: { first: 1001, last: 1000 + evaluationSeeds },
       frozenModelCalibration: { first: 2001, last: 2020 },
-      partialObservationEvaluation: { first: 3001, last: 3000 + evaluationSeeds }
+      partialObservationEvaluation: { first: 3001, last: 3000 + evaluationSeeds },
+      changedMechanismAdaptation: { first: 5001, last: 5012 },
+      changedMechanismEvaluation: { first: 6001, last: 6000 + evaluationSeeds }
     },
     uncertainty,
+    changedMechanism: {
+      mechanism: 'conveyor: entering > pushes the agent one additional cell to the right when traversable',
+      adaptationEpisodes: conveyorAdaptation.length,
+      learnedRightwardDisplacement: conveyorAdaptation[conveyorAdaptation.length - 1]?.observedDisplacement ?? null,
+      evaluation: changedMechanism,
+      successRate: rate(changedMechanism),
+      meanSteps: meanSteps(changedMechanism),
+      fullInformationOracleSuccessRate: rate(changedMechanismOracle),
+      fullInformationOracleMeanSteps: meanSteps(changedMechanismOracle),
+      pairedActionOverhead: pairedStepComparison(changedMechanism, changedMechanismOracle)
+    },
     partialObservation: {
       visibilityRadius: 1,
       mapMemory: 'Per-episode SQLite map tiles accumulated from local observations and attempted-cell feedback.',
