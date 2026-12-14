@@ -2,9 +2,9 @@ name: BRAIN-OS CI
 # Canonical automated CI for the single shared cognitive core and the active E005 milestone.
 on:
   push:
-    branches: [main, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention]
+    branches: [main, m15-2-coverage-driven-planning, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention]
   pull_request:
-    branches: [main, m15-m14-integration, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention]
+    branches: [main, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention]
   workflow_dispatch:
 
 permissions:
@@ -165,17 +165,6 @@ jobs:
           path: m13-real-environment-learning-report.json
           if-no-files-found: error
           retention-days: 90
-      - name: Run M14 goal-directed exploration and planner comparison
-        env:
-          BRAIN_OS_M14_DIR: ${{ runner.temp }}/brain-os-m14
-        run: mkdir -p "$BRAIN_OS_M14_DIR" && npm --prefix brain-os-v1/key-lock run demo:m14 > m14-planner-report.json
-      - name: Retain M14 planner report
-        uses: actions/upload-artifact@v4
-        with:
-          name: m14-planner-report
-          path: m14-planner-report.json
-          if-no-files-found: error
-          retention-days: 90
       - name: Run M15 risk-aware multi-step planning experiment
         env:
           BRAIN_OS_M15_DIR: ${{ runner.temp }}/brain-os-m15
@@ -196,6 +185,17 @@ jobs:
         with:
           name: m15-1-planner-diagnostics-report
           path: m15-1-planner-diagnostics-report.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Run M15.2.1 goal-directed coverage-efficiency experiment
+        env:
+          BRAIN_OS_M15_2_DIR: ${{ runner.temp }}/brain-os-m15-2
+        run: npm --prefix brain-os-v1/key-lock run demo:m15.2 > m15-2-1-coverage-efficiency-report.json
+      - name: Retain M15.2 coverage-planning report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-2-1-coverage-efficiency-report
+          path: m15-2-1-coverage-efficiency-report.json
           if-no-files-found: error
           retention-days: 90
       - name: Run held-out Key-Lock benchmark
