@@ -40,11 +40,12 @@ export function createKeyLockLayout(seed) {
 }
 
 export class KeyLockEnvironment {
-  constructor({ seed, grid = createKeyLockLayout(seed) }) {
+  constructor({ seed, grid = createKeyLockLayout(seed), visibilityRadius = null }) {
     if (!Array.isArray(grid) || grid.length !== SIZE || grid.some(row => row.length !== SIZE)) {
       throw new TypeError('Key-Lock grid must be a 7x7 array of strings');
     }
     this.seed = seed;
+    this.visibilityRadius = visibilityRadius;
     this.grid = grid.map(row => [...row]);
     const findTile = tile => {
       for (let y = 0; y < SIZE; y++) {
@@ -67,7 +68,11 @@ export class KeyLockEnvironment {
       position: { ...this.position },
       hasKey: this.hasKey,
       goal: { ...this.goal },
-      grid: this.grid.map(row => row.join('')),
+      grid: this.grid.map((row, y) => row.map((tile, x) => {
+        if (this.visibilityRadius === null) return tile;
+        return Math.abs(x - this.position.x) <= this.visibilityRadius &&
+          Math.abs(y - this.position.y) <= this.visibilityRadius ? tile : '?';
+      }).join('')),
       legalActions: [...ACTIONS],
       step: this.steps,
       done: this.done
@@ -155,6 +160,13 @@ export class SqliteExperienceStore {
         moved INTEGER NOT NULL,
         next_observation_json TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS map_tiles (
+        seed INTEGER NOT NULL,
+        x INTEGER NOT NULL,
+        y INTEGER NOT NULL,
+        tile TEXT NOT NULL,
+        PRIMARY KEY(seed, x, y)
+      );
       CREATE TABLE IF NOT EXISTS runs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         kind TEXT NOT NULL,
@@ -173,6 +185,11 @@ export class SqliteExperienceStore {
       VALUES(?, ?, ?, ?, ?, ?, ?)
     `);
     this.insertRun = this.db.prepare('INSERT INTO runs(kind, seed, success, steps) VALUES(?, ?, ?, ?)');
+    this.upsertMapTile = this.db.prepare(`
+      INSERT INTO map_tiles(seed, x, y, tile) VALUES(?, ?, ?, ?)
+      ON CONFLICT(seed, x, y) DO UPDATE SET tile = excluded.tile
+    `);
+    this.selectMapTiles = this.db.prepare('SELECT x, y, tile FROM map_tiles WHERE seed = ?');
   }
 
   loadModel() {
@@ -201,6 +218,25 @@ export class SqliteExperienceStore {
     }
   }
 
+  rememberGrid(seed, grid) {
+    for (let y = 0; y < grid.length; y++) {
+      for (let x = 0; x < grid[y].length; x++) {
+        const tile = grid[y][x];
+        if (tile !== '?') this.upsertMapTile.run(seed, x, y, tile);
+      }
+    }
+  }
+
+  rememberCell(seed, x, y, tile) {
+    if (tile !== '?') this.upsertMapTile.run(seed, x, y, tile);
+  }
+
+  loadMap(seed) {
+    const grid = Array.from({ length: SIZE }, () => Array(SIZE).fill('?'));
+    for (const row of this.selectMapTiles.all(seed)) grid[row.y][row.x] = row.tile;
+    return grid.map(row => row.join(''));
+  }
+
   recordRun(kind, seed, success, steps) {
     this.insertRun.run(kind, seed, success ? 1 : 0, steps);
   }
@@ -227,7 +263,13 @@ export class KeyLockAgent {
   }
 
   observeAndLearn(observation, action, result) {
-    const targetTile = targetAt(observation, action);
+    this.store.rememberGrid(observation.seed, observation.grid);
+    this.store.rememberGrid(result.observation.seed, result.observation.grid);
+    const [dx, dy] = DELTA[action];
+    this.store.rememberCell(observation.seed,
+      observation.position.x + dx, observation.position.y + dy, result.target);
+    // The attempted cell's tile is direct feedback from the action outcome.
+    const targetTile = result.target;
     this.model.learn({
       targetTile, hasKey: observation.hasKey, action,
       moved: result.moved, nextHasKey: result.observation.hasKey
@@ -239,15 +281,18 @@ export class KeyLockAgent {
   }
 
   plan(observation) {
-    const start = { ...observation.position, hasKey: observation.hasKey, path: [] };
+    this.store.rememberGrid(observation.seed, observation.grid);
+    const knownGrid = this.store.loadMap(observation.seed);
+    const planningObservation = { ...observation, grid: knownGrid };
+    const start = { ...planningObservation.position, hasKey: planningObservation.hasKey, path: [] };
     const queue = [start];
     const visited = new Set([stateKey(start)]);
     for (let head = 0; head < queue.length; head++) {
       const current = queue[head];
-      if (current.x === observation.goal.x && current.y === observation.goal.y && current.hasKey) {
+      if (current.x === planningObservation.goal.x && current.y === planningObservation.goal.y && current.hasKey) {
         return current.path;
       }
-      const currentObservation = { ...observation, position: current, hasKey: current.hasKey };
+      const currentObservation = { ...planningObservation, position: current, hasKey: current.hasKey };
       for (const action of ACTIONS) {
         const [dx, dy] = DELTA[action];
         const targetTile = targetAt(currentObservation, action);
@@ -258,7 +303,43 @@ export class KeyLockAgent {
           hasKey: prediction.nextHasKey,
           path: [...current.path, action]
         };
-        if (next.x === observation.goal.x && next.y === observation.goal.y && next.hasKey) return next.path;
+        if (next.x === planningObservation.goal.x && next.y === planningObservation.goal.y && next.hasKey) return next.path;
+        const key = stateKey(next);
+        if (!visited.has(key)) {
+          visited.add(key);
+          queue.push(next);
+        }
+      }
+    }
+    return null;
+  }
+
+  nextAction(observation) {
+    const knownGrid = this.store.loadMap(observation.seed);
+    this.store.rememberGrid(observation.seed, observation.grid);
+    const path = this.plan(observation);
+    if (path?.length) return path[0];
+
+    // Explore the nearest reachable frontier. Known transitions are traversed
+    // only when the learned model supports movement; an unknown cell is probed
+    // once and its actual tile is learned from the resulting sensor feedback.
+    const start = { ...observation.position, hasKey: observation.hasKey, path: [] };
+    const queue = [start];
+    const visited = new Set([stateKey(start)]);
+    for (let head = 0; head < queue.length; head++) {
+      const current = queue[head];
+      const currentObservation = { ...observation, position: current, hasKey: current.hasKey, grid: knownGrid };
+      for (const action of ACTIONS) {
+        const [dx, dy] = DELTA[action];
+        const x = current.x + dx;
+        const y = current.y + dy;
+        if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
+        const tile = knownGrid[y][x];
+        if (tile === '?') return [...current.path, action][0];
+        if (tile === '#') continue;
+        const prediction = this.model.predict({ targetTile: tile, hasKey: current.hasKey, action });
+        if (!prediction?.supported || !prediction.moved) continue;
+        const next = { x, y, hasKey: prediction.nextHasKey, path: [...current.path, action] };
         const key = stateKey(next);
         if (!visited.has(key)) {
           visited.add(key);
