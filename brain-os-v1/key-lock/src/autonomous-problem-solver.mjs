@@ -43,9 +43,6 @@ function effectBetween(before, after) {
   if (typeof before === 'number' && typeof after === 'number') {
     return { type: 'delta', value: after - before };
   }
-  if (typeof before === 'boolean' && typeof after === 'boolean') {
-    return { type: 'toggle', value: null };
-  }
   return { type: 'set', value: after };
 }
 function applyEffect(before, effect) {
@@ -148,9 +145,20 @@ export class AutonomousProblemSolver {
     const paths = new Set([...Object.keys(before), ...Object.keys(after)]);
     for (const path of paths) {
       if (!(path in before) || !(path in after)) continue;
-      const effect = effectBetween(before[path], after[path]);
-      this.upsertHypothesis.run(action, path, json(contextFor(before, path)),
-        effect.type, json(effect.value));
+      const context = json(contextFor(before, path));
+      let effect = effectBetween(before[path], after[path]);
+      if (typeof before[path] === 'boolean' && typeof after[path] === 'boolean' && before[path] !== after[path]) {
+        const prior = this.readHypotheses.all(action, path, context);
+        const oppositeSet = prior.find(row => row.effect_type === 'set' && row.effect_json === json(before[path]));
+        if (oppositeSet) {
+          this.db.prepare('DELETE FROM m5_effect_hypotheses WHERE action = ? AND feature_path = ? AND context_json = ?')
+            .run(action, path, context);
+          this.db.prepare('INSERT INTO m5_effect_hypotheses(action, feature_path, context_json, effect_type, effect_json, evidence) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(action, path, context, 'toggle', json(null), oppositeSet.evidence + 1);
+          continue;
+        }
+      }
+      this.upsertHypothesis.run(action, path, context, effect.type, json(effect.value));
     }
   }
 
