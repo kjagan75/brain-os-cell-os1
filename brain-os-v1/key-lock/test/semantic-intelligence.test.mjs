@@ -88,6 +88,6 @@ test('M10.6 integrates with the M8 runtime and enforces the shared SQLite store'
     assert.equal(report.semanticIntelligence.taskId,'m10-integrated');
     assert.equal(report.semanticIntelligence.goalProposals.status,'insufficient-evidence');
     assert.throws(()=>new GeneralIntelligenceRuntime({kernel,knowledge,reliableAutonomy,engine,
-      semanticIntelligence:{db:{}}}),/same SQLite database/);
+      semanticIntelligence:{db:{}}}),/share the existing SQLite database/);
   });
 });
