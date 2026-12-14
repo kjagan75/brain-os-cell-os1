@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   KeyLockAgent, KeyLockEnvironment, exploreEpisode, solveEpisode,
-  randomBaseline, greedyGoalBaseline, evaluateFrozenModel, runBenchmark, createKeyLockLayout
+  randomBaseline, greedyGoalBaseline, noLearningBaseline, evaluateFrozenModel, runBenchmark, createKeyLockLayout
 } from '../src/key-lock.mjs';
 
 function temporaryDatabase(run) {
@@ -76,6 +76,13 @@ test('online transition model learns action-conditioned movement and key/door ef
   });
 });
 
+test('no-learning baseline safely abstains when it has no supported transition model', () => {
+  const result = noLearningBaseline(1001);
+  assert.equal(result.success, false);
+  assert.equal(result.steps, 0);
+  assert.equal(result.stopReason, 'no-supported-transition-model');
+});
+
 test('an unsupported transition is not predicted or used as a planning edge', () => {
   temporaryDatabase(databasePath => {
     const agent = new KeyLockAgent(databasePath);
@@ -141,6 +148,9 @@ test('benchmark reports per-episode outcomes and restart evidence', () => {
     assert.equal(report.evaluation.learnedEpisodes.length, 5);
     assert.equal(report.evaluation.randomEpisodes.length, 5);
     assert.equal(report.evaluation.greedyGoalEpisodes.length, 5);
+    assert.equal(report.evaluation.noLearningEpisodes.length, 5);
+    assert.equal(report.evaluation.noLearningSuccessRate, 0);
+    assert.deepEqual(report.seedPartitions.decisionEvaluation, { first: 1001, last: 1005 });
     assert.ok(report.uncertainty.samples > 0);
     assert.ok(report.uncertainty.supportCoverage >= 0 && report.uncertainty.supportCoverage <= 1);
     assert.ok(Number.isFinite(report.uncertainty.expectedCalibrationError));
