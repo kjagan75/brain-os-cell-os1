@@ -144,6 +144,51 @@ test('partial-observation agent accumulates a persistent map and solves held-out
   });
 });
 
+test('changed conveyor dynamics are observed as a two-cell transition', () => {
+  const environment = new KeyLockEnvironment({ seed: 777, mechanism: 'conveyor' });
+  assert.equal(environment.observe().grid[6][3], '>');
+  environment.step('right');
+  environment.step('right');
+  const result = environment.step('right');
+  assert.equal(result.target, '>');
+  assert.equal(result.deltaX, 2);
+  assert.equal(result.deltaY, 0);
+  assert.deepEqual(result.observation.position, { x: 4, y: 6 });
+});
+
+test('one shared learner adapts to conveyor dynamics and transfers to untouched layouts after restart', () => {
+  temporaryDatabase(databasePath => {
+    const first = new KeyLockAgent(databasePath);
+    for (let seed = 1; seed <= 24; seed++) exploreEpisode(first, seed, 220, 'standard');
+
+    // A small, explicit adaptation budget reveals the new local mechanism.
+    for (let seed = 5001; seed <= 5012; seed++) {
+      const environment = new KeyLockEnvironment({ seed, mechanism: 'conveyor' });
+      for (const action of ['right', 'right', 'right']) first.actAndLearn(environment, action);
+    }
+    const conveyorPrediction = first.model.predict({
+      targetTile: '>', hasKey: false, action: 'right'
+    });
+    assert.equal(conveyorPrediction?.supported, true);
+    assert.equal(conveyorPrediction.deltaX, 2);
+    assert.equal(conveyorPrediction.deltaY, 0);
+    first.close();
+
+    const restored = new KeyLockAgent(databasePath);
+    const outcomes = [];
+    const oracle = [];
+    for (let seed = 6001; seed <= 6010; seed++) {
+      outcomes.push(solveEpisode(restored, seed, 100, 'conveyor'));
+      oracle.push(shortestPathBaseline(seed, 100, 'conveyor'));
+    }
+    const successes = outcomes.filter(row => row.success).length;
+    assert.ok(successes >= 9, 'changed-mechanism held-out success ' + successes + '/10');
+    assert.equal(oracle.filter(row => row.success).length, 10);
+    assert.ok(outcomes.every((row, index) => !row.success || row.steps >= oracle[index].steps));
+    restored.close();
+  });
+});
+
 test('full-information BFS oracle solves held-out layouts and returns a shortest valid route', () => {
   for (let seed = 1001; seed <= 1020; seed++) {
     const result = shortestPathBaseline(seed, 80);
