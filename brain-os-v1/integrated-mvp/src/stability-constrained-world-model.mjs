@@ -54,18 +54,23 @@ function rollout(model,start,actions,limit){
 function sequenceStarts(rows,h){const out=[];for(let i=0;i<=rows.length-h-1;i+=Math.max(1,Math.floor(h/2)))out.push({index:i,start:rows[i],actions:rows.slice(i,i+h).map(r=>r.action),truth:rows[i+h-1].nextState});return out;}
 function assess(model,validation,limit){
  const byH={},rollouts=[];
- for(const h of HORIZONS){const groups={};for(const item of validation){const rows=Array.isArray(item)?item:item.rows,regime=Array.isArray(item)?"combined":item.regime;groups[regime]??={errors:[],unstable:0,total:0,minMargin:Infinity,marginSum:0,stableCount:0};const samples=sequenceStarts(rows,h);groups[regime].total+=samples.length;for(const s of samples){const r=rollout(model,s.start,s.actions,limit);if(!r.stable){groups[regime].unstable++;continue;}groups[regime].errors.push(...r.states[h-1].map((v,i)=>v-s.truth[i]));const margin=1-r.maxAbs/limit;groups[regime].minMargin=Math.min(groups[regime].minMargin,margin);groups[regime].marginSum+=margin;groups[regime].stableCount++;}}
-  const byRegime=Object.fromEntries(Object.entries(groups).map(([name,g])=>[name,{rmse:g.errors.length?rmse(g.errors):Infinity,unstableRollouts:g.unstable,totalRollouts:g.total,stableFraction:g.total?1-g.unstable/g.total:0,minStabilityMargin:g.stableCount?g.minMargin:0,meanStabilityMargin:g.stableCount?g.marginSum/g.stableCount:0}]));
-  const score=Math.max(...Object.values(byRegime).map(x=>x.rmse)),unstable=Object.values(byRegime).reduce((s,x)=>s+x.unstableRollouts,0),total=Object.values(byRegime).reduce((s,x)=>s+x.totalRollouts,0);
+ for(const h of HORIZONS){const groups={};for(const item of validation){const rows=Array.isArray(item)?item:item.rows,regime=Array.isArray(item)?"combined":item.regime;groups[regime]??={errors:[],trajectoryRmse:[],unstable:0,total:0,minMargin:Infinity,marginSum:0,stableCount:0};const g=groups[regime],samples=sequenceStarts(rows,h),trajectoryErrors=[];g.total+=samples.length;for(const sample of samples){const r=rollout(model,sample.start,sample.actions,limit);if(!r.stable){g.unstable++;continue;}const errors=r.states[h-1].map((v,i)=>v-sample.truth[i]);g.errors.push(...errors);trajectoryErrors.push(...errors);}if(trajectoryErrors.length)g.trajectoryRmse.push(rmse(trajectoryErrors));for(const sample of samples){const r=rollout(model,sample.start,sample.actions,limit);if(!r.stable)continue;const margin=1-r.maxAbs/limit;g.minMargin=Math.min(g.minMargin,margin);g.marginSum+=margin;g.stableCount++;}}
+  const byRegime=Object.fromEntries(Object.entries(groups).map(([name,g])=>[name,{rmse:g.errors.length?rmse(g.errors):Infinity,trajectoryRmse:g.trajectoryRmse,trajectoryCount:g.trajectoryRmse.length,unstableRollouts:g.unstable,totalRollouts:g.total,stableFraction:g.total?1-g.unstable/g.total:0,minStabilityMargin:g.stableCount?g.minMargin:0,meanStabilityMargin:g.stableCount?g.marginSum/g.stableCount:0}]));
+  const score=Math.max(...Object.values(byRegime).map(x=>x.rmse)),unstable=Object.values(byRegime).reduce((sum,x)=>sum+x.unstableRollouts,0),total=Object.values(byRegime).reduce((sum,x)=>sum+x.totalRollouts,0);
   byH[h]={rmse:score,byRegime,unstableRollouts:unstable,totalRollouts:total,stableFraction:total?1-unstable/total:0,minStabilityMargin:Math.min(...Object.values(byRegime).map(x=>x.minStabilityMargin)),meanStabilityMargin:mean(Object.values(byRegime).map(x=>x.meanStabilityMargin))};rollouts.push({h,score,unstable});
  }
- const stable=rollouts.every(x=>x.unstable===0&&Number.isFinite(x.score));
- const weightedScore=0.4*byH[1].rmse+0.25*byH[2].rmse+0.2*byH[4].rmse+0.15*byH[8].rmse;
- const minStabilityMargin=Math.min(...HORIZONS.map(h=>byH[h].minStabilityMargin));
+ const stable=rollouts.every(x=>x.unstable===0&&Number.isFinite(x.score)),weightedScore=.4*byH[1].rmse+.25*byH[2].rmse+.2*byH[4].rmse+.15*byH[8].rmse,minStabilityMargin=Math.min(...HORIZONS.map(h=>byH[h].minStabilityMargin));
  return {stable,byH,multiHorizonScore:stable?weightedScore:Infinity,minStabilityMargin};
 }
+function pairedSwitchConfidence(candidate,baseline,h){
+ const regimes=Object.keys(baseline.stability.byH[h].byRegime).filter(k=>candidate.stability.byH[h].byRegime[k]);
+ const deltas=regimes.flatMap(regime=>{const a=baseline.stability.byH[h].byRegime[regime].trajectoryRmse,b=candidate.stability.byH[h].byRegime[regime].trajectoryRmse,n=Math.min(a.length,b.length);return Array.from({length:n},(_,i)=>(a[i]-b[i])/Math.max(1e-9,a[i]));});
+ if(deltas.length<4)return {meanImprovement:0,lowerBound:0,trajectoryPairs:deltas.length,confident:false};
+ const improvement=mean(deltas),se=Math.sqrt(mean(deltas.map(x=>(x-improvement)**2))/deltas.length);
+ return {meanImprovement:improvement,lowerBound:improvement-1.645*se,trajectoryPairs:deltas.length,confident:improvement>=.02&&improvement-1.645*se>0};
+}
 export class StabilityConstrainedWorldModel{
- constructor({lambdas=[.01,.1,1],maxStateMultiplier=4,maxConditionNumber=1e10,selectionPolicy="legacy"}={}){if(!lambdas.length||lambdas.some(x=>!(x>0))||!(maxStateMultiplier>1)||!(maxConditionNumber>1)||!["legacy","all-candidate-robust"].includes(selectionPolicy))throw new TypeError("invalid stability configuration");this.lambdas=lambdas;this.maxStateMultiplier=maxStateMultiplier;this.maxConditionNumber=maxConditionNumber;this.selectionPolicy=selectionPolicy;}
+ constructor({lambdas=[.01,.1,1],maxStateMultiplier=4,maxConditionNumber=1e10,selectionPolicy="legacy"}={}){if(!lambdas.length||lambdas.some(x=>!(x>0))||!(maxStateMultiplier>1)||!(maxConditionNumber>1)||!["legacy","all-candidate-robust","confidence-aware"].includes(selectionPolicy))throw new TypeError("invalid stability configuration");this.lambdas=lambdas;this.maxStateMultiplier=maxStateMultiplier;this.maxConditionNumber=maxConditionNumber;this.selectionPolicy=selectionPolicy;}
  fit({train,validation,calibration}){
   if(!Array.isArray(train)||train.length<24||!Array.isArray(validation)||validation.reduce((n,x)=>n+(Array.isArray(x)?x.length:Array.isArray(x.rows)?x.rows.length:0),0)<24||!Array.isArray(calibration)||calibration.reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0)<24)throw new TypeError("train, validation and calibration each require at least 24 rows in total");
   const sorted=[...train].sort((a,b)=>a.state[0]-b.state[0]),thresholds=[.25,.5,.75].map(q=>sorted[Math.floor(q*(sorted.length-1))].state[0]);
@@ -90,15 +95,24 @@ export class StabilityConstrainedWorldModel{
   // Fit a horizon-specialised selector: a predictor used for h8 should not be
   // forced to inherit the h1 winner when the validation evidence disagrees.
   const bestCurrentBaseline=eligibleSorted.find(c=>c.kind.startsWith("current")),bestTemporalBaseline=eligibleSorted.find(c=>c.kind.startsWith("temporal"));
-  const horizonSelectionPool=this.selectionPolicy==="all-candidate-robust"?[...eligible,...(ensembleValidation.stable?[ensembleCandidate]:[])]:[bestCurrentBaseline,bestTemporalBaseline,...(ensembleValidation.stable?[ensembleCandidate]:[])].filter(Boolean);
+  const legacyPool=[bestCurrentBaseline,bestTemporalBaseline,...(ensembleValidation.stable?[ensembleCandidate]:[])].filter(Boolean);
+  const horizonSelectionPool=this.selectionPolicy==="confidence-aware"?[...eligible,...(ensembleValidation.stable?[ensembleCandidate]:[])]:this.selectionPolicy==="all-candidate-robust"?[...eligible,...(ensembleValidation.stable?[ensembleCandidate]:[])]:legacyPool;
   const horizonSelections=Object.fromEntries(HORIZONS.map(h=>{
    const rank=c=>{const rmseScore=c.stability.byH[h].rmse,margin=c.stability.byH[h].minStabilityMargin,marginDeficit=Math.max(0,.2-margin)/.2,conditionPenalty=this.selectionPolicy==="all-candidate-robust" ? .002*Math.log10(Math.max(1,c.conditioning)):0;return rmseScore*(1+(this.selectionPolicy==="all-candidate-robust" ? .25*marginDeficit:0))+conditionPenalty;};
-   const best=[...horizonSelectionPool].sort((a,b)=>rank(a)-rank(b)||b.stability.byH[h].minStabilityMargin-a.stability.byH[h].minStabilityMargin||a.conditioning-b.conditioning)[0];
+   let best=[...horizonSelectionPool].sort((a,b)=>rank(a)-rank(b)||b.stability.byH[h].minStabilityMargin-a.stability.byH[h].minStabilityMargin||a.conditioning-b.conditioning)[0];
+   let confidenceDiagnostics=null;
+   if(this.selectionPolicy==="confidence-aware"){
+    const legacyBest=[...legacyPool].sort((a,b)=>a.stability.byH[h].rmse-b.stability.byH[h].rmse||b.stability.byH[h].minStabilityMargin-a.stability.byH[h].minStabilityMargin)[0];
+    const alternatives=horizonSelectionPool.filter(c=>c!==legacyBest).map(c=>({candidate:c,confidence:pairedSwitchConfidence(c,legacyBest,h)})).sort((a,b)=>b.confidence.lowerBound-a.confidence.lowerBound);
+    const accepted=alternatives.find(x=>x.confidence.confident);
+    best=accepted?.candidate??legacyBest;
+    confidenceDiagnostics={legacyChoice:{kind:legacyBest.kind,lambda:legacyBest.lambda},switchAccepted:!!accepted,switchEvidence:accepted?.confidence??null,topAlternative:alternatives[0]?{kind:alternatives[0].candidate.kind,lambda:alternatives[0].candidate.lambda,...alternatives[0].confidence}:null,rule:"switch only when paired trajectory-level relative improvement >=2% and one-sided 95% lower bound >0"};
+   }
    const ensembleRegret=ensembleValidation.stable?Math.max(0,(ensembleCandidate.stability.byH[h].rmse-best.stability.byH[h].rmse)/Math.max(1e-9,best.stability.byH[h].rmse)):1e6;
    const ensembleMarginAdvantage=ensembleCandidate.stability.byH[h].minStabilityMargin-best.stability.byH[h].minStabilityMargin;
    const useSaferEnsemble=ensembleValidation.stable&&best.kind!=="ensemble"&&ensembleMarginAdvantage>=.03&&ensembleRegret<=.05;
    const chosen=useSaferEnsemble?ensembleCandidate:best;
-   const diagnostics={horizon:h,validationRmse:chosen.stability.byH[h].rmse,bestValidationRmse:best.stability.byH[h].rmse,horizonRegret:Math.max(0,(chosen.stability.byH[h].rmse-best.stability.byH[h].rmse)/Math.max(1e-9,best.stability.byH[h].rmse)),minStabilityMargin:chosen.stability.byH[h].minStabilityMargin,ensembleMarginAdvantage,ensembleRegret,saferEnsembleSelected:useSaferEnsemble};
+   const diagnostics={horizon:h,confidenceAware:confidenceDiagnostics,validationRmse:chosen.stability.byH[h].rmse,bestValidationRmse:best.stability.byH[h].rmse,horizonRegret:Math.max(0,(chosen.stability.byH[h].rmse-best.stability.byH[h].rmse)/Math.max(1e-9,best.stability.byH[h].rmse)),minStabilityMargin:chosen.stability.byH[h].minStabilityMargin,ensembleMarginAdvantage,ensembleRegret,saferEnsembleSelected:useSaferEnsemble};
    return [h,{...chosen,selectionDiagnostics:diagnostics}];
   }));
   const selected=horizonSelections[1],calibrationMetrics={};
