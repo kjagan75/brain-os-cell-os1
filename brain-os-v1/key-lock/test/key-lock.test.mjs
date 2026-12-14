@@ -262,5 +262,10 @@ test('benchmark reports per-episode outcomes and restart evidence', () => {
       report.partialObservation.pairedExplorationOverhead.unpairedEpisodes, 5
     );
     assert.deepEqual(report.seedPartitions.partialObservationEvaluation, { first: 3001, last: 3005 });
+    assert.equal(report.changedMechanism.adaptationEpisodes, 12);
+    assert.equal(report.changedMechanism.learnedRightwardDisplacement?.deltaX, 2);
+    assert.equal(report.changedMechanism.evaluation.length, 5);
+    assert.equal(report.changedMechanism.fullInformationOracleSuccessRate, 1);
+    assert.deepEqual(report.seedPartitions.changedMechanismEvaluation, { first: 6001, last: 6005 });
   });
 });
