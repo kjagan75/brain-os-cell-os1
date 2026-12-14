@@ -10,7 +10,7 @@ const encode = value => JSON.stringify(stable(value));
  * guarded executor and M6 shared knowledge store. No LLM is used for control.
  */
 export class GeneralIntelligenceRuntime {
-  constructor({ kernel, knowledge, reliableAutonomy, engine, representationDiscovery = null, semanticIntelligence = null, closedLoopLearning = null }) {
+  constructor({ kernel, knowledge, reliableAutonomy, engine, representationDiscovery = null, semanticIntelligence = null, closedLoopLearning = null, experimentalLearning = null }) {
     if (!kernel?.db || knowledge?.db !== kernel.db || reliableAutonomy?.db !== kernel.db) {
       throw new TypeError('M8 requires kernel, M6 knowledge and M7 executor sharing one SQLite database');
     }
@@ -34,6 +34,13 @@ export class GeneralIntelligenceRuntime {
       throw new TypeError('M11 closed-loop learning must share the existing SQLite database');
     }
     this.closedLoopLearning = closedLoopLearning;
+    if (experimentalLearning && experimentalLearning.db !== kernel.db) {
+      throw new TypeError('M12 experimental learning must share the existing SQLite database');
+    }
+    if (experimentalLearning && experimentalLearning.m11 !== closedLoopLearning) {
+      throw new TypeError('M12 must use the runtime M11 closed-loop learning instance');
+    }
+    this.experimentalLearning = experimentalLearning;
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS m8_task_submissions (
         request_id TEXT PRIMARY KEY, task_id TEXT NOT NULL, goal TEXT NOT NULL,
@@ -145,6 +152,11 @@ export class GeneralIntelligenceRuntime {
       updated_at=CURRENT_TIMESTAMP WHERE request_id=?`)
       .run(report.status, encode(report), task.requestId);
     return report;
+  }
+
+  runExperiments(specification) {
+    if (!this.experimentalLearning) throw new Error('M12 autonomous experimental learning is not configured');
+    return this.experimentalLearning.run(specification);
   }
 
   recordPairedEvaluation(evaluation) {
