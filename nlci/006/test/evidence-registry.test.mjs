@@ -1,4 +1,5 @@
 import test from "node:test";
+import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -115,7 +116,6 @@ test("rejects operations after close", () => withDatabase(path => {
 }));
 
 test("rejects unsupported database schema versions", () => withDatabase(path => {
-  const { DatabaseSync } = await import("node:sqlite");
   const database = new DatabaseSync(path);
   database.exec("PRAGMA user_version = 99");
   database.close();
