@@ -76,8 +76,9 @@ test('M15.3.6A conflicting observations reduce confidence and preserve both outc
   const estimate = estimator.estimate(context);
   assert.equal(estimate.support, 10);
   assert.equal(estimator.getContextCounts(context)['1|0|0'], 9);
-  assert.equal(estimator.getContextCounts(context)['0|0|0'], 1);
-  assert.ok(estimate.predictiveProbability < 9.5 / 11);
+  assert.equal(estimator.getContextCounts(context)[OTHER_OUTCOME_KEY], 1);
+  assert.equal(estimate.unexpectedCount, 1);
+  assert.ok(Math.abs(estimate.predictiveProbability - 9.5 / 11) < 1e-12);
 });
 
 test('M15.3.6A novel outcome is retained as OTHER and flagged, not silently added to the vocabulary', () => {
