@@ -43,6 +43,8 @@ test('M15.3.6A posterior predictive probabilities sum to one', () => {
   const total = estimate.outcomeProbabilities.reduce((sum, item) => sum + item.probability, 0);
   assert.ok(Math.abs(total - 1) < 1e-12);
   assert.equal(estimate.support, 0);
+  assert.equal(estimate.hasEvidence, false);
+  assert.equal(estimate.canPredict, false);
   assert.equal(estimate.winnerIsOther, false);
 });
 
@@ -88,6 +90,7 @@ test('M15.3.6A novel outcome is retained as OTHER and flagged, not silently adde
   assert.equal(result.unexpected, true);
   assert.equal(estimate.unexpectedCount, 1);
   assert.equal(estimate.winnerIsOther, true);
+  assert.equal(estimate.canPredict, false);
   assert.ok(estimate.otherProbability > 0);
 });
 
