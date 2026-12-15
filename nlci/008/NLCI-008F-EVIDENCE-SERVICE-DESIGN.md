@@ -1268,3 +1268,89 @@ The F.7 Ajv schema tests validate JSON Schema structure and individual record sh
 F8-01 through F8-03 have corrective code, schemas and positive/negative fixtures recorded. The payload state machine includes an explicit restricted state so a restricted evidence record cannot remain paired with a payload marked available. The focused NLCI-008F contract-validation workflow passed on Node.js 22, 24 and 26, including the NLCI-001..006 regression step on all three versions. This confirms the contract tests execute successfully; it does not constitute runtime security or implementation approval. A fresh independent review is still required before considering these findings closed. PR #246 MUST remain draft and unmerged. NLCI-008G implementation is not authorized. NLCI remains a consumer of BRAIN-OS shared services and does not create a competing knowledge or evidence authority.
 
 **F.9 status: corrective package committed; focused contract CI passed on Node.js 22/24/26; independent re-review pending.**
+
+
+---
+
+## 26. NLCI-008F.10 — Independent re-review of F.9
+
+**Reviewed revision:** F.9 head `0722ea5795672b9e29c192b562e959a05bc1507f`.  
+**Review method:** Independent inspection of the F.9 design changes, lifecycle manifest, Draft 2020-12 schemas, semantic validators, validation fixtures, workflow definition and latest F.9 workflow run.  
+**Decision:** **CONDITIONAL REJECTION — DESIGN APPROVAL NOT GRANTED; IMPLEMENTATION NOT AUTHORIZED.**
+
+### 26.1 F.9 CI result
+
+The latest F.9 workflow run `49662729474` completed with failure on Node.js 22, 24 and 26. In all three jobs, the contract suite reported 14 passing tests and one failing test; the NLCI-001..006 regression step was skipped because the preceding contract-test step failed.
+
+The failing fixture is the valid restricted-evidence/restricted-payload pair in `evidence-contract-validation.test.mjs`. The implementation declares `restricted` as a valid evidence state and the payload schema/manifest also declare `restricted`, but `validateEvidencePayloadPair` omits `restricted` from its local `payloadStates` set. It therefore rejects a pair that the canonical contract explicitly permits. This is a validator defect, not an environment or Node-version issue.
+
+### 26.2 Blocking findings
+
+#### F10-01 — High: Pair validator rejects a canonical restricted payload state
+
+The canonical payload schema and lifecycle manifest include `restricted`, and the compatibility map permits restricted evidence with restricted payload. The validator's payload-state allow-list does not include that state, making the corresponding positive fixture fail on every supported Node version.
+
+**Required correction:**
+- Derive the validator's state allow-lists from the canonical manifest, or otherwise ensure a single source of truth.
+- Include every declared payload state, including `restricted`.
+- Add a parity assertion that every manifest state is accepted by the semantic validator's state vocabulary.
+- Rerun the complete F workflow and unchanged NLCI-001..006 regression on Node.js 22, 24 and 26.
+
+**Acceptance:** the restricted/restricted pair passes; unknown payload states still fail; all three matrix jobs and regression steps pass.
+
+#### F10-02 — High: Legal-hold enforcement is not closed across all purge transitions
+
+The manifest correctly requires `legal_hold_inactive` for `purge_pending -> crypto_erased`, `purge_pending -> purged` and `restricted -> purge_pending`. However, the `crypto_erased -> purged` transition does not include that precondition. A hold may be active when physical copy removal/expiry is completed, so the final purge transition must not rely on an earlier check alone.
+
+The pair validator also does not evaluate the evidence legal-hold overlay against payload purge/tombstone states. The legal-hold schema validates attribution shape, but it does not enforce lifecycle behavior.
+
+**Required correction:**
+- Require a current, transactionally checked inactive legal hold on every transition that completes physical purge or tombstoning, including `crypto_erased -> purged`.
+- Define how a hold placed concurrently with deletion/purge is serialized against the final purge transaction.
+- Add executable negative fixtures proving that an active hold blocks payload crypto-erasure, physical purge and evidence tombstoning, including the `crypto_erased -> purged` edge.
+- Keep the service-level authorization and transaction requirement explicit; a descriptive precondition string alone is not enforcement.
+
+**Acceptance:** no purge-completion or tombstone transition can commit while a legal hold is active, including under concurrent hold placement.
+
+#### F10-03 — Medium: Semantic validator can drift from the canonical manifest
+
+The pair validator duplicates evidence and payload state vocabularies in hard-coded sets rather than consuming the manifest. F10-01 demonstrates the resulting drift. Future state additions can silently produce inconsistent behavior even when the JSON Schema and manifest are correct.
+
+**Required correction:**
+- Pass the validated manifest into the pair validator or construct a validated immutable validator from it.
+- Validate that all manifest-declared states have explicit compatibility behavior, and reject incomplete compatibility tables.
+- Add tests that introduce a new manifest state without a compatibility rule and prove validator construction fails closed.
+
+**Acceptance:** there is one authoritative state vocabulary; missing or inconsistent pair rules are detected before validation is used.
+
+### 26.3 Findings substantially addressed
+
+- F8-01 lifecycle graph validation: reusable semantic validator and negative fixtures are present. It checks declared endpoints, unique edges, initial/terminal membership, terminal outgoing edges and mandatory audit requirements.
+- F8-02 legal-hold schema attribution: reusable Draft 2020-12 schema is referenced by metadata and manifest schemas; active-hold attribution fixtures are present.
+- F8-03 evidence/payload pair validation: paired-record checks and negative fixtures are present, but the canonical restricted-state regression in F10-01 prevents acceptance.
+- The metadata/payload separation, NLCI metadata-only boundary and single SQLite transaction design remain sound at the proposal level.
+
+### 26.4 Validation and security limits
+
+- Latest F.9 focused contract workflow: **failed** on Node.js 22/24/26 (14 passed, 1 failed in each job).
+- NLCI-001..006 regression in that latest run: **skipped** after the contract test failure.
+- No evidence-service runtime, authorization, concurrency/fault-injection, cryptographic implementation, malware scanning, penetration, backup/restore or operational tests were run.
+- Schema/semantic contract tests do not establish transactional or security enforcement.
+
+### 26.5 Required next corrective milestone
+
+**NLCI-008F.11 — Canonical State-Source Alignment and Legal-Hold Purge Enforcement**
+
+F.11 must resolve F10-01 through F10-03, add the missing legal-hold/purge concurrency cases, and produce a clean Node.js 22/24/26 run before another independent review.
+
+### 26.6 Final disposition and guardrails
+
+- F.9 architecture direction: **retained as a viable proposal**.
+- F.9 contract validation: **failed on all three supported Node versions**.
+- Legal-hold purge enforcement: **not closed**.
+- Architecture/security approval: **not granted**.
+- Runtime implementation approval: **not granted**.
+- PR #246 MUST remain draft and unmerged.
+- No evidence-service runtime, schema migration, payload storage/data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime change is authorized.
+
+**Final F.10 decision: CONDITIONAL REJECTION. Proceed only with NLCI-008F.11 corrective validation.**
