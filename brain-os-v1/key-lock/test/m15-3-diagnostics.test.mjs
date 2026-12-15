@@ -33,3 +33,17 @@ test('M15.3 counts goal-distance regressions and revisited positions',()=>{
   assert.equal(result.revisitedPositions,1);
   assert.equal(result.uniqueVisitedPositions,2);
 });
+
+test('M15.3.4 counts continuity by stable objective identity rather than approach coordinates',()=>{
+  const d=createM153EpisodeDiagnostics();
+  const agent={m15LastPlan:{coverageTarget:{objectiveId:'transition:.|0|right',
+    kind:'missing-transition',x:2,y:1}}};
+  recordM153PlanningStep(d,agent,observation({x:1,y:1}),{deltaX:1,deltaY:0});
+  agent.m15LastPlan={coverageTarget:{objectiveId:'transition:.|0|right',
+    kind:'missing-transition',x:3,y:1}};
+  recordM153PlanningStep(d,agent,observation({x:2,y:1}),{deltaX:1,deltaY:0});
+  agent.m15LastPlan={coverageTarget:{objectiveId:'transition:.|0|left',
+    kind:'missing-transition',x:3,y:1}};
+  recordM153PlanningStep(d,agent,observation({x:3,y:1}),{deltaX:0,deltaY:0});
+  assert.equal(summarizeM153EpisodeDiagnostics(d).targetSwitches,1);
+});
