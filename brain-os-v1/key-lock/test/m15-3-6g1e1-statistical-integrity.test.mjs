@@ -9,7 +9,10 @@ test('G.1E.1 aligns delay point estimates and seed-cluster bootstrap estimands',
  const path=join(tmpdir(),'m15-3-6g1e1-test.json');
  try{
   const r=runG1E({outputPath:path}),saved=JSON.parse(readFileSync(path,'utf8'));
-  assert.equal(saved.schema,'m15.3.6g1e-v1');\n  const extension=saved.extensions?.['m15.3.6g1e1-v1'];\n  assert.ok(extension,'versioned G.1E.1 extension is present');\n  assert.equal(extension.compatibility.baseSchemaPreserved,true);
+  assert.equal(saved.schema,'m15.3.6g1e-v1');
+  const extension=saved.extensions?.['m15.3.6g1e1-v1'];
+  assert.ok(extension,'versioned G.1E.1 extension is present');
+  assert.equal(extension.compatibility.baseSchemaPreserved,true);
   assert.equal(r.design.finalTest19501to19600Accessed,false);
   assert.equal(r.design.confirmationUsedForTuning,false);
   for(const [name,v] of Object.entries(r.results)){
