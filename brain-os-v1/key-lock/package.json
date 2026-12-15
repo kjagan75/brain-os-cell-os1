@@ -24,6 +24,7 @@
     "demo:m15.3.6e": "node src/m15-3-6e-stochastic-abstention.mjs",
     "demo:m15.3.6f": "node src/m15-3-6f-distribution-shift.mjs",
     "demo:m15.3.6g": "node src/m15-3-6g-robust-change-detection.mjs",
-    "demo:m15.3.6g1": "node src/m15-3-6g1-sensitivity-recurrence-calibration.mjs"
+    "demo:m15.3.6g1": "node src/m15-3-6g1-sensitivity-recurrence-calibration.mjs",
+    "demo:m15.3.6g1b": "node src/m15-3-6g1-sensitivity-recurrence-calibration.mjs"
   }
 }
