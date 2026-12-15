@@ -193,6 +193,7 @@ if(process.argv[1]&&import.meta.url===new URL('file://'+resolve(process.argv[1])
 
 // ABL-01: comparator-only diagnostic. It reuses the frozen calibration and
 // confirmation seeds and the unchanged fixed-nominal score stream.
+const abl01Mean=values=>values.reduce((sum,value)=>sum+value,0)/values.length;
 function firstAlarmWithComparator(scores,threshold,comparator){
  const i=scores.findIndex(x=>comparator==='gte'?x>=threshold:x>threshold);
  return i<0?null:i;
@@ -241,7 +242,7 @@ export function runFixedThresholdTieAblation(frozenReport){
      return{ge:ge===null?0:1,gt:gt===null?0:1,equalityOnly:ge!==null&&gt===null?1:0,maxEquals:scores.some(x=>Math.abs(x-threshold)<=1e-12)?1:0};
     });
     const ge=perSeed.map(x=>x.ge),gt=perSeed.map(x=>x.gt),diff=perSeed.map(x=>x.ge-x.gt);
-    stationary.push({context:ctx,method,nuisance,trajectories:perSeed.length,greaterOrEqual:{falseAlarm:bootstrap(ge)},strictGreater:{falseAlarm:bootstrap(gt)},pairedDifference:{estimate:mean(diff),interval:bootstrap(diff)},equalityOnlyTrajectoryCount:perSeed.reduce((s,x)=>s+x.equalityOnly,0),trajectoriesWithThresholdScore:perSeed.reduce((s,x)=>s+x.maxEquals,0)});
+    stationary.push({context:ctx,method,nuisance,trajectories:perSeed.length,greaterOrEqual:{falseAlarm:bootstrap(ge)},strictGreater:{falseAlarm:bootstrap(gt)},pairedDifference:{estimate:abl01Mean(diff),interval:bootstrap(diff)},equalityOnlyTrajectoryCount:perSeed.reduce((s,x)=>s+x.equalityOnly,0),trajectoriesWithThresholdScore:perSeed.reduce((s,x)=>s+x.maxEquals,0)});
    }
    for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift'])for(const regime of DESIGN.regimes){
     const eps=episodes(regime);
@@ -252,7 +253,7 @@ export function runFixedThresholdTieAblation(frozenReport){
      return{ge:metric(ge),gt:metric(gt)};
     });
     const geRecall=perSeed.map(x=>x.ge.recall),gtRecall=perSeed.map(x=>x.gt.recall),geDelay=perSeed.map(x=>x.ge.delay),gtDelay=perSeed.map(x=>x.gt.delay),gePre=perSeed.map(x=>x.ge.pre),gtPre=perSeed.map(x=>x.gt.pre);
-    events.push({context:ctx,method,nuisance,regime,trajectories:perSeed.length,greaterOrEqual:{recall:bootstrap(geRecall),restrictedMeanDelay:bootstrap(geDelay),preOnsetFalseAlarm:preOnsetSummary(gePre)},strictGreater:{recall:bootstrap(gtRecall),restrictedMeanDelay:bootstrap(gtDelay),preOnsetFalseAlarm:preOnsetSummary(gtPre)},pairedRecallDifference:{estimate:mean(geRecall.map((x,i)=>x-gtRecall[i])),interval:bootstrap(geRecall.map((x,i)=>x-gtRecall[i]))}});
+    events.push({context:ctx,method,nuisance,regime,trajectories:perSeed.length,greaterOrEqual:{recall:bootstrap(geRecall),restrictedMeanDelay:bootstrap(geDelay),preOnsetFalseAlarm:preOnsetSummary(gePre)},strictGreater:{recall:bootstrap(gtRecall),restrictedMeanDelay:bootstrap(gtDelay),preOnsetFalseAlarm:preOnsetSummary(gtPre)},pairedRecallDifference:{estimate:abl01Mean(geRecall.map((x,i)=>x-gtRecall[i])),interval:bootstrap(geRecall.map((x,i)=>x-gtRecall[i]))}});
    }
   }
  }
