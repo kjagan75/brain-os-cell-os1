@@ -9,18 +9,19 @@ import { openNLCIEvidenceRegistry } from "../../006/src/evidence-registry.mjs";
 import { openNLCIEvidenceContentStore } from "../src/evidence-content-store.mjs";
 
 const at = "2026-12-15T17:00:00.000Z";
+const sourceRef = "lab:experiment-42";
 const payload = (evidenceId, overrides = {}) => ({
   evidenceId,
   content: "  Alice's experiment: ΔE = 2.5.\n",
-  sourceRef: "lab:experiment-42",
+  sourceRef,
   capturedAt: at,
   ...overrides
 });
-function seedMetadata(path, evidenceId, sourceRef = "lab:experiment-42") {
+function seedMetadata(path, ids, declaredSourceRef = sourceRef) {
   const registry = openNLCIEvidenceRegistry({ databasePath: path });
-  registry.addEvidence({
-    id: evidenceId, knowledgeId: "alice", stance: "supports",
-    sourceType: "experiment", sourceRef, recordedAt: at
+  for (const id of ids) registry.addEvidence({
+    id, knowledgeId: "alice", stance: "supports",
+    sourceType: "experiment", sourceRef: declaredSourceRef, recordedAt: at
   });
   registry.close();
 }
@@ -32,6 +33,7 @@ function withDatabase(run) {
 }
 
 test("stores exact UTF-8 content and computes SHA-256 over exact bytes", () => withDatabase(path => {
+  seedMetadata(path, ["ev-1"]);
   const store = openNLCIEvidenceContentStore({ databasePath: path });
   const input = payload("ev-1");
   const saved = store.addEvidenceContent(input);
@@ -42,6 +44,7 @@ test("stores exact UTF-8 content and computes SHA-256 over exact bytes", () => w
 }));
 
 test("persists content across close and reopen", () => withDatabase(path => {
+  seedMetadata(path, ["ev-1"]);
   const first = openNLCIEvidenceContentStore({ databasePath: path });
   first.addEvidenceContent(payload("ev-1"));
   first.close();
@@ -52,11 +55,8 @@ test("persists content across close and reopen", () => withDatabase(path => {
 }));
 
 test("shares a database with NLCI-006 metadata without changing its adapter", () => withDatabase(path => {
+  seedMetadata(path, ["ev-1"]);
   const metadata = openNLCIEvidenceRegistry({ databasePath: path });
-  metadata.addEvidence({
-    id: "ev-1", knowledgeId: "alice", stance: "supports",
-    sourceType: "experiment", sourceRef: "lab:experiment-42", recordedAt: at
-  });
   const content = openNLCIEvidenceContentStore({ databasePath: path });
   content.addEvidenceContent(payload("ev-1"));
   assert.equal(metadata.listEvidence()[0].id, content.getEvidenceContent("ev-1").evidenceId);
@@ -67,6 +67,7 @@ test("shares a database with NLCI-006 metadata without changing its adapter", ()
 }));
 
 test("lists deterministically and returns immutable snapshots", () => withDatabase(path => {
+  seedMetadata(path, ["ev-z", "ev-a"]);
   const store = openNLCIEvidenceContentStore({ databasePath: path });
   store.addEvidenceContent(payload("ev-z"));
   store.addEvidenceContent(payload("ev-a"));
@@ -78,12 +79,7 @@ test("lists deterministically and returns immutable snapshots", () => withDataba
 }));
 
 test("rejects payloads without matching metadata or with mismatched provenance", () => withDatabase(path => {
-  const registry = openNLCIEvidenceRegistry({ databasePath: path });
-  registry.addEvidence({
-    id: "ev-1", knowledgeId: "alice", stance: "supports",
-    sourceType: "experiment", sourceRef: "declared:source", recordedAt: at
-  });
-  registry.close();
+  seedMetadata(path, ["ev-1"], "declared:source");
   const store = openNLCIEvidenceContentStore({ databasePath: path });
   assert.throws(() => store.addEvidenceContent(payload("unknown")), /metadata record does not exist/);
   assert.throws(() => store.addEvidenceContent(payload("ev-1")), /sourceRef must match/);
@@ -91,6 +87,7 @@ test("rejects payloads without matching metadata or with mismatched provenance",
 }));
 
 test("rejects duplicate IDs without replacing original payload", () => withDatabase(path => {
+  seedMetadata(path, ["ev-1"]);
   const store = openNLCIEvidenceContentStore({ databasePath: path });
   store.addEvidenceContent(payload("ev-1"));
   assert.throws(() => store.addEvidenceContent(payload("ev-1", { content: "replacement" })));
@@ -99,6 +96,7 @@ test("rejects duplicate IDs without replacing original payload", () => withDatab
 }));
 
 test("validates fields and calendar-valid timestamps", () => withDatabase(path => {
+  seedMetadata(path, ["ev-1"]);
   const store = openNLCIEvidenceContentStore({ databasePath: path });
   assert.throws(() => store.addEvidenceContent(payload(" ", {})), /evidenceId/);
   assert.throws(() => store.addEvidenceContent(payload("ev-1", { content: "" })), /non-empty/);
@@ -110,6 +108,7 @@ test("validates fields and calendar-valid timestamps", () => withDatabase(path =
 }));
 
 test("rejects payloads larger than 1 MiB measured in UTF-8 bytes", () => withDatabase(path => {
+  seedMetadata(path, ["ev-large"]);
   const store = openNLCIEvidenceContentStore({ databasePath: path });
   assert.throws(() => store.addEvidenceContent(payload("ev-large", {
     content: "é".repeat(524289)
@@ -118,6 +117,7 @@ test("rejects payloads larger than 1 MiB measured in UTF-8 bytes", () => withDat
 }));
 
 test("detects payload corruption on read", () => withDatabase(path => {
+  seedMetadata(path, ["ev-1"]);
   const store = openNLCIEvidenceContentStore({ databasePath: path });
   store.addEvidenceContent(payload("ev-1"));
   const db = new DatabaseSync(path);
@@ -129,6 +129,7 @@ test("detects payload corruption on read", () => withDatabase(path => {
 }));
 
 test("rejects operations after close", () => withDatabase(path => {
+  seedMetadata(path, ["ev-1"]);
   const store = openNLCIEvidenceContentStore({ databasePath: path });
   store.close();
   assert.throws(() => store.listEvidenceContent(), /closed/);
