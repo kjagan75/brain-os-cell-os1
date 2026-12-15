@@ -35,6 +35,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: m15-3-6g1-report
-          path: brain-os-v1/key-lock/artifacts/m15-3-6g1-report.json
+          path: brain-os-v1/key-lock/artifacts/m15-3-6g1b-report.json
           if-no-files-found: error
           retention-days: 30
