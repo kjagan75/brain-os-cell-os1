@@ -12,6 +12,22 @@ function nonEmpty(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function isValidIsoDateTime(value) {
+  if (typeof value !== "string" ||
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$/u.test(value)) {
+    return false;
+  }
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  const calendarDate = new Date(0);
+  calendarDate.setUTCHours(0, 0, 0, 0);
+  calendarDate.setUTCFullYear(year, month - 1, day);
+  if (calendarDate.getUTCFullYear() !== year ||
+      calendarDate.getUTCMonth() !== month - 1 ||
+      calendarDate.getUTCDate() !== day) return false;
+  const time = Date.parse(value);
+  return Number.isFinite(time);
+}
+
 function assertGroundingResult(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new TypeError("NLCI-004 grounding result is required");
@@ -40,6 +56,9 @@ function assertGroundingResult(value) {
           }
           if (candidate.evidenceRefs.some(ref => !nonEmpty(ref))) {
             throw new Error("grounding evidence references must be non-empty strings");
+          }
+          if (new Set(candidate.evidenceRefs).size !== candidate.evidenceRefs.length) {
+            throw new Error("grounding evidence references must not contain duplicates");
           }
         }
       }
@@ -100,34 +119,40 @@ function assessCandidate(candidate, evidenceById) {
   }
 
   const stanceCounts = { supports: 0, contradicts: 0, contextual: 0, unknown: 0 };
-  const sourceTypeCounts = {};
+  const sourceTypeCounts = new Map();
   const sourceRefs = new Set();
   for (const evidence of resolved) {
     stanceCounts[evidence.stance]++;
-    sourceTypeCounts[evidence.sourceType] = (sourceTypeCounts[evidence.sourceType] ?? 0) + 1;
+    sourceTypeCounts.set(evidence.sourceType, (sourceTypeCounts.get(evidence.sourceType) ?? 0) + 1);
     sourceRefs.add(evidence.sourceRef);
   }
+
+  let declaredStanceStatus;
+  if (resolved.length === 0) declaredStanceStatus = "no_resolved_evidence";
+  else if (stanceCounts.supports > 0 && stanceCounts.contradicts > 0) declaredStanceStatus = "mixed_declared_stances";
+  else if (stanceCounts.supports > 0 && stanceCounts.contradicts === 0 && stanceCounts.contextual === 0 && stanceCounts.unknown === 0) declaredStanceStatus = "support_only_metadata";
+  else if (stanceCounts.contradicts > 0 && stanceCounts.supports === 0 && stanceCounts.contextual === 0 && stanceCounts.unknown === 0) declaredStanceStatus = "contradiction_only_metadata";
+  else if (stanceCounts.contextual > 0 && stanceCounts.supports === 0 && stanceCounts.contradicts === 0 && stanceCounts.unknown === 0) declaredStanceStatus = "context_only_metadata";
+  else declaredStanceStatus = "unknown_stance_metadata";
 
   let metadataStatus;
   if (candidate.evidenceRefs.length === 0) metadataStatus = "no_evidence_references";
   else if (resolved.length === 0 && targetMismatches.length > 0 && missingEvidenceRefs.length === 0) metadataStatus = "target_mismatch_only";
   else if (resolved.length === 0) metadataStatus = "unresolved_evidence_references";
-  else if (stanceCounts.supports > 0 && stanceCounts.contradicts > 0) metadataStatus = "mixed_declared_stances";
-  else if (stanceCounts.supports > 0 && stanceCounts.contradicts === 0 && stanceCounts.contextual === 0 && stanceCounts.unknown === 0) metadataStatus = "support_only_metadata";
-  else if (stanceCounts.contradicts > 0 && stanceCounts.supports === 0 && stanceCounts.contextual === 0 && stanceCounts.unknown === 0) metadataStatus = "contradiction_only_metadata";
-  else if (stanceCounts.contextual > 0 && stanceCounts.supports === 0 && stanceCounts.contradicts === 0 && stanceCounts.unknown === 0) metadataStatus = "context_only_metadata";
-  else metadataStatus = "unknown_stance_metadata";
+  else if (missingEvidenceRefs.length > 0 || targetMismatches.length > 0) metadataStatus = "partially_resolved_evidence_references";
+  else metadataStatus = declaredStanceStatus;
 
   return {
     knowledgeId: candidate.knowledgeId,
     epistemicStatus: candidate.epistemicStatus,
     evidenceRefs: [...candidate.evidenceRefs],
     metadataStatus,
+    declaredStanceStatus,
     resolvedEvidence: resolved,
     missingEvidenceRefs,
     targetMismatches,
     stanceCounts,
-    sourceTypeCounts: Object.fromEntries(Object.entries(sourceTypeCounts).sort(([a], [b]) => a.localeCompare(b))),
+    sourceTypeCounts: Object.fromEntries([...sourceTypeCounts.entries()].sort(([a], [b]) => a.localeCompare(b))),
     distinctProvenanceReferenceCount: sourceRefs.size,
     sourceDiversityMeaning: "descriptive_metadata_only_not_independence_or_credibility"
   };
