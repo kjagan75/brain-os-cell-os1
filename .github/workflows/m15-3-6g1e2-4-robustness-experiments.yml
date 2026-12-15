@@ -20,5 +20,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test brain-os-v1/key-lock/test/m15-3-6g1e2-4-robustness-experiments.test.mjs
-      - run: npm test --prefix brain-os-v1/key-lock
+      - name: Run focused robustness tests
+        run: node --test brain-os-v1/key-lock/test/m15-3-6g1e2-4-robustness-experiments.test.mjs
+      - name: Run complete Key-Lock regression
+        run: npm test --prefix brain-os-v1/key-lock
+      - name: Execute full 64-seed robustness experiment
+        run: npm run demo:m15.3.6g1e2.4 --prefix brain-os-v1/key-lock
+      - name: Upload experiment report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-3-6g1e2-4-robustness-report
+          path: brain-os-v1/key-lock/artifacts/m15-3-6g1e2-4-robustness-report.json
+          if-no-files-found: error
