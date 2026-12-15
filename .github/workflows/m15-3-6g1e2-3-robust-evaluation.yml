@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run robust evaluation contract tests
+      - name: Run focused robust evaluation contract tests
         working-directory: brain-os-v1/key-lock
         run: node --test test/m15-3-6g1e2-3-robust-evaluation.test.mjs
+      - name: Run full Key-Lock regression suite
+        run: npm test --prefix brain-os-v1/key-lock
