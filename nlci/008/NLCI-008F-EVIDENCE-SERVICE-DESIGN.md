@@ -61,7 +61,7 @@ The v1.0 contract is split into a descriptive lifecycle manifest and independent
 - `schemas/evidence-transition-command-1.0.schema.json`: Draft 2020-12 schema for transition commands. A command must also match an edge in the lifecycle manifest; schema validity alone does not authorize a transition.
 - `schemas/evidence-api-1.0.schema.json`: Draft 2020-12 schema definitions for typed API results, method responses and canonical errors.
 
-All schemas use the Draft 2020-12 dialect. Unknown lifecycle states, unknown fields in strict record envelopes and unlisted transitions are rejected. The manifest graph is additionally checked for declared states, valid initial/terminal states, unique edges and no outgoing edge from a terminal state.
+All schemas use the Draft 2020-12 dialect. Unknown lifecycle states, unknown fields in strict record envelopes and unlisted transitions are rejected. The reusable validator in `lib/evidence-contract-invariants.mjs` checks declared states, valid initial/terminal states, unique edges, no outgoing edge from a terminal state and resource-specific state membership. It is contract-level validation only; the future transactional service MUST enforce the same rules.
 
 ### 4.1 Evidence metadata resource
 
@@ -87,7 +87,7 @@ Payload states are `not_present`, `staged`, `encrypted_unverified`, `verified_qu
 
 ### 4.3 Legal-hold overlay
 
-Legal hold is not a lifecycle state. When `legalHold.active=true`, deletion may be requested and recorded, but purge completion and transition to `deleted_tombstone` are blocked. Payload release is denied. Clearing a hold requires a distinct authorized capability, reason, policy reference and mandatory audit event. Clearing it does not automatically complete deletion; the deletion worker re-evaluates retention and resumes the pending purge workflow.
+Legal hold is not a lifecycle state. The reusable `evidence-legal-hold-1.0.schema.json` is referenced by both the evidence metadata schema and lifecycle-manifest schema. When `legalHold.active=true`, `policyRef`, `placedAt` and `placedBy` are mandatory attribution fields. When inactive, historical placement attribution may be retained. When active, deletion may be requested and recorded, but purge completion and transition to `deleted_tombstone` are blocked. Payload release is denied. Clearing a hold requires a distinct authorized capability, reason, policy reference and mandatory audit event. Clearing it does not automatically complete deletion; the deletion worker re-evaluates retention and resumes the pending purge workflow.
 
 ### 4.4 Activation and audit invariant
 
@@ -1185,7 +1185,7 @@ F.7 section 23.6 says cross-resource activation invariants are checked by contra
 - mismatched `evidenceId` or `ownerScopeId` between metadata and payload;
 - metadata-only evidence associated with an available payload.
 
-The schemas validate each resource independently, so they cannot establish these cross-resource relationships by themselves.
+The schemas validate each resource independently, so they cannot establish these cross-resource relationships by themselves. The reusable `validateEvidencePayloadPair` contract validator checks payload mode, evidence/payload IDs, owner scope and compatible lifecycle-state pairs. The future service MUST enforce these same invariants inside the transactional boundary; a test helper is not runtime enforcement.
 
 **Required correction:**
 - Add an explicit cross-resource invariant validator for paired evidence/payload records and test valid plus invalid pair fixtures.
@@ -1233,3 +1233,38 @@ F.9 must resolve F8-01 through F8-03, add negative fixtures, update the F.7 vali
 - No evidence-service runtime, migration, payload storage/data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime change is authorized.
 
 **Final F.8 decision: CONDITIONAL REJECTION. Proceed only with NLCI-008F.9 corrective validation.**
+
+
+---
+
+## 25. NLCI-008F.9 — Lifecycle graph, legal-hold and cross-resource invariant validation
+
+**Status:** Corrective contract-validation package implemented; CI and independent re-review pending.  
+**Baseline:** F.8 review commit `d0b1fd67794c427e2ddb817402c09c0da17962a9`.  
+**Scope:** Contract schemas, reusable semantic validators, fixtures and CI only. No evidence-service runtime, migration, payload storage, data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime change.
+
+### 25.1 F8-01 — Lifecycle graph semantic validation
+
+Added `lib/evidence-contract-invariants.mjs` with reusable `validateLifecycleManifest`. It validates resource-specific declared state membership for every transition endpoint, non-empty unique state declarations, initial/terminal membership, unique edges, no outgoing edge from a terminal state, audit event presence and mandatory audit preconditions. Negative fixtures cover unknown source, unknown destination, duplicate edge, undeclared initial state, undeclared terminal state, outgoing terminal edge and a payload-state name used as an evidence transition destination.
+
+The manifest JSON Schema continues to validate structural shape; graph semantics are explicitly validated by the reusable semantic validator. Neither mechanism implements authorization or substitutes for runtime enforcement.
+
+### 25.2 F8-02 — Reusable legal-hold schema
+
+Added `schemas/evidence-legal-hold-1.0.schema.json`, referenced from both the evidence metadata schema and lifecycle-manifest schema. An active hold requires `policyRef`, `placedAt` and `placedBy`; inactive holds may retain historical placement attribution. Positive and negative fixtures cover valid active/inactive holds, missing each attribution field and malformed timestamps. Authorization and audit acceptance remain service-level requirements.
+
+### 25.3 F8-03 — Cross-resource evidence/payload validation
+
+Added reusable `validateEvidencePayloadPair`. It checks payload mode, evidence ID, owner scope, payload reference and lifecycle compatibility. It rejects active required-payload evidence without an available payload, an available payload linked to non-active evidence, metadata-only evidence linked to an available payload, cross-owner/cross-record links and tombstoning before payload purge. Valid pending/quarantined, active/available and metadata-only/no-payload combinations are covered.
+
+The validator is a contract conformance aid only. The future service MUST enforce pair invariants in the same transactional boundary as lifecycle and mandatory audit commits.
+
+### 25.4 Validation coverage and limitations
+
+The F.7 Ajv schema tests validate JSON Schema structure and individual record shapes. F.9 adds executable semantic tests for graph integrity, legal-hold attribution and evidence/payload pair consistency. These checks do not prove authorization, database atomicity, cryptographic correctness, payload scanning, deletion, retention, audit anchoring or operational recovery. Those remain unimplemented and untested deployment/service gates.
+
+### 25.5 F.9 disposition and guardrails
+
+F8-01 through F8-03 have corrective code, schemas and positive/negative fixtures recorded. CI on Node.js 22, 24 and 26 and a fresh independent review are required before considering these findings closed. PR #246 MUST remain draft and unmerged. NLCI-008G implementation is not authorized. NLCI remains a consumer of BRAIN-OS shared services and does not create a competing knowledge or evidence authority.
+
+**F.9 status: corrective package committed; validation/re-review pending.**
