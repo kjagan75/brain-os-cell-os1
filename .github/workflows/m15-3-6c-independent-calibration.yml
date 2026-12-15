@@ -7,6 +7,7 @@ on:
       - "brain-os-v1/key-lock/src/m15-3-6c-experiment.mjs"
       - "brain-os-v1/key-lock/test/m15-3-6c-experiment.test.mjs"
       - "brain-os-v1/key-lock/package.json"
+      - "brain-os-v1/key-lock/reports/M15-3-6C-calibration-results.md"
       - ".github/workflows/m15-3-6c-independent-calibration.yml"
   push:
     branches:
