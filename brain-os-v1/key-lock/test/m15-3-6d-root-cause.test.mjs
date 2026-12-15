@@ -21,5 +21,8 @@ test('M15.3.6D uses disjoint train, development and confirmation partitions and 
     assert.equal(report.determinism.every(item => item.identicalReplays === item.replayComparisons), true);
     assert.equal(saved.schema, 'm15-3-6d-root-cause-v1');
     assert.ok(report.confirmationSupportAndCalibration.count > 0);
+    assert.equal(report.confirmationSupportAndCalibration.count, report.confirmationSupportAndCalibration.supportedCount + report.confirmationSupportAndCalibration.abstainedCount);
+    assert.ok(report.confirmationSupportAndCalibration.predictionCoverage <= 1);
+    assert.equal(report.confirmationSupportAndCalibration.supportStrata['0']?.abstained ?? 0, report.confirmationSupportAndCalibration.abstainedCount);
   } finally { rmSync(path, { force: true }); }
 });
