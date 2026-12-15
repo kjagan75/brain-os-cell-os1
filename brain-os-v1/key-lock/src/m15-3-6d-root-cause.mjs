@@ -37,23 +37,38 @@ function contextFor(observation, action) {
 }
 function chooseAction(observation, policy, random) {
   if (policy === 'random') return ACTIONS[Math.floor(random() * ACTIONS.length)];
-  const scored = ACTIONS.map(action => {
-    const context = contextFor(observation, action);
-    const [dx, dy] = ACTION_DELTA[action];
-    const x = observation.position.x + dx, y = observation.position.y + dy;
-    const blocked = context.targetTile === '#' || (context.targetTile === 'D' && !observation.hasKey);
-    let nx = blocked ? observation.position.x : x;
-    let ny = blocked ? observation.position.y : y;
-    if (!blocked && context.targetTile === '>') nx = Math.min(6, nx + 1);
-    if (!blocked && context.targetTile === 'K') { /* key state is reflected by goal route below */ }
-    const distance = Math.abs(nx - observation.goal.x) + Math.abs(ny - observation.goal.y);
-    // Prefer collecting the key before approaching the door.
-    const key = observation.grid.flatMap((row, yy) => [...row].map((tile, xx) => tile === 'K' ? { x: xx, y: yy } : null)).find(Boolean);
-    const keyDistance = key ? Math.abs(nx - key.x) + Math.abs(ny - key.y) : 0;
-    const score = observation.hasKey ? distance : keyDistance + distance * 0.02;
-    return { action, score: score + random() * 1e-6 };
-  }).sort((a, b) => a.score - b.score);
-  return scored[0].action;
+  // Full-observation BFS oracle policy over (x, y, hasKey), including the
+  // simulator's one-cell eastward conveyor push. This is a trajectory sampler,
+  // not a model being trained or evaluated in the transition estimator.
+  const queue = [{ x: observation.position.x, y: observation.position.y, hasKey: observation.hasKey, firstAction: null }];
+  const visited = new Set([queue[0].x + '|' + queue[0].y + '|' + (queue[0].hasKey ? 1 : 0)]);
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    const state = queue[cursor];
+    for (const action of ACTIONS) {
+      const [dx, dy] = ACTION_DELTA[action];
+      const tx = state.x + dx, ty = state.y + dy;
+      const tile = tx < 0 || ty < 0 || tx >= 7 || ty >= 7 ? '#' : observation.grid[ty][tx];
+      if (tile === '#' || (tile === 'D' && !state.hasKey)) continue;
+      let nx = tx, ny = ty, nextHasKey = state.hasKey || tile === 'K';
+      if (tile === '>') {
+        const pushX = nx + 1;
+        const pushTile = pushX >= 7 ? '#' : observation.grid[ny][pushX];
+        if (pushTile !== '#' && !(pushTile === 'D' && !nextHasKey)) {
+          nx = pushX;
+          if (pushTile === 'K') nextHasKey = true;
+        }
+      }
+      const firstAction = state.firstAction ?? action;
+      const landed = observation.grid[ny][nx];
+      if (landed === 'G' && nextHasKey) return firstAction;
+      const key = nx + '|' + ny + '|' + (nextHasKey ? 1 : 0);
+      if (!visited.has(key)) {
+        visited.add(key);
+        queue.push({ x: nx, y: ny, hasKey: nextHasKey, firstAction });
+      }
+    }
+  }
+  return ACTIONS[Math.floor(random() * ACTIONS.length)];
 }
 function collectEpisode({ seed, mechanism, policy }) {
   const env = new KeyLockEnvironment({ seed, mechanism });
@@ -210,7 +225,7 @@ function score(records, countsByField, field, alpha) {
 function evaluateConfiguration(records, countsByField, field, alpha) {
   const scored = score(records, countsByField, field, alpha);
   const byGroup = {};
-  for (const mechanism of ['standard', 'conveyor']) for (const policy of ['random', 'goal-directed']) {
+  for (const mechanism of ['standard', 'conveyor']) for (const policy of ['random', 'planner-selected']) {
     const key = mechanism + '/' + policy;
     byGroup[key] = calibrationSummary(scored.filter(row => row.mechanism === mechanism && row.policy === policy).map(row => ({
       ...row, selected: row.prediction
@@ -220,9 +235,9 @@ function evaluateConfiguration(records, countsByField, field, alpha) {
 }
 export function runM1536D({ outputPath = resolve('artifacts/m15-3-6d-root-cause-report.json') } = {}) {
   assertDisjoint();
-  const trainingEpisodes = buildRecords(TRAIN_SEEDS, ['random', 'goal-directed']);
-  const developmentEpisodes = buildRecords(DEVELOPMENT_SEEDS, ['random', 'goal-directed']);
-  const confirmationEpisodes = buildRecords(CONFIRMATION_SEEDS, ['random', 'goal-directed']);
+  const trainingEpisodes = buildRecords(TRAIN_SEEDS, ['random', 'planner-selected']);
+  const developmentEpisodes = buildRecords(DEVELOPMENT_SEEDS, ['random', 'planner-selected']);
+  const confirmationEpisodes = buildRecords(CONFIRMATION_SEEDS, ['random', 'planner-selected']);
   const flatten = episodes => episodes.flatMap(episode => episode.records);
   const training = flatten(trainingEpisodes), development = flatten(developmentEpisodes), confirmation = flatten(confirmationEpisodes);
   const countsByField = { base: trainCounts(training, 'base'), augmented: trainCounts(training, 'augmented') };
@@ -249,7 +264,7 @@ export function runM1536D({ outputPath = resolve('artifacts/m15-3-6d-root-cause-
     scope: 'diagnostic model/context investigation only; no planner/runtime/persistence changes',
     design: {
       trainingSeeds: TRAIN_SEEDS, developmentSeeds: DEVELOPMENT_SEEDS, confirmationSeeds: CONFIRMATION_SEEDS,
-      mechanisms: ['standard', 'conveyor'], policies: ['random', 'goal-directed'],
+      mechanisms: ['standard', 'conveyor'], policies: ['random', 'planner-selected'],
       trainingEpisodes: trainingEpisodes.length, developmentEpisodes: developmentEpisodes.length, confirmationEpisodes: confirmationEpisodes.length,
       finalTestSeeds19501to19600Accessed: false, estimatorUpdatedDuringEvaluation: false
     },
