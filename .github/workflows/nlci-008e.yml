@@ -1,0 +1,54 @@
+name: NLCI-008E Read-only Knowledge Adapter
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "nlci/008/**"
+      - "nlci/006/**"
+      - "nlci/005/**"
+      - "nlci/004/**"
+      - "nlci/003/**"
+      - "nlci/002/**"
+      - "nlci/001/**"
+      - "e0041p/**"
+      - "e0042b/**"
+      - ".github/workflows/nlci-008e.yml"
+  push:
+    branches:
+      - "nlci-008e-knowledge-adapter"
+    paths:
+      - "nlci/008/**"
+      - "nlci/006/**"
+      - "nlci/005/**"
+      - "nlci/004/**"
+      - "nlci/003/**"
+      - "nlci/002/**"
+      - "nlci/001/**"
+      - "e0041p/**"
+      - "e0042b/**"
+      - ".github/workflows/nlci-008e.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  knowledge-adapter:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install pinned E004.1P SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run complete E004.1P persistence test suite
+        run: npm test --prefix e0041p
+      - name: Test NLCI-008 observation and knowledge contracts
+        run: node --test nlci/008/test/*.test.mjs
+      - name: Run existing NLCI-001 through NLCI-006 regression unchanged
+        run: node --test nlci/001/test/*.test.mjs nlci/002/test/*.test.mjs nlci/003/test/*.test.mjs nlci/004/test/*.test.mjs nlci/005/test/*.test.mjs nlci/006/test/*.test.mjs
