@@ -1,4 +1,5 @@
 name: M15.3.6G.1E.2.3 Robust Detector Evaluation
+# Contract-only gate; never authorizes detector promotion.
 on:
   pull_request:
     paths:
