@@ -193,6 +193,7 @@
       "encrypted_unverified",
       "verified_quarantined",
       "available",
+      "restricted",
       "failed",
       "purge_pending",
       "crypto_erased",
@@ -412,6 +413,50 @@
           "retain_only_permitted_minimal_metadata"
         ],
         "retry": "idempotent_by_payload_revision"
+      },
+      {
+        "from": "available",
+        "to": "restricted",
+        "capability": "payload.restrict",
+        "auditEvent": "payload_restricted",
+        "preconditions": [
+          "evidence_restriction_and_payload_release_block_committed_atomically",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "deny_payload_release"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "restricted",
+        "to": "available",
+        "capability": "payload.unrestrict",
+        "auditEvent": "payload_reactivated",
+        "preconditions": [
+          "evidence_reactivation_and_payload_availability_committed_atomically",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "permit_per_request_authorized_release_only_after_commit"
+        ],
+        "retry": "idempotent_by_payload_revision"
+      },
+      {
+        "from": "restricted",
+        "to": "purge_pending",
+        "capability": "payload.purge_request",
+        "auditEvent": "payload_purge_requested",
+        "preconditions": [
+          "authorized_deletion_or_retention_expiry",
+          "legalHold_inactive",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "deny_release",
+          "reconcile_replicas_backups_and_keys"
+        ],
+        "retry": "idempotent_by_operation_id"
       }
     ]
   },
@@ -426,7 +471,8 @@
     "NLCI_metadata_capability_never_receives_payload_state_or_payload_diagnostics",
     "every_auditable_transition_requires_mandatory_audit_transaction_commit",
     "required_payload_activation_commits_evidence_active_payload_available_audit_event_chain_head_and_outbox_atomically",
-    "no_lifecycle_state_is_visible_before_its_required_audit_transaction_commits"
+    "no_lifecycle_state_is_visible_before_its_required_audit_transaction_commits",
+    "restricted_evidence_with_required_payload_requires_payload_restricted_or_purge_state"
   ],
   "manifestVersion": "1.0"
 }
