@@ -233,6 +233,8 @@ export class DirichletTransitionEstimator {
       schema: TRANSITION_OUTCOME_SCHEMA,
       contextKey,
       support,
+      hasEvidence: support > 0,
+      canPredict: support > 0 && winner.key !== OTHER_OUTCOME_KEY && unexpectedCount === 0,
       priorAlpha: this.priorAlpha,
       winnerKey: winner.key,
       winnerOutcome: winner.outcome,
