@@ -50,79 +50,87 @@ NLCI must never connect directly to evidence tables or payload files. It receive
 
 A knowledge record's `evidenceRefs` are opaque identifiers. Their presence does not prove that the evidence exists, is accessible, supports the record, or is true.
 
-## 4. Logical data model
+## 4. Canonical logical data contract (contractVersion 1.0)
 
-### 4.1 Evidence metadata
+The machine-readable authority for lifecycle values and transitions is `nlci/008/schemas/evidence-lifecycle-contract-1.0.json`. This section and that artifact are the only canonical v1.0 contract. Implementations MUST reject unknown lifecycle values and unlisted transitions.
 
-The metadata resource is independently queryable and contains no evidence body or secret-bearing payload fields.
+### 4.1 Evidence metadata resource
 
-Required logical fields:
-- `evidenceId`: immutable globally unique identifier;
-- `contractVersion`: initially `1.0`;
-- `targetRefs[]`: one or more typed references, each with `targetType` and `targetId`; initial target types include knowledge_record and knowledge_relation;
-- `declaredStance`: supports, contradicts, contextual, or unknown; a source declaration only;
-- `source`: declared source type and opaque source reference;
-- `provenance`: producer, producer version, capture/recording time, and optional parent references;
-- `payloadRef`: opaque internal payload identifier, absent when metadata-only evidence is explicitly allowed;
-- `integrity`: digest algorithm, digest and byte length when payload exists;
-- `createdAt`: service acceptance time;
-- `lifecycle`: active, restricted, pending_deletion, deleted_tombstone;
-- `revision`: service-assigned monotonically increasing metadata revision or opaque revision token.
+The immutable metadata envelope contains:
+- `contractVersion: "1.0"`;
+- `recordType: "evidence_metadata"`;
+- `evidenceId`: immutable opaque identifier;
+- `ownerScopeId`: server-derived immutable owner scope; never trusted from caller input;
+- `targetRefs[]`: typed, owner-registered targets;
+- `declaredStance`: supports, contradicts, contextual or unknown (source declaration only);
+- `source` and `provenance`: declared source details and traceability;
+- `payloadMode`: immutable `required` or `metadata_only`;
+- `payloadRef`: opaque reference only when a payload resource exists; never a bearer token;
+- `lifecycleState`: exactly one evidence state from the machine-readable contract;
+- `legalHold`: separate policy overlay `{ active, policyRef, placedAt, placedBy }`; not a lifecycle state;
+- `revision`: service-assigned immutable metadata revision;
+- `createdAt` and `updatedAt`.
 
-Do not store raw source URLs with embedded credentials, access tokens, private headers, or payload text in metadata. If a source locator is needed, store a sanitized opaque reference in a separately permissioned source-reference capability.
+The metadata API MUST NOT return plaintext digest, ciphertext, wrapped keys, nonce, authentication tag, storage paths, quarantine identifiers or internal key references to ordinary metadata readers. Integrity is represented by a non-sensitive status unless a separately approved capability explicitly requires more.
 
-### 4.2 Evidence payload
+### 4.2 Payload resource
 
-Payload is a separate logical resource:
-- `payloadId`: immutable opaque identifier;
-- `evidenceId`: owning evidence metadata identifier;
-- `mediaType`: validated media type;
-- `encoding`: explicit byte/text encoding where applicable;
-- `plaintextDigest`: SHA-256 digest of exact original bytes;
-- `plaintextByteLength`: bounded non-negative byte length;
-- `ciphertext`: authenticated-encryption output only;
-- `encryptionMetadata`: algorithm/version, key reference, nonce/IV, authentication tag and wrapped data-encryption key metadata;
-- `createdAt`, `revision`, and deletion/tombstone state.
+Payload is separate from metadata and has its own lifecycle:
+- `payloadId`, `evidenceId`, `ownerScopeId`, `mediaType`, `plaintextByteLength`;
+- `payloadState`: exactly one payload state from the machine-readable contract;
+- `encryptionFormatVersion` and non-secret algorithm identifier;
+- opaque `payloadRevision` and service timestamps.
 
-The logical contract never returns database rows or ciphertext to NLCI. A payload read returns authorized bytes plus validated media/integrity metadata, or a structured error. Plaintext is not written to ordinary logs, audit events, traces, exceptions or temporary files.
+Ciphertext, nonce, authentication tag, wrapped DEK and protected digest remain internal storage fields. They are never exposed through the NLCI metadata adapter.
 
-### 4.3 Separation invariant
+### 4.3 Legal-hold overlay
 
-Metadata read permission MUST NOT imply payload read permission. Listing metadata MUST NOT decrypt payloads. A payload read MUST re-check authorization against the evidence ID, tenant/owner scope (if applicable), lifecycle state and purpose. A payload reference is not a bearer token.
+Legal hold is not a lifecycle transition. When `legalHold.active=true`, deletion may be requested and recorded, but purge completion and transition to `deleted_tombstone` are blocked. The evidence remains `pending_deletion`; ordinary metadata visibility follows the caller's metadata capability, while payload release is denied. Clearing a hold requires a distinct authorized capability, reason, policy reference and mandatory audit event. Clearing the hold does not automatically complete deletion; the deletion worker must re-evaluate retention and resume the pending purge workflow.
 
-## 5. Proposed service API
+### 4.4 Activation invariant
 
-These are logical interfaces, not existing methods and not an implementation commitment.
+For `payloadMode=metadata_only`, the evidence may transition from `pending` to `active` only when metadata validation succeeds and the activation plus mandatory audit event commit atomically.
 
-### Metadata capabilities
-- `createEvidenceMetadata(input, authorizationContext)` — privileged append/create operation; validates provenance, targets, limits and idempotency key.
-- `getEvidence(evidenceId, authorizationContext)` — returns immutable metadata snapshot or null.
-- `listEvidenceForTarget(targetRef, {limit, cursor}, authorizationContext)` — deterministic bounded page, default 50, hard maximum 200.
-- `getEvidenceRevision(evidenceId, authorizationContext)` — opaque revision token.
-- `requestEvidenceDeletion(evidenceId, reasonCode, authorizationContext)` — privileged lifecycle request; does not silently erase audit history.
+For `payloadMode=required`, evidence remains `pending` until its payload reaches `available`, all required scanning/validation succeeds, and the activation plus mandatory audit event commit atomically. `verified_quarantined` is never sufficient for activation.
 
-### Payload capabilities
-- `storeEvidencePayload(evidenceId, payload, authorizationContext)` — distinct privileged capability; encrypts before persistence.
-- `getEvidencePayload(evidenceId, authorizationContext)` — distinct payload-read permission; returns bytes only after authorization and integrity verification.
-- `requestPayloadDeletion(evidenceId, reasonCode, authorizationContext)` — governed deletion workflow.
+See the JSON artifact for the full enums, transition actor/capability, audit event, preconditions, side effects and retry rules.
 
-NLCI's initial adapter receives only `getEvidence`, `listEvidenceForTarget` and revision reads. Payload access is disabled by default and is not included in the NLCI-008F deliverable.
+## 5. Canonical service API and result contract (contractVersion 1.0)
 
-### Error contract
-Return structured, non-sensitive errors:
-- `not_found`
-- `unavailable`
-- `access_denied`
-- `invalid_contract`
-- `unsupported_version`
-- `stale_snapshot`
-- `payload_unavailable`
-- `integrity_failure`
-- `retention_expired`
-- `size_limit_exceeded`
-- `idempotency_conflict`
+The interfaces below are logical contracts, not existing methods. Every method returns exactly one typed envelope:
 
-Do not collapse access denied, not found and unavailable into an empty list. Error details must not disclose whether a protected payload exists to an unauthorized caller.
+- Success: `{ status: "ok", data: ... }`.
+- Failure: `{ status: "error", error: { code, retryable, correlationId } }`.
+
+No public method returns `null` as a not-found sentinel, throws a storage-specific error through the boundary, or encodes failure as an empty collection.
+
+### 5.1 Metadata-only capabilities available to NLCI
+
+- `getEvidence(evidenceId, authorizationContext)` → `ok` with immutable metadata, or `error/not_found`.
+- `listEvidenceForTarget(targetRef, {limit, cursor}, authorizationContext)` → `ok` with `{ records, nextCursor, snapshotRevision }`; an authorized empty collection is `ok` with `records: []`.
+- `getEvidenceRevision(evidenceId, authorizationContext)` → `ok` with opaque revision, or `error/not_found`.
+
+NLCI's initial adapter has no payload-read, payload-write, deletion, key, quarantine or audit-administration capability.
+
+### 5.2 Privileged service capabilities (not granted to NLCI)
+
+- `createEvidenceMetadata`, `storeEvidencePayload`, `getEvidencePayload`, `requestEvidenceDeletion`, `requestPayloadDeletion`, `approveDeletion`, `clearLegalHold`.
+- Each operation requires server-established identity, owner scope, target scope, purpose and capability authorization.
+- Payload reads return bytes only after fresh authorization, AEAD authentication, integrity verification and required content validation. No streaming of provisional plaintext is permitted.
+
+### 5.3 Canonical error codes and non-disclosure
+
+The complete v1.0 error enum is defined in the machine-readable contract. The public codes are:
+- `not_found`: also used for unauthorized resource discovery where existence must not be disclosed;
+- `invalid_contract`, `unsupported_version`, `invalid_cursor`;
+- `stale_snapshot`: cursor snapshot expired, changed in a policy-relevant way or invalidated;
+- `unavailable`: dependency/service unavailable;
+- `integrity_failure`: authenticated content verification failed; no plaintext released;
+- `idempotency_conflict`, `size_limit_exceeded`, `retention_blocked`.
+
+`access_denied` may be returned only when policy explicitly permits disclosure that the resource/target exists. A metadata-only caller MUST NOT receive `payload_unavailable`, `retention_expired`, payload state, payload existence diagnostics or cryptographic failure details. These are internal payload workflow outcomes, not metadata API errors. A successful empty collection is never `not_found`.
+
+All error responses omit internal stack traces, storage identifiers, payload digests, key identifiers and existence-bearing diagnostics.
 
 ## 6. Authorization and identity
 
@@ -175,17 +183,18 @@ Deletion workflow:
 
 Audit events are append-only and capture actor/workload identity, operation, evidence ID, target reference, decision, policy version, timestamp and correlation ID. Audit logs must not contain payload contents or secrets. Audit read access is separately permissioned.
 
-## 10. Consistency, revisions and bounded queries
+## 10. Canonical revision, snapshot and pagination contract (contractVersion 1.0)
 
-- Evidence IDs are immutable and never reused.
-- Metadata updates create a new revision; source-declared fields are not silently rewritten.
-- Target listing uses a stable indexed order (for example, target type, target ID, evidence ID) and an opaque cursor bound to a snapshot/revision.
-- Default page size 50; maximum 200; invalid limits fail explicitly.
-- Cursor reuse after a relevant revision change returns `stale_snapshot`.
-- Metadata and payload writes require an explicit transaction/outbox or reconciliation strategy; do not claim cross-resource atomicity unless implemented and tested.
-- A metadata row referencing a missing payload is surfaced as payload_unavailable/integrity state, not hidden or treated as valid content.
-- Concurrent writes use database constraints and idempotency keys; duplicate IDs cannot overwrite existing evidence.
-- Service revision is distinct from E004.1P knowledge-store revision. No cross-store distributed transaction is assumed.
+- Evidence and payload IDs are immutable and never reused. Metadata changes create immutable metadata revisions.
+- Collection listing uses a server-side materialized snapshot manifest scoped to owner, caller, normalized query, authorization-policy version, sort order and page size.
+- The first page captures a bounded database read snapshot and materializes ordered evidence IDs plus immutable metadata revision references. Later pages read that manifest, not a fresh live query.
+- Cursors are opaque and authenticated references to a server-side manifest. They bind contract version, caller/owner scope, query fingerprint, page size, sort order, snapshot ID and last position. A cursor is not an authorization token.
+- Every page re-authorizes the caller. Revocation, owner/policy scope change, item restriction/deletion affecting disclosure, cursor tampering or snapshot expiry invalidates the snapshot and returns `stale_snapshot` (or non-disclosing `not_found` where resource existence must be hidden).
+- Concurrent inserts and ordinary metadata updates after snapshot creation do not alter the manifest. A policy-relevant change invalidates it rather than silently shifting page contents.
+- Concrete maximum result count, page size, snapshot lifetime, manifest persistence, cleanup quota and cursor-key rotation MUST be selected in a deployment ADR before implementation. Queries exceeding the configured bound fail explicitly; they are never silently truncated.
+- Collection revision advances on committed create, metadata update, restriction, deletion, target association and owner/policy-relevant changes. Immutable revisions are retained at least for the configured snapshot lifetime unless a privacy/deletion requirement forces invalidation.
+- No SQLite read transaction remains open across client requests or process restarts. Restart may preserve manifests only if the selected persistence design guarantees their integrity and expiry; otherwise all prior cursors fail safely as `stale_snapshot`.
+- Metadata and payload operations do not assume distributed atomicity. The initial implementation is constrained by section 21 to one transactional metadata/audit database for lifecycle activation; payload bytes remain separately encrypted and staged.
 
 ## 11. Persistence recommendation
 
@@ -235,16 +244,20 @@ Every item below requires explicit review and acceptance. A passing test suite a
 
 Until every required gate is accepted, implementation is blocked. A design-only PR may be merged only after architecture/security review; merging the document does not authorize implementation.
 
-## 14. Implementation sequence after approval
+## 14. Milestone map after design approval
 
-1. **008F.1 — Contract and threat-model approval:** resolve the gate; publish approved ADR and capability matrix.
-2. **008F.2 — Metadata-only service:** implement strict schema, append/create, get, bounded target listing, revision and audit; no payload bytes.
-3. **008F.3 — Encrypted payload store:** implement KMS-backed envelope encryption, size/media controls, separate payload authorization, integrity verification and deletion lifecycle.
-4. **008F.4 — Compatibility bridge:** read-only NLCI-006 adapter; no data migration until dry-run report is approved.
-5. **008F.5 — Migration rehearsal:** test idempotency, reconciliation, backup, rollback and deletion behavior using synthetic data.
-6. **008G — NLCI integration:** wire NLCI-005 metadata reads through the shared adapter; payload access remains opt-in and separately authorized.
+The `008F` identifier is reserved for the evidence-service design, review, correction and approval gate. It is not used for implementation increments.
 
-Each increment requires tests on supported Node.js versions and must preserve NLCI-001..007 regression.
+| Track | Purpose | Authorization boundary |
+|---|---|---|
+| NLCI-008F.1–F.5 | Design specification, independent review, corrections and approval-gate closure | Documentation only until explicit architecture/security acceptance |
+| NLCI-008G.1 | Metadata-only service implementation | Requires approved design and deployment ADRs |
+| NLCI-008G.2 | Encrypted payload service and quarantine/release controls | Separate security approval and verified cryptographic tests |
+| NLCI-008G.3 | NLCI-006 read-only compatibility bridge | Requires migration/compatibility approval |
+| NLCI-008G.4 | Synthetic-data migration rehearsal, backup and rollback verification | No production data movement |
+| NLCI-008H | NLCI integration through shared metadata adapter | Requires prior implementation acceptance; payload remains separately gated |
+
+No later milestone is authorized by this design document. Each implementation increment requires supported-Node regression, focused security tests, operational evidence and an explicit approval decision.
 
 ## 15. Acceptance criteria for this design milestone
 
@@ -932,3 +945,52 @@ F.5 is documentation/specification only. It must:
 - No CI, security test, penetration test or deployment control is claimed as passed by this static review.
 
 **Final decision: NOT APPROVED FOR IMPLEMENTATION.** Explicit architecture/security acceptance remains required after F.5 and any necessary deployment ADRs.
+
+
+---
+
+## 21. NLCI-008F.5 — Contract consistency and approval-gate closure
+
+**Status:** Corrective design package completed; independent approval still required.  
+**Scope:** Documentation and machine-readable contract artifacts only. No runtime service, database migration, payload storage, data movement, NLCI-007 merge or BRAIN-OS milestone change.
+
+### 21.1 F4-01 — Machine-readable lifecycle contract
+
+Added `nlci/008/schemas/evidence-lifecycle-contract-1.0.json`. It defines the exact evidence and payload state enums, allowed transitions, transition capabilities, mandatory audit event types, preconditions, side effects, retry/idempotency behavior, immutable payload mode and legal-hold overlay. Sections 4 and 5 now reference this artifact as the single v1.0 authority.
+
+Legal hold is a separate policy overlay, not a lifecycle state. While active, it blocks purge/tombstone completion and payload release; clearing it requires a separately authorized and audited action. A pending deletion resumes only after policy re-evaluation.
+
+### 21.2 F4-02 — API, error and cursor contract reconciliation
+
+Sections 4, 5 and 10 have been rewritten rather than merely overridden. The metadata API uses one typed `ok/data` or `error` envelope; no null sentinel is permitted. An authorized empty collection is a successful empty page. Unauthorized existence-sensitive lookups use non-disclosing `not_found`. Metadata-only NLCI methods cannot disclose payload-specific failures, existence, state or cryptographic details. Cursor behavior is tied to the materialized snapshot manifest and fresh authorization.
+
+### 21.3 F4-03 — Milestone naming
+
+Section 14 now reserves NLCI-008F for design/review/approval. Implementation is moved to NLCI-008G increments, migration rehearsal to NLCI-008G.4 and NLCI integration to NLCI-008H. This resolves the collision with the F.4 independent review and F.5 design closure.
+
+### 21.4 F4-04 — Initial audit/metadata topology
+
+The first implementation is constrained to one transactional SQLite database boundary for metadata lifecycle state, mandatory audit ledger, audit-chain head and transactional outbox. Payload ciphertext may reside in a separate encrypted store, but it is never visible/active until its verification result is committed through the metadata/audit transaction.
+
+A cross-database metadata/audit transaction is **not permitted** in the initial implementation. The metadata transaction MUST atomically commit lifecycle state, canonical audit event, serialized chain-head update and outbox row. A failed or uncertain commit leaves the record non-active; recovery reads the authoritative transaction state and retries idempotently. External immutable anchoring is asynchronous only within the bounded policy window in section 19.1. A future separate audit database requires a new versioned ADR and independent review; no distributed two-phase protocol is implied by this v1.0 design.
+
+### 21.5 F4-05 — Threat/control/test traceability
+
+Added `nlci/008/NLCI-008F-THREAT-CONTROL-TEST-MATRIX.md`. It maps each material threat to protected assets, required controls, responsible component/owner role, planned verification evidence and residual-risk disposition. All verification entries are explicitly marked **planned—not run**. No security test, penetration test or operational control is represented as passed.
+
+### 21.6 Approval-gate status
+
+| Gate | F.5 disposition |
+|---|---|
+| Machine-readable state/transition contract | Specification artifact added; independent validation still required |
+| Canonical metadata/payload/API/error/cursor contract | Sections 4, 5 and 10 reconciled; schema/example implementation tests not run |
+| Milestone naming | Resolved in section 14 |
+| Initial audit/metadata transaction topology | Single transactional SQLite boundary selected for first implementation; deployment ADR still required for exact schema/operations |
+| Threat/control/test traceability | Matrix added; all tests and operational evidence planned, not run |
+| Security and architecture acceptance | **Pending independent re-review; not approved** |
+
+### 21.7 Explicit implementation-entry conditions
+
+Before implementation, an independent reviewer must verify the two machine-readable artifacts, approve the API examples and lifecycle semantics, inspect the threat/control/test matrix, and confirm the deployment ADRs for identity provider, KMS/key destruction, retention policy, media scanning, snapshot limits, audit anchoring and operational topology. Required security tests must then be implemented and executed with recorded evidence. Passing CI alone is insufficient.
+
+**Final F.5 disposition:** contract consistency corrections are recorded; the approval gate remains open. PR #246 MUST remain draft and unmerged. No implementation is authorized.
