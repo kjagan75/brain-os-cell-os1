@@ -12,7 +12,7 @@ function fixture(){
 test('M15.3.1 target continuity avoids marginal frontier switching while preserving supported reachability',()=>{
  const {agent,observation}=fixture();
  const baseline=chooseCoverageProbe(agent,observation);
- const retained=chooseCoverageProbe(agent,observation,{previousTarget:{kind:'map-frontier',x:3,y:2},targetSwitchCost:2});
+ const retained=chooseCoverageProbe(agent,observation,{previousTarget:{objectiveId:'map-frontier:3,2',kind:'map-frontier',x:3,y:2},targetSwitchCost:2});
  assert.equal(baseline.selected.x,5);
  assert.equal(retained.selected.x,3);
  assert.equal(retained.selected.switchPenalty,0);

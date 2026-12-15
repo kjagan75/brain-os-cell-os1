@@ -29,8 +29,11 @@ export function recordM153PlanningStep(diagnostics, agent, observation, result) 
   let source = 'fallback';
   if(target && Number.isFinite(target.x) && Number.isFinite(target.y)) {
     const previous=diagnostics.lastCoverageTarget;
-    if(previous && (previous.kind!==target.kind||previous.x!==target.x||previous.y!==target.y)) diagnostics.targetSwitches++;
-    diagnostics.lastCoverageTarget={kind:target.kind,x:target.x,y:target.y};
+    const targetIdentity=target.objectiveId??(target.kind+':'+target.x+','+target.y);
+    const previousIdentity=previous?.objectiveId??(previous?.kind+':'+previous?.x+','+previous?.y);
+    if(previous && previousIdentity!==targetIdentity) diagnostics.targetSwitches++;
+    diagnostics.lastCoverageTarget={objectiveId:target.objectiveId??null,
+      kind:target.kind,x:target.x,y:target.y};
   } else diagnostics.lastCoverageTarget=null;
   if (agent?.lastActionWasFrontier) source = 'map-frontier-probe';
   else if (agent?.lastActionWasUnsupportedProbe) source = 'transition-evidence-probe';
