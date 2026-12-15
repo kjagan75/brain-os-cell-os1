@@ -30,6 +30,7 @@ const validateTransition = ajv.compile(transitionSchema);
 const validateGetResponse = ajv.compile({ $ref: apiSchema.$id + "#/$defs/getEvidenceResponse" });
 const validateListResponse = ajv.compile({ $ref: apiSchema.$id + "#/$defs/listEvidenceResponse" });
 const validateRevisionResponse = ajv.compile({ $ref: apiSchema.$id + "#/$defs/getEvidenceRevisionResponse" });
+const validateListRequest = ajv.compile({ $ref: apiSchema.$id + "#/$defs/listEvidenceForTargetRequest" });
 
 const now = "2026-12-15T10:00:00.000Z";
 function validMetadata(overrides = {}) {
@@ -164,4 +165,12 @@ test("metadata revision API validates its typed response", () => {
   assert.equal(validateRevisionResponse(ok({ revision: "rev:9" })), true);
   assert.equal(validateRevisionResponse(error("not_found")), true);
   assert.equal(validateRevisionResponse(ok({ revision: "rev:9", payloadState: "available" })), false);
+});
+
+test("list request and opaque snapshot cursor are bounded and typed", () => {
+  const request = { targetRef: { targetType: "knowledge_record", targetId: "knowledge:001" }, limit: 50, cursor: "opaque-signed-snapshot-reference" };
+  assert.equal(validateListRequest(request), true, JSON.stringify(validateListRequest.errors));
+  assert.equal(validateListRequest({ targetRef: request.targetRef, limit: 501 }), false);
+  assert.equal(validateListRequest({ targetRef: request.targetRef, cursor: "" }), false);
+  assert.equal(validateListRequest({ targetRef: request.targetRef, unexpected: true }), false);
 });
