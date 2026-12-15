@@ -161,7 +161,9 @@
           "legalHold_inactive",
           "payload_purge_complete_or_no_payload",
           "replica_backup_and_key_policy_verified",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "legal_hold_inactive",
+          "legal_hold_rechecked_against_expected_evidence_revision_inside_same_sqlite_write_transaction"
         ],
         "sideEffects": [
           "retain_minimal_tombstone",
@@ -378,7 +380,8 @@
         "preconditions": [
           "all_recoverable_wrapped_dek_copies_destroyed_or_expired",
           "legal_hold_inactive",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "legal_hold_rechecked_against_expected_evidence_revision_inside_same_sqlite_write_transaction"
         ],
         "sideEffects": [
           "ciphertext_remains_inaccessible"
@@ -393,7 +396,8 @@
         "preconditions": [
           "all_required_copies_and_key_references_removed_or_approved_expiry_reached",
           "legal_hold_inactive",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "legal_hold_rechecked_against_expected_evidence_revision_inside_same_sqlite_write_transaction"
         ],
         "sideEffects": [
           "retain_only_permitted_minimal_metadata"
@@ -407,7 +411,9 @@
         "auditEvent": "payload_purged",
         "preconditions": [
           "physical_copy_expiry_or_removal_verified",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "legal_hold_inactive",
+          "legal_hold_rechecked_against_expected_evidence_revision_inside_same_sqlite_write_transaction"
         ],
         "sideEffects": [
           "retain_only_permitted_minimal_metadata"
