@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
-import { validateLifecycleManifest, validateEvidencePayloadPair } from "../lib/evidence-contract-invariants.mjs";
+import { validateLifecycleManifest, createEvidencePayloadPairValidator, validateEvidenceLifecycleTransition } from "../lib/evidence-contract-invariants.mjs";
 
 const schemaDir = new URL("../schemas/", import.meta.url);
 async function readJson(name) {
@@ -12,6 +12,7 @@ async function readJson(name) {
 }
 
 const manifest = await readJson("evidence-lifecycle-contract-1.0.json");
+const validatePair = createEvidencePayloadPairValidator(manifest);
 const manifestSchema = await readJson("evidence-lifecycle-manifest-1.0.schema.json");
 const metadataSchema = await readJson("evidence-metadata-1.0.schema.json");
 const payloadSchema = await readJson("evidence-payload-1.0.schema.json");
@@ -212,17 +213,17 @@ test("legal-hold schema requires attribution for active holds and permits inacti
 });
 
 test("evidence/payload pair validator accepts valid metadata-only and required-payload pairs", () => {
-  assert.deepEqual(validateEvidencePayloadPair(validMetadata()), { valid: true, errors: [] });
+  assert.deepEqual(validatePair(validMetadata()), { valid: true, errors: [] });
   const absent = validPayload({ payloadState: "not_present" });
-  assert.equal(validateEvidencePayloadPair(validMetadata(), absent).valid, true);
+  assert.equal(validatePair(validMetadata(), absent).valid, true);
   const evidence = validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "active" });
   const payload = validPayload({ payloadState: "available" });
-  assert.equal(validateEvidencePayloadPair(evidence, payload).valid, true);
-  assert.equal(validateEvidencePayloadPair(
+  assert.equal(validatePair(evidence, payload).valid, true);
+  assert.equal(validatePair(
     validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "restricted" }),
     validPayload({ payloadState: "restricted" })
   ).valid, true);
-  assert.equal(validateEvidencePayloadPair(
+  assert.equal(validatePair(
     validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending" }),
     validPayload({ payloadState: "verified_quarantined" })
   ).valid, true);
@@ -245,9 +246,101 @@ test("evidence/payload pair validator rejects incompatible states, cross-scope a
     [validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "deleted_tombstone" }), validPayload({ payloadState: "crypto_erased" }), "tombstone before payload purge"]
   ];
   for (const [evidence, payload, label] of invalidPairs) {
-    const result = validateEvidencePayloadPair(evidence, payload);
+    const result = validatePair(evidence, payload);
     assert.equal(result.valid, false, label + " must be rejected");
     assert.ok(result.errors.length > 0, label + " must provide a diagnostic");
   }
-  assert.equal(validateEvidencePayloadPair(requiredActive, null).valid, false);
+  assert.equal(validatePair(requiredActive, null).valid, false);
+});
+
+
+test("pair validator derives both state vocabularies from the canonical manifest and fails closed on drift", () => {
+  for (const state of manifest.evidence.states) {
+    const fixture = validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: state });
+    const allowedPayloads = state === "pending" ? ["staged"] :
+      state === "active" ? ["available"] :
+      state === "restricted" ? ["restricted"] :
+      state === "pending_deletion" ? ["purge_pending"] :
+      state === "failed" ? ["failed"] : ["purged"];
+    for (const payloadState of allowedPayloads) {
+      assert.equal(validatePair(fixture, validPayload({ payloadState })).valid, true,
+        `declared evidence state ${state} must have explicit pair behavior`);
+    }
+  }
+  const newEvidenceState = structuredClone(manifest);
+  newEvidenceState.evidence.states.push("future_state");
+  assert.throws(() => createEvidencePayloadPairValidator(newEvidenceState), /every manifest evidence state/);
+  const newPayloadState = structuredClone(manifest);
+  newPayloadState.payload.states.push("future_payload_state");
+  assert.throws(() => createEvidencePayloadPairValidator(newPayloadState), /every manifest payload state/);
+  const unknown = validPayload({ payloadState: "future_payload_state" });
+  const required = validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "active" });
+  assert.equal(validatePair(required, unknown).valid, false);
+});
+
+test("active legal hold blocks payload crypto-erasure, physical purge and evidence tombstoning", () => {
+  const held = validMetadata({
+    payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending_deletion",
+    legalHold: { active: true, policyRef: "policy:hold", placedAt: now, placedBy: "principal:legal" }
+  });
+  for (const payloadState of ["crypto_erased", "purged"]) {
+    const result = validatePair(held, validPayload({ payloadState }));
+    assert.equal(result.valid, false, `active hold must block payload ${payloadState}`);
+    assert.ok(result.errors.some(message => /active legal hold blocks payload/.test(message)));
+  }
+  const tombstone = validMetadata({
+    lifecycleState: "deleted_tombstone",
+    legalHold: { active: true, policyRef: "policy:hold", placedAt: now, placedBy: "principal:legal" }
+  });
+  assert.equal(validatePair(tombstone).valid, false);
+});
+
+test("purge transitions require a fresh inactive hold check bound to the evidence revision", () => {
+  const held = validMetadata({
+    payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending_deletion",
+    legalHold: { active: true, policyRef: "policy:hold", placedAt: now, placedBy: "principal:legal" }
+  });
+  const inactive = { ...held, legalHold: { active: false }, revision: "rev:2" };
+  const payload = validPayload({ payloadState: "purge_pending" });
+  const blocked = validateEvidenceLifecycleTransition({
+    manifest, resourceType: "payload", from: "purge_pending", to: "crypto_erased",
+    evidence: held, payload, expectedEvidenceRevision: held.revision
+  });
+  assert.equal(blocked.valid, false);
+  assert.ok(blocked.errors.some(message => /legal hold/.test(message)));
+
+  const stale = validateEvidenceLifecycleTransition({
+    manifest, resourceType: "payload", from: "crypto_erased", to: "purged",
+    evidence: inactive, payload, expectedEvidenceRevision: "rev:1"
+  });
+  assert.equal(stale.valid, false);
+  assert.ok(stale.errors.some(message => /revision changed/.test(message)));
+
+  const current = validateEvidenceLifecycleTransition({
+    manifest, resourceType: "payload", from: "crypto_erased", to: "purged",
+    evidence: inactive, payload, expectedEvidenceRevision: "rev:2"
+  });
+  assert.equal(current.valid, true, JSON.stringify(current.errors));
+
+  const tombstone = validateEvidenceLifecycleTransition({
+    manifest, resourceType: "evidence", from: "pending_deletion", to: "deleted_tombstone",
+    evidence: inactive, payload: validPayload({ payloadState: "purged" }), expectedEvidenceRevision: "rev:2"
+  });
+  assert.equal(tombstone.valid, true, JSON.stringify(tombstone.errors));
+  const heldTombstone = validateEvidenceLifecycleTransition({
+    manifest, resourceType: "evidence", from: "pending_deletion", to: "deleted_tombstone",
+    evidence: held, payload: validPayload({ payloadState: "purged" }), expectedEvidenceRevision: held.revision
+  });
+  assert.equal(heldTombstone.valid, false);
+});
+
+test("every destructive manifest edge requires a transactional legal-hold recheck", () => {
+  const valid = validateLifecycleManifest(manifest);
+  assert.equal(valid.valid, true, JSON.stringify(valid.errors));
+  const invalid = structuredClone(manifest);
+  const edge = invalid.payload.transitions.find(item => item.from === "crypto_erased" && item.to === "purged");
+  edge.preconditions = edge.preconditions.filter(item => item !== holdRecheck);
+  const rejected = validateLifecycleManifest(invalid);
+  assert.equal(rejected.valid, false);
+  assert.ok(rejected.errors.some(message => /transactional legal-hold recheck/.test(message)));
 });
