@@ -259,3 +259,87 @@ export function runFixedThresholdTieAblation(frozenReport){
  }
  return{schema:'m15.3.6g1e2-5-4-abl01-v1',milestone:'M15.3.6G.1E.2.5.4',experiment:'ABL-01 fixed threshold tie ablation',sourceReportSchema:frozenReport.schema,method:'fixed-nominal-control',calibrationSeeds:128,confirmationSeeds:64,blindSeedsAccessed:false,reservedFinalTestSeedsAccessed:false,thresholdsChanged:false,scoreFunctionChanged:false,observationsPaired:true,comparatorConditions:['score >= frozen threshold','score > frozen threshold'],calibration,scoreSupport:support,stationary,events,conclusion:{thresholdAtMaximumSupport:calibration.every(x=>x.thresholdEqualsMaximumSupport),anyScoreSupportAboveThreshold:calibration.some(x=>x.strictlyAboveThresholdSupportCount>0),strictGreaterEliminatesAllFixedDetectorAlarms:stationary.every(x=>x.strictGreater.falseAlarm.estimate===0)&&events.every(x=>x.strictGreater.recall.estimate===0),causalInterpretation:'Comparator equality contribution is identified by paired outcomes. If the threshold is the maximum attainable score, strict > removes all alarms but also all detections; therefore comparator replacement alone is not a valid correction.',promotionAuthorized:false},limitations:['Only the fixed nominal method is evaluated.','This is a deterministic synthetic diagnostic, not real-world validation.','No thresholds, seeds, observations, score functions or detector state updates are changed.','Paired bootstrap intervals are marginal and not simultaneous across strata.']};
 }
+
+
+// ABL-02: controlled adaptive-Dirichlet update ablations. These are offline
+// diagnostics; the production detector and frozen thresholds are unchanged.
+const ABL02_VARIANTS=Object.freeze([
+ {id:'current',decay:.985,pseudo:.015,freezeAfterOnset:false},
+ {id:'freeze-after-onset',decay:.985,pseudo:.015,freezeAfterOnset:true},
+ {id:'no-decay',decay:1,pseudo:.015,freezeAfterOnset:false},
+ {id:'no-pseudo-increment',decay:.985,pseudo:0,freezeAfterOnset:false},
+ {id:'no-decay-no-pseudo',decay:1,pseudo:0,freezeAfterOnset:false}
+]);
+function adaptiveDirichletDiagnosticScores(seq,ctx,variant,onset=null){
+ const counts=base(ctx).map(x=>x*12),scores=[];
+ for(let t=0;t<seq.length;t++){
+  const x=seq[t];
+  if(x===null){scores.push(0);continue;}
+  const i=C.indexOf(x),total=counts.reduce((a,b)=>a+b,0);
+  const score=-Math.log(Math.max(.005,counts[i]/total))/4;
+  scores.push(score);
+  const frozen=variant.freezeAfterOnset&&onset!==null&&t>=onset;
+  if(!frozen){
+   for(let j=0;j<3;j++)counts[j]=variant.decay*counts[j]+(j===i?1:0);
+   counts[i]+=variant.pseudo;
+  }
+ }
+ return scores;
+}
+export function runAdaptiveDirichletAbsorptionAblation(frozenReport){
+ if(frozenReport?.schema!==DESIGN.schema)throw Error('ABL-02 requires the frozen 2.5.2F report');
+ if(frozenReport.design?.reservedFinalTestSeedsAccessed!==false)throw Error('reserved final-test seed invariant');
+ if(frozenReport.design?.calibrationSeeds?.join(',')!==DESIGN.calibrationSeeds.join(','))throw Error('calibration seed partition mismatch');
+ if(frozenReport.design?.confirmationSeeds?.join(',')!==DESIGN.confirmationSeeds.join(','))throw Error('confirmation seed partition mismatch');
+ const calibration=DESIGN.contexts.map(context=>{
+  const row=frozenReport.calibration.find(x=>x.context===context&&x.method==='adaptive-dirichlet');
+  if(!row||!Number.isFinite(row.threshold))throw Error('missing frozen adaptive threshold for '+context);
+  return{context,method:'adaptive-dirichlet',threshold:row.threshold,frozenThreshold:row.threshold,calibrationSeedClusters:128};
+ });
+ const stationary=[],events=[],paired=[];
+ for(const context of DESIGN.contexts){
+  const threshold=calibration.find(x=>x.context===context).threshold;
+  for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
+   const trajectories=DESIGN.confirmationSeeds.map(seed=>{
+    const seq=sample(seed,context,'stationary',nuisance);
+    const scoresByVariant=ABL02_VARIANTS.map(v=>({variant:v.id,scores:adaptiveDirichletDiagnosticScores(seq,context,v,null)}));
+    const baseline=scoreObservationStream(seq,'adaptive-dirichlet',context);
+    if(scoresByVariant[0].scores.some((x,i)=>Math.abs(x-baseline[i])>1e-12))throw Error('ABL-02 current variant does not reproduce frozen adaptive detector');
+    return scoresByVariant.map(x=>({variant:x.variant,alarm:findAlarms(x.scores,threshold).length>0?1:0,meanScore:abl01Mean(x.scores),maxScore:max(x.scores)}));
+   });
+   for(const v of ABL02_VARIANTS){
+    const outcomes=trajectories.map(row=>row.find(x=>x.variant===v.id));
+    stationary.push({context,method:'adaptive-dirichlet',variant:v.id,nuisance,trajectories:64,falseAlarm:bootstrap(outcomes.map(x=>x.alarm)),meanScore:bootstrap(outcomes.map(x=>x.meanScore)),maximumScore:bootstrap(outcomes.map(x=>x.maxScore))});
+   }
+   paired.push({context,nuisance,endpoint:'stationary-false-alarm',comparisons:ABL02_VARIANTS.slice(1).map(v=>({variant:v.id,pairedDifference:bootstrap(trajectories.map(row=>row[0].alarm-row.find(x=>x.variant===v.id).alarm))}))});
+  }
+  for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift'])for(const regime of DESIGN.regimes){
+   const onset=regime==='delayed-state'?DESIGN.delayedOnset:DESIGN.onset,eps=episodes(regime);
+   const trajectories=DESIGN.confirmationSeeds.map(seed=>{
+    const seq=sample(seed,context,regime,nuisance);
+    const rows=ABL02_VARIANTS.map(v=>{
+     const scores=adaptiveDirichletDiagnosticScores(seq,context,v,onset),alarms=findAlarms(scores,threshold);
+     const hits=eps.map(([start,end])=>alarms.some(a=>a>=start&&a<end)?1:0);
+     const delays=restrictedEpisodeDelays(alarms,eps);
+     const pre=alarms.some(a=>a<onset)?1:0;
+     const preScores=scores.slice(0,onset),early=scores.slice(onset,Math.min(scores.length,onset+30)),late=scores.slice(Math.min(scores.length,onset+30),Math.min(scores.length,onset+60));
+     return{variant:v.id,recall:abl01Mean(hits),delay:abl01Mean(delays),preAlarm:pre,preOnsetMeanScore:preScores.length?abl01Mean(preScores):0,postOnset0to30MeanScore:early.length?abl01Mean(early):0,postOnset30to60MeanScore:late.length?abl01Mean(late):0,postOnsetPeakScore:max(scores.slice(onset))};
+    });
+    const baseline=scoreObservationStream(seq,'adaptive-dirichlet',context);
+    const current=adaptiveDirichletDiagnosticScores(seq,context,ABL02_VARIANTS[0],onset);
+    if(current.some((x,i)=>Math.abs(x-baseline[i])>1e-12))throw Error('ABL-02 current event variant does not reproduce frozen adaptive detector');
+    return rows;
+   });
+   for(const v of ABL02_VARIANTS){
+    const rows=trajectories.map(row=>row.find(x=>x.variant===v.id));
+    events.push({context,method:'adaptive-dirichlet',variant:v.id,nuisance,regime,trajectories:64,recall:bootstrap(rows.map(x=>x.recall)),restrictedMeanDelay:bootstrap(rows.map(x=>x.delay)),preOnsetFalseAlarm:preOnsetSummary(rows.map(x=>x.preAlarm)),scoreTrajectory:{preOnsetMean:bootstrap(rows.map(x=>x.preOnsetMeanScore)),postOnset0to30Mean:bootstrap(rows.map(x=>x.postOnset0to30MeanScore)),postOnset30to60Mean:bootstrap(rows.map(x=>x.postOnset30to60MeanScore)),postOnsetPeak:bootstrap(rows.map(x=>x.postOnsetPeakScore))}});
+   }
+   paired.push({context,nuisance,regime,endpoint:'event-recall',comparisons:ABL02_VARIANTS.slice(1).map(v=>({variant:v.id,pairedDifference:bootstrap(trajectories.map(row=>row[0].recall-row.find(x=>x.variant===v.id).recall))}))});
+   paired.push({context,nuisance,regime,endpoint:'restricted-mean-delay',comparisons:ABL02_VARIANTS.slice(1).map(v=>({variant:v.id,pairedDifference:bootstrap(trajectories.map(row=>row[0].delay-row.find(x=>x.variant===v.id).delay))}))});
+  }
+ }
+ const freeze=events.filter(x=>x.variant==='freeze-after-onset');
+ return{schema:'m15.3.6g1e2-5-5-abl02-v1',milestone:'M15.3.6G.1E.2.5.5',experiment:'adaptive Dirichlet baseline absorption controlled ablation',sourceReportSchema:frozenReport.schema,method:'adaptive-dirichlet',calibration,variants:ABL02_VARIANTS,calibrationSeeds:128,confirmationSeeds:64,blindSeedsAccessed:false,reservedFinalTestSeedsAccessed:false,thresholdsChanged:false,scoreFunctionChanged:false,observationsPaired:true,oracleOnsetUsedOnlyForFreezeIntervention:true,oracleFreezeIsDeployable:false,stationary,events,pairedComparisons:paired,conclusion:{currentVariantReproducesFrozenDetector:true,freezeAfterOnsetRows:freeze.length,baselineAbsorptionSupported:false,baselineAbsorptionRefuted:false,causalInterpretation:'Compare frozen-baseline intervention against isolated decay and pseudo-count changes. A pattern in which freeze-after-onset preserves or restores event evidence while current adaptation loses it supports post-onset baseline absorption; decay and pseudo-count contrasts identify which update component contributes. The oracle freeze is diagnostic only and cannot be deployed.',promotionAuthorized:false},limitations:['Synthetic categorical streams only; no real-world claim.','Only confirmation seeds are used; blind and reserved final-test partitions remain untouched.','Thresholds are the original adaptive calibration thresholds and are not retuned for any intervention.','Freeze-after-onset uses the known simulated onset as an oracle intervention, not as detector input.','Bootstrap intervals are marginal, not simultaneous across strata.']};
+}
+
+export function scoreAdaptiveDirichletDiagnosticStream(seq,ctx,variantId='current',onset=null){const variant=ABL02_VARIANTS.find(x=>x.id===variantId);if(!variant)throw Error('unknown ABL-02 variant: '+variantId);return adaptiveDirichletDiagnosticScores(seq,ctx,variant,onset);}
