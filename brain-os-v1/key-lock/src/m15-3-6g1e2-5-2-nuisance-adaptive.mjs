@@ -94,6 +94,16 @@ function bootstrap(values,seed=DESIGN.bootstrapSeed){
  for(let b=0;b<DESIGN.bootstrapReplicates;b++){let s=0;for(let i=0;i<n;i++)s+=values[Math.floor(r()*n)];means.push(s/n);}
  return{estimate:values.reduce((a,b)=>a+b,0)/n,lower95:quantile(means,.025),upper95:quantile(means,.975),clusters:n,replicates:DESIGN.bootstrapReplicates};
 }
+function exactOneSidedUpper95(successes,trials,alpha=.05){
+ if(!Number.isInteger(successes)||!Number.isInteger(trials)||trials<=0||successes<0||successes>trials)return NaN;
+ if(successes===trials)return 1;
+ const cdf=p=>{let term=Math.pow(1-p,trials),sum=term;for(let k=0;k<successes;k++){term*=((trials-k)/(k+1))*(p/(1-p));sum+=term;}return sum;};
+ let lo=0,hi=1;for(let i=0;i<80;i++){const mid=(lo+hi)/2;if(cdf(mid)>alpha)lo=mid;else hi=mid;}return hi;
+}
+function preOnsetSummary(values){
+ const events=values.reduce((a,b)=>a+b,0),trials=values.length;
+ return{estimate:events/trials,upper95:exactOneSidedUpper95(events,trials),events,trials,clusters:trials,method:'one-sided-exact-Clopper-Pearson',confidence:.95};
+}
 function episodes(reg){return reg==='recurring'?[[70,98],[130,158]]:[[reg==='delayed-state'?94:70,180]];}
 function detectorAudit(){return{allowed:['observationStream','context','internalPastState'],forbidden:['regime','nuisanceCondition','eventOnset','eventType','generatorParameters','futureObservations'],labelsPassedToDetector:false,prequential:true};}
 
@@ -101,8 +111,7 @@ const RECALL_FLOORS=Object.freeze({'subtle-abrupt':.20,'moderate-abrupt':.35,gra
 export function evaluateAcceptanceGates(report){
  const methods=report.design.methods,results=[];
  for(const method of methods){
-  const failures=[];
-  const own=a=>a.filter(x=>x.method===method);
+  const failures=[],own=a=>a.filter(x=>x.method===method);
   const st=own(report.stationaryConfirmation),ev=own(report.eventConfirmation),bs=own(report.blindStationaryConfirmation||[]),be=own(report.blindChallenge);
   if(st.length!==4*6)failures.push('missing stationary context/nuisance strata');
   if(ev.length!==4*6*5)failures.push('missing confirmation event context/nuisance/regime strata');
@@ -111,12 +120,14 @@ export function evaluateAcceptanceGates(report){
   for(const x of st)if(!Number.isFinite(x.clusterBootstrap?.upper95)||x.clusterBootstrap.upper95>.05)failures.push(`stationary false-alarm upper bound > 0.05: ${x.context}/${x.nuisance}`);
   for(const x of ev){
    if(!Number.isFinite(x.recall?.lower95)||x.recall.lower95<RECALL_FLOORS[x.regime])failures.push(`confirmation recall floor failed: ${x.context}/${x.nuisance}/${x.regime}`);
-   if(!Number.isFinite(x.delay?.upper95)||x.delay.upper95>60)failures.push(`confirmation restricted delay > 60: ${x.context}/${x.nuisance}/${x.regime}`);
+   if(!Number.isFinite(x.delay?.upper95)||x.delay.upper95>60)failures.push(`confirmation restricted mean delay > 60: ${x.context}/${x.nuisance}/${x.regime}`);
+   if(!Number.isFinite(x.preOnsetFalseAlarm?.upper95)||x.preOnsetFalseAlarm.upper95>.05||x.preOnsetFalseAlarm.method!=='one-sided-exact-Clopper-Pearson'||x.preOnsetFalseAlarm.clusters!==64)failures.push(`confirmation pre-onset false-alarm upper bound > 0.05 or invalid: ${x.context}/${x.nuisance}/${x.regime}`);
   }
   for(const x of bs)if(!Number.isFinite(x.falseAlarm?.upper95)||x.falseAlarm.upper95>.05)failures.push(`blind stationary false-alarm upper bound > 0.05: ${x.context}/${x.blindNuisance}`);
   for(const x of be){
    if(!Number.isFinite(x.recall?.lower95)||x.recall.lower95<RECALL_FLOORS[x.regime])failures.push(`blind recall floor failed: ${x.context}/${x.blindNuisance}/${x.regime}`);
-   if(!Number.isFinite(x.restrictedMeanDelay?.upper95)||x.restrictedMeanDelay.upper95>60)failures.push(`blind restricted delay > 60: ${x.context}/${x.blindNuisance}/${x.regime}`);
+   if(!Number.isFinite(x.restrictedMeanDelay?.upper95)||x.restrictedMeanDelay.upper95>60)failures.push(`blind restricted mean delay > 60: ${x.context}/${x.blindNuisance}/${x.regime}`);
+   if(!Number.isFinite(x.preOnsetFalseAlarm?.upper95)||x.preOnsetFalseAlarm.upper95>.05||x.preOnsetFalseAlarm.method!=='one-sided-exact-Clopper-Pearson'||x.preOnsetFalseAlarm.clusters!==64)failures.push(`blind pre-onset false-alarm upper bound > 0.05 or invalid: ${x.context}/${x.blindNuisance}/${x.regime}`);
   }
   const intervals=[...st.map(x=>x.clusterBootstrap),...ev.flatMap(x=>[x.recall,x.delay]),...bs.map(x=>x.falseAlarm),...be.flatMap(x=>[x.recall,x.restrictedMeanDelay])];
   if(intervals.some(x=>x?.clusters!==64||x?.replicates!==2000))failures.push('cluster bootstrap contract violated');
@@ -124,7 +135,7 @@ export function evaluateAcceptanceGates(report){
   if(report.design?.reservedFinalTestSeedsAccessed!==false)failures.push('reserved final-test seed invariant failed');
   results.push({method,eligible:failures.length===0,failures});
  }
- return{policy:'all-context-all-stratum; no pooled-average substitution; marginal percentile seed-cluster intervals',recallFloors:RECALL_FLOORS,stationaryFalseAlarmUpper95Max:.05,restrictedMeanDelayUpper95Max:60,results,anyEligible:results.some(x=>x.eligible),promotionAuthorized:false};
+ return{policy:'all-context-all-stratum; no pooled-average substitution; percentile seed-cluster bootstrap for fractional endpoints; one-sided exact Clopper-Pearson for binary pre-onset endpoint',recallFloors:RECALL_FLOORS,stationaryFalseAlarmUpper95Max:.05,preOnsetFalseAlarmUpper95Max:.05,restrictedMeanDelayUpper95Max:60,results,anyEligible:results.some(x=>x.eligible),promotionAuthorized:false};
 }
 function run(){
  const all=[...DESIGN.calibrationSeeds,...DESIGN.confirmationSeeds,...DESIGN.blindSeeds];
@@ -150,10 +161,10 @@ function run(){
     const perSeed=DESIGN.confirmationSeeds.map(seed=>{
      const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);
      const eps=episodes(regime);const hits=eps.map(([start,end])=>alarms.some(a=>a>=start&&a<end)?1:0);
-     const delays=eps.map(([start,end],i)=>{const a=alarms.find(x=>x>=start&&x<end);return a===undefined?null:a-start;}).filter(x=>x!==null);
+     const delays=eps.map(([start,end])=>{const a=alarms.find(x=>x>=start&&x<end);return a===undefined?DESIGN.horizon:a-start;});
      return{recall:hits.reduce((x,y)=>x+y,0)/hits.length,delay:delays.length?delays.reduce((x,y)=>x+y,0)/delays.length:null,preAlarm:alarms.some(a=>a<eps[0][0])?1:0,postAlarm:alarms.some(a=>a>=eps[eps.length-1][1])?1:0};
     });
-    events.push({context:ctx,method,nuisance,regime,recall:bootstrap(perSeed.map(x=>x.recall)),delay:bootstrap(perSeed.map(x=>x.delay??DESIGN.horizon)),preOnsetFalseAlarm:bootstrap(perSeed.map(x=>x.preAlarm)),postEventFalseAlarm:bootstrap(perSeed.map(x=>x.postAlarm))});
+    events.push({context:ctx,method,nuisance,regime,recall:bootstrap(perSeed.map(x=>x.recall)),delay:bootstrap(perSeed.map(x=>x.delay??DESIGN.horizon)),preOnsetFalseAlarm:preOnsetSummary(perSeed.map(x=>x.preAlarm)),postEventFalseAlarm:bootstrap(perSeed.map(x=>x.postAlarm))});
    }
   }
   stationaryPooled.push({context:ctx,method,pooledAcrossNuisanceFamilies:true,clusterBootstrap:bootstrap(pooledBySeed)});
@@ -164,10 +175,10 @@ function run(){
     const perSeed=DESIGN.blindSeeds.map(seed=>{
      const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold),eps=episodes(regime);
      const hits=eps.map(([st,en])=>alarms.some(a=>a>=st&&a<en)?1:0);
-     const delays=eps.map(([st,en])=>{const a=alarms.find(x=>x>=st&&x<en);return a===undefined?null:a-st;}).filter(x=>x!==null);
+     const delays=eps.map(([st,en])=>{const a=alarms.find(x=>x>=st&&x<en);return a===undefined?DESIGN.horizon:a-st;});
      return{recall:hits.reduce((x,y)=>x+y,0)/hits.length,delay:delays.length?delays.reduce((x,y)=>x+y,0)/delays.length:null,preAlarm:alarms.some(a=>a<eps[0][0])?1:0,postAlarm:alarms.some(a=>a>=eps[eps.length-1][1])?1:0};
     });
-    blind.push({context:ctx,method,blindNuisance:nuisance,regime,recall:bootstrap(perSeed.map(x=>x.recall)),restrictedMeanDelay:bootstrap(perSeed.map(x=>x.delay??DESIGN.horizon)),preOnsetFalseAlarm:bootstrap(perSeed.map(x=>x.preAlarm)),postEventFalseAlarm:bootstrap(perSeed.map(x=>x.postAlarm))});
+    blind.push({context:ctx,method,blindNuisance:nuisance,regime,recall:bootstrap(perSeed.map(x=>x.recall)),restrictedMeanDelay:bootstrap(perSeed.map(x=>x.delay??DESIGN.horizon)),preOnsetFalseAlarm:preOnsetSummary(perSeed.map(x=>x.preAlarm)),postEventFalseAlarm:bootstrap(perSeed.map(x=>x.postAlarm))});
    }
   }
  }
