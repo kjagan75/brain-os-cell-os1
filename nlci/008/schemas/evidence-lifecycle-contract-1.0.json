@@ -1,0 +1,436 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "contractVersion": "1.0",
+  "recordType": "evidence_lifecycle_contract",
+  "description": "Canonical machine-readable evidence and payload lifecycle contract for NLCI-008F. The legal-hold flag is an independent policy overlay, not a lifecycle state.",
+  "evidence": {
+    "states": [
+      "pending",
+      "active",
+      "restricted",
+      "pending_deletion",
+      "failed",
+      "deleted_tombstone"
+    ],
+    "initialStates": [
+      "pending"
+    ],
+    "terminalStates": [
+      "deleted_tombstone"
+    ],
+    "transitions": [
+      {
+        "from": "pending",
+        "to": "active",
+        "capability": "evidence.activate",
+        "auditEvent": "evidence_activated",
+        "preconditions": [
+          "metadata_valid",
+          "mandatory_audit_transaction_commits",
+          "payloadMode_metadata_only_or_required_payload_available"
+        ],
+        "sideEffects": [
+          "publish_metadata_revision",
+          "emit_outbox_event"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "pending",
+        "to": "restricted",
+        "capability": "evidence.restrict",
+        "auditEvent": "evidence_restricted",
+        "preconditions": [
+          "policy_or_review_decision",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "deny_ordinary_discovery_as_policy_requires"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "pending",
+        "to": "pending_deletion",
+        "capability": "evidence.delete_request",
+        "auditEvent": "evidence_deletion_requested",
+        "preconditions": [
+          "authorized_request",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "deny_payload_release",
+          "schedule_payload_purge_if_present"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "pending",
+        "to": "failed",
+        "capability": "evidence.fail",
+        "auditEvent": "evidence_creation_failed",
+        "preconditions": [
+          "non_recoverable_creation_failure_or_expiry",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "deny_discovery",
+          "schedule_staging_cleanup"
+        ],
+        "retry": "same_operation_may_reconcile_before_failure_commit"
+      },
+      {
+        "from": "active",
+        "to": "restricted",
+        "capability": "evidence.restrict",
+        "auditEvent": "evidence_restricted",
+        "preconditions": [
+          "policy_or_review_decision",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "deny_ordinary_discovery_or_payload_release_as_policy_requires"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "active",
+        "to": "pending_deletion",
+        "capability": "evidence.delete_request",
+        "auditEvent": "evidence_deletion_requested",
+        "preconditions": [
+          "authorized_request",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "deny_payload_release",
+          "schedule_payload_purge"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "restricted",
+        "to": "active",
+        "capability": "evidence.unrestrict",
+        "auditEvent": "evidence_reactivated",
+        "preconditions": [
+          "restriction_cleared_by_authorized_review",
+          "payload_activation_invariant_still_holds",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "restore_discovery_subject_to_current_authorization"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "restricted",
+        "to": "pending_deletion",
+        "capability": "evidence.delete_request",
+        "auditEvent": "evidence_deletion_requested",
+        "preconditions": [
+          "authorized_request",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "deny_payload_release",
+          "schedule_payload_purge"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "failed",
+        "to": "pending_deletion",
+        "capability": "evidence.cleanup",
+        "auditEvent": "evidence_cleanup_requested",
+        "preconditions": [
+          "authorized_or_system_cleanup",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "schedule_staging_and_payload_cleanup"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "pending_deletion",
+        "to": "deleted_tombstone",
+        "capability": "evidence.purge_complete",
+        "auditEvent": "evidence_tombstoned",
+        "preconditions": [
+          "legalHold_inactive",
+          "payload_purge_complete_or_no_payload",
+          "replica_backup_and_key_policy_verified",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "retain_minimal_tombstone",
+          "permanently_reserve_evidence_id"
+        ],
+        "retry": "idempotent_by_operation_id"
+      }
+    ],
+    "legalHoldOverlay": {
+      "schema": {
+        "type": "object",
+        "required": [
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "policyRef": {
+            "type": "string",
+            "minLength": 1
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "placedBy": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "semantics": [
+        "not_a_lifecycle_state",
+        "active_hold_blocks_purge_and_tombstone",
+        "active_hold_denies_payload_release",
+        "clear_requires_capability_evidence.legal_hold.clear_and_mandatory_audit",
+        "clearing_does_not_auto_complete_deletion"
+      ]
+    }
+  },
+  "payload": {
+    "states": [
+      "not_present",
+      "staged",
+      "encrypted_unverified",
+      "verified_quarantined",
+      "available",
+      "failed",
+      "purge_pending",
+      "crypto_erased",
+      "purged"
+    ],
+    "initialStates": [
+      "not_present",
+      "staged"
+    ],
+    "terminalStates": [
+      "not_present",
+      "purged"
+    ],
+    "transitions": [
+      {
+        "from": "staged",
+        "to": "encrypted_unverified",
+        "capability": "payload.persist_ciphertext",
+        "auditEvent": "payload_ciphertext_staged",
+        "preconditions": [
+          "ciphertext_and_wrapped_dek_durably_persisted",
+          "fresh_dek_and_nonce"
+        ],
+        "sideEffects": [
+          "keep_quarantined"
+        ],
+        "retry": "idempotent_by_upload_operation_id"
+      },
+      {
+        "from": "staged",
+        "to": "failed",
+        "capability": "payload.fail",
+        "auditEvent": "payload_upload_failed",
+        "preconditions": [
+          "non_recoverable_upload_failure",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "deny_release",
+          "schedule_cleanup"
+        ],
+        "retry": "same_operation_may_reconcile_before_failure_commit"
+      },
+      {
+        "from": "staged",
+        "to": "purge_pending",
+        "capability": "payload.purge_request",
+        "auditEvent": "payload_purge_requested",
+        "preconditions": [
+          "authorized_cleanup_or_deletion"
+        ],
+        "sideEffects": [
+          "deny_release"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "encrypted_unverified",
+        "to": "verified_quarantined",
+        "capability": "payload.verify",
+        "auditEvent": "payload_integrity_verified",
+        "preconditions": [
+          "aead_and_aad_valid",
+          "plaintext_length_and_digest_valid",
+          "quarantine_isolated"
+        ],
+        "sideEffects": [
+          "remain_unavailable_to_callers"
+        ],
+        "retry": "idempotent_by_payload_revision"
+      },
+      {
+        "from": "encrypted_unverified",
+        "to": "failed",
+        "capability": "payload.fail",
+        "auditEvent": "payload_integrity_failure",
+        "preconditions": [
+          "verification_or_validation_failed",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "release_zero_plaintext",
+          "destroy_quarantine_where_possible"
+        ],
+        "retry": "new_payload_revision_required"
+      },
+      {
+        "from": "encrypted_unverified",
+        "to": "purge_pending",
+        "capability": "payload.purge_request",
+        "auditEvent": "payload_purge_requested",
+        "preconditions": [
+          "authorized_cleanup_or_deletion"
+        ],
+        "sideEffects": [
+          "deny_release"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "verified_quarantined",
+        "to": "available",
+        "capability": "payload.activate",
+        "auditEvent": "payload_made_available",
+        "preconditions": [
+          "required_media_scan_and_validation_passed",
+          "evidence_activation_transaction_commits"
+        ],
+        "sideEffects": [
+          "permit_per_request_authorized_release"
+        ],
+        "retry": "idempotent_by_payload_revision"
+      },
+      {
+        "from": "verified_quarantined",
+        "to": "failed",
+        "capability": "payload.fail",
+        "auditEvent": "payload_validation_failed",
+        "preconditions": [
+          "required_scan_or_validation_failed",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "release_zero_plaintext_to_callers",
+          "destroy_quarantine_where_possible"
+        ],
+        "retry": "new_payload_revision_required"
+      },
+      {
+        "from": "verified_quarantined",
+        "to": "purge_pending",
+        "capability": "payload.purge_request",
+        "auditEvent": "payload_purge_requested",
+        "preconditions": [
+          "authorized_cleanup_or_deletion"
+        ],
+        "sideEffects": [
+          "deny_release"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "available",
+        "to": "purge_pending",
+        "capability": "payload.purge_request",
+        "auditEvent": "payload_purge_requested",
+        "preconditions": [
+          "authorized_deletion_or_retention_expiry",
+          "mandatory_audit_transaction_commits"
+        ],
+        "sideEffects": [
+          "deny_future_release",
+          "reconcile_replicas_backups_and_keys"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "failed",
+        "to": "purge_pending",
+        "capability": "payload.cleanup",
+        "auditEvent": "payload_cleanup_started",
+        "preconditions": [
+          "cleanup_authorized"
+        ],
+        "sideEffects": [
+          "reconcile_staging_and_key_material"
+        ],
+        "retry": "idempotent_by_operation_id"
+      },
+      {
+        "from": "purge_pending",
+        "to": "crypto_erased",
+        "capability": "payload.crypto_erase",
+        "auditEvent": "payload_key_material_destroyed",
+        "preconditions": [
+          "all_recoverable_wrapped_dek_copies_destroyed_or_expired",
+          "legal_hold_inactive"
+        ],
+        "sideEffects": [
+          "ciphertext_remains_inaccessible"
+        ],
+        "retry": "idempotent_by_payload_revision"
+      },
+      {
+        "from": "purge_pending",
+        "to": "purged",
+        "capability": "payload.purge_complete",
+        "auditEvent": "payload_purged",
+        "preconditions": [
+          "all_required_copies_and_key_references_removed_or_approved_expiry_reached",
+          "legal_hold_inactive"
+        ],
+        "sideEffects": [
+          "retain_only_permitted_minimal_metadata"
+        ],
+        "retry": "idempotent_by_payload_revision"
+      },
+      {
+        "from": "crypto_erased",
+        "to": "purged",
+        "capability": "payload.purge_complete",
+        "auditEvent": "payload_purged",
+        "preconditions": [
+          "physical_copy_expiry_or_removal_verified"
+        ],
+        "sideEffects": [
+          "retain_only_permitted_minimal_metadata"
+        ],
+        "retry": "idempotent_by_payload_revision"
+      }
+    ]
+  },
+  "globalInvariants": [
+    "no_unlisted_transition",
+    "evidence_active_requires_payload_available_when_payloadMode_required",
+    "metadata_only_requires_payload_state_not_present",
+    "verified_quarantined_is_not_available",
+    "no_payload_release_without_fresh_authorization",
+    "no_active_transition_without_atomic_mandatory_audit_commit",
+    "legal_hold_is_policy_overlay_not_lifecycle_state",
+    "NLCI_metadata_capability_never_receives_payload_state_or_payload_diagnostics"
+  ]
+}
