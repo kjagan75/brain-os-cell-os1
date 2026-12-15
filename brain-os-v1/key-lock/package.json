@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "test": "node --test",
     "demo": "node src/run.mjs",
@@ -27,6 +29,7 @@
     "demo:m15.3.6g1c": "node src/m15-3-6g1c-temporal-mechanistic-redesign.mjs",
     "demo:m15.3.6g1c1d": "node src/m15-3-6g1c1d-evaluation-integrity.mjs",
     "demo:m15.3.6g1e": "node src/m15-3-6g1e-root-cause-redesign.mjs",
-    "demo:m15.3.6g1e2": "node src/m15-3-6g1e2-observability.mjs"
+    "demo:m15.3.6g1e2": "node src/m15-3-6g1e2-observability.mjs",
+    "demo:m15.3.6g1e2.4": "node src/m15-3-6g1e2-4-robustness-experiments.mjs"
   }
 }
