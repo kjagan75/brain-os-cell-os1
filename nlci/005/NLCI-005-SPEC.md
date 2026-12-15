@@ -30,7 +30,7 @@ Evidence content is intentionally not required or interpreted. This contract is 
 2. Require the evidence record's `knowledgeId` to equal the grounding candidate's `knowledgeId`. A mismatched target is reported separately and excluded from stance counts.
 3. Preserve the evidence source's declared stance; do not infer stance from text.
 4. Report missing references, target mismatches, recognized stance counts, source-type counts, and distinct provenance references.
-5. Produce descriptive metadata states: `no_evidence_references`, `unresolved_evidence_references`, `target_mismatch_only`, `mixed_declared_stances`, `support_only_metadata`, `contradiction_only_metadata`, `context_only_metadata`, or `unknown_stance_metadata`.
+5. Separate overall reference resolution from declared stance metadata. Partial resolution is reported as `partially_resolved_evidence_references`; stance classification remains separately available as `declaredStanceStatus`.
 6. Source diversity is descriptive only. Different source references do not prove independence, credibility, accuracy, or corroboration.
 7. Do not compute a truth score, support probability, evidence quality score, calibrated confidence, or claim-level verdict.
 8. Preserve NLCI-004 candidate and epistemic statuses unchanged. Ambiguous grounding remains ambiguous.
@@ -51,7 +51,7 @@ No natural-language entailment, semantic relevance, evidence-quality judgement, 
 - Resolve evidence IDs exactly and deterministically.
 - Separate target mismatches from evidence belonging to the candidate.
 - Preserve declared stances and source metadata without interpreting evidence text.
-- Distinguish missing, mismatched, mixed, and single-stance metadata states.
+- Distinguish missing, mismatched, partially resolved, mixed, and single-stance metadata states.
 - Preserve all NLCI-004 candidate statuses and knowledge epistemic statuses.
 - Demonstrate no mutation of the evidence source.
 - Reject malformed envelopes, records, duplicate evidence IDs, and invalid timestamps.
