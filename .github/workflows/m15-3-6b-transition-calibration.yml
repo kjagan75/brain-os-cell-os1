@@ -1,0 +1,37 @@
+name: M15.3.6B Transition Calibration Validation
+on:
+  pull_request:
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6-transition-confidence.mjs"
+      - "brain-os-v1/key-lock/src/m15-3-6b-calibration.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6-transition-confidence.test.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6b-calibration.test.mjs"
+      - ".github/workflows/m15-3-6b-transition-calibration.yml"
+  push:
+    branches:
+      - m15-3-6b-heldout-calibration
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6-transition-confidence.mjs"
+      - "brain-os-v1/key-lock/src/m15-3-6b-calibration.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6-transition-confidence.test.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6b-calibration.test.mjs"
+      - ".github/workflows/m15-3-6b-transition-calibration.yml"
+permissions:
+  contents: read
+jobs:
+  calibration-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run M15.3.6B focused tests
+        working-directory: brain-os-v1/key-lock
+        run: node --test test/m15-3-6b-calibration.test.mjs
+      - name: Run complete Key-Lock test suite
+        run: npm test --prefix brain-os-v1/key-lock
+      - name: Run M15.3.6A estimator tests
+        working-directory: brain-os-v1/key-lock
+        run: node --test test/m15-3-6-transition-confidence.test.mjs
