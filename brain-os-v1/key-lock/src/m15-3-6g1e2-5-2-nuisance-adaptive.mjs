@@ -1,0 +1,132 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+
+export const DESIGN=Object.freeze({
+ schema:'m15.3.6g1e2-5-2-v1',
+ contexts:['standard-forward','standard-side','conveyor-forward','conveyor-side'],
+ regimes:['subtle-abrupt','moderate-abrupt','gradual','delayed-state','recurring'],
+ methods:['fixed-nominal-control','adaptive-dirichlet','dual-timescale-adaptive','dependence-aware-innovation'],
+ calibrationSeeds:Array.from({length:64},(_,i)=>94001+i),
+ confirmationSeeds:Array.from({length:32},(_,i)=>95001+i),
+ blindSeeds:Array.from({length:32},(_,i)=>96001+i),
+ reservedFinalTestRange:[19501,19600],horizon:180,onset:70,delayedOnset:94,
+ bootstrapReplicates:2000,bootstrapSeed:97123
+});
+const C=['expected','degraded','hazard'];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const norm=a=>{const s=a.reduce((x,y)=>x+y,0);if(!(s>0))throw Error('invalid probabilities');return a.map(x=>x/s);};
+const base=ctx=>ctx.endsWith('side')?[.62,.28,.10]:ctx.startsWith('conveyor')?[.68,.24,.08]:[.86,.12,.02];
+const alt=(ctx,reg)=>{const b=base(ctx),d=reg==='subtle-abrupt'?[.06,.035,.025]:[.22,.12,.10];return norm(b.map((v,i)=>v+[-d[0],d[1],d[2]][i]));};
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+function draw(p,r){const u=r();let a=0;for(let i=0;i<3;i++){a+=p[i];if(u<=a)return C[i];}return'hazard';}
+function truth(ctx,reg,t){const b=base(ctx),q=alt(ctx,reg);if(reg==='stationary'||t<70)return b;if(reg==='gradual')return norm(b.map((v,i)=>v*(1-clamp((t-70)/55,0,1))+q[i]*clamp((t-70)/55,0,1)));if(reg==='delayed-state')return t<94?b: norm(b.map((v,i)=>v*(1-clamp((t-94)/12,0,1))+q[i]*clamp((t-94)/12,0,1)));if(reg==='recurring')return(t>=70&&t<98)||(t>=130&&t<158)?q:b;return q;}
+const NUISANCE={
+ clean:{rho:0,miss:0,flip:0,weights:[1,1,1],drift:0},
+ autocorrelation:{rho:.55,miss:0,flip:0,weights:[1,1,1],drift:0},
+ missingness:{rho:0,miss:.18,flip:0,weights:[1,1,1],drift:0},
+ sensorNoise:{rho:0,miss:0,flip:.12,weights:[1,1,1],drift:0},
+ classShift:{rho:0,miss:0,flip:0,weights:[1.35,1.15,.55],drift:0},
+ drift:{rho:0,miss:0,flip:0,weights:[1,1,1],drift:.20},
+ compoundBlind:{rho:.72,miss:.24,flip:.18,weights:[1.5,1.1,.45],drift:.30},
+ compoundBlind2:{rho:.38,miss:.31,flip:.24,weights:[1.2,.72,.62],drift:.40},
+};
+function sample(seed,ctx,regime,nuisance){
+ const r=rng(seed^([...ctx+'|'+regime+'|'+nuisance].reduce((a,c)=>(a*33+c.charCodeAt(0))>>>0,5381)));
+ const n=NUISANCE[nuisance];let prev='expected',burst=0;const out=[];
+ for(let t=0;t<DESIGN.horizon;t++){
+  let p=truth(ctx,regime,t);p=norm(p.map((v,i)=>v*n.weights[i]));
+  if(n.drift)p=norm(p.map((v,i)=>v*(1-clamp(t/180,0,n.drift))+[.76,.19,.05][i]*clamp(t/180,0,n.drift)));
+  let x=draw(p,r);if(r()<n.rho)x=prev;if(r()<n.flip)x=C[(C.indexOf(x)+1)%3];
+  if(r()<n.miss)burst=2+Math.floor(r()*4);if(burst>0){x=null;burst--;}
+  out.push(x);if(x!==null)prev=x;
+ }
+ return out;
+}
+function makeState(method,ctx){
+ const b=base(ctx);
+ return{method,counts:[...b.map(x=>x*12)],fast:[...b],slow:[...b],prev:null,same:0,pairs:0,score:0};
+}
+function observe(state,x){
+ if(x===null){state.prev=null;return 0;}
+ const i=C.indexOf(x),p=state.counts.map(v=>v/(state.counts.reduce((a,b)=>a+b,0)));
+ const surprise=-Math.log(Math.max(.005,p[i]));
+ let score=surprise/4;
+ if(state.method==='fixed-nominal-control')score=-Math.log(Math.max(.005,baseForState(state)[i]))/4;
+ if(state.method==='adaptive-dirichlet'){
+  score=surprise/4;
+  for(let j=0;j<3;j++)state.counts[j]=.985*state.counts[j]+(j===i?1:0);
+  state.counts[i]+=0.015;
+ }
+ if(state.method==='dual-timescale-adaptive'){
+  const f=-Math.log(Math.max(.005,state.fast[i])),s=-Math.log(Math.max(.005,state.slow[i]));
+  score=Math.abs(f-s)/3;
+  for(let j=0;j<3;j++){state.fast[j]=.97*state.fast[j]+(j===i?.03:0);state.slow[j]=.997*state.slow[j]+(j===i?.003:0);}
+ }
+ if(state.method==='dependence-aware-innovation'){
+  score=surprise/4;
+  const rho=state.pairs?clamp((state.same/state.pairs-.45)/.55,0,.9):0;
+  score*=Math.sqrt((1-rho)/(1+rho));
+  if(state.prev!==null){state.pairs++;if(state.prev===x)state.same++;}
+  for(let j=0;j<3;j++)state.counts[j]=.99*state.counts[j]+(j===i?1:0);
+ }
+ state.prev=x;return score;
+}
+function baseForState(s){return s.contextBase;}
+export function scoreObservationStream(seq,method,ctx){
+ const s=makeState(method,ctx);s.contextBase=base(ctx);
+ return seq.map(x=>observe(s,x));
+}
+const max=a=>Math.max(...a);
+const quantile=(a,q)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.ceil(q*s.length)-1)];};
+const alarm=(scores,threshold)=>{const i=scores.findIndex(x=>x>=threshold);return i<0?null:i;};
+function findAlarms(scores,threshold,cooldown=3){const out=[];for(let i=0;i<scores.length;i++){if(scores[i]>=threshold){out.push(i);i+=cooldown;}}return out;}
+function bootstrap(values,seed=DESIGN.bootstrapSeed){
+ const r=rng(seed),n=values.length,means=[];
+ for(let b=0;b<DESIGN.bootstrapReplicates;b++){let s=0;for(let i=0;i<n;i++)s+=values[Math.floor(r()*n)];means.push(s/n);}
+ return{estimate:values.reduce((a,b)=>a+b,0)/n,lower95:quantile(means,.025),upper95:quantile(means,.975),clusters:n,replicates:DESIGN.bootstrapReplicates};
+}
+function episodes(reg){return reg==='recurring'?[[70,98],[130,158]]:[[reg==='delayed-state'?94:70,180]];}
+function detectorAudit(){return{allowed:['observationStream','context','internalPastState'],forbidden:['regime','nuisanceCondition','eventOnset','eventType','generatorParameters','futureObservations'],labelsPassedToDetector:false,prequential:true};}
+function run(){
+ const all=[...DESIGN.calibrationSeeds,...DESIGN.confirmationSeeds,...DESIGN.blindSeeds];
+ if(all.some(s=>s>=19501&&s<=19600)||new Set(all).size!==all.length)throw Error('seed overlap or reserved seed access');
+ const methods=DESIGN.methods,calibration=[],stationary=[],stationaryPooled=[],events=[],blind=[];
+ for(const ctx of DESIGN.contexts)for(const method of methods){
+  const maxima=[];
+  for(const seed of DESIGN.calibrationSeeds){
+   let seedMaximum=0;
+   for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
+    seedMaximum=Math.max(seedMaximum,max(scoreObservationStream(sample(seed,ctx,'stationary',nuisance),method,ctx)));
+   }
+   maxima.push(seedMaximum);
+  }
+  const threshold=quantile(maxima,.95);calibration.push({context:ctx,method,threshold,pooledSeedClusters:maxima.length,nuisanceFamiliesPooled:6,conditionLabelsUsedForThreshold:false});
+  const pooledBySeed=DESIGN.confirmationSeeds.map(()=>0);
+  for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
+   const outcomes=DESIGN.confirmationSeeds.map(seed=>alarm(scoreObservationStream(sample(seed,ctx,'stationary',nuisance),method,ctx),threshold)!==null?1:0);
+   outcomes.forEach((v,i)=>pooledBySeed[i]+=v/6);
+   stationary.push({context:ctx,method,nuisance,clusterBootstrap:bootstrap(outcomes)});
+   for(const regime of DESIGN.regimes){
+    const perSeed=DESIGN.confirmationSeeds.map(seed=>{
+     const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);
+     const eps=episodes(regime);const hits=eps.map(([start,end])=>alarms.some(a=>a>=start&&a<end)?1:0);
+     const delays=eps.map(([start,end],i)=>{const a=alarms.find(x=>x>=start&&x<end);return a===undefined?null:a-start;}).filter(x=>x!==null);
+     return{recall:hits.reduce((x,y)=>x+y,0)/hits.length,delay:delays.length?delays.reduce((x,y)=>x+y,0)/delays.length:null,preAlarm:alarms.some(a=>a<eps[0][0])?1:0,postAlarm:alarms.some(a=>a>=eps[eps.length-1][1])?1:0};
+    });
+    events.push({context:ctx,method,nuisance,regime,recall:bootstrap(perSeed.map(x=>x.recall)),delay:bootstrap(perSeed.map(x=>x.delay??DESIGN.horizon)),preOnsetFalseAlarm:bootstrap(perSeed.map(x=>x.preAlarm)),postEventFalseAlarm:bootstrap(perSeed.map(x=>x.postAlarm))});
+   }
+  }
+  stationaryPooled.push({context:ctx,method,pooledAcrossNuisanceFamilies:true,clusterBootstrap:bootstrap(pooledBySeed)});
+  for(const nuisance of ['compoundBlind','compoundBlind2','autocorrelation','drift']){
+   for(const regime of DESIGN.regimes){
+    const vals=DESIGN.blindSeeds.map(seed=>{const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);const eps=episodes(regime);return eps.map(([st,en])=>alarms.some(a=>a>=st&&a<en)?1:0).reduce((x,y)=>x+y,0)/eps.length;});
+    blind.push({context:ctx,method,blindNuisance:nuisance,regime,recall:bootstrap(vals)});
+   }
+  }
+ }
+ const summaries=methods.map(method=>({method,pooledStationary:stationaryPooled.filter(x=>x.method===method),stationary:stationary.filter(x=>x.method===method),events:events.filter(x=>x.method===method),blind:blind.filter(x=>x.method===method)}));
+ return{schema:DESIGN.schema,milestone:'M15.3.6G.1E.2.5.2',design:{...DESIGN,calibrationAndConfirmationDisjoint:true,blindAndOtherPartitionsDisjoint:true,reservedFinalTestSeedsAccessed:false,thresholds:'One pooled stationary maximum-score 95th percentile per context and method; nuisance labels not passed to detector or threshold routine.',intervalUnit:'seed trajectory cluster',intervals:'percentile 95% cluster bootstrap; marginal, not simultaneous'},detectorInputAudit:detectorAudit(),calibration,stationaryConfirmation:stationary,pooledStationaryConfirmation:stationaryPooled,eventConfirmation:events,blindChallenge:blind,methodSummary:summaries,conclusions:{syntheticDiagnosticOnly:true,noPromotion:true,plannerRuntimeIntegration:false,realWorldClaim:false}};
+}
+export function runNuisanceAdaptiveExperiment(){return run();}
+export function writeNuisanceAdaptiveReport(path=resolve('artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json')){const r=run();mkdirSync(dirname(path),{recursive:true});writeFileSync(path,JSON.stringify(r,null,2)+'\n');return r;}
+if(process.argv[1]&&import.meta.url===new URL('file://'+resolve(process.argv[1])).href){const r=writeNuisanceAdaptiveReport();console.log(JSON.stringify({schema:r.schema,calibration:r.calibration.length,stationary:r.stationaryConfirmation.length,events:r.eventConfirmation.length,blind:r.blindChallenge.length},null,2));}

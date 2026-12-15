@@ -1,0 +1,35 @@
+name: M15.3.6G.1E.2.5.2 Nuisance Adaptive Evaluation
+on:
+  pull_request:
+    paths:
+      - 'brain-os-v1/key-lock/src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs'
+      - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-2-nuisance-adaptive.test.mjs'
+      - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.2-NUISANCE-AWARE-ADAPTIVE-BASELINE-SPEC.md'
+      - '.github/workflows/m15-3-6g1e2-5-2-nuisance-adaptive.yml'
+      - 'brain-os-v1/key-lock/package.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  nuisance-adaptive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Focused nuisance-adaptive tests
+        run: node --test brain-os-v1/key-lock/test/m15-3-6g1e2-5-2-nuisance-adaptive.test.mjs
+      - name: Full Key-Lock regression
+        run: npm test --prefix brain-os-v1/key-lock
+      - name: Run nuisance-adaptive experiment
+        run: npm run demo:m15.3.6g1e2.5.2 --prefix brain-os-v1/key-lock
+      - name: Validate report JSON and evidence invariants
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const p='brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json'; const r=JSON.parse(fs.readFileSync(p,'utf8')); if(r.schema!=='m15.3.6g1e2-5-2-v1'||r.design.reservedFinalTestSeedsAccessed!==false||r.detectorInputAudit.labelsPassedToDetector!==false||r.conclusions.noPromotion!==true) process.exit(1);"
+      - name: Upload experiment report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-3-6g1e2-5-2-nuisance-adaptive-report
+          path: brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json
+          if-no-files-found: error
