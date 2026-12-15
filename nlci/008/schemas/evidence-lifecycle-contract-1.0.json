@@ -321,7 +321,8 @@
         "auditEvent": "payload_made_available",
         "preconditions": [
           "required_media_scan_and_validation_passed",
-          "payload_available_and_evidence_active_committed_atomically_with_mandatory_audit"
+          "payload_available_and_evidence_active_committed_atomically_with_mandatory_audit",
+          "mandatory_audit_transaction_commits"
         ],
         "sideEffects": [
           "permit_per_request_authorized_release_only_after_commit"
