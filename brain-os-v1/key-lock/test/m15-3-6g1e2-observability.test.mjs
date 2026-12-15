@@ -86,3 +86,14 @@ test('all eight confirmation candidates contain finite detector metrics and coar
   assert.ok(candidate.confirmation.detection>0,`${model} coarse detector has no detections`);
  }
 });
+
+test('raw observation mapping is explicit and representation-safe',()=>{
+ assert.equal(mapObservation('expected','full-categorical'),'expected');
+ assert.equal(mapObservation('degraded','full-categorical'),'degraded');
+ assert.equal(mapObservation('hazard','full-categorical'),'hazard');
+ assert.equal(mapObservation('expected','coarse-hazard'),'nonhazard');
+ assert.equal(mapObservation('degraded','coarse-hazard'),'nonhazard');
+ assert.equal(mapObservation('hazard','coarse-hazard'),'hazard');
+ assert.throws(()=>mapObservation('unknown','coarse-hazard'),/observation/);
+ assert.throws(()=>mapObservation('hazard','unsupported'),/representation/);
+});
