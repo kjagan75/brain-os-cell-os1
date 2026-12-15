@@ -76,6 +76,10 @@ function normalizeSqliteRecord(row) {
   }
   return {
     ...normalized,
+    // E004.1P validates non-empty strings but stores their original bytes;
+    // do not let the E004.2B normalizer trim the durable source content.
+    id: row.id,
+    content: row.content,
     createdAt: row.createdAt,
     ...(metadata.updatedAt === undefined ? {} : { updatedAt: metadata.updatedAt }),
     ...(metadata.confidenceMeaning === undefined ? {} : { confidenceMeaning: metadata.confidenceMeaning }),
