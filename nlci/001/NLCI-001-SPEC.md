@@ -3,13 +3,13 @@
 **Status:** Initial implementation
 **Workstream:** Natural Language Cognitive Interface (NLCI)
 **Isolation:** Independent parallel workstream; no existing milestone implementation is modified.
-**Runtime:** Node.js 20+, built-in modules only.
+**Runtime:** Node.js 22+ (tested on supported LTS lines).
 
 ## Objective
 
-Accept one raw English statement and create a validated, versioned, auditable input envelope that later NLCI stages can consume.
+Accept raw English text and create a validated, versioned, auditable input envelope that later NLCI stages can consume.
 
-NLCI-001 is an input-boundary milestone. It does not claim to understand the statement.
+NLCI-001 is an input-boundary milestone. It does not claim to understand, classify or assess the text.
 
 ## Contract
 
@@ -18,8 +18,8 @@ The input record contains:
 - `schemaVersion: 1`
 - `capability: "NLCI-001"`
 - a stable caller-supplied or generated `recordId`
-- `language: "en"` (an explicit contract declaration, not automatic language detection)
-- `inputType: "statement"`
+- `language: "en"` (an explicit API contract declaration, not automatic language detection)
+- `inputType: "raw_text"` (does not classify the text as a statement, question or command)
 - `text`: the exact original JavaScript string, including whitespace and punctuation
 - `textSha256`: SHA-256 of the exact UTF-8 input string
 - `provenance.sourceType: "user_input"`
@@ -27,6 +27,8 @@ The input record contains:
 - `provenance.recordedAt` and top-level `receivedAt`: canonical ISO-8601 UTC timestamps
 
 The envelope and nested provenance are immutable. Validation returns a defensive immutable copy.
+
+The SHA-256 value is an integrity fingerprint for detecting accidental or unauthorised content changes when compared with a trusted expected value. It is not a digital signature, does not authenticate the submitter and does not independently prove provenance: an actor able to replace the text can also calculate a new hash.
 
 ## Validation rules
 
