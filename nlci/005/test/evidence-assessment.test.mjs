@@ -54,7 +54,8 @@ test("separates missing evidence references from resolved records", () => {
   const { result } = grounded("Alice builds robots.", ["ev-a", "missing"]);
   const output = assessNLCIEvidence(result, { listEvidence: () => [evidence("ev-a", "alice", "supports")] });
   const item = assessments(output)[0];
-  assert.equal(item.metadataStatus, "support_only_metadata");
+  assert.equal(item.metadataStatus, "partially_resolved_evidence_references");
+  assert.equal(item.declaredStanceStatus, "support_only_metadata");
   assert.deepEqual(item.missingEvidenceRefs, ["missing"]);
   assert.equal(item.resolvedEvidence.length, 1);
 });
@@ -116,6 +117,30 @@ test("rejects malformed envelopes, adapters, evidence records and duplicate IDs"
   assert.throws(() => assessNLCIEvidence(result, { listEvidence: () => [evidence("x", "alice", "invalid")] }), /malformed/);
   assert.throws(() => assessNLCIEvidence(result, { listEvidence: () => [evidence("x", "alice", "supports"), evidence("x", "alice", "supports")] }), /duplicate/);
   assert.throws(() => assessNLCIEvidence(result, { listEvidence: () => [evidence("x", "alice", "supports", { recordedAt: "not-a-date" })] }), /malformed/);
+  assert.throws(() => assessNLCIEvidence(result, { listEvidence: () => [evidence("x", "alice", "supports", { recordedAt: "2026-02-31T12:00:00.000Z" })] }), /malformed/);
+  assert.throws(() => assessNLCIEvidence({
+    ...result,
+    sentences: result.sentences.map(sentence => ({
+      ...sentence,
+      clauses: sentence.clauses.map(clause => ({
+        ...clause,
+        mentions: clause.mentions.map(mention => ({
+          ...mention,
+          candidates: mention.candidates.map(candidate => ({
+            ...candidate, evidenceRefs: ["same", "same"]
+          }))
+        }))
+      }))
+    }))
+  }, { listEvidence: () => [] }), /must not contain duplicates/);
+});
+
+test("counts unusual source-type labels safely as data", () => {
+  const { result } = grounded("Alice builds robots.", ["ev-a"]);
+  const output = assessNLCIEvidence(result, { listEvidence: () => [
+    evidence("ev-a", "alice", "supports", { sourceType: "__proto__" })
+  ]});
+  assert.equal(output.sentences[0].clauses[0].mentions[0].candidates[0].assessment.sourceTypeCounts["__proto__"], 1);
 });
 
 test("retains contextual and unknown labels rather than inferring a verdict", () => {
