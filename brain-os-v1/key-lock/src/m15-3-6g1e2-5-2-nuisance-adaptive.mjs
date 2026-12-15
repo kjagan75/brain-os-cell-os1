@@ -28,6 +28,7 @@ const NUISANCE={
  classShift:{rho:0,miss:0,flip:0,weights:[1.35,1.15,.55],drift:0},
  drift:{rho:0,miss:0,flip:0,weights:[1,1,1],drift:.20},
  compoundBlind:{rho:.72,miss:.24,flip:.18,weights:[1.5,1.1,.45],drift:.30},
+ compoundBlind2:{rho:.38,miss:.31,flip:.24,weights:[1.2,.72,.62],drift:.40},
 };
 function sample(seed,ctx,regime,nuisance){
  const r=rng(seed^([...ctx+'|'+regime+'|'+nuisance].reduce((a,c)=>(a*33+c.charCodeAt(0))>>>0,5381)));
@@ -109,7 +110,7 @@ function run(){
     events.push({context:ctx,method,nuisance,regime,recall:bootstrap(perSeed.map(x=>x.recall)),delay:bootstrap(perSeed.map(x=>x.delay??DESIGN.horizon)),preOnsetFalseAlarm:bootstrap(perSeed.map(x=>x.preAlarm))});
    }
   }
-  for(const nuisance of ['compoundBlind','autocorrelation','drift']){
+  for(const nuisance of ['compoundBlind','compoundBlind2','autocorrelation','drift']){
    for(const regime of DESIGN.regimes){
     const vals=DESIGN.blindSeeds.map(seed=>{const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);const eps=episodes(regime);return eps.map(([st,en])=>alarms.some(a=>a>=st&&a<en)?1:0).reduce((x,y)=>x+y,0)/eps.length;});
     blind.push({context:ctx,method,blindNuisance:nuisance,regime,recall:bootstrap(vals)});
