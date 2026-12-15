@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DESIGN, scoreObservationStream, runNuisanceAdaptiveExperiment, evaluateAcceptanceGates } from '../src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs';
+import { DESIGN, scoreObservationStream, runNuisanceAdaptiveExperiment, evaluateAcceptanceGates, restrictedEpisodeDelays } from '../src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs';
 
 test('calibration, confirmation, blind and reserved seed partitions are disjoint',()=>{
  const groups=[DESIGN.calibrationSeeds,DESIGN.confirmationSeeds,DESIGN.blindSeeds];
@@ -52,6 +52,8 @@ test('pre-onset exact upper bound is non-zero with zero alarms and gate rejects 
  assert.ok(result.failures.some(x=>x.includes('pre-onset false-alarm')));
 });
 test('recurring restricted delay charges the full horizon for every missed episode',()=>{
+ assert.deepEqual(restrictedEpisodeDelays([72],[[70,98],[130,158]],180),[2,180]);
+ assert.deepEqual(restrictedEpisodeDelays([],[[70,98]],180),[180]);
  const r=runNuisanceAdaptiveExperiment();
  const x=r.eventConfirmation.find(x=>x.regime==='recurring');
  assert.ok(Number.isFinite(x.delay.upper95));
