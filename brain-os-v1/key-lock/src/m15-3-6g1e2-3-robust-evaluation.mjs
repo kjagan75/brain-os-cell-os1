@@ -222,8 +222,12 @@ export function compareCandidatePair({
     .filter(Number.isFinite)
     .reduce((max, value) => Math.max(max, value), -Infinity);
   const hasRegression = inDomainRegressions.length > 0;
-  const shiftedGainJustifiesRegression = minimumPointGain >= contract.minimumShiftedRegimeGain &&
-    minimumSupportedGain >= contract.minimumShiftedRegimeGain;
+  // Point gain and its paired lower confidence bound must belong to the same stratum.
+  const shiftedGainJustifiesRegression = shiftedGains.some(x =>
+    x.gain >= contract.minimumShiftedRegimeGain &&
+    Number.isFinite(x.lower95) &&
+    x.lower95 >= contract.minimumShiftedRegimeGain
+  );
   const switchAllowed = candidateGate.eligibleForHumanReview &&
     (!hasRegression || shiftedGainJustifiesRegression);
 
