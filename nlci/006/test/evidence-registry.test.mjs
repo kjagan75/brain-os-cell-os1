@@ -79,6 +79,18 @@ test("integrates the persistent registry directly with NLCI-005", () => withData
   registry.close();
 }));
 
+test("preserves exact declared metadata strings without trimming", () => withDatabase(path => {
+  const registry = openNLCIEvidenceRegistry({ databasePath: path });
+  const source = evidenceRecord(" ev-spaced ", {
+    knowledgeId: " knowledge ",
+    sourceType: " experiment ",
+    sourceRef: " source:ref "
+  });
+  registry.addEvidence(source);
+  assert.deepEqual(registry.getEvidence(" ev-spaced "), source);
+  registry.close();
+}));
+
 test("rejects duplicate IDs without replacing existing evidence", () => withDatabase(path => {
   const registry = openNLCIEvidenceRegistry({ databasePath: path });
   registry.addEvidence(evidenceRecord("ev-1"));
