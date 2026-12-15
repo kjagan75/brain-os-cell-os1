@@ -71,7 +71,7 @@ function observe(state,x){
  state.prev=x;return score;
 }
 function baseForState(s){return s.contextBase;}
-function scoreStream(seq,method,ctx){
+export function scoreObservationStream(seq,method,ctx){
  const s=makeState(method,ctx);s.contextBase=base(ctx);
  return seq.map(x=>observe(s,x));
 }
@@ -92,7 +92,7 @@ function run(){
  for(const ctx of DESIGN.contexts)for(const method of methods){
   const maxima=[];
   for(const seed of DESIGN.calibrationSeeds)for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
-   maxima.push(max(scoreStream(sample(seed,ctx,'stationary',nuisance),method,ctx)));
+   maxima.push(max(scoreObservationStream(sample(seed,ctx,'stationary',nuisance),method,ctx)));
   }
   const threshold=quantile(maxima,.95);calibration.push({context:ctx,method,threshold,pooledTrajectories:maxima.length,conditionLabelsUsedForThreshold:false});
   for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
