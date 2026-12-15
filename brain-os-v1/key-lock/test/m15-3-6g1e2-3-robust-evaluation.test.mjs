@@ -116,6 +116,18 @@ test('pairwise guard allows a switch only when shifted gain is paired and confid
   assert.equal(result.automaticPromotion, false);
 });
 
+test('paired point gain and confidence bound must come from the same stratum', () => {
+  const incumbent = makeCandidate('incumbent');
+  const candidate = makeCandidate('candidate', (context, regime) => ({
+    detection: regime === 'subtle-abrupt' ? 0.47 : regime === 'gradual' ? 0.61 : regime === 'delayed-state' ? 0.54 : 0.52,
+    detectionLower95: regime === 'subtle-abrupt' ? 0.43 : regime === 'gradual' ? 0.57 : regime === 'delayed-state' ? 0.50 : 0.48,
+    pairedDetectionGainLower95: regime === 'gradual' ? 0.01 : regime === 'delayed-state' ? 0.06 : 0.01
+  }));
+  const result = compareCandidatePair({ incumbent, candidate });
+  assert.equal(result.switchAllowed, false);
+  assert.equal(result.reason, 'strong-in-domain-incumbent-protected');
+});
+
 test('invalid metric ranges and duplicate strata are rejected', () => {
   const invalid = makeCandidate('invalid', () => ({ detection: 1.2 }));
   assert.throws(() => evaluateCandidate(invalid), /detection/);
