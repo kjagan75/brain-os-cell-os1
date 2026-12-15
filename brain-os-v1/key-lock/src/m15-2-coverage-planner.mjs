@@ -78,12 +78,33 @@ export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set(),
       if(!visited.has(state)){visited.add(state);queue.push(next);}
     }
   }
-  candidates.sort((a,b)=>b.score-a.score||a.path.length-b.path.length||
-    ACTIONS.indexOf(a.action)-ACTIONS.indexOf(b.action)||a.y-b.y||a.x-b.x);
+  // Preserve the original adjusted score while exposing the unpenalized ranking.
+  // This is diagnostic-only: action selection still sorts by the same adjusted score.
+  for(const candidate of candidates) {
+    candidate.unpenalizedScore=candidate.informationGain/candidate.estimatedTotalCost;
+  }
+  const tieBreak=(a,b)=>a.path.length-b.path.length||
+    ACTIONS.indexOf(a.action)-ACTIONS.indexOf(b.action)||a.y-b.y||a.x-b.x;
+  const unpenalizedBest=[...candidates].sort((a,b)=>
+    b.unpenalizedScore-a.unpenalizedScore||tieBreak(a,b))[0]??null;
+  candidates.sort((a,b)=>b.score-a.score||tieBreak(a,b));
   const selected=candidates[0]??null;
+  const sameTarget=(candidate,target)=>Boolean(candidate&&target&&candidate.kind===target.kind&&
+    candidate.x===target.x&&candidate.y===target.y);
+  const decision={
+    hadPreviousTarget:Boolean(previousTarget),
+    previousTargetCandidatePresent:candidates.some(candidate=>sameTarget(candidate,previousTarget)),
+    penaltyEligibleCandidateCount:candidates.filter(candidate=>candidate.switchPenalty>0).length,
+    rankingChanged:Boolean(unpenalizedBest&&selected&&!sameTarget(unpenalizedBest,selected)),
+    selectedPreviousTarget:sameTarget(selected,previousTarget),
+    unpenalizedBest:unpenalizedBest?{kind:unpenalizedBest.kind,x:unpenalizedBest.x,y:unpenalizedBest.y,
+      score:unpenalizedBest.unpenalizedScore}:null,
+    penalizedBest:selected?{kind:selected.kind,x:selected.x,y:selected.y,score:selected.score,
+      unpenalizedScore:selected.unpenalizedScore,switchPenalty:selected.switchPenalty}:null
+  };
   return {action:selected?.path[0]??null,selected,diagnostics:{
     reachableStates:expanded,unknownMapEdges,missingTransitionEdges,conflictingEdges,
-    candidateCount:candidates.length
+    candidateCount:candidates.length,decision
   }};
 }
 
@@ -91,7 +112,9 @@ export function createM152ActionSelector(options={}) {
   const diagnostics={plans:0,completePlans:0,coverageSelections:0,
     fallbackSelections:0,exhaustedCoverageStops:0,selectedKinds:{},coverageSearches:0,predictionChecks:0,predictionMismatches:0,
     reachableStates:0,unknownMapEdges:0,missingTransitionEdges:0,conflictingEdges:0,
-    totalEstimatedCoverageCost:0,meanEstimatedCoverageCost:0};
+    coverageDecisionCount:0,decisionsWithPreviousTarget:0,decisionsWithPreviousTargetCandidate:0,
+    penaltyEligibleCandidateCount:0,decisionsWherePenaltyChangedWinner:0,selectedPreviousTargetCount:0,
+    totalCandidatesConsidered:0,totalEstimatedCoverageCost:0,meanEstimatedCoverageCost:0};
   let previousPrediction=null,previousSeed=null;
   const attemptedBySeed=new Map();
   const previousTargetBySeed=new Map();
@@ -124,6 +147,14 @@ export function createM152ActionSelector(options={}) {
     diagnostics.coverageSearches++;
     for(const field of ['reachableStates','unknownMapEdges','missingTransitionEdges','conflictingEdges'])
       diagnostics[field]+=coverage.diagnostics[field];
+    const decision=coverage.diagnostics.decision;
+    diagnostics.coverageDecisionCount++;
+    diagnostics.totalCandidatesConsidered+=coverage.diagnostics.candidateCount;
+    if(decision.hadPreviousTarget) diagnostics.decisionsWithPreviousTarget++;
+    if(decision.previousTargetCandidatePresent) diagnostics.decisionsWithPreviousTargetCandidate++;
+    diagnostics.penaltyEligibleCandidateCount+=decision.penaltyEligibleCandidateCount;
+    if(decision.rankingChanged) diagnostics.decisionsWherePenaltyChangedWinner++;
+    if(decision.selectedPreviousTarget) diagnostics.selectedPreviousTargetCount++;
     if(coverage.action){
       diagnostics.coverageSelections++;
       diagnostics.totalEstimatedCoverageCost+=coverage.selected.estimatedTotalCost;
