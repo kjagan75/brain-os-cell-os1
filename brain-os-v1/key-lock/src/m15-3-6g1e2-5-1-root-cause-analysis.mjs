@@ -39,7 +39,8 @@ function sample(seed,ctx,regime,condition){
  }
  return out;
 }
-export function sampleTrajectory(seed,context,regime,condition){return sample(seed,context,regime,condition);}\nconst counts=xs=>{const a=[0,0,0];for(const x of xs)if(x!==null)a[C.indexOf(x)]++;return a;};
+export function sampleTrajectory(seed,context,regime,condition){return sample(seed,context,regime,condition);}
+const counts=xs=>{const a=[0,0,0];for(const x of xs)if(x!==null)a[C.indexOf(x)]++;return a;};
 const dist=xs=>{const a=counts(xs),n=a.reduce((s,v)=>s+v,0);return a.map(v=>n?v/n:1/3);};
 const js=(p,q)=>{const m=p.map((v,i)=>(v+q[i])/2);const kl=(a,b)=>a.reduce((s,v)=>s+(v>0?v*Math.log(v/b[C.indexOf(v)]||1):0),0); // replaced below with indexed form
  let out=0;for(let i=0;i<p.length;i++){if(p[i]>0)out+=.5*p[i]*Math.log(p[i]/m[i]);if(q[i]>0)out+=.5*q[i]*Math.log(q[i]/m[i]);}return out/Math.log(2);
