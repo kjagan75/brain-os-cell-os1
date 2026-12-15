@@ -53,7 +53,7 @@ function metrics(rows,p,model,threshold,cache){let nSeg=0,hits=0,delay=0,fa=0,st
  }
  for(const s of Object.values(byScenario)){s.detection=s.segments?s.hits/s.segments:null;s.meanDelay=s.hits?s.delay/s.hits:null;delete s.delay;}
  for(const c of Object.values(byContext)){c.stationaryRate=c.stationaryFA/Math.max(1,c.stationaryN);c.preShiftRate=c.preFA/Math.max(1,c.adverseN);}
- return{episodes:rows.length,adverseDetection:hits/Math.max(1,nSeg),meanDelay:hits?delay/hits:H,stationaryFalseAlarm:statFA/Math.max(1,statN),preShiftFalseAlarm:preFA/Math.max(1,preN),recurrence:recH/Math.max(1,recN),segments:nSeg,hits,stationaryN,statFA,preN,preFA,byScenario,byContext};}
+ return{episodes:rows.length,adverseDetection:hits/Math.max(1,nSeg),meanDelay:hits?delay/hits:H,stationaryFalseAlarm:statFA/Math.max(1,statN),preShiftFalseAlarm:preFA/Math.max(1,preN),recurrence:recH/Math.max(1,recN),segments:nSeg,hits,stationaryN:statN,statFA,preN,preFA,byScenario,byContext};}
 function select(rows,p,model){const table=THRESHOLDS.map(t=>{const cache=new Map(rows.map(e=>[e,detect(scoreRow(e,p,model),t)]));return{threshold:t,m:metrics(rows,p,model,t,cache)};});
  const feasible=table.filter(x=>CONTEXTS.every(c=>x.m.byContext[c].stationaryRate<=.05&&x.m.byContext[c].preShiftRate<=.05));const pool=feasible.length?feasible:table;
  const worst=m=>Math.max(...CONTEXTS.flatMap(c=>[m.byContext[c].stationaryRate,m.byContext[c].preShiftRate]));
