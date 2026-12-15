@@ -57,6 +57,7 @@
         "encrypted_unverified",
         "verified_quarantined",
         "available",
+        "restricted",
         "failed",
         "purge_pending",
         "crypto_erased",
