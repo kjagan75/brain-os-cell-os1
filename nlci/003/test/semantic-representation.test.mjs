@@ -25,12 +25,14 @@ test("records negation without flipping or deleting the predicate", () => {
   assert.equal(event.predicate, "send");
   assert.equal(event.polarity, "negative");
   assert.equal(event.tense, "past");
+  assert.equal(clauses(result)[0].mentions[0].text, "Alice");
 });
 
 test("records modality separately from polarity and tense", () => {
   const event = clauses(representEnglishSemantics(input("The system may fail.")))[0].event;
   assert.equal(event.modality, "may");
   assert.equal(event.polarity, "positive");
+  assert.equal(clauses(representEnglishSemantics(input("The system may fail.")))[0].mentions[0].text, "system");
 });
 
 test("represents a bounded copular property separately from an event", () => {
@@ -74,6 +76,7 @@ test("distinguishes explicit future and past auxiliary cues", () => {
   const past = clauses(representEnglishSemantics(input("Alice built robots.")))[0].event;
   assert.equal(future.tense, "future");
   assert.equal(past.tense, "past");
+  assert.equal(clauses(representEnglishSemantics(input("Alice will build robots.")))[0].mentions[0].text, "Alice");
 });
 
 test("reports missing subject rather than inventing one", () => {
