@@ -88,7 +88,30 @@
           }
         },
         "legalHoldOverlay": {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schemaRef",
+            "example",
+            "semantics"
+          ],
+          "properties": {
+            "schemaRef": {
+              "const": "https://brain-os.example/schemas/evidence-legal-hold-1.0.schema.json"
+            },
+            "example": {
+              "$ref": "#/$defs/legalHold"
+            },
+            "semantics": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
         }
       }
     },
@@ -142,6 +165,9 @@
           "minLength": 1
         }
       }
+    },
+    "legalHold": {
+      "$ref": "https://brain-os.example/schemas/evidence-legal-hold-1.0.schema.json"
     }
   }
 }
