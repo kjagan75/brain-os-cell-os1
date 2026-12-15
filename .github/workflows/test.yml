@@ -245,7 +245,7 @@ jobs:
       - name: Run M15.3.4 persistent evidence-objective experiment
         env:
           BRAIN_OS_M15_3_4_DIR: ${{ runner.temp }}/brain-os-m15-3-4
-        run: mkdir -p "$BRAIN_OS_M15_3_4_DIR" && npm --prefix brain-os-v1/key-lock run demo:m15.3.4 > m15-3-4-evidence-objectives-report.json
+        run: mkdir -p "$BRAIN_OS_M15_3_4_DIR" && node brain-os-v1/key-lock/src/m15-3-4-evidence-objectives-demo.mjs > m15-3-4-evidence-objectives-report.json
       - name: Retain M15.3.4 evidence-objective report
         uses: actions/upload-artifact@v4
         with:
