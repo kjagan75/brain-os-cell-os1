@@ -158,7 +158,7 @@ export function runM1536E({ outputPath = resolve('artifacts/m15-3-6e-stochastic-
   const novelContextPrediction = predict(counts, novelContext, 'guarded');
   const decisions = {
     inDomain: evaluateDecisions(validation.map(r => r), counts, 'frequency'),
-    guardedInDomain: evaluateDecisions(validation.map((r, i) => ({ ...r, scenario: Math.floor(i / 2) })), counts, 'guarded'),
+    guardedInDomain: evaluateDecisions(validation, counts, 'guarded'),
     shifted: evaluateDecisions(shifted.map(r => r), counts, 'guarded')
   };
   const report = {
