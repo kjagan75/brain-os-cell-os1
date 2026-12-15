@@ -1,0 +1,25 @@
+name: M15.3.6A Transition Confidence Validation
+on:
+  push:
+    branches: [m15-3-6a-bayesian-transition-estimator]
+  pull_request:
+    branches: [m15-3-4-persistent-evidence-objectives]
+    paths:
+      - "brain-os-v1/key-lock/**"
+      - ".github/workflows/m15-3-6a-transition-confidence.yml"
+permissions:
+  contents: read
+concurrency:
+  group: m15-3-6a-transition-confidence-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  transition-confidence-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run Key-Lock unit and integration suite
+        run: npm test --prefix brain-os-v1/key-lock
