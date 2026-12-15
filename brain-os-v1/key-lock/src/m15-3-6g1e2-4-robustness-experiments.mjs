@@ -45,7 +45,7 @@ function shifted(context, regime) {
 }
 function distribution(context, regime, t) {
   const b = baseline(context), q = shifted(context, regime);
-  if (t < 70) return b;
+  if (regime === 'stationary' || t < 70) return b;
   if (regime === 'subtle-abrupt' || regime === 'moderate-abrupt') return q;
   if (regime === 'gradual') return mix(b, q, clamp((t - 70) / 55, 0, 1));
   if (regime === 'delayed-state') return t < 94 ? b : mix(b, q, clamp((t - 94) / 12, 0, 1));
@@ -215,7 +215,7 @@ export function runRobustnessExperiments({ seeds = ROBUSTNESS_DESIGN.confirmatio
 export function writeRobustnessReport(outputPath = resolve('artifacts/m15-3-6g1e2-4-robustness-report.json')) {
   const report = runRobustnessExperiments();
   mkdirSync(dirname(outputPath), { recursive: true });
-  writeFileSync(outputPath, JSON.stringify(report, null, 2) + '\\n');
+  writeFileSync(outputPath, JSON.stringify(report, null, 2) + '\n');
   return report;
 }
 
