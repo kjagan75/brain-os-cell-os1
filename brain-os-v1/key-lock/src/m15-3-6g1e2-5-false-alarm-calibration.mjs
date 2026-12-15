@@ -27,7 +27,7 @@ function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;s>>>=
 function base(ctx){return ctx.endsWith('side')?{expected:.62,degraded:.28,hazard:.10}:ctx.startsWith('conveyor')?{expected:.68,degraded:.24,hazard:.08}:{expected:.86,degraded:.12,hazard:.02};}
 function alt(ctx,regime){const b=base(ctx), subtle=regime==='subtle-abrupt';return{expected:b.expected-(subtle?.06:.22),degraded:b.degraded+(subtle?.035:.12),hazard:b.hazard+(subtle?.025:.10)};}
 function eventWindows(regime){return regime==='recurring'?[[70,98],[130,158]]:[[regime==='delayed-state'?94:70,180]];}
-function truth(ctx,regime,t){const b=base(ctx),q=alt(ctx,regime);if(t<70)return b;if(regime==='gradual')return mix(b,q,clamp((t-70)/55,0,1));if(regime==='delayed-state')return t<94?b:mix(b,q,clamp((t-94)/12,0,1));if(regime==='recurring')return(t>=70&&t<98)||(t>=130&&t<158)?q:b;return q;}
+function truth(ctx,regime,t){const b=base(ctx),q=alt(ctx,regime);if(regime==='stationary'||t<70)return b;if(regime==='gradual')return mix(b,q,clamp((t-70)/55,0,1));if(regime==='delayed-state')return t<94?b:mix(b,q,clamp((t-94)/12,0,1));if(regime==='recurring')return(t>=70&&t<98)||(t>=130&&t<158)?q:b;return q;}
 function draw(p,r){const u=r();let z=0;for(const k of C){z+=p[k];if(u<=z)return k;}return'hazard';}
 function sample(seed,ctx,regime,condition){
  const salt=[...ctx+'|'+regime+'|'+condition].reduce((n,ch)=>(n*33+ch.charCodeAt(0))>>>0,5381),r=rng(seed^salt);
