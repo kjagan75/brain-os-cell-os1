@@ -137,7 +137,7 @@ function seedRows(rows,protos,model,threshold){
   };
  });
 }
-function pct(function pct(a,p){const s=[...a].sort((x,y)=>x-y),q=(s.length-1)*p,l=Math.floor(q),h=Math.ceil(q);return s[l]+(s[h]-s[l])*(q-l);}
+function pct(a,p){const s=[...a].sort((x,y)=>x-y),q=(s.length-1)*p,l=Math.floor(q),h=Math.ceil(q);return s[l]+(s[h]-s[l])*(q-l);}
 function bootstrapValues(values,seed){
  let x=seed>>>0;const rand=()=>{x^=x<<13;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296;};
  const v=[];for(let b=0;b<2000;b++){let z=0;for(let i=0;i<values.length;i++)z+=values[Math.floor(rand()*values.length)];v.push(z/values.length);}
