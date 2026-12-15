@@ -1354,3 +1354,43 @@ F.11 must resolve F10-01 through F10-03, add the missing legal-hold/purge concur
 - No evidence-service runtime, schema migration, payload storage/data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime change is authorized.
 
 **Final F.10 decision: CONDITIONAL REJECTION. Proceed only with NLCI-008F.11 corrective validation.**
+
+
+---
+
+## 27. NLCI-008F.11 — Canonical state-source alignment and legal-hold purge enforcement
+
+**Status:** Corrective contract package committed; CI pending.  
+**Baseline:** F.10 review commit `115cc3e379e79169c9079acd9fa35b3c70dff52e`.  
+**Scope:** Contract manifest, semantic validators, negative/positive fixtures and documentation only. No runtime service, schema migration, payload storage, data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime change.
+
+### 27.1 F10-01 and F10-03 — Canonical state-source alignment
+
+Replaced the standalone hard-coded state allow-lists in the pair validator with `createEvidencePayloadPairValidator(manifest)`. The factory first validates the lifecycle manifest, then derives evidence and payload state vocabularies from it and checks that every declared state has an explicit v1 compatibility rule. A newly declared evidence or payload state without a corresponding compatibility rule fails closed during validator construction. This prevents a valid schema/manifest state from silently diverging from the executable pair rules.
+
+The explicit v1 compatibility matrix remains a policy table, not a second state vocabulary. The validator uses manifest state declarations for membership and the compatibility matrix only for permitted pairings. The restricted/restricted pair is explicitly accepted; unknown states remain rejected.
+
+### 27.2 F10-02 — Legal-hold purge and tombstone enforcement
+
+Added a mandatory precondition to every payload transition that completes key destruction or physical purge and to evidence tombstoning: `legal_hold_inactive` plus `legal_hold_rechecked_against_expected_evidence_revision_inside_same_sqlite_write_transaction`.
+
+Added `validateEvidenceLifecycleTransition` to validate destructive transitions against a current evidence snapshot, require an explicitly inactive hold, compare the caller's expected evidence revision with the current evidence revision, and require a required payload to be purged before evidence tombstoning. The pair validator rejects active-hold records paired with crypto-erased/purged payloads or tombstoned evidence.
+
+The concurrency rule is explicit: hold placement/clearing and destructive lifecycle commits must serialize through the same evidence-row revision and SQLite write transaction. The destructive operation must compare-and-swap the expected evidence revision and re-read the hold inside that transaction. If a hold is placed first, purge fails; if purge commits first, a later hold request must follow the policy for an already-purged/tombstoned record and cannot retroactively expose or restore payload. A stale revision must fail closed and require a fresh read/retry. This is a contract requirement; no database transaction implementation or concurrency/fault-injection test is claimed.
+
+### 27.3 Added validation fixtures
+
+Added tests for:
+- restricted evidence paired with restricted payload;
+- parity between manifest-declared states and the validator's state vocabulary;
+- unknown future evidence/payload states without compatibility rules;
+- active holds blocking crypto-erasure, physical purge and tombstoning;
+- stale evidence revision rejection after a hold change;
+- successful destructive transition only with a fresh inactive hold and matching evidence revision;
+- rejection of manifest purge edges missing the transactional hold-recheck precondition.
+
+### 27.4 Validation limits and guardrails
+
+These checks validate contract behavior only. They do not prove SQLite locking, transaction atomicity, authorization, cryptographic erasure, physical deletion, backup cleanup or race freedom in a running service. The future service must execute hold recheck, expected-revision comparison, lifecycle change and mandatory audit acceptance in the same write transaction. PR #246 remains draft and unmerged pending clean CI and another independent review. No NLCI-008G implementation is authorized.
+
+**F.11 status: corrective artifacts committed; Node.js matrix and independent review pending.**
