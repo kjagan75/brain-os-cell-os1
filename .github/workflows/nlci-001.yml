@@ -1,0 +1,30 @@
+name: NLCI-001 English Input Validation
+
+on:
+  pull_request:
+    paths:
+      - "nlci/001/**"
+      - ".github/workflows/nlci-001.yml"
+  push:
+    branches:
+      - "nlci-001-english-input"
+    paths:
+      - "nlci/001/**"
+      - ".github/workflows/nlci-001.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  nlci-001:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Run NLCI-001 contract tests
+        run: node --test nlci/001/test/*.test.mjs
