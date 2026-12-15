@@ -829,3 +829,106 @@ Before runtime implementation is authorized, the independent reviewer must verif
 10. Explicit architecture/security acceptance is recorded; CI success alone does not satisfy this gate.
 
 **Scope remains design-only.** No runtime service, schema migration, payload storage, data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime change is authorized by NLCI-008F.3. PR #246 remains draft pending independent re-review.
+
+
+---
+
+## 20. NLCI-008F.4 — Independent re-review of corrected design
+
+**Reviewed revision:** NLCI-008F.3, commit `69b1db4454b9e77ca599db515c9263d41d2b87c1`.  
+**Review method:** Static document and contract-consistency review of sections 1–19, including the F.2 findings and F.3 corrective requirements. No runtime implementation, penetration test, cryptographic implementation test, deployment ADR or operational control was available or tested.  
+**Decision:** **CONDITIONAL REJECTION — NOT APPROVED FOR IMPLEMENTATION.**
+
+### 20.1 Re-review of original findings
+
+| Original finding | Re-review result | Remaining issue |
+|---|---|---|
+| F2-01 Audit ordering | Substantially resolved | Separate-database prepare/commit protocol remains delegated to an ADR; it must be completed before implementation approval. |
+| F2-02 Plaintext release | Substantially resolved | Quarantine and zero-partial-release invariants are now explicit; implementation must prove the invariant for every supported AEAD and scanner path. |
+| F2-03 Lifecycle model | Partially resolved | Two distinct state tables exist, but no machine-readable enum/transition artifact is present and earlier metadata/API definitions remain inconsistent. |
+| F2-04 Idempotency | Resolved at design level | Caller/scope/request binding, keyed fingerprint, concurrency and expiry behavior are specified. Key lifecycle still requires implementation ADR and tests. |
+| F2-05 Owner scope | Resolved at design level | Provisioned owner scope, trusted mapping, target registration and cross-scope rejection are explicit. |
+| F2-06 Snapshot semantics | Substantially resolved | Materialized server-side manifests are selected; concrete limits, persistence, cleanup and key rotation remain deployment ADR decisions. |
+
+The seven clarification areas now have meaningful normative direction. Their production-specific values and providers remain correctly gated behind deployment ADRs; they are not treated as already implemented or verified.
+
+### 20.2 Remaining blocking findings
+
+#### F4-01 — High: Lifecycle contract is not machine-readable or fully aligned
+
+Section 19.3 supplies human-readable state tables and says a machine-readable enum/transition definition must exist. No JSON Schema, transition manifest or equivalent machine-readable artifact is included.
+
+Earlier section 4.1 still defines `lifecycle` using only `active`, `restricted`, `pending_deletion` and `deleted_tombstone`. It does not define the new `pending` and `failed` states, immutable `payloadMode`, or the separate payload lifecycle field. The normative-precedence statement helps interpret conflicts but does not make the API/data contract self-consistent.
+
+There is also a legal-hold ambiguity: section 19.3 says legal hold leaves a resource restricted from ordinary reads while the evidence state may remain `pending_deletion`. Define legal hold as an explicit policy/hold attribute or overlay, with exact state and access semantics; do not imply an undocumented transition.
+
+**Required correction:**
+- Add machine-readable evidence-state and payload-state enums plus allowed-transition definitions.
+- Update the canonical metadata and payload field definitions and all API response examples to use them.
+- Define transition actor/capability, mandatory audit event, retry/idempotency behavior and side effects for every transition.
+- Define legal hold as a separate attribute/overlay or explicitly revise the transition graph.
+- Add schema/transition validation cases, including all forbidden transitions.
+
+**Acceptance:** schema validation and transition tests demonstrate that all states and transitions are representable, no undocumented transition is accepted, and API responses cannot emit obsolete or contradictory lifecycle values.
+
+#### F4-02 — High: Earlier API and error contracts are not reconciled
+
+Section 5 still says `getEvidence()` returns metadata or `null`; its error list includes `access_denied`, `payload_unavailable`, `retention_expired` and other values without the single typed result convention introduced in section 19.7. Section 4.1 also lacks the revised lifecycle/payload fields. Section 10 retains earlier cursor/revision shorthand. Section 19.7 says the earlier null shorthand is superseded, but the earlier normative-looking API definitions remain in the document.
+
+**Required correction:**
+- Rewrite sections 4, 5 and 10 (and any affected examples) to point to one canonical versioned metadata, payload, error and cursor contract.
+- Distinguish single-record `not_found`, an authorized empty collection, non-disclosing authorization behavior, invalid cursor, stale snapshot, unavailable dependency and integrity failure.
+- Specify which errors can be returned by metadata-only NLCI capabilities; do not expose payload existence or payload-specific diagnostics through metadata reads.
+- Remove or clearly mark superseded text rather than relying solely on readers to infer precedence.
+
+**Acceptance:** a contract consistency checklist and schema/example tests show that every public method has one response shape and no obsolete response form remains.
+
+#### F4-03 — Medium: Milestone naming conflicts with the implementation sequence
+
+Section 14 labels future implementation work as 008F.1 through 008F.5, including “008F.4 — Compatibility bridge”. The current review process also uses NLCI-008F.4 for independent re-review. Earlier sections similarly use F.1/F.2/F.3 for design/review corrections.
+
+This creates ambiguity in milestone tracking, approval records and PR scope.
+
+**Required correction:** rename the post-approval implementation sequence to a distinct implementation track (for example, 008G implementation increments) and reserve 008F identifiers for the design/review/approval work already underway. Update cross-references and milestone descriptions.
+
+**Acceptance:** one unambiguous milestone map distinguishes design approval, implementation, migration rehearsal and NLCI integration.
+
+#### F4-04 — Medium: Separate-store audit commit protocol remains underspecified
+
+Section 19.1 correctly requires a durable prepare/commit protocol if audit and metadata cannot share a transaction, but it does not define the protocol's durable states, recovery owner, reconciliation algorithm or externally observable visibility rule. This is acceptable as a prohibited implementation choice until an ADR exists, but the current implementation-entry wording should not imply that this path is already designed.
+
+**Required correction:** either constrain the initial implementation to metadata and audit ledger in one transactional database, or specify the separate-store protocol with durable prepare/commit states, idempotent recovery, reconciliation, timeout behavior and the rule that no active evidence is visible before both required commits are accepted. State explicitly which option is permitted for the first implementation.
+
+**Acceptance:** crash-point analysis and fault-injection plan cover every prepare/commit boundary; unresolved or in-doubt records remain non-active and inaccessible.
+
+#### F4-05 — Medium: Threat-to-control-to-test traceability is not yet demonstrated
+
+Section 19.8 requires automated security tests and operational evidence mapped to every threat and invariant. The document contains acceptance statements, but not a traceability matrix linking threat/asset, control, responsible component, test or operational evidence, and residual-risk owner.
+
+**Required correction:** add a threat/control/test matrix covering at minimum authorization/IDOR, owner-scope crossing, enumeration, AEAD/AAD/tampering, quarantine release, audit loss/fork/anchor outage, idempotency races, cursor tampering/revocation, retention/legal hold, backup restore/deletion, malicious media and resource exhaustion. Mark implementation tests as planned, not passed.
+
+**Acceptance:** every material threat has a named control, verification method and accountable owner or explicit accepted residual risk.
+
+### 20.3 Required corrective milestone
+
+**Next: NLCI-008F.5 — Contract Consistency and Approval-Gate Closure.**
+
+F.5 is documentation/specification only. It must:
+1. Resolve F4-01 through F4-05.
+2. Produce machine-readable state/transition definitions and align metadata/payload/API contracts.
+3. Remove superseded API, error, cursor and milestone wording.
+4. Clarify the initial audit/metadata transactional topology and its permitted failure behavior.
+5. Add threat/control/test traceability without claiming tests have run.
+6. Re-run independent review after the corrections.
+
+### 20.4 Disposition and guardrails
+
+- Architecture direction remains acceptable; BRAIN-OS remains the sole shared evidence authority.
+- Original findings F2-01 through F2-06 are substantially or partially addressed as recorded above; the design gate is not yet satisfied.
+- PR #246 MUST remain draft and unmerged.
+- No runtime evidence service, schema migration, payload storage, evidence data movement or NLCI-007 merge is authorized.
+- No BRAIN-OS milestone or runtime changes are authorized.
+- No payload access is enabled.
+- No CI, security test, penetration test or deployment control is claimed as passed by this static review.
+
+**Final decision: NOT APPROVED FOR IMPLEMENTATION.** Explicit architecture/security acceptance remains required after F.5 and any necessary deployment ADRs.
