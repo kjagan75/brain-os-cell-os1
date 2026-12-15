@@ -1360,7 +1360,7 @@ F.11 must resolve F10-01 through F10-03, add the missing legal-hold/purge concur
 
 ## 27. NLCI-008F.11 — Canonical state-source alignment and legal-hold purge enforcement
 
-**Status:** Corrective contract package committed; CI pending.  
+**Status:** Corrective contract package committed; focused contract CI passed on Node.js 22, 24 and 26.  
 **Baseline:** F.10 review commit `115cc3e379e79169c9079acd9fa35b3c70dff52e`.  
 **Scope:** Contract manifest, semantic validators, negative/positive fixtures and documentation only. No runtime service, schema migration, payload storage, data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime change.
 
@@ -1393,4 +1393,4 @@ Added tests for:
 
 These checks validate contract behavior only. They do not prove SQLite locking, transaction atomicity, authorization, cryptographic erasure, physical deletion, backup cleanup or race freedom in a running service. The future service must execute hold recheck, expected-revision comparison, lifecycle change and mandatory audit acceptance in the same write transaction. PR #246 remains draft and unmerged pending clean CI and another independent review. No NLCI-008G implementation is authorized.
 
-**F.11 status: corrective artifacts committed; Node.js matrix and independent review pending.**
+**F.11 status: corrective artifacts committed; focused contract validation and unchanged NLCI-001..006 regression passed on Node.js 22/24/26; independent review pending.**
