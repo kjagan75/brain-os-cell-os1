@@ -1265,6 +1265,6 @@ The F.7 Ajv schema tests validate JSON Schema structure and individual record sh
 
 ### 25.5 F.9 disposition and guardrails
 
-F8-01 through F8-03 have corrective code, schemas and positive/negative fixtures recorded. CI on Node.js 22, 24 and 26 and a fresh independent review are required before considering these findings closed. PR #246 MUST remain draft and unmerged. NLCI-008G implementation is not authorized. NLCI remains a consumer of BRAIN-OS shared services and does not create a competing knowledge or evidence authority.
+F8-01 through F8-03 have corrective code, schemas and positive/negative fixtures recorded. The focused NLCI-008F contract-validation workflow passed on Node.js 22, 24 and 26, including the NLCI-001..006 regression step on all three versions. This confirms the contract tests execute successfully; it does not constitute runtime security or implementation approval. A fresh independent review is still required before considering these findings closed. PR #246 MUST remain draft and unmerged. NLCI-008G implementation is not authorized. NLCI remains a consumer of BRAIN-OS shared services and does not create a competing knowledge or evidence authority.
 
-**F.9 status: corrective package committed; validation/re-review pending.**
+**F.9 status: corrective package committed; focused contract CI passed on Node.js 22/24/26; independent re-review pending.**
