@@ -1,5 +1,6 @@
 import { ACTIONS } from './key-lock.mjs';
 import { planRiskAware } from './m15-multistep-planner.mjs';
+import { evidenceObjectiveId, registerEvidenceObjective, reconcileEvidenceObjectives, summarizeEvidenceObjectives } from './m15-3-4-evidence-objectives.mjs';
 
 const DELTA={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0]};
 const SIZE=7;
@@ -24,8 +25,8 @@ export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set(),
     hasKey:Boolean(observation.hasKey),path:[],firstPrediction:null};
   if(!(targetSwitchCost>=0)) throw new RangeError('targetSwitchCost must be non-negative');
   const queue=[start],visited=new Set([key(start)]),candidates=[];
-  const switchPenalty=(kind,x,y)=>previousTarget &&
-    (previousTarget.kind!==kind||previousTarget.x!==x||previousTarget.y!==y) ? targetSwitchCost : 0;
+  const switchPenalty=objectiveId=>previousTarget &&
+    previousTarget.objectiveId!==objectiveId ? targetSwitchCost : 0;
   let expanded=0,unknownMapEdges=0,missingTransitionEdges=0,conflictingEdges=0;
   for(let head=0;head<queue.length;head++){
     const current=queue[head]; expanded++;
@@ -114,10 +115,10 @@ export function createM152ActionSelector(options={}) {
     reachableStates:0,unknownMapEdges:0,missingTransitionEdges:0,conflictingEdges:0,
     coverageDecisionCount:0,decisionsWithPreviousTarget:0,decisionsWithPreviousTargetCandidate:0,
     penaltyEligibleCandidateCount:0,decisionsWherePenaltyChangedWinner:0,selectedPreviousTargetCount:0,
-    totalCandidatesConsidered:0,totalEstimatedCoverageCost:0,meanEstimatedCoverageCost:0};
+    totalCandidatesConsidered:0,evidenceObjectivesCreated:0,evidenceObjectivesCompleted:0,\n    evidenceObjectivesDormant:0,evidenceObjectivesResumed:0,evidenceObjectivesActive:0,\n    totalEstimatedCoverageCost:0,meanEstimatedCoverageCost:0};
   let previousPrediction=null,previousSeed=null;
   const attemptedBySeed=new Map();
-  const previousTargetBySeed=new Map();
+  const previousTargetBySeed=new Map();\n  const evidenceObjectivesBySeed=new Map();
   const targetSwitchCost=options.targetSwitchCost??0;
   const selector=(agent,observation)=>{
     agent.lastActionWasFrontier=false;
@@ -147,7 +148,7 @@ export function createM152ActionSelector(options={}) {
     diagnostics.coverageSearches++;
     for(const field of ['reachableStates','unknownMapEdges','missingTransitionEdges','conflictingEdges'])
       diagnostics[field]+=coverage.diagnostics[field];
-    const decision=coverage.diagnostics.decision;
+    const decision=coverage.diagnostics.decision;\n    const objectives=evidenceObjectivesBySeed.get(observation.seed)??new Map();\n    evidenceObjectivesBySeed.set(observation.seed,objectives);\n    const beforeObjectiveCount=objectives.size;\n    const lifecycle=reconcileEvidenceObjectives(objectives,{\n      grid:agent.store.loadMap(observation.seed),model:agent.model,\n      candidateObjectiveIds:new Set(coverage.diagnostics.candidateObjectiveIds),step:observation.step??0});\n    diagnostics.evidenceObjectivesCreated+=objectives.size-beforeObjectiveCount;\n    diagnostics.evidenceObjectivesCompleted+=lifecycle.completed;\n    diagnostics.evidenceObjectivesDormant+=lifecycle.dormant;\n    diagnostics.evidenceObjectivesResumed+=lifecycle.resumed;\n    diagnostics.evidenceObjectivesActive+=lifecycle.active;\n    const previous=previousTargetBySeed.get(observation.seed);\n    if(previous&&objectives.get(previous.objectiveId)?.status==='completed') previousTargetBySeed.delete(observation.seed);
     diagnostics.coverageDecisionCount++;
     diagnostics.totalCandidatesConsidered+=coverage.diagnostics.candidateCount;
     if(decision.hadPreviousTarget) diagnostics.decisionsWithPreviousTarget++;
@@ -184,6 +185,6 @@ export function createM152ActionSelector(options={}) {
       coverageDiagnostics:coverage.diagnostics};
     return agent.nextAction(observation);
   };
-  selector.getDiagnostics=()=>({...diagnostics,selectedKinds:{...diagnostics.selectedKinds}});
+  selector.getDiagnostics=()=>({...diagnostics,selectedKinds:{...diagnostics.selectedKinds},\n    evidenceObjectives:Object.fromEntries([...evidenceObjectivesBySeed].map(([seed,registry])=>\n      [seed,summarizeEvidenceObjectives(registry)]))});
   return selector;
 }
