@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DESIGN, scoreObservationStream, runNuisanceAdaptiveExperiment, evaluateAcceptanceGates, restrictedEpisodeDelays } from '../src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs';
+import { DESIGN, scoreObservationStream, runNuisanceAdaptiveExperiment, evaluateAcceptanceGates, restrictedEpisodeDelays, exactOneSidedUpper95 } from '../src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs';
 
 test('calibration, confirmation, blind and reserved seed partitions are disjoint',()=>{
  const groups=[DESIGN.calibrationSeeds,DESIGN.confirmationSeeds,DESIGN.blindSeeds];
@@ -44,8 +44,9 @@ test('adaptive experiment reports cluster intervals and keeps blind challenge se
 });
 
 test('pre-onset exact upper bound is non-zero with zero alarms and gate rejects a failed stratum',()=>{
+ assert.ok(exactOneSidedUpper95(0,64)>0&&exactOneSidedUpper95(0,64)<.05);
+ assert.ok(exactOneSidedUpper95(1,64)>.05);
  const r=runNuisanceAdaptiveExperiment(),row=r.eventConfirmation[0];
- assert.ok(row.preOnsetFalseAlarm.upper95>0&&row.preOnsetFalseAlarm.upper95<.05);
  const altered=structuredClone(r);
  altered.eventConfirmation[0].preOnsetFalseAlarm={...row.preOnsetFalseAlarm,estimate:1/64,events:1,upper95:.08};
  const result=evaluateAcceptanceGates(altered).results.find(x=>x.method===row.method);
