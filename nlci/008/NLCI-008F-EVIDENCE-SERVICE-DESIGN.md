@@ -268,3 +268,175 @@ The design intentionally does not choose:
 - legal/privacy classification or retention obligations for each evidence category.
 
 These require deployment, threat-model, operational and policy input. They must not be guessed in code.
+
+
+---
+
+## 17. NLCI-008F.1 — Normative security and lifecycle corrections
+
+**Status:** Design correction; review required.  
+**Precedence:** This section resolves the security and lifecycle ambiguities identified in review. Where sections 4–13 are less specific or conflict with this addendum, this addendum is normative. It does not approve implementation or select deployment-specific policy values.
+
+### 17.1 Assets, actors and trust boundaries
+
+**Protected assets**
+
+| Asset | Security property to protect |
+|---|---|
+| Evidence metadata and target associations | Confidentiality, integrity, scoped discoverability |
+| Plaintext evidence payload | Confidentiality, integrity, authorized purpose-limited access |
+| Ciphertext, nonce, authentication tag and wrapped DEK | Confidentiality of content and cryptographic integrity |
+| KMS keys and key-administration operations | Key confidentiality, separation of duties, recoverability |
+| Source references and provenance | Confidentiality where sensitive; integrity and traceability |
+| Authorization context and policy decisions | Authenticity, integrity, freshness, correct scope |
+| Audit events, checkpoints and chain anchors | Integrity, completeness, attributable access |
+| Backups, replicas, temporary buffers and deletion state | Same protection and lifecycle guarantees as the primary resource |
+
+**Actors and privilege assumptions**
+
+- Anonymous or unauthenticated external caller: no access.
+- Authenticated application/user: only explicitly granted target-scoped metadata capabilities.
+- NLCI workload: metadata-read capability only by default; no direct database, filesystem, KMS or payload capability.
+- Evidence-service workload: only service operations required for its assigned role.
+- Payload-ingest worker: payload-write/staging capability; no general audit or key-administration privilege.
+- Deletion worker: narrowly scoped purge capability; cannot approve its own legal-hold override.
+- Auditor: read-only audit capability; no payload or key access by default.
+- Operator/administrator: time-bound, approved and attributable access; service administration does not imply payload or key access.
+- KMS administrator: key lifecycle capability separated from evidence content administration.
+- Database/backup operator: may access storage infrastructure but must not obtain plaintext or usable DEKs merely from that role.
+- Compromised workload or insider: assume any single workload or administrative identity may be abused; controls must limit blast radius and preserve detection evidence.
+
+**Trust boundaries**
+
+1. Untrusted caller → authenticated API gateway/service boundary.
+2. NLCI → BRAIN-OS evidence-service adapter; no direct storage path.
+3. Evidence service → metadata database.
+4. Evidence service/ingest worker → encrypted payload store.
+5. Evidence service → KMS/key provider.
+6. Primary storage → backup/replica/restore environment.
+7. Service/audit writer → separately controlled audit sink.
+8. Administrative plane → production workloads and key-management plane.
+
+### 17.2 Threat scenarios and required controls
+
+| Scenario / attack path | Required preventive and detective controls | Required verification evidence |
+|---|---|---|
+| Compromised NLCI process obtains an evidence ID from metadata and calls payload retrieval | NLCI identity has no payload capability; service checks server-established identity and scope on every request; no direct DB/storage credentials | Integration test: NLCI identity is denied; response reveals neither bytes nor protected payload existence |
+| IDOR or cross-owner/tenant access by changing evidence/target IDs | Bind authorization to target and owner scope; enforce in service query and payload read, not client filtering | Cross-scope tests for get, list, payload, deletion and revision APIs |
+| Confused deputy causes service to use its broader privileges for an untrusted caller | Service evaluates caller identity, delegated capability, purpose and target scope; never treats service identity alone as caller authorization | Forged/missing delegation and mismatched-purpose tests |
+| Caller forges role, tenant, owner or authorization fields | Build authorization context only from verified workload identity and trusted policy decision; ignore caller-supplied privilege fields | Tampering tests prove caller-supplied role/scope cannot elevate access |
+| Metadata enumeration through IDs, errors, timing or pagination | Opaque unpredictable IDs; uniform unauthorized/not-found response policy; rate limits; avoid existence-bearing diagnostics | Error-contract and enumeration tests; timing checks where practical |
+| Ciphertext copied or modified in database/backup | AEAD authentication; AAD binds immutable ownership/context; integrity verification before plaintext release | Ciphertext, nonce, tag, wrapped-key and AAD tamper tests all fail closed |
+| Nonce reuse under one AES-GCM key | One DEK per payload encryption version; one unique 96-bit nonce per encryption under that DEK; cryptographically secure nonce generation; never retry by reusing nonce | Deterministic nonce-collision/retry tests and persisted uniqueness invariant |
+| SQL injection, path traversal or malicious media | Parameterized SQL; opaque storage keys; no caller-controlled filesystem paths; media allowlist and byte limits; never execute or auto-render payload | Fuzzing, path traversal, SQL payload and malformed-media tests |
+| Replay or duplicate payload creation | Idempotency key scoped to authenticated caller and operation; immutable IDs; lifecycle/revision preconditions | Retry/replay tests, including concurrent duplicate requests |
+| Audit tampering by database or service operator | Separate audit writer/reader identities; chained event hashes and independently controlled immutable/append-only sink; externally retained chain anchors | Tamper, deletion, reordering and restore-verification tests |
+| Backup/log/temp-file leakage | Ciphertext-only persistence/backups; no plaintext in logs/traces; encrypted ephemeral storage if unavoidable; restricted backup access | Backup inspection, log redaction tests and temporary-file cleanup tests |
+| KMS outage or key compromise | Fail closed; no plaintext fallback; rotation/revocation and incident runbook; narrow KMS grants | KMS unavailable/revoked-key tests and recovery/rotation rehearsal |
+| Resource exhaustion via large payloads or listing | Enforce byte limits before buffering, streaming/backpressure, bounded pages, rate limits and quotas | Oversize, concurrency, pagination and load/abuse tests |
+
+Threat-model acceptance requires an owner for each control, a test or operational evidence artifact, and explicit residual-risk acceptance. A checklist alone is not a completed threat model.
+
+### 17.3 Encryption invariants
+
+1. **Algorithm:** use an approved AEAD construction. AES-256-GCM is the baseline proposal; algorithm/version is stored with the encrypted payload and is not caller-selectable.
+2. **DEK scope:** use a unique randomly generated DEK for each payload encryption version. Do not share a DEK across unrelated payloads. Re-encryption creates a new DEK and nonce.
+3. **Nonce:** AES-GCM uses a 96-bit nonce. Generate it with a cryptographically secure random generator. A nonce MUST never repeat under the same DEK. Persist the nonce with ciphertext metadata; do not treat it as secret. A failed/retried encryption must generate a new nonce, or reuse the already-produced ciphertext as an idempotent result rather than re-encrypting with the same nonce.
+4. **AAD binding:** authenticate at least the immutable `evidenceId`, `payloadId`, owner/tenant scope identifier, contract version, encryption format version and payload revision as AEAD additional authenticated data. Canonical encoding and field ordering must be specified in the implementation ADR. A mismatch must fail authentication.
+5. **Release rule:** verify the AEAD authentication tag before releasing any plaintext. Then verify plaintext byte length and digest. On any failure, return a non-sensitive `integrity_failure`, emit a security audit event and release zero plaintext bytes.
+6. **Key wrapping:** wrap each payload DEK using the approved KMS/key-encryption key. Store only the wrapped DEK and non-secret key-version reference beside ciphertext. Never store an unwrapped DEK in the database, logs, backups or NLCI.
+7. **Digest exposure:** the plaintext SHA-256 digest is an internal integrity value, not an authenticator. It MUST NOT be returned to ordinary metadata readers by default because it can reveal equality and enable guessing attacks against predictable content. Payload-authorized integrity workflows may receive it only when the approved policy requires it. Use a keyed integrity token or opaque integrity status for ordinary metadata consumers if comparison is needed.
+8. **Rotation and compromise:** routine key rotation may re-wrap a DEK without changing payload ciphertext; compromise requiring re-encryption creates a new DEK/nonce and payload revision. Old key material is revoked/destroyed only after recovery and retention requirements are satisfied.
+9. **No downgrade:** missing KMS, invalid key version, unsupported algorithm or authentication failure never causes plaintext storage or fallback encryption.
+
+### 17.4 Metadata/payload creation and lifecycle
+
+A metadata record with a payload MUST NOT become `active` until the payload is stored, cryptographically verified and linked to the expected immutable identifiers.
+
+| State | Meaning | Permitted transition |
+|---|---|---|
+| `pending_upload` | Metadata reservation exists; payload is not yet verified | `payload_verified`, `failed`, or expiry cleanup |
+| `payload_verified` | Ciphertext persisted; AEAD metadata, identifiers, byte length and digest verified | `active` |
+| `active` | Metadata and payload linkage passed activation checks | `restricted`, `pending_deletion` |
+| `metadata_only` | Explicitly created evidence with no payload by design | `restricted`, `pending_deletion` |
+| `restricted` | Policy blocks ordinary reads pending review or restriction expiry | `active` only after authorized review, or `pending_deletion` |
+| `failed` | Upload/verification failed; never visible as active evidence | retry with same idempotency operation where safe, or cleanup |
+| `pending_deletion` | Deletion workflow accepted; ordinary payload reads denied | `deleted_tombstone` after purge verification, or restricted/legal-hold outcome |
+| `deleted_tombstone` | Payload removed or cryptographically erased; minimal lifecycle record retained | terminal; evidence ID is never reused |
+
+**Creation protocol**
+
+1. Authenticate caller and authorize metadata creation for every target.
+2. Validate contract, target references, byte/media limits, idempotency key and ownership scope.
+3. In a metadata transaction, create immutable evidence/payload IDs in `pending_upload` and create an outbox/reconciliation record.
+4. Ingest as a bounded stream into an isolated staging area; compute digest/length while streaming; encrypt with a fresh DEK and nonce; persist ciphertext and wrapped DEK.
+5. Read back or otherwise verify persisted ciphertext, AEAD metadata and expected AAD; decrypt only within the trusted service boundary to verify exact plaintext digest/length.
+6. In a metadata transaction, link the verified payload and transition to `payload_verified`, then `active`. The activation transition must be conditional on the expected revision and successful verification.
+7. Emit audit/outbox completion. Only `active` metadata is returned as active evidence to ordinary consumers.
+
+**Failure, retry and recovery**
+
+- Idempotency keys are unique within caller identity, operation and retention window. Repeating the same request returns the same operation/result; reusing the key with different content returns `idempotency_conflict`.
+- A crash before ciphertext persistence leaves `pending_upload`; a reconciler expires or resumes it using durable operation state.
+- A crash after ciphertext persistence but before activation leaves staged ciphertext inaccessible to ordinary readers; the reconciler verifies and activates or securely deletes it.
+- A crash after activation but before notification is recovered from the outbox; consumers must not depend on a best-effort in-memory callback.
+- Orphan ciphertext and orphan metadata are detected by periodic reconciliation and handled by a documented quarantine/purge process, never silently adopted.
+- Metadata-only evidence is created directly as `metadata_only` with an explicit reason/policy; it must not be confused with a failed or incomplete upload.
+- No cross-database atomicity is claimed. If metadata and payload share SQLite, use transactions for metadata state/outbox and explicit staged payload writes; if payload is external, use the same state machine plus durable reconciliation.
+
+### 17.5 Audit integrity and failure behavior
+
+“Append-only” is a logical requirement, not a property guaranteed by inserting rows into an ordinary database table.
+
+- Audit writes use a dedicated service identity that can append but cannot update/delete prior events. Audit readers are separate and read-only.
+- Each event includes sequence, previous-event hash, canonical event hash, event schema version, actor/workload identity, operation, scoped target/evidence IDs, allow/deny decision, policy version, timestamp and correlation ID. It excludes payload bytes, plaintext digest by default, secrets and raw credentials.
+- Periodically anchor signed chain checkpoints to a separately administered immutable/WORM-capable audit destination. The audit destination must not share the same administrative credentials and failure domain as the evidence database.
+- On restore, verify sequence continuity, hash chain and external anchors before resuming writes. A mismatch raises an incident and blocks ordinary service resumption until investigated.
+- If an audit write fails, security-sensitive operations that read or release payload, change authorization, delete evidence or administer keys fail closed. A metadata read may proceed only if an approved policy explicitly permits durable queued audit with a bounded outage window; otherwise it also fails closed. No operation may claim audited success when its required audit event was not durably accepted.
+- Audit availability, queue limits, alert thresholds, retention and immutable sink technology are deployment decisions to be recorded in the operational ADR.
+
+### 17.6 Retention, legal hold, backups and deletion verification
+
+- Every evidence item is assigned an approved retention class and policy version at creation. Exact durations are policy decisions, not hard-coded defaults.
+- A legal hold is an explicit, attributable policy state with scope, authority, reason code, start time and review/expiry process. A deletion request during a valid hold is recorded but purge is blocked; the caller receives a non-sensitive held outcome.
+- Deletion approval and execution are separate capabilities. The requester cannot approve their own exceptional/legal-hold override.
+- Cryptographic erasure by destruction/revocation of the per-payload DEK is the preferred mechanism for making retained ciphertext unrecoverable, but it does not by itself satisfy all deletion obligations. Ciphertext replicas, caches, exports and backups must follow the approved purge/expiry policy.
+- Backups must contain ciphertext only. Backup catalogues and restore procedures must carry deletion/tombstone state so a restore cannot resurrect deleted evidence. Restored data is reconciled against the authoritative deletion ledger before service exposure.
+- Tombstones retain only the minimum evidence ID, lifecycle outcome, policy/reason code, timestamps and audit correlation required by approved policy; do not retain payload digest or sensitive source details by default.
+- Deletion completion is not reported until all required primary replicas, derived copies, caches and key references are reconciled. Backup copies may expire under a documented bounded backup-retention schedule; until then the record is reported as pending backup expiry, not fully purged.
+- A deletion verification report records each storage/key/backup target, completion or exception, verifier identity and time. Incomplete deletion raises an operational/security alert.
+
+### 17.7 Collection snapshot and cursor contract
+
+- Target listing is a collection query and MUST use a collection snapshot token, not only a per-evidence revision.
+- The snapshot token represents the relevant evidence-service collection revision (or an equivalent database snapshot boundary) for the exact target scope and query.
+- Cursor payload binds: contract version, normalized target type/ID, caller/tenant scope, authorization-policy version, sort order, page size, snapshot token and last-seen key.
+- Cursor contents are opaque and authenticated (for example, HMAC using a service-held cursor-signing key); callers cannot alter scope, page size, target or position. The signing key is separate from payload encryption keys.
+- The service re-authorizes every page request. A cursor is not an authorization token and cannot preserve access after revocation.
+- If the snapshot is no longer available, relevant data changed under a non-snapshot implementation, the caller scope/policy changed, or cursor authentication fails, return `stale_snapshot` or `invalid_contract` as appropriate; never silently continue against a different result set.
+- Empty result is a successful page with an empty `records` array. Authorization, unavailable and invalid-cursor errors remain explicit errors and are never represented as empty results.
+- Per-record `getEvidenceRevision(evidenceId)` remains separate from the collection snapshot revision.
+
+### 17.8 Trusted identity and anti-enumeration contract
+
+- The API gateway/service obtains workload identity from mutually authenticated transport and/or a validated short-lived signed workload token. Token issuer, audience, signature, expiry, key rotation and revocation are verified server-side.
+- Authorization context is constructed internally from verified identity plus policy decision. Caller-supplied role, owner, tenant, scope, purpose or policy-version fields are ignored unless independently verified and explicitly delegated.
+- Delegation is explicit, bounded by audience, target scope, purpose and expiry, and cannot grant capabilities the delegating identity does not possess.
+- Every metadata, list, revision, payload and deletion operation performs a fresh authorization decision. A prior metadata read or possession of an evidence ID grants no further capability.
+- For a caller not authorized to discover a record, single-record lookup returns the same external `not_found` response for nonexistent and protected records. Internal audit may distinguish the reason. Do not leak existence through payload-specific errors, response body details or materially different code paths.
+- For collection listing, unauthorized target scope returns `access_denied` only when the caller is authorized to know the target exists; otherwise apply the same non-disclosing policy. A genuinely authorized empty collection returns an empty successful page.
+- Rate-limit enumeration and expensive operations by authenticated workload/subject and apply abuse monitoring. Do not use client-side filtering as a substitute for server-side scope enforcement.
+
+### 17.9 Required security acceptance evidence
+
+Before any runtime implementation is authorized, the design review must approve:
+1. A completed threat-model register with named control owners and residual-risk decisions.
+2. An identity/capability matrix covering all actors and operations.
+3. A cryptographic profile and KMS lifecycle ADR covering nonce generation, AAD canonicalization, DEK handling, digest disclosure and compromise recovery.
+4. A lifecycle/reconciliation runbook covering crash points, idempotency, orphan cleanup and activation invariants.
+5. An audit integrity design including independent immutable anchoring and fail-closed behavior.
+6. A retention/deletion policy including legal holds, backup expiry, restore reconciliation and verifiable completion.
+7. A collection snapshot/cursor and anti-enumeration contract.
+8. A security test plan mapping every threat scenario to automated tests or operational evidence.
+
+**Scope remains design-only.** This amendment adds no runtime code, tests that implement the service, database migration, payload storage, data movement, NLCI-007 merge, or BRAIN-OS milestone changes. PR #246 must remain draft until the amended design is reviewed; no implementation is authorized by this correction.
