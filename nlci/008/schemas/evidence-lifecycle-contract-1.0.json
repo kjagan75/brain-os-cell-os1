@@ -1,8 +1,7 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "contractVersion": "1.0",
   "recordType": "evidence_lifecycle_contract",
-  "description": "Canonical machine-readable evidence and payload lifecycle contract for NLCI-008F. The legal-hold flag is an independent policy overlay, not a lifecycle state.",
+  "description": "Versioned descriptive lifecycle manifest. This file is data, not a JSON Schema; validate it with evidence-lifecycle-manifest-1.0.schema.json.",
   "evidence": {
     "states": [
       "pending",
@@ -27,11 +26,12 @@
         "preconditions": [
           "metadata_valid",
           "mandatory_audit_transaction_commits",
-          "payloadMode_metadata_only_or_required_payload_available"
+          "payloadMode_metadata_only_or_required_payload_available",
+          "required_payload_and_evidence_activation_committed_in_one_transaction_when_payloadMode_required"
         ],
         "sideEffects": [
-          "publish_metadata_revision",
-          "emit_outbox_event"
+          "publish_metadata_revision_after_commit",
+          "emit_transactional_outbox_event_after_commit"
         ],
         "retry": "idempotent_by_operation_id"
       },
@@ -232,7 +232,8 @@
         "auditEvent": "payload_ciphertext_staged",
         "preconditions": [
           "ciphertext_and_wrapped_dek_durably_persisted",
-          "fresh_dek_and_nonce"
+          "fresh_dek_and_nonce",
+          "mandatory_audit_transaction_commits"
         ],
         "sideEffects": [
           "keep_quarantined"
@@ -260,7 +261,8 @@
         "capability": "payload.purge_request",
         "auditEvent": "payload_purge_requested",
         "preconditions": [
-          "authorized_cleanup_or_deletion"
+          "authorized_cleanup_or_deletion",
+          "mandatory_audit_transaction_commits"
         ],
         "sideEffects": [
           "deny_release"
@@ -275,7 +277,8 @@
         "preconditions": [
           "aead_and_aad_valid",
           "plaintext_length_and_digest_valid",
-          "quarantine_isolated"
+          "quarantine_isolated",
+          "mandatory_audit_transaction_commits"
         ],
         "sideEffects": [
           "remain_unavailable_to_callers"
@@ -303,7 +306,8 @@
         "capability": "payload.purge_request",
         "auditEvent": "payload_purge_requested",
         "preconditions": [
-          "authorized_cleanup_or_deletion"
+          "authorized_cleanup_or_deletion",
+          "mandatory_audit_transaction_commits"
         ],
         "sideEffects": [
           "deny_release"
@@ -317,10 +321,10 @@
         "auditEvent": "payload_made_available",
         "preconditions": [
           "required_media_scan_and_validation_passed",
-          "evidence_activation_transaction_commits"
+          "payload_available_and_evidence_active_committed_atomically_with_mandatory_audit"
         ],
         "sideEffects": [
-          "permit_per_request_authorized_release"
+          "permit_per_request_authorized_release_only_after_commit"
         ],
         "retry": "idempotent_by_payload_revision"
       },
@@ -345,7 +349,8 @@
         "capability": "payload.purge_request",
         "auditEvent": "payload_purge_requested",
         "preconditions": [
-          "authorized_cleanup_or_deletion"
+          "authorized_cleanup_or_deletion",
+          "mandatory_audit_transaction_commits"
         ],
         "sideEffects": [
           "deny_release"
@@ -373,7 +378,8 @@
         "capability": "payload.cleanup",
         "auditEvent": "payload_cleanup_started",
         "preconditions": [
-          "cleanup_authorized"
+          "cleanup_authorized",
+          "mandatory_audit_transaction_commits"
         ],
         "sideEffects": [
           "reconcile_staging_and_key_material"
@@ -387,7 +393,8 @@
         "auditEvent": "payload_key_material_destroyed",
         "preconditions": [
           "all_recoverable_wrapped_dek_copies_destroyed_or_expired",
-          "legal_hold_inactive"
+          "legal_hold_inactive",
+          "mandatory_audit_transaction_commits"
         ],
         "sideEffects": [
           "ciphertext_remains_inaccessible"
@@ -401,7 +408,8 @@
         "auditEvent": "payload_purged",
         "preconditions": [
           "all_required_copies_and_key_references_removed_or_approved_expiry_reached",
-          "legal_hold_inactive"
+          "legal_hold_inactive",
+          "mandatory_audit_transaction_commits"
         ],
         "sideEffects": [
           "retain_only_permitted_minimal_metadata"
@@ -414,7 +422,8 @@
         "capability": "payload.purge_complete",
         "auditEvent": "payload_purged",
         "preconditions": [
-          "physical_copy_expiry_or_removal_verified"
+          "physical_copy_expiry_or_removal_verified",
+          "mandatory_audit_transaction_commits"
         ],
         "sideEffects": [
           "retain_only_permitted_minimal_metadata"
@@ -431,6 +440,10 @@
     "no_payload_release_without_fresh_authorization",
     "no_active_transition_without_atomic_mandatory_audit_commit",
     "legal_hold_is_policy_overlay_not_lifecycle_state",
-    "NLCI_metadata_capability_never_receives_payload_state_or_payload_diagnostics"
-  ]
+    "NLCI_metadata_capability_never_receives_payload_state_or_payload_diagnostics",
+    "every_auditable_transition_requires_mandatory_audit_transaction_commit",
+    "required_payload_activation_commits_evidence_active_payload_available_audit_event_chain_head_and_outbox_atomically",
+    "no_lifecycle_state_is_visible_before_its_required_audit_transaction_commits"
+  ],
+  "manifestVersion": "1.0"
 }
