@@ -7,7 +7,7 @@ import {
   compareCandidatePair
 } from '../src/m15-3-6g1e2-3-robust-evaluation.mjs';
 
-function makeCandidate(id, overrides = {}) {
+function makeCandidate(id, overrides = () => ({})) {
   const strata = [];
   for (const context of ROBUST_EVALUATION_CONTRACT.contexts) {
     for (const regime of ROBUST_EVALUATION_CONTRACT.regimes) {
