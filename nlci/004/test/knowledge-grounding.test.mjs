@@ -73,10 +73,10 @@ test("retains epistemic status rather than upgrading a hypothesis", () => {
 });
 
 test("uses Unicode-aware matching and preserves original mention offsets", () => {
-  const { result } = analyze("😀 Café builds robots.", [record("cafe", "Cafe")]);
+  const { result } = analyze("😀 Ａｌｉｃｅ builds robots.", [record("alice-normalized", "Alice")]);
   const match = mentionResults(result)[0];
-  assert.equal(match.text, "Café");
-  assert.equal(match.candidates[0].knowledgeId, "cafe");
+  assert.equal(match.text, "Ａｌｉｃｅ");
+  assert.equal(match.candidates[0].knowledgeId, "alice-normalized");
   assert.equal(result.offsetUnit, "utf16_code_units");
 });
 
