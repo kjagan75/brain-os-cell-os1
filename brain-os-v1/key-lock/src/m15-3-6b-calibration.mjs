@@ -196,6 +196,36 @@ function wilsonReliability(records, bins = 10) {
   return { value, bins: details };
 }
 
+function seedClusteredAcceptanceReliability(records) {
+  const bySeed = new Map();
+  for (const record of records) {
+    if (!bySeed.has(record.seed)) bySeed.set(record.seed, []);
+    if (record.accepted) {
+      const predicted = topPrediction(record.bayesian)[0];
+      bySeed.get(record.seed).push(predicted === record.observedOutcome);
+    }
+  }
+  const acceptedSeedResults = [...bySeed.values()].filter(results => results.length > 0);
+  const cleanSeeds = acceptedSeedResults.filter(results => results.every(Boolean)).length;
+  const seedsWithAnyFalseAcceptance = acceptedSeedResults.length - cleanSeeds;
+  const cleanInterval = wilsonInterval(cleanSeeds, acceptedSeedResults.length, { sided: 'one-lower' });
+  const falseSeedInterval = wilsonInterval(
+    seedsWithAnyFalseAcceptance, acceptedSeedResults.length, { sided: 'one-upper' }
+  );
+  return {
+    independentAcceptedSeeds: acceptedSeedResults.length,
+    seedsWithNoAcceptedPredictions: bySeed.size - acceptedSeedResults.length,
+    seedsWithAllAcceptedPredictionsCorrect: cleanSeeds,
+    seedsWithAtLeastOneFalseAcceptance: seedsWithAnyFalseAcceptance,
+    cleanSeedRate: acceptedSeedResults.length ? cleanSeeds / acceptedSeedResults.length : null,
+    cleanSeedWilsonOneSided95Lower: cleanInterval.lower,
+    falseAcceptanceSeedRate: acceptedSeedResults.length
+      ? seedsWithAnyFalseAcceptance / acceptedSeedResults.length : null,
+    falseAcceptanceSeedWilsonOneSided95Upper: falseSeedInterval.upper,
+    unit: 'independent seed clusters; a seed is clean only if every accepted prediction in it is correct'
+  };
+}
+
 function evaluateGroup(records, thresholds) {
   const all = summarize(records, 'bayesian');
   const frequency = summarize(records, 'frequency');
@@ -203,17 +233,19 @@ function evaluateGroup(records, thresholds) {
   const correctAccepted = accepted.filter(record =>
     topPrediction(record.bayesian)[0] === record.observedOutcome).length;
   const incorrectAccepted = accepted.length - correctAccepted;
-  const accuracyInterval = wilsonInterval(correctAccepted, accepted.length, { sided: 'one-lower' });
-  const falseAcceptanceInterval = wilsonInterval(incorrectAccepted, accepted.length, { sided: 'one-upper' });
-  const seedCount = new Set(accepted.map(record => record.seed)).size;
+  const pooledAccuracyWilson = wilsonInterval(correctAccepted, accepted.length, { sided: 'one-lower' });
+  const pooledFalseAcceptanceWilson = wilsonInterval(incorrectAccepted, accepted.length, { sided: 'one-upper' });
+  const clusteredReliability = seedClusteredAcceptanceReliability(records);
+  const seedCount = clusteredReliability.independentAcceptedSeeds;
   const coverage = records.length ? accepted.length / records.length : 0;
   const comparison = seedClusteredBrierDifference(records);
   const checks = {
     enoughAccepted: accepted.length >= thresholds.minimumAccepted,
     enoughIndependentSeeds: seedCount >= thresholds.minimumSeeds,
-    accuracyLowerBound: accuracyInterval.lower !== null && accuracyInterval.lower >= thresholds.accuracyLower95,
-    falseAcceptanceUpperBound: falseAcceptanceInterval.upper !== null &&
-      falseAcceptanceInterval.upper <= thresholds.falseAcceptanceUpper95,
+    accuracyLowerBound: clusteredReliability.cleanSeedWilsonOneSided95Lower !== null &&
+      clusteredReliability.cleanSeedWilsonOneSided95Lower >= thresholds.accuracyLower95,
+    falseAcceptanceUpperBound: clusteredReliability.falseAcceptanceSeedWilsonOneSided95Upper !== null &&
+      clusteredReliability.falseAcceptanceSeedWilsonOneSided95Upper <= thresholds.falseAcceptanceUpper95,
     ece: all !== null && all.ece.value <= thresholds.eceMechanism,
     acceptedPosteriorGate: accepted.every(record => record.posteriorLower95 >= thresholds.posteriorLowerBound &&
       record.probabilityTrueOutcomeAtLeast95 >= thresholds.posteriorProbabilityAtLeast95 &&
@@ -228,9 +260,10 @@ function evaluateGroup(records, thresholds) {
     acceptedCoverage: coverage,
     acceptedDistinctSeeds: seedCount,
     acceptedAccuracy: accepted.length ? correctAccepted / accepted.length : null,
-    acceptedAccuracyWilsonOneSided95Lower: accuracyInterval.lower,
+    acceptedAccuracyPooledWilsonDiagnosticLower: pooledAccuracyWilson.lower,
     falseAcceptanceRate: accepted.length ? incorrectAccepted / accepted.length : null,
-    falseAcceptanceWilsonOneSided95Upper: falseAcceptanceInterval.upper,
+    falseAcceptancePooledWilsonDiagnosticUpper: pooledFalseAcceptanceWilson.upper,
+    seedClusteredAcceptanceReliability: clusteredReliability,
     bayesian: all,
     frequencyBaseline: frequency,
     wilsonDiagnostic: { lowerBoundReliability: wilsonReliability(records),
