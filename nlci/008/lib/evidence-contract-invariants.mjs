@@ -95,7 +95,7 @@ export function validateEvidencePayloadPair(evidence, payload = null) {
   const compatible = {
     pending: new Set(["staged", "encrypted_unverified", "verified_quarantined"]),
     active: new Set(["available"]),
-    restricted: new Set(["available"]),
+    restricted: new Set(["restricted", "purge_pending", "crypto_erased", "purged"]),
     pending_deletion: new Set(["purge_pending", "crypto_erased", "purged"]),
     failed: new Set(["failed", "purge_pending", "purged"]),
     deleted_tombstone: new Set(["purged"])
