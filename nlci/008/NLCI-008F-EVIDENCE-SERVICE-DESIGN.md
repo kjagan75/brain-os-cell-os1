@@ -83,7 +83,7 @@ A metadata-only record MUST NOT have a payload reference. A required-payload rec
 
 The canonical payload metadata envelope is defined by `evidence-payload-1.0.schema.json`. It includes `payloadId`, `evidenceId`, `ownerScopeId`, `mediaType`, `plaintextByteLength`, `payloadState`, encryption format/algorithm identifiers, opaque `payloadRevision` and service timestamps. It does not expose ciphertext, nonce, authentication tag, wrapped DEK, protected digest or storage path.
 
-Payload states are `not_present`, `staged`, `encrypted_unverified`, `verified_quarantined`, `available`, `failed`, `purge_pending`, `crypto_erased` and `purged`.
+Payload states are `not_present`, `staged`, `encrypted_unverified`, `verified_quarantined`, `available`, `restricted`, `failed`, `purge_pending`, `crypto_erased` and `purged`. A required payload linked to restricted evidence must itself be `restricted` or in a purge state; the `available` state is never compatible with restricted evidence. Restriction and reactivation update evidence/payload release states atomically with mandatory audit acceptance.
 
 ### 4.3 Legal-hold overlay
 
@@ -1255,7 +1255,7 @@ Added `schemas/evidence-legal-hold-1.0.schema.json`, referenced from both the ev
 
 ### 25.3 F8-03 — Cross-resource evidence/payload validation
 
-Added reusable `validateEvidencePayloadPair`. It checks payload mode, evidence ID, owner scope, payload reference and lifecycle compatibility. It rejects active required-payload evidence without an available payload, an available payload linked to non-active evidence, metadata-only evidence linked to an available payload, cross-owner/cross-record links and tombstoning before payload purge. Valid pending/quarantined, active/available and metadata-only/no-payload combinations are covered.
+Added reusable `validateEvidencePayloadPair`. It checks payload mode, evidence ID, owner scope, payload reference and lifecycle compatibility. It rejects active required-payload evidence without an available payload, an available payload linked to pending/restricted/deleting/tombstoned evidence, metadata-only evidence linked to an available payload, cross-owner/cross-record links and tombstoning before payload purge. The payload graph now has explicit audited `available` ↔ `restricted` transitions, coupled to evidence restriction/reactivation. Valid pending/quarantined, active/available and metadata-only/no-payload combinations are covered.
 
 The validator is a contract conformance aid only. The future service MUST enforce pair invariants in the same transactional boundary as lifecycle and mandatory audit commits.
 
@@ -1265,6 +1265,6 @@ The F.7 Ajv schema tests validate JSON Schema structure and individual record sh
 
 ### 25.5 F.9 disposition and guardrails
 
-F8-01 through F8-03 have corrective code, schemas and positive/negative fixtures recorded. The focused NLCI-008F contract-validation workflow passed on Node.js 22, 24 and 26, including the NLCI-001..006 regression step on all three versions. This confirms the contract tests execute successfully; it does not constitute runtime security or implementation approval. A fresh independent review is still required before considering these findings closed. PR #246 MUST remain draft and unmerged. NLCI-008G implementation is not authorized. NLCI remains a consumer of BRAIN-OS shared services and does not create a competing knowledge or evidence authority.
+F8-01 through F8-03 have corrective code, schemas and positive/negative fixtures recorded. The payload state machine includes an explicit restricted state so a restricted evidence record cannot remain paired with a payload marked available. The focused NLCI-008F contract-validation workflow passed on Node.js 22, 24 and 26, including the NLCI-001..006 regression step on all three versions. This confirms the contract tests execute successfully; it does not constitute runtime security or implementation approval. A fresh independent review is still required before considering these findings closed. PR #246 MUST remain draft and unmerged. NLCI-008G implementation is not authorized. NLCI remains a consumer of BRAIN-OS shared services and does not create a competing knowledge or evidence authority.
 
 **F.9 status: corrective package committed; focused contract CI passed on Node.js 22/24/26; independent re-review pending.**
