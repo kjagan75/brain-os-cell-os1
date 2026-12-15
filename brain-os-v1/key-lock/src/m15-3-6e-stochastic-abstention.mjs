@@ -57,7 +57,7 @@ function collect(seeds, regime, sourceContexts) {
     for (const context of sourceContexts) {
       const probabilities = truth(context, regime);
       for (let repeat = 0; repeat < 8; repeat++) {
-        rows.push({ seed, context: key(context), contextObject: context, outcome: sample(probabilities, random), probabilities, regime });
+        rows.push({ seed, context: key(context), contextObject: context, scenario: [context.layoutClass, context.mechanism, context.tile, context.hasKey ? 1 : 0].join('|'), repeat, outcome: sample(probabilities, random), probabilities, regime });
       }
     }
   }
@@ -75,7 +75,7 @@ function predict(counts, context, method) {
   const observed = counts.get(context);
   if (!observed) return { probabilities: null, support: 0, abstain: true, lower: 0 };
   const support = OUTCOMES.reduce((sum, o) => sum + observed[o], 0);
-  const smoothing = method === 'bayesian' ? ALPHA : 0;
+  const smoothing = method === 'frequency' ? 0 : ALPHA;
   const denominator = support + smoothing * OUTCOMES.length;
   const probabilities = Object.fromEntries(OUTCOMES.map(o => [o, (observed[o] + smoothing) / denominator]));
   const winner = OUTCOMES.reduce((best, o) => probabilities[o] > probabilities[best] ? o : best, OUTCOMES[0]);
@@ -107,14 +107,14 @@ function scores(rows, counts, method) {
 function evaluateDecisions(rows, counts, policy) {
   const grouped = new Map();
   for (const row of rows) {
-    const decisionKey = row.seed + '|' + row.scenario;
+    const decisionKey = row.seed + '|' + row.scenario + '|' + row.repeat;
     if (!grouped.has(decisionKey)) grouped.set(decisionKey, []);
     grouped.get(decisionKey).push(row);
   }
   let reward = 0, safeFallbacks = 0, decisions = 0, unsafe = 0;
   for (const choices of grouped.values()) {
     const ranked = choices.map(row => {
-      const pred = predict(counts, row.context, policy === 'frequency' ? 'frequency' : 'bayesian');
+      const pred = predict(counts, row.context, policy === 'frequency' ? 'frequency' : 'guarded');
       if (!pred.probabilities || (policy === 'guarded' && (pred.support < MIN_SUPPORT || pred.lower < MIN_WILSON_LOWER))) return { row, value: -Infinity, abstain: true };
       const utilities = { expected: 1, degraded: 0.2, hazard: -2 };
       const mean = OUTCOMES.reduce((sum, o) => sum + pred.probabilities[o] * utilities[o], 0);
@@ -157,9 +157,9 @@ export function runM1536E({ outputPath = resolve('artifacts/m15-3-6e-stochastic-
   const novelContext = key({ layoutClass: 'never-seen', mechanism: 'stochastic-conveyor-v2', tile: '>', hasKey: false, action: 'forward' });
   const novelContextPrediction = predict(counts, novelContext, 'guarded');
   const decisions = {
-    inDomain: evaluateDecisions(validation.map((r, i) => ({ ...r, scenario: Math.floor(i / 2) })), counts, 'frequency'),
+    inDomain: evaluateDecisions(validation.map(r => r), counts, 'frequency'),
     guardedInDomain: evaluateDecisions(validation.map((r, i) => ({ ...r, scenario: Math.floor(i / 2) })), counts, 'guarded'),
-    shifted: evaluateDecisions(shifted.map((r, i) => ({ ...r, scenario: Math.floor(i / 2) })), counts, 'guarded')
+    shifted: evaluateDecisions(shifted.map(r => r), counts, 'guarded')
   };
   const report = {
     schema: 'm15-3-6e-stochastic-abstention-v1', milestone: 'M15.3.6E',
