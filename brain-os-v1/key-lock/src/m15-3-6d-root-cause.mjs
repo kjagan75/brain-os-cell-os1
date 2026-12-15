@@ -98,13 +98,16 @@ function trainCounts(records, contextField) {
 }
 function distribution(counts, context, alpha) {
   const observed = counts.get(context);
-  if (!observed || observed.size === 0) return { probabilities: { __UNSEEN__: 1 }, support: 0 };
+  if (!observed || observed.size === 0) {
+    // No evidence is an abstention, never a probability-one prediction.
+    return { probabilities: null, support: 0, abstain: true };
+  }
   const keys = [...observed.keys(), '__OTHER__'];
   const total = [...observed.values()].reduce((a, b) => a + b, 0) + alpha * keys.length;
   const probabilities = Object.fromEntries(keys.map(key => [
     key, ((observed.get(key) ?? 0) + alpha) / total
   ]));
-  return { probabilities, support: [...observed.values()].reduce((a, b) => a + b, 0) };
+  return { probabilities, support: [...observed.values()].reduce((a, b) => a + b, 0), abstain: false };
 }
 function top(distribution) {
   return Object.entries(distribution).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
@@ -115,51 +118,63 @@ function brier(distribution, observed) {
 }
 function calibrationSummary(rows, field) {
   if (!rows.length) return null;
+  const abstained = rows.filter(row => row[field].support === 0 || row[field].abstain);
+  const supported = rows.filter(row => row[field].support > 0 && !row[field].abstain && row[field].probabilities);
+  if (!supported.length) return {
+    count: rows.length, supportedCount: 0, abstainedCount: abstained.length,
+    predictionCoverage: 0, accuracy: null, multiclassBrier: null, logLoss: null,
+    topLabelECE: null, reliabilityBins: [], supportStrata: { '0': { count: rows.length, abstained: rows.length } }
+  };
   let brierTotal = 0, logLossTotal = 0, correct = 0;
   const bins = Array.from({ length: 10 }, (_, i) => ({ lower: i / 10, upper: (i + 1) / 10, n: 0, confidence: 0, correct: 0 }));
   const supportGroups = new Map();
-  for (const row of rows) {
+  for (const row of supported) {
     const pred = row[field], [winner, confidence] = top(pred.probabilities);
     if (winner === row.outcome) correct++;
     brierTotal += brier(pred.probabilities, row.outcome);
     logLossTotal += -Math.log(Math.max(FLOOR, pred.probabilities[row.outcome] ?? FLOOR));
     const bin = bins[Math.min(9, Math.floor(confidence * 10))];
     bin.n++; bin.confidence += confidence; bin.correct += winner === row.outcome ? 1 : 0;
-    const bucket = pred.support === 0 ? '0' : pred.support === 1 ? '1' : pred.support <= 5 ? '2-5' : pred.support <= 20 ? '6-20' : '21+';
+    const bucket = pred.support === 1 ? '1' : pred.support <= 5 ? '2-5' : pred.support <= 20 ? '6-20' : '21+';
     if (!supportGroups.has(bucket)) supportGroups.set(bucket, { n: 0, correct: 0, brier: 0 });
     const group = supportGroups.get(bucket);
     group.n++; group.correct += winner === row.outcome ? 1 : 0; group.brier += brier(pred.probabilities, row.outcome);
   }
   let ece = 0, reliability = 0, resolution = 0;
-  const prevalence = correct / rows.length;
+  const prevalence = correct / supported.length;
   const reliabilityBins = bins.filter(bin => bin.n).map(bin => {
     const confidence = bin.confidence / bin.n, accuracy = bin.correct / bin.n;
-    ece += bin.n / rows.length * Math.abs(confidence - accuracy);
-    reliability += bin.n / rows.length * (confidence - accuracy) ** 2;
-    resolution += bin.n / rows.length * (accuracy - prevalence) ** 2;
+    ece += bin.n / supported.length * Math.abs(confidence - accuracy);
+    reliability += bin.n / supported.length * (confidence - accuracy) ** 2;
+    resolution += bin.n / supported.length * (accuracy - prevalence) ** 2;
     return { lower: bin.lower, upper: bin.upper, count: bin.n, meanConfidence: confidence, accuracy };
   });
+  const strata = Object.fromEntries([...supportGroups].map(([key, value]) => [key, {
+    count: value.n, accuracy: value.correct / value.n, meanMulticlassBrier: value.brier / value.n
+  }]));
+  if (abstained.length) strata['0'] = { count: abstained.length, abstained: abstained.length };
   return {
-    count: rows.length, accuracy: correct / rows.length,
-    multiclassBrier: brierTotal / rows.length, logLoss: logLossTotal / rows.length,
+    count: rows.length, supportedCount: supported.length, abstainedCount: abstained.length,
+    predictionCoverage: supported.length / rows.length,
+    accuracy: correct / supported.length,
+    multiclassBrier: brierTotal / supported.length, logLoss: logLossTotal / supported.length,
     topLabelECE: ece,
     topLabelBrierDecomposition: { reliability, resolution, uncertainty: prevalence * (1 - prevalence), note: 'Binary top-label correctness decomposition; not the multiclass Brier decomposition.' },
-    reliabilityBins,
-    supportStrata: Object.fromEntries([...supportGroups].map(([key, value]) => [key, {
-      count: value.n, accuracy: value.correct / value.n, meanMulticlassBrier: value.brier / value.n
-    }]))
+    reliabilityBins, supportStrata: strata
   };
 }
 function clusterBootstrapDifference(rows, fieldA, fieldB, seed) {
+  const eligible = rows.filter(row => row[fieldA]?.support > 0 && row[fieldB]?.support > 0 &&
+    row[fieldA]?.probabilities && row[fieldB]?.probabilities);
   const clusters = new Map();
-  for (const row of rows) {
+  for (const row of eligible) {
     const key = row.seed + '|' + row.mechanism + '|' + row.policy;
     if (!clusters.has(key)) clusters.set(key, []);
     clusters.get(key).push(row);
   }
   const values = [...clusters.values()].map(cluster => cluster.reduce((sum, row) =>
     sum + brier(row[fieldA].probabilities, row.outcome) - brier(row[fieldB].probabilities, row.outcome), 0) / cluster.length);
-  if (values.length < 2) return { mean: null, lower95: null, upper95: null, clusters: values.length };
+  if (values.length < 2) return { mean: null, lower95: null, upper95: null, clusters: values.length, excludedUnsupportedCases: rows.length - eligible.length };
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
   const random = rng(seed);
   const samples = [];
@@ -169,7 +184,7 @@ function clusterBootstrapDifference(rows, fieldA, fieldB, seed) {
     samples.push(total / values.length);
   }
   samples.sort((a, b) => a - b);
-  return { mean, lower95: samples[Math.floor(samples.length * 0.025)], upper95: samples[Math.floor(samples.length * 0.975)], clusters: values.length, unit: 'paired bootstrap over seed/mechanism/policy clusters; negative favours fieldA' };
+  return { mean, lower95: samples[Math.floor(samples.length * 0.025)], upper95: samples[Math.floor(samples.length * 0.975)], clusters: values.length, excludedUnsupportedCases: rows.length - eligible.length, unit: 'paired bootstrap over seed/mechanism/policy clusters; negative favours fieldA' };
 }
 function outcomeDiversity(records, field) {
   const grouped = new Map();
@@ -244,9 +259,9 @@ export function runM1536D({ outputPath = resolve('artifacts/m15-3-6d-root-cause-
   const candidates = [];
   for (const field of ['base', 'augmented']) for (const alpha of PRIORS) {
     const result = evaluateConfiguration(development, countsByField, field, alpha);
-    candidates.push({ field, alpha, brier: result.overall.multiclassBrier, logLoss: result.overall.logLoss, ece: result.overall.topLabelECE });
+    candidates.push({ field, alpha, brier: result.overall.multiclassBrier, logLoss: result.overall.logLoss, ece: result.overall.topLabelECE, coverage: result.overall.predictionCoverage });
   }
-  candidates.sort((a, b) => a.brier - b.brier || a.logLoss - b.logLoss || a.ece - b.ece);
+  candidates.sort((a, b) => a.brier - b.brier || a.logLoss - b.logLoss || a.ece - b.ece || b.coverage - a.coverage);
   const selected = candidates[0];
   // Freeze the selected representation and prior before evaluating confirmation seeds.
   const finalEvaluation = evaluateConfiguration(confirmation, countsByField, selected.field, selected.alpha);
