@@ -52,52 +52,54 @@ A knowledge record's `evidenceRefs` are opaque identifiers. Their presence does 
 
 ## 4. Canonical logical data contract (contractVersion 1.0)
 
-The machine-readable authority for lifecycle values and transitions is `nlci/008/schemas/evidence-lifecycle-contract-1.0.json`. This section and that artifact are the only canonical v1.0 contract. Implementations MUST reject unknown lifecycle values and unlisted transitions.
+The v1.0 contract is split into a descriptive lifecycle manifest and independently validatable JSON Schemas. The manifest is data, **not** a JSON Schema; it intentionally has no `$schema` keyword.
+
+- `schemas/evidence-lifecycle-contract-1.0.json`: versioned lifecycle manifest and allowed transition graph.
+- `schemas/evidence-lifecycle-manifest-1.0.schema.json`: Draft 2020-12 schema validating the manifest structure.
+- `schemas/evidence-metadata-1.0.schema.json`: Draft 2020-12 schema for evidence metadata records.
+- `schemas/evidence-payload-1.0.schema.json`: Draft 2020-12 schema for payload metadata records.
+- `schemas/evidence-transition-command-1.0.schema.json`: Draft 2020-12 schema for transition commands. A command must also match an edge in the lifecycle manifest; schema validity alone does not authorize a transition.
+- `schemas/evidence-api-1.0.schema.json`: Draft 2020-12 schema definitions for typed API results, method responses and canonical errors.
+
+All schemas use the Draft 2020-12 dialect. Unknown lifecycle states, unknown fields in strict record envelopes and unlisted transitions are rejected. The manifest graph is additionally checked for declared states, valid initial/terminal states, unique edges and no outgoing edge from a terminal state.
 
 ### 4.1 Evidence metadata resource
 
-The immutable metadata envelope contains:
-- `contractVersion: "1.0"`;
-- `recordType: "evidence_metadata"`;
-- `evidenceId`: immutable opaque identifier;
-- `ownerScopeId`: server-derived immutable owner scope; never trusted from caller input;
-- `targetRefs[]`: typed, owner-registered targets;
-- `declaredStance`: supports, contradicts, contextual or unknown (source declaration only);
-- `source` and `provenance`: declared source details and traceability;
-- `payloadMode`: immutable `required` or `metadata_only`;
-- `payloadRef`: opaque reference only when a payload resource exists; never a bearer token;
-- `lifecycleState`: exactly one evidence state from the machine-readable contract;
-- `legalHold`: separate policy overlay `{ active, policyRef, placedAt, placedBy }`; not a lifecycle state;
-- `revision`: service-assigned immutable metadata revision;
-- `createdAt` and `updatedAt`.
+The canonical record is defined by `evidence-metadata-1.0.schema.json`. Its immutable envelope contains:
+- `contractVersion: "1.0"`, `recordType: "evidence_metadata"`;
+- opaque `evidenceId` and server-derived immutable `ownerScopeId`;
+- owner-registered typed `targetRefs[]`;
+- source-declared `declaredStance` (supports, contradicts, contextual or unknown);
+- `source` and `provenance`;
+- immutable `payloadMode`: `required` or `metadata_only`;
+- opaque `payloadRef` only for `payloadMode=required`;
+- `lifecycleState`: one of `pending`, `active`, `restricted`, `pending_deletion`, `failed`, `deleted_tombstone`;
+- separate `legalHold` policy overlay;
+- immutable `revision`, `createdAt` and `updatedAt`.
 
-The metadata API MUST NOT return plaintext digest, ciphertext, wrapped keys, nonce, authentication tag, storage paths, quarantine identifiers or internal key references to ordinary metadata readers. Integrity is represented by a non-sensitive status unless a separately approved capability explicitly requires more.
+A metadata-only record MUST NOT have a payload reference. A required-payload record MUST have one. The schema rejects plaintext digests, ciphertext, wrapped keys, nonce, authentication tag, storage paths, quarantine identifiers and internal key references.
 
 ### 4.2 Payload resource
 
-Payload is separate from metadata and has its own lifecycle:
-- `payloadId`, `evidenceId`, `ownerScopeId`, `mediaType`, `plaintextByteLength`;
-- `payloadState`: exactly one payload state from the machine-readable contract;
-- `encryptionFormatVersion` and non-secret algorithm identifier;
-- opaque `payloadRevision` and service timestamps.
+The canonical payload metadata envelope is defined by `evidence-payload-1.0.schema.json`. It includes `payloadId`, `evidenceId`, `ownerScopeId`, `mediaType`, `plaintextByteLength`, `payloadState`, encryption format/algorithm identifiers, opaque `payloadRevision` and service timestamps. It does not expose ciphertext, nonce, authentication tag, wrapped DEK, protected digest or storage path.
 
-Ciphertext, nonce, authentication tag, wrapped DEK and protected digest remain internal storage fields. They are never exposed through the NLCI metadata adapter.
+Payload states are `not_present`, `staged`, `encrypted_unverified`, `verified_quarantined`, `available`, `failed`, `purge_pending`, `crypto_erased` and `purged`.
 
 ### 4.3 Legal-hold overlay
 
-Legal hold is not a lifecycle transition. When `legalHold.active=true`, deletion may be requested and recorded, but purge completion and transition to `deleted_tombstone` are blocked. The evidence remains `pending_deletion`; ordinary metadata visibility follows the caller's metadata capability, while payload release is denied. Clearing a hold requires a distinct authorized capability, reason, policy reference and mandatory audit event. Clearing the hold does not automatically complete deletion; the deletion worker must re-evaluate retention and resume the pending purge workflow.
+Legal hold is not a lifecycle state. When `legalHold.active=true`, deletion may be requested and recorded, but purge completion and transition to `deleted_tombstone` are blocked. Payload release is denied. Clearing a hold requires a distinct authorized capability, reason, policy reference and mandatory audit event. Clearing it does not automatically complete deletion; the deletion worker re-evaluates retention and resumes the pending purge workflow.
 
-### 4.4 Activation invariant
+### 4.4 Activation and audit invariant
 
-For `payloadMode=metadata_only`, the evidence may transition from `pending` to `active` only when metadata validation succeeds and the activation plus mandatory audit event commit atomically.
+For `payloadMode=metadata_only`, the evidence may transition from `pending` to `active` only after metadata validation and the activation plus mandatory audit event, chain-head update and outbox row commit atomically.
 
-For `payloadMode=required`, evidence remains `pending` until its payload reaches `available`, all required scanning/validation succeeds, and the activation plus mandatory audit event commit atomically. `verified_quarantined` is never sufficient for activation.
+For `payloadMode=required`, evidence remains `pending` while the payload is staged, encrypted-unverified or verified-quarantined. The evidence transition to `active` and payload transition to `available` are one atomic metadata/audit transaction. Both state changes, the canonical audit event, serialized chain-head update and outbox row commit together. Neither state is visible before commit. A failed or uncertain commit leaves both states non-active/non-available and is reconciled idempotently.
 
-See the JSON artifact for the full enums, transition actor/capability, audit event, preconditions, side effects and retry rules.
+The lifecycle manifest defines every allowed transition, actor capability, audit event, precondition, side effect and retry rule. Every auditable transition requires durable mandatory audit acceptance. The manifest schema validates its structure; transition conformance tests validate its graph and audit invariants.
 
 ## 5. Canonical service API and result contract (contractVersion 1.0)
 
-The interfaces below are logical contracts, not existing methods. Every method returns exactly one typed envelope:
+The method-specific response schemas and error definitions are in `schemas/evidence-api-1.0.schema.json`. Every public method returns exactly one typed envelope:
 
 - Success: `{ status: "ok", data: ... }`.
 - Failure: `{ status: "error", error: { code, retryable, correlationId } }`.
@@ -106,9 +108,9 @@ No public method returns `null` as a not-found sentinel, throws a storage-specif
 
 ### 5.1 Metadata-only capabilities available to NLCI
 
-- `getEvidence(evidenceId, authorizationContext)` → `ok` with immutable metadata, or `error/not_found`.
-- `listEvidenceForTarget(targetRef, {limit, cursor}, authorizationContext)` → `ok` with `{ records, nextCursor, snapshotRevision }`; an authorized empty collection is `ok` with `records: []`.
-- `getEvidenceRevision(evidenceId, authorizationContext)` → `ok` with opaque revision, or `error/not_found`.
+- `getEvidence(evidenceId, authorizationContext)` → `getEvidenceResponse`: success data is one canonical evidence metadata record; failure uses the metadata error enum.
+- `listEvidenceForTarget(targetRef, {limit, cursor}, authorizationContext)` → `listEvidenceResponse`: success data contains `records`, nullable `nextCursor` and `snapshotRevision`. An authorized empty collection is `ok` with `records: []`.
+- `getEvidenceRevision(evidenceId, authorizationContext)` → `getEvidenceRevisionResponse`: success data contains an opaque revision; failure uses the metadata error enum.
 
 NLCI's initial adapter has no payload-read, payload-write, deletion, key, quarantine or audit-administration capability.
 
@@ -120,17 +122,15 @@ NLCI's initial adapter has no payload-read, payload-write, deletion, key, quaran
 
 ### 5.3 Canonical error codes and non-disclosure
 
-The complete v1.0 error enum is defined in the machine-readable contract. The public codes are:
+The API schema defines the complete error enum:
 - `not_found`: also used for unauthorized resource discovery where existence must not be disclosed;
-- `invalid_contract`, `unsupported_version`, `invalid_cursor`;
-- `stale_snapshot`: cursor snapshot expired, changed in a policy-relevant way or invalidated;
-- `unavailable`: dependency/service unavailable;
-- `integrity_failure`: authenticated content verification failed; no plaintext released;
-- `idempotency_conflict`, `size_limit_exceeded`, `retention_blocked`.
+- `invalid_contract`, `unsupported_version`, `invalid_cursor`, `stale_snapshot`;
+- `unavailable`, `integrity_failure`, `idempotency_conflict`, `size_limit_exceeded`, `retention_blocked`;
+- `access_denied` only when policy explicitly permits disclosure that the resource/target exists.
 
-`access_denied` may be returned only when policy explicitly permits disclosure that the resource/target exists. A metadata-only caller MUST NOT receive `payload_unavailable`, `retention_expired`, payload state, payload existence diagnostics or cryptographic failure details. These are internal payload workflow outcomes, not metadata API errors. A successful empty collection is never `not_found`.
+The metadata-only method schemas deliberately exclude `integrity_failure` and payload-specific diagnostics. A metadata-only caller MUST NOT receive `payload_unavailable`, `retention_expired`, payload state, payload existence diagnostics or cryptographic failure details. These are internal payload workflow outcomes, not metadata API errors. A successful empty collection is never `not_found`.
 
-All error responses omit internal stack traces, storage identifiers, payload digests, key identifiers and existence-bearing diagnostics.
+All error responses omit internal stack traces, storage identifiers, payload digests, key identifiers and existence-bearing diagnostics. The schemas define response shape; authorization policy and runtime enforcement remain implementation gates.
 
 ## 6. Authorization and identity
 
@@ -362,40 +362,30 @@ Threat-model acceptance requires an owner for each control, a test or operationa
 8. **Rotation and compromise:** routine key rotation may re-wrap a DEK without changing payload ciphertext; compromise requiring re-encryption creates a new DEK/nonce and payload revision. Old key material is revoked/destroyed only after recovery and retention requirements are satisfied.
 9. **No downgrade:** missing KMS, invalid key version, unsupported algorithm or authentication failure never causes plaintext storage or fallback encryption.
 
-### 17.4 Metadata/payload creation and lifecycle
+### 17.4 Canonical evidence and payload lifecycle protocol
 
-A metadata record with a payload MUST NOT become `active` until the payload is stored, cryptographically verified and linked to the expected immutable identifiers.
+This section uses only the two state machines in `evidence-lifecycle-contract-1.0.json`. The former combined lifecycle labels `pending_upload`, `payload_verified` and `metadata_only` are not states in v1.0. `metadata_only` is a value of immutable `payloadMode`; `verified_quarantined` and `available` are payload states only.
 
-| State | Meaning | Permitted transition |
-|---|---|---|
-| `pending_upload` | Metadata reservation exists; payload is not yet verified | `payload_verified`, `failed`, or expiry cleanup |
-| `payload_verified` | Ciphertext persisted; AEAD metadata, identifiers, byte length and digest verified | `active` |
-| `active` | Metadata and payload linkage passed activation checks | `restricted`, `pending_deletion` |
-| `metadata_only` | Explicitly created evidence with no payload by design | `restricted`, `pending_deletion` |
-| `restricted` | Policy blocks ordinary reads pending review or restriction expiry | `active` only after authorized review, or `pending_deletion` |
-| `failed` | Upload/verification failed; never visible as active evidence | retry with same idempotency operation where safe, or cleanup |
-| `pending_deletion` | Deletion workflow accepted; ordinary payload reads denied | `deleted_tombstone` after purge verification, or restricted/legal-hold outcome |
-| `deleted_tombstone` | Payload removed or cryptographically erased; minimal lifecycle record retained | terminal; evidence ID is never reused |
-
-**Creation protocol**
-
-1. Authenticate caller and authorize metadata creation for every target.
-2. Validate contract, target references, byte/media limits, idempotency key and ownership scope.
-3. In a metadata transaction, create immutable evidence/payload IDs in `pending_upload` and create an outbox/reconciliation record.
-4. Ingest as a bounded stream into an isolated staging area; compute digest/length while streaming; encrypt with a fresh DEK and nonce; persist ciphertext and wrapped DEK.
-5. Read back or otherwise verify persisted ciphertext, AEAD metadata and expected AAD; decrypt only within the trusted service boundary to verify exact plaintext digest/length.
-6. In a metadata transaction, link the verified payload and transition to `payload_verified`, then `active`. The activation transition must be conditional on the expected revision and successful verification.
-7. Emit audit/outbox completion. Only `active` metadata is returned as active evidence to ordinary consumers.
+**Initial creation**
+1. Authenticate the caller and authorize metadata creation for every target.
+2. Validate the metadata contract, target references, payload mode, byte/media limits, idempotency key and server-derived owner scope.
+3. In one metadata transaction, create the evidence record in initial state `pending`, record its immutable payload mode and create the mandatory creation audit event, chain-head update and transactional outbox row. A failed transaction creates no visible record.
+4. For `payloadMode=metadata_only`, there is no payload resource; the payload state is logically `not_present`. Activation is a separate audited transition from evidence `pending` to `active`.
+5. For `payloadMode=required`, create a payload operation in initial state `staged`. Stream into isolated staging, enforce byte limits, encrypt with a fresh DEK and nonce, and persist ciphertext plus wrapped DEK. Do not expose payload bytes or mark evidence active.
+6. After ciphertext persistence, commit the payload transition `staged` → `encrypted_unverified` with its mandatory audit event and chain-head update. Verify AEAD/AAD, exact plaintext length and digest inside the trusted quarantine boundary; release no provisional plaintext.
+7. Commit `encrypted_unverified` → `verified_quarantined` with its mandatory audit event only after cryptographic verification. Required media scanning and validation run inside the isolated quarantine boundary. A failed or indeterminate scan cannot activate the payload.
+8. When all activation preconditions pass, one SQLite transaction atomically commits both `verified_quarantined` → `available` and evidence `pending` → `active`, together with the canonical activation audit event, serialized chain-head update and outbox row. No state is externally visible until that transaction commits. The operation is idempotent by operation/payload revision.
+9. Only after commit may readers observe active evidence or an available payload. Payload bytes still require fresh per-request authorization and authenticated decryption into protected quarantine; the authentication tag, digest and length must be verified before any plaintext reaches a caller or downstream component.
 
 **Failure, retry and recovery**
-
-- Idempotency keys are unique within caller identity, operation and retention window. Repeating the same request returns the same operation/result; reusing the key with different content returns `idempotency_conflict`.
-- A crash before ciphertext persistence leaves `pending_upload`; a reconciler expires or resumes it using durable operation state.
-- A crash after ciphertext persistence but before activation leaves staged ciphertext inaccessible to ordinary readers; the reconciler verifies and activates or securely deletes it.
-- A crash after activation but before notification is recovered from the outbox; consumers must not depend on a best-effort in-memory callback.
-- Orphan ciphertext and orphan metadata are detected by periodic reconciliation and handled by a documented quarantine/purge process, never silently adopted.
-- Metadata-only evidence is created directly as `metadata_only` with an explicit reason/policy; it must not be confused with a failed or incomplete upload.
-- No cross-database atomicity is claimed. If metadata and payload share SQLite, use transactions for metadata state/outbox and explicit staged payload writes; if payload is external, use the same state machine plus durable reconciliation.
+- Every lifecycle transition listed in the manifest carries an audit event and requires durable mandatory audit transaction acceptance. If that transaction fails or its result is uncertain, the transition is not reported as successful or exposed as committed.
+- External ciphertext writes are staged before the metadata state is advanced. A durable operation/outbox record identifies the expected object, immutable IDs, revision and idempotency scope. Reconciliation checks object existence and integrity, then either commits the next audited state or securely removes the orphan; it never silently adopts an object.
+- A crash before ciphertext persistence leaves the payload in `staged`; a crash after persistence but before the audited transition leaves it inaccessible and eligible for idempotent reconciliation.
+- A crash during activation leaves both evidence and payload at their prior states unless the single transaction committed. Recovery reads the authoritative SQLite transaction state; it does not infer success from ciphertext existence or an in-memory callback.
+- A failed upload or verification follows the manifest's `failed` transitions and cleanup path. Retrying with a new payload revision is required after cryptographic or content-validation failure.
+- Evidence deletion first moves to `pending_deletion` with mandatory audit acceptance and denies payload release. Payload purge follows `purge_pending`, then `crypto_erased` and/or `purged`. The evidence may become `deleted_tombstone` only after payload purge, replica/backup/key requirements and legal-hold checks are satisfied.
+- While legal hold is active, purge and tombstone completion are blocked. Clearing the hold is a separately authorized and audited policy action; the deletion worker must re-evaluate retention before resuming.
+- No cross-database atomicity is claimed. The initial implementation is constrained to one transactional SQLite boundary for metadata lifecycle state, mandatory audit ledger, audit-chain head and transactional outbox. External payload storage remains encrypted and staged; only the post-commit state may be made available.
 
 ### 17.5 Audit integrity and failure behavior
 
@@ -1091,3 +1081,52 @@ F.7 remains design/specification work only. It does not authorize implementation
 - Passing regression CI does not override the contract and security blockers above.
 
 **Final decision: NOT APPROVED. Proceed only with NLCI-008F.7 corrective design work, then repeat independent review.**
+
+
+---
+
+## 23. NLCI-008F.7 — Lifecycle/API contract reconciliation and machine-validation closure
+
+**Status:** Corrective design and contract-validation package recorded; independent review and CI evidence pending.  
+**Reviewed baseline:** F.6 review commit `7c6e2c75a30ef7bb8863f7aa122da84d3c9639f4`.  
+**Scope:** Design, schemas, fixtures and CI validation only. No runtime evidence service, database migration, payload storage, data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime change.
+
+### 23.1 F6-01 — One canonical lifecycle model
+
+Rewrote sections 4, 5 and 17.4 to use the evidence and payload state machines exclusively. Removed the obsolete combined lifecycle protocol from the normative section. `payloadMode=metadata_only` is a mode, not a lifecycle state. Required-payload activation now commits evidence `active`, payload `available`, mandatory audit event, chain-head update and outbox row in one transaction. The document treats earlier review text as historical findings, not normative state definitions.
+
+### 23.2 F6-02 — Genuine Draft 2020-12 schemas
+
+The former `evidence-lifecycle-contract-1.0.json` is now explicitly a descriptive manifest and no longer claims to be a JSON Schema. Added genuine Draft 2020-12 schemas:
+- `evidence-lifecycle-manifest-1.0.schema.json`;
+- `evidence-metadata-1.0.schema.json`;
+- `evidence-payload-1.0.schema.json`;
+- `evidence-transition-command-1.0.schema.json`;
+- `evidence-api-1.0.schema.json`.
+
+### 23.3 F6-03 — Machine-readable API and error contracts
+
+The API schema defines typed success/error envelopes, canonical errors, metadata-only error restrictions, and method-specific `getEvidence`, `listEvidenceForTarget` and `getEvidenceRevision` response shapes. It encodes successful empty-list behavior and prevents metadata-only responses from carrying payload state or payload diagnostics.
+
+### 23.4 F6-04 — Durable audit for every lifecycle transition
+
+Every evidence and payload transition in the manifest now requires `mandatory_audit_transaction_commits`. Required-payload activation is a coupled state change committed with audit, chain head and outbox in one transaction. External ciphertext staging remains inaccessible until its audited metadata transition commits. Reconciliation is idempotent and never treats external object existence as activation.
+
+### 23.5 F6-05 — Validation claims narrowed
+
+Added `test/evidence-contract-validation.test.mjs`, using Ajv 8.17.1 with the Draft 2020-12 implementation and ajv-formats 3.0.1. Tests cover manifest/schema validation, valid and invalid metadata/payload fixtures, transition-command shape and graph membership, transition audit requirements, atomic activation coupling, typed metadata API responses, empty-list success, stale snapshots and forbidden payload diagnostics.
+
+Added `.github/workflows/nlci-008f.yml` to run the contract tests and unchanged NLCI-001..006 regression on Node.js 22, 24 and 26. The workflow installation and test execution are **pending CI results** at the time this specification was committed. No local or CI pass is claimed here.
+
+### 23.6 Remaining limits
+
+- These schemas validate contract shapes; they do not implement authorization, lifecycle execution, transaction atomicity, encryption, malware scanning, retention or deletion.
+- Graph membership and cross-resource activation invariants are checked by contract tests and must also be enforced by the future service implementation.
+- Deployment ADRs for identity, KMS/key destruction, retention, scanning, snapshot limits, audit anchoring and operational topology remain required before implementation.
+- Security, penetration, cryptographic implementation and operational tests remain unrun.
+
+### 23.7 F.7 disposition and guardrails
+
+F6-01 through F6-05 have corrective artifacts recorded. Their acceptance remains subject to successful CI execution and a fresh independent review. PR #246 MUST remain draft and unmerged pending that review. NLCI-008G implementation is not authorized by F.7. NLCI remains a consumer of BRAIN-OS shared services; it does not create a competing knowledge or evidence authority.
+
+**F.7 status: corrective package committed; validation/re-review pending.**
