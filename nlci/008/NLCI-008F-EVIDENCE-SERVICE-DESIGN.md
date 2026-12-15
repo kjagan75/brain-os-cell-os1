@@ -440,3 +440,150 @@ Before any runtime implementation is authorized, the design review must approve:
 8. A security test plan mapping every threat scenario to automated tests or operational evidence.
 
 **Scope remains design-only.** This amendment adds no runtime code, tests that implement the service, database migration, payload storage, data movement, NLCI-007 merge, or BRAIN-OS milestone changes. PR #246 must remain draft until the amended design is reviewed; no implementation is authorized by this correction.
+
+
+---
+
+## 18. NLCI-008F.2 — Independent security and architecture review
+
+**Review status:** Conditional rejection; design is not approved for implementation.  
+**Reviewed revision:** NLCI-008F.1, commit `eb59faa5144fb1fb9e61809d010764fcc76a85be`.  
+**Scope:** Static architecture/security review of this specification only. No runtime code, penetration test, cryptographic implementation test or operational control verification was performed.  
+**Decision:** The direction is sound, and the 008F.1 corrections materially improve the proposal. However, several normative requirements still conflict or are insufficiently precise. Resolve the blocking findings below before declaring the design gate satisfied.
+
+### 18.1 Review summary
+
+| Area | Assessment | Decision |
+|---|---|---|
+| Ownership and NLCI/BRAIN-OS separation | Clear; BRAIN-OS remains sole authority | Accept direction |
+| Metadata/payload capability separation | Strong boundary and default-deny intent | Accept direction |
+| Threat model | Assets, actors, boundaries and attack paths now present | Accept as baseline; assign control owners later |
+| Encryption | Core AEAD, DEK, nonce and AAD invariants are present | Conditional; resolve plaintext-release and key lifecycle details |
+| Creation and lifecycle | State machine and recovery paths present | Blocked by state/schema and audit-ordering conflicts |
+| Audit integrity | Independent anchoring and tamper checks specified | Conditional; resolve event durability/order semantics |
+| Retention/deletion | Legal hold, backup and verification requirements present | Accept direction; policy values remain deployment-specific |
+| Snapshot/cursor | Scope binding and reauthorization specified | Conditional; define snapshot implementation contract |
+| Identity/authorization | Trusted identity and anti-enumeration intent specified | Conditional; finalize trust/delegation profile |
+| Implementation readiness | No deployment ADRs, test evidence or operational runbooks yet | Not approved |
+
+### 18.2 Blocking findings
+
+#### F2-01 — Activation can precede durable audit acceptance
+
+**Severity:** High  
+**Evidence:** Section 17.4 step 6 transitions the record to `active`; step 7 emits audit/outbox completion. Section 17.5 says security-sensitive operations fail closed when required audit persistence fails.
+
+**Problem:** The ordering permits an evidence record to become active even if the required audit event cannot be durably accepted. An outbox can make notification retryable, but it does not automatically make the audit event durable or establish whether activation is allowed before audit acceptance.
+
+**Required correction:**
+- Define which lifecycle transitions require synchronous durable audit acceptance.
+- For activation, commit the state transition and its mandatory audit/outbox event in one atomic metadata transaction where they share a transactional database; otherwise define a durable prepare/commit protocol with reconciliation.
+- Do not expose `active` until the durable audit requirement is met.
+- Define crash recovery for audit accepted/state not committed and state committed/audit not accepted.
+- Distinguish an operational notification outbox from the security audit ledger.
+
+**Acceptance evidence:** Fault-injection tests at every commit boundary prove that no active record exists without its mandatory durable audit event and no retry creates duplicate lifecycle events.
+
+#### F2-02 — AEAD plaintext may escape before authentication finalization
+
+**Severity:** High  
+**Evidence:** Section 17.3 requires authentication-tag verification before releasing plaintext; section 17.4 describes decrypting persisted ciphertext to verify its digest.
+
+**Problem:** Some streaming AEAD APIs produce plaintext chunks before final authentication-tag verification. Forwarding those chunks to a caller, parser, scanner, log, or downstream consumer before finalization can expose unauthenticated bytes even if the final tag check fails.
+
+**Required correction:**
+- Decrypt into a bounded protected quarantine buffer or an isolated encrypted temporary destination.
+- Do not make any plaintext bytes available to callers or downstream processors until AEAD finalization succeeds and length/digest verification passes.
+- For large payloads, define a safe staged-release protocol that preserves the same all-or-nothing property; do not assume streaming automatically means safe streaming.
+- On tag/digest failure, destroy the quarantine output and emit no partial plaintext.
+
+**Acceptance evidence:** Tampered final-chunk/tag tests demonstrate that zero plaintext reaches callers, parsers, scanners or other downstream components.
+
+#### F2-03 — Lifecycle state model conflicts with the metadata contract
+
+**Severity:** High  
+**Evidence:** Section 4.1 lists lifecycle values `active`, `restricted`, `pending_deletion`, `deleted_tombstone`. Section 17.4 introduces `pending_upload`, `payload_verified`, `metadata_only` and `failed` as additional states.
+
+**Problem:** The document does not provide one authoritative complete state enum or clearly distinguish evidence lifecycle from payload-upload lifecycle. This can lead to invalid records or consumers treating incomplete evidence as active.
+
+**Required correction:**
+- Publish one canonical state model and identify whether state belongs to evidence metadata, payload resource, or both.
+- Define the valid transition graph, terminal states, retry transitions, metadata-only behavior and visibility rules in one place.
+- Align section 4.1, API responses, migration mapping and acceptance criteria with that canonical model.
+- Specify whether `payload_verified` is an evidence state or a payload state and how the evidence record becomes active.
+- Explicitly state which states NLCI metadata readers can observe.
+
+**Acceptance evidence:** A machine-readable transition table or schema-level enum and transition tests reject every unlisted transition and prevent incomplete states from being returned as active evidence.
+
+#### F2-04 — Idempotency does not yet bind a retry to the original request
+
+**Severity:** Medium  
+**Evidence:** Section 17.4 scopes idempotency keys to caller identity, operation and retention window, and says reuse with different content returns `idempotency_conflict`.
+
+**Problem:** The design does not specify how the service recognizes that a retry has identical content without exposing a plain digest that may leak equality or predictable-content guesses.
+
+**Required correction:**
+- Define a server-side request fingerprint bound to caller/operation/scope and canonical request metadata.
+- For payload retries, compare using a protected server-side value (for example, a keyed digest/HMAC or a securely retained upload-operation identity); do not expose the plaintext digest to ordinary metadata consumers.
+- Define fingerprint key rotation, retention, and behavior when a retry arrives after the original idempotency record expires.
+- Ensure concurrent requests with the same key cannot create multiple active payloads.
+
+**Acceptance evidence:** Same-request retries are idempotent; altered metadata or payload returns conflict; concurrent retries produce one committed result; no public digest oracle is created.
+
+#### F2-05 — Ownership and tenant scope need a concrete single-tenant baseline
+
+**Severity:** Medium  
+**Evidence:** Sections 6 and 17.8 refer to tenant/owner scope and warn against future client-side filtering, while section 16 leaves ownership/deployment policy unresolved.
+
+**Problem:** Even a single-user or single-tenant deployment needs a defined principal/owner boundary. Leaving it as “if applicable” makes it unclear what is authenticated, what is bound into AAD and cursors, and what is checked on every target reference.
+
+**Required correction:**
+- Define the initial owner/principal scope even if only one deployment owner exists.
+- Define how a target inherits or is associated with that scope and how cross-scope references are rejected.
+- State which identity attribute is authoritative and how it is protected against reassignment.
+- Keep future multi-tenant expansion as a separate versioned design decision; do not silently infer tenant identity from a caller field.
+
+**Acceptance evidence:** Tests prove that evidence IDs, target references and cursors cannot be used across owner scopes, including after identity or policy changes.
+
+#### F2-06 — Collection snapshot semantics are not yet implementable as a precise contract
+
+**Severity:** Medium  
+**Evidence:** Section 17.7 requires a collection snapshot revision or equivalent database snapshot boundary and returns `stale_snapshot` when the snapshot is unavailable.
+
+**Problem:** The design does not define whether a snapshot is a database read transaction, a materialized revision boundary, or a retained logical snapshot. These have different lifetime, concurrency and resource implications. A long-lived SQLite read transaction, for example, has operational consequences and should not be assumed to be a durable cursor snapshot.
+
+**Required correction:**
+- Select a supported snapshot strategy in the implementation ADR.
+- Define snapshot lifetime, maximum cursor age, cleanup, write visibility and behavior after process restart.
+- Define how the collection revision changes for create, update, restriction, deletion and target reassignment.
+- Define cursor-signing key rotation and invalidation behavior.
+- Ensure a page sequence cannot skip or duplicate records when concurrent writes occur.
+
+**Acceptance evidence:** Pagination tests with concurrent inserts, updates, restrictions and deletions prove stable results or an explicit `stale_snapshot`; restart and expiry tests prove cursors fail safely.
+
+### 18.3 Required clarifications before approval
+
+These are not reasons to change the overall architecture, but must be settled in the implementation/security ADRs:
+
+1. **Audit chain concurrency:** define atomic sequence allocation and chain-head updates for concurrent writers, canonical event serialization, checkpoint cadence, anchor signature verification and recovery when the external anchor is temporarily unavailable.
+2. **Identity profile:** choose the production workload identity mechanism and define issuer/audience/key rotation/revocation. If both mTLS and signed tokens are used, define how identities are bound together rather than treating either as interchangeable.
+3. **Key destruction and recovery:** define how DEK destruction is coordinated with KMS versioning, backups, legal holds and disaster recovery; define how accidental key deletion is prevented and how compromise-driven revocation differs from routine rotation.
+4. **Retention classification:** define who assigns and approves retention class and policy version, and how policy changes apply to existing records. No duration is prescribed by this review.
+5. **Payload processing:** define whether malware scanning or media validation occurs before or after encryption/decryption, and ensure the processing path never bypasses quarantine and authenticated release.
+6. **Error consistency:** reconcile the original `getEvidence()` “metadata or null” wording with the explicit `not_found` error model, including the anti-enumeration rule for protected records.
+7. **Audit outage policy:** specify which operations may use a bounded durable audit queue, its maximum outage/queue limits, and what happens when the queue is full. “May proceed if approved” is not a deployable policy.
+
+### 18.4 Review disposition and next gate
+
+**Disposition: NOT APPROVED for implementation.**
+
+The design is architecturally viable and the separation of evidence metadata, encrypted payloads and shared BRAIN-OS authority should be retained. Resolve F2-01 through F2-06 and the seven clarifications above, then repeat the independent review.
+
+Required guardrails remain:
+- PR #246 stays draft and unmerged.
+- No evidence service runtime code or schema migration.
+- No NLCI-007 merge or evidence data movement.
+- No BRAIN-OS milestone/runtime changes.
+- No payload access enabled.
+
+**Next milestone:** NLCI-008F.3 — Resolve Independent Review Findings. This is a documentation/specification correction only. A passing CI run is not a substitute for security review, and completing F2-01 through F2-06 does not by itself approve production deployment; explicit architecture/security acceptance remains required.
