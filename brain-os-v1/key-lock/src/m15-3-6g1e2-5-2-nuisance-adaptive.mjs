@@ -64,9 +64,9 @@ function observe(state,x){
  }
  if(state.method==='dependence-aware-innovation'){
   score=surprise/4;
-  if(state.prev!==null){state.pairs++;if(state.prev===x)state.same++;}
   const rho=state.pairs?clamp((state.same/state.pairs-.45)/.55,0,.9):0;
   score*=Math.sqrt((1-rho)/(1+rho));
+  if(state.prev!==null){state.pairs++;if(state.prev===x)state.same++;}
   for(let j=0;j<3;j++)state.counts[j]=.99*state.counts[j]+(j===i?1:0);
  }
  state.prev=x;return score;
@@ -93,10 +93,14 @@ function run(){
  const methods=DESIGN.methods,calibration=[],stationary=[],stationaryPooled=[],events=[],blind=[];
  for(const ctx of DESIGN.contexts)for(const method of methods){
   const maxima=[];
-  for(const seed of DESIGN.calibrationSeeds)for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
-   maxima.push(max(scoreObservationStream(sample(seed,ctx,'stationary',nuisance),method,ctx)));
+  for(const seed of DESIGN.calibrationSeeds){
+   let seedMaximum=0;
+   for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
+    seedMaximum=Math.max(seedMaximum,max(scoreObservationStream(sample(seed,ctx,'stationary',nuisance),method,ctx)));
+   }
+   maxima.push(seedMaximum);
   }
-  const threshold=quantile(maxima,.95);calibration.push({context:ctx,method,threshold,pooledTrajectories:maxima.length,conditionLabelsUsedForThreshold:false});
+  const threshold=quantile(maxima,.95);calibration.push({context:ctx,method,threshold,pooledSeedClusters:maxima.length,nuisanceFamiliesPooled:6,conditionLabelsUsedForThreshold:false});
   const pooledBySeed=DESIGN.confirmationSeeds.map(()=>0);
   for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
    const outcomes=DESIGN.confirmationSeeds.map(seed=>alarm(scoreObservationStream(sample(seed,ctx,'stationary',nuisance),method,ctx),threshold)!==null?1:0);
