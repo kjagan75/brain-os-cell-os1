@@ -36,5 +36,7 @@ test('M15.3.6E separates stochastic, shifted and unseen-layout evaluation', () =
   assert.ok(report.metricsByRegime['in-domain'].frequency.observations > 0);
   assert.ok(report.metricsByRegime['shifted-dynamics'].bayesian.observations > 0);
   assert.ok(report.metricsByRegime['unseen-layout'].guarded.coverage < 1);
-  assert.equal(report.decisionComparison.guardedInDomain.decisions, report.decisionComparison.inDomain.decisions);\n  assert.equal(report.decisionComparison.inDomain.decisions, 2880);\n  assert.equal(report.decisionComparison.shifted.decisions, 4800);
+  assert.equal(report.decisionComparison.guardedInDomain.decisions, report.decisionComparison.inDomain.decisions);
+  assert.equal(report.decisionComparison.inDomain.decisions, 2880);
+  assert.equal(report.decisionComparison.shifted.decisions, 4800);
 });
