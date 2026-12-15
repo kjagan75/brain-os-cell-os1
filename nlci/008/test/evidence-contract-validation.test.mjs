@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
+import { validateLifecycleManifest, validateEvidencePayloadPair } from "../lib/evidence-contract-invariants.mjs";
 
 const schemaDir = new URL("../schemas/", import.meta.url);
 async function readJson(name) {
@@ -16,15 +17,18 @@ const metadataSchema = await readJson("evidence-metadata-1.0.schema.json");
 const payloadSchema = await readJson("evidence-payload-1.0.schema.json");
 const transitionSchema = await readJson("evidence-transition-command-1.0.schema.json");
 const apiSchema = await readJson("evidence-api-1.0.schema.json");
+const legalHoldSchema = await readJson("evidence-legal-hold-1.0.schema.json");
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 addFormats(ajv);
+ajv.addSchema(legalHoldSchema);
 ajv.addSchema(metadataSchema);
 ajv.addSchema(payloadSchema);
 ajv.addSchema(transitionSchema);
 ajv.addSchema(apiSchema);
 const validateManifest = ajv.compile(manifestSchema);
 const validateMetadata = ajv.compile(metadataSchema);
+const validateLegalHold = ajv.compile(legalHoldSchema);
 const validatePayload = ajv.compile(payloadSchema);
 const validateTransition = ajv.compile(transitionSchema);
 const validateGetResponse = ajv.compile({ $ref: apiSchema.$id + "#/$defs/getEvidenceResponse" });
@@ -74,9 +78,7 @@ test("lifecycle manifest validates against a genuine Draft 2020-12 schema", () =
   assert.equal(manifestSchema.$schema, "https://json-schema.org/draft/2020-12/schema");
   assert.equal(validateManifest(manifest), true, JSON.stringify(validateManifest.errors));
   assert.equal(Object.hasOwn(manifest, "$schema"), false, "manifest must not masquerade as a JSON Schema");
-  const invalid = structuredClone(manifest);
-  invalid.evidence.transitions[0].to = "unknown_state";
-  assert.equal(validateManifest(invalid), true, "manifest schema checks shape; graph semantics are tested separately");
+  assert.equal(validateLifecycleManifest(manifest).valid, true, JSON.stringify(validateLifecycleManifest(manifest).errors));
   assert.equal(manifest.manifestVersion, "1.0");
   for (const [name, machine] of [["evidence", manifest.evidence], ["payload", manifest.payload]]) {
     assert.ok(machine.initialStates.every(state => machine.states.includes(state)), name + " initial states must be declared");
@@ -173,4 +175,70 @@ test("list request and opaque snapshot cursor are bounded and typed", () => {
   assert.equal(validateListRequest({ targetRef: request.targetRef, limit: 501 }), false);
   assert.equal(validateListRequest({ targetRef: request.targetRef, cursor: "" }), false);
   assert.equal(validateListRequest({ targetRef: request.targetRef, unexpected: true }), false);
+});
+
+
+test("lifecycle graph validator rejects undeclared endpoints, duplicate edges and invalid state declarations", () => {
+  const cases = [
+    ["unknown source", m => { m.evidence.transitions[0].from = "ghost"; }],
+    ["unknown destination", m => { m.evidence.transitions[0].to = "ghost"; }],
+    ["duplicate edge", m => { m.evidence.transitions.push(structuredClone(m.evidence.transitions[0])); }],
+    ["undeclared initial state", m => { m.evidence.initialStates.push("ghost"); }],
+    ["undeclared terminal state", m => { m.payload.terminalStates.push("ghost"); }],
+    ["outgoing terminal edge", m => { m.evidence.transitions.push({ ...m.evidence.transitions[0], from: "deleted_tombstone", to: "pending" }); }],
+    ["cross-resource state edge", m => { m.evidence.transitions[0].to = "available"; }]
+  ];
+  for (const [label, mutate] of cases) {
+    const invalid = structuredClone(manifest);
+    mutate(invalid);
+    const result = validateLifecycleManifest(invalid);
+    assert.equal(result.valid, false, label + " must be rejected");
+    assert.ok(result.errors.length > 0, label + " must provide a diagnostic");
+  }
+});
+
+test("legal-hold schema requires attribution for active holds and permits inactive history", () => {
+  assert.equal(validateLegalHold({ active: false }), true, JSON.stringify(validateLegalHold.errors));
+  assert.equal(validateLegalHold({ active: false, policyRef: "policy:old", placedAt: now, placedBy: "principal:old" }), true);
+  assert.equal(validateLegalHold({ active: true, policyRef: "policy:1", placedAt: now, placedBy: "principal:1" }), true);
+  for (const field of ["policyRef", "placedAt", "placedBy"]) {
+    const invalid = { active: true, policyRef: "policy:1", placedAt: now, placedBy: "principal:1" };
+    delete invalid[field];
+    assert.equal(validateLegalHold(invalid), false, "active hold must require " + field);
+  }
+  assert.equal(validateLegalHold({ active: true, policyRef: "policy:1", placedAt: "not-a-date", placedBy: "principal:1" }), false);
+  assert.equal(validateMetadata(validMetadata({ legalHold: { active: true } })), false);
+  assert.equal(validateManifest(manifest), true, JSON.stringify(validateManifest.errors));
+});
+
+test("evidence/payload pair validator accepts valid metadata-only and required-payload pairs", () => {
+  assert.deepEqual(validateEvidencePayloadPair(validMetadata()), { valid: true, errors: [] });
+  const absent = validPayload({ payloadState: "not_present" });
+  assert.equal(validateEvidencePayloadPair(validMetadata(), absent).valid, true);
+  const evidence = validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "active" });
+  const payload = validPayload({ payloadState: "available" });
+  assert.equal(validateEvidencePayloadPair(evidence, payload).valid, true);
+  assert.equal(validateEvidencePayloadPair(
+    validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending" }),
+    validPayload({ payloadState: "verified_quarantined" })
+  ).valid, true);
+});
+
+test("evidence/payload pair validator rejects incompatible states, cross-scope and cross-record links", () => {
+  const requiredActive = validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "active" });
+  const invalidPairs = [
+    [requiredActive, validPayload({ payloadState: "verified_quarantined" }), "active evidence with quarantined payload"],
+    [validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending" }), validPayload({ payloadState: "available" }), "available payload with pending evidence"],
+    [requiredActive, validPayload({ evidenceId: "evidence:other", payloadState: "available" }), "mismatched evidence ID"],
+    [requiredActive, validPayload({ ownerScopeId: "owner:other", payloadState: "available" }), "mismatched owner scope"],
+    [requiredActive, validPayload({ payloadId: "payload:other", payloadState: "available" }), "mismatched payload reference"],
+    [validMetadata(), validPayload({ payloadState: "available" }), "metadata-only evidence with available payload"],
+    [validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "deleted_tombstone" }), validPayload({ payloadState: "crypto_erased" }), "tombstone before payload purge"]
+  ];
+  for (const [evidence, payload, label] of invalidPairs) {
+    const result = validateEvidencePayloadPair(evidence, payload);
+    assert.equal(result.valid, false, label + " must be rejected");
+    assert.ok(result.errors.length > 0, label + " must provide a diagnostic");
+  }
+  assert.equal(validateEvidencePayloadPair(requiredActive, null).valid, false);
 });
