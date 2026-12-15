@@ -90,12 +90,15 @@ export class NLCIEvidenceContentStore {
   #get;
   #list;
   #count;
+  #metadata;
 
   constructor({ databasePath } = {}) {
     if (typeof databasePath !== "string" || databasePath.trim().length === 0) {
       throw new TypeError("databasePath must be a non-empty path");
     }
     this.#db = new DatabaseSync(databasePath);
+    this.#db.exec("PRAGMA foreign_keys = ON");
+    this.#db.prepare("SELECT id FROM nlci_evidence LIMIT 0");
     this.#db.exec(`
       CREATE TABLE IF NOT EXISTS nlci_evidence_content (
         evidence_id TEXT PRIMARY KEY NOT NULL,
@@ -103,7 +106,8 @@ export class NLCIEvidenceContentStore {
         content_type TEXT NOT NULL CHECK (content_type = 'text/plain; charset=utf-8'),
         source_ref TEXT NOT NULL,
         captured_at TEXT NOT NULL,
-        content_sha256 TEXT NOT NULL CHECK (length(content_sha256) = 64)
+        content_sha256 TEXT NOT NULL CHECK (length(content_sha256) = 64),
+        FOREIGN KEY (evidence_id) REFERENCES nlci_evidence(id)
       ) STRICT;
     `);
     this.#insert = this.#db.prepare(
@@ -116,6 +120,7 @@ export class NLCIEvidenceContentStore {
       "SELECT evidence_id, content, content_type, source_ref, captured_at, content_sha256 FROM nlci_evidence_content ORDER BY evidence_id COLLATE BINARY"
     );
     this.#count = this.#db.prepare("SELECT COUNT(*) AS count FROM nlci_evidence_content");
+    this.#metadata = this.#db.prepare("SELECT source_ref FROM nlci_evidence WHERE id = ?");
   }
 
   #assertOpen() {
@@ -125,6 +130,11 @@ export class NLCIEvidenceContentStore {
   addEvidenceContent(input) {
     this.#assertOpen();
     const item = normalizeRecord(input);
+    const metadata = this.#metadata.get(item.evidenceId);
+    if (!metadata) throw new Error("NLCI-006 evidence metadata record does not exist: " + item.evidenceId);
+    if (metadata.source_ref !== item.sourceRef) {
+      throw new Error("evidence content sourceRef must match its NLCI-006 metadata record");
+    }
     this.#insert.run(
       item.evidenceId, item.content, item.contentType,
       item.sourceRef, item.capturedAt, item.contentSha256
