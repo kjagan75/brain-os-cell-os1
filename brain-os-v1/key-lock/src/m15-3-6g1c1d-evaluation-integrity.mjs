@@ -173,6 +173,25 @@ export function runG1C({outputPath=resolve('artifacts/m15-3-6g1c1d-report.json')
  ci.contexts={};for(const [ciIndex,context] of CONTEXTS.entries()){ci.contexts[context]={};for(const [j,k] of ['stationaryFalseAlarm','preShiftFalseAlarm'].entries()){const vals=rows.map(r=>r.contexts[context][k==='stationaryFalseAlarm'?'stationaryFalseAlarmRate':'preShiftFalseAlarmRate']);ci.contexts[context][k]={pointEstimate:vals.reduce((s,v)=>s+v,0)/vals.length,...bootstrapValues(vals,741001+ciIndex*31+j)};}}
  ci.regimes={};for(const [i,scenario] of ADVERSE.entries()){const vals=rows.map(r=>r.regimes[scenario]);ci.regimes[scenario]={pointEstimate:vals.reduce((s,v)=>s+v,0)/vals.length,...bootstrapValues(vals,751001+i*31)};}
  results[model]={validation:selected,confirmation:m,acceptance:acceptance(m,ci),uncertainty:{seedRows:rows,confidenceIntervals:ci}};}
-const paired={};for(let i=0;i<MODELS.length;i++)for(let j=i+1;j<MODELS.length;j++){const a=MODELS[i],b=MODELS[j],ar=results[a].uncertainty.seedRows,br=results[b].uncertainty.seedRows;const detectionDiff=ar.map((r,k)=>r.detection-br[k].detection),stationaryDiff=ar.map((r,k)=>r.stationaryFalseAlarm-br[k].stationaryFalseAlarm),preShiftDiff=ar.map((r,k)=>r.preShiftFalseAlarm-br[k].preShiftFalseAlarm);paired[a+'-minus-'+b]={detectionMean:detectionDiff.reduce((s,v)=>s+v,0)/ar.length,stationaryFalseAlarmMean:stationaryDiff.reduce((s,v)=>s+v,0)/ar.length,preShiftFalseAlarmMean:preShiftDiff.reduce((s,v)=>s+v,0)/ar.length,confidenceIntervals:{detection:bootstrapValues(detectionDiff,761001+i*101+j),stationaryFalseAlarm:bootstrapValues(stationaryDiff,762001+i*101+j),preShiftFalseAlarm:bootstrapValues(preShiftDiff,763001+i*101+j)}}};}
+const paired={};
+for(let i=0;i<MODELS.length;i++){
+ for(let j=i+1;j<MODELS.length;j++){
+  const a=MODELS[i],b=MODELS[j];
+  const ar=results[a].uncertainty.seedRows,br=results[b].uncertainty.seedRows;
+  const detectionDiff=ar.map((r,k)=>r.detection-br[k].detection);
+  const stationaryDiff=ar.map((r,k)=>r.stationaryFalseAlarm-br[k].stationaryFalseAlarm);
+  const preShiftDiff=ar.map((r,k)=>r.preShiftFalseAlarm-br[k].preShiftFalseAlarm);
+  paired[a+'-minus-'+b]={
+   detectionMean:detectionDiff.reduce((s,v)=>s+v,0)/ar.length,
+   stationaryFalseAlarmMean:stationaryDiff.reduce((s,v)=>s+v,0)/ar.length,
+   preShiftFalseAlarmMean:preShiftDiff.reduce((s,v)=>s+v,0)/ar.length,
+   confidenceIntervals:{
+    detection:bootstrapValues(detectionDiff,761001+i*101+j),
+    stationaryFalseAlarm:bootstrapValues(stationaryDiff,762001+i*101+j),
+    preShiftFalseAlarm:bootstrapValues(preShiftDiff,763001+i*101+j)
+   }
+  };
+ }
+}
 const report={schema:'m15.3.6g1c1d-v1',milestone:'M15.3.6G.1C.1D',design:{trainSeeds:TRAIN,validationSeeds:VALID,confirmationSeeds:CONFIRM,contexts:CONTEXTS,scenarios:SCENARIOS,horizon:H,models:MODELS,prototypesFitOnTrainingOnly:true,thresholdsSelectedOnValidationOnly:true,confirmationUsedForTuning:false,finalTest19501to19600Accessed:false,pairedConfirmationEpisodes:true},prototypeCount:Object.keys(protos).length,results,pairedCandidateDifferences:paired,selection:{rule:'Validation threshold must meet <=5% stationary and pre-shift episode false alarms independently in every context; otherwise minimise worst context false-alarm rate, then maximise adverse detection and minimise adverse delay. Confirmation is not used for selection.',promotableCandidates:MODELS.filter(m=>results[m].acceptance.promotionAllowed)},limitations:['Controlled synthetic categorical streams only; not real-world validity.','Adverse detection and delay exclude beneficial changes; beneficial detection and direction are reported separately.','Pre-shift false alarms count only alarms before the first adverse onset; post-onset alarms outside active recurring segments are reported separately.','Per-context false-alarm guards are evaluated independently; pooled rates cannot conceal a failing context.','Mechanism prototypes are learned from labelled synthetic training regimes; deployment would require defensible unsupervised or weakly supervised mechanism discovery.','The existing recurrence-memory candidate relaxes its threshold after its first alarm but does not yet retain a mechanism-specific memory; this remains a model limitation.','Bootstrap confidence intervals resample independent seed clusters, not dependent time steps.','No planner integration or production learning.'],plannerIntegration:false,finalTest19501to19600Accessed:false};mkdirSync(dirname(outputPath),{recursive:true});writeFileSync(outputPath,JSON.stringify(report,null,2)+'\n');return report;}
 if(process.argv[1]&&import.meta.url===new URL('file://'+resolve(process.argv[1])).href){const r=runG1C();console.log(JSON.stringify({results:Object.fromEntries(Object.entries(r.results).map(([k,v])=>[k,{threshold:v.validation.threshold,validationFeasible:v.validation.validationFeasible,confirmation:v.confirmation,acceptance:v.acceptance}])),promotable:r.selection.promotableCandidates},null,2));}
