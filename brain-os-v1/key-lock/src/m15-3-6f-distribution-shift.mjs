@@ -148,6 +148,7 @@ function tune(episodes, method, thresholds) {
 function adaptiveTrace(episode, detectorTime) {
   const counts = Object.fromEntries(OUTCOMES.map(o => [o, 0]));
   const predictions = [];
+  const recent = [];
   let fresh = 0, brierSum = 0, preConfidence = 1, postConfidence = null, recoveryTime = null;
   for (let t = 0; t < episode.outcomes.length; t++) {
     if (detectorTime >= 0 && t >= detectorTime) {
@@ -169,8 +170,10 @@ function adaptiveTrace(episode, detectorTime) {
       predictions.push({ t, probabilities: episode.baseline, confidence: 1 });
     }
     const outcome = episode.outcomes[t];
-    counts[outcome]++;
-    if (detectorTime >= 0 && t >= detectorTime) fresh++;
+    if (detectorTime >= 0 && t >= detectorTime) {
+      recent.push(outcome); counts[outcome]++; fresh++;
+      if (recent.length > WINDOW) counts[recent.shift()]--;
+    }
   }
   return { predictions, postDetectionBrier: predictions.filter(p => detectorTime >= 0 && p.t >= detectorTime).length
       ? predictions.filter(p => detectorTime >= 0 && p.t >= detectorTime).reduce((sum, p) => {
