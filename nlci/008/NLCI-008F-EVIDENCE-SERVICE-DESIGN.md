@@ -994,3 +994,100 @@ Added `nlci/008/NLCI-008F-THREAT-CONTROL-TEST-MATRIX.md`. It maps each material 
 Before implementation, an independent reviewer must verify the two machine-readable artifacts, approve the API examples and lifecycle semantics, inspect the threat/control/test matrix, and confirm the deployment ADRs for identity provider, KMS/key destruction, retention policy, media scanning, snapshot limits, audit anchoring and operational topology. Required security tests must then be implemented and executed with recorded evidence. Passing CI alone is insufficient.
 
 **Final F.5 disposition:** contract consistency corrections are recorded; the approval gate remains open. PR #246 MUST remain draft and unmerged. No implementation is authorized.
+
+---
+
+## 22. NLCI-008F.6 — Final independent architecture and security approval review
+
+**Reviewed revision:** NLCI-008F.5, commit `bfe2a9bd3dab0eadea2ffa6013ad23e49b14d605`.  
+**Review method:** Independent static review of the complete design document (sections 1–21), lifecycle contract JSON, threat/control/test matrix, PR file set and available CI evidence. No evidence-service runtime exists in this PR; no penetration test, cryptographic implementation test, deployment ADR or operational control was available for validation.  
+**Decision:** **CONDITIONAL REJECTION — DESIGN NOT APPROVED; IMPLEMENTATION NOT AUTHORIZED.**
+
+### 22.1 Positive findings
+
+1. BRAIN-OS remains the sole shared evidence authority; NLCI is a metadata-only consumer by default.
+2. Metadata and payload are separated logically, with independent capabilities and lifecycle state.
+3. The initial single-transaction metadata/audit-ledger/outbox topology is a materially safer constraint than an unspecified cross-database commit protocol.
+4. The design explicitly prohibits provisional plaintext release and requires fresh authorization for payload release.
+5. The threat matrix identifies meaningful threat classes and correctly marks all verification work as planned, not passed.
+6. The PR remains design-only and does not change BRAIN-OS runtime or milestones.
+
+These are sound architectural directions, but they do not cure the blocking inconsistencies below.
+
+### 22.2 Blocking findings
+
+#### F6-01 — High: The lifecycle specification remains internally contradictory
+
+Section 4 and the new JSON artifact define two distinct state machines: evidence states (`pending`, `active`, `restricted`, `pending_deletion`, `failed`, `deleted_tombstone`) and payload states. However, section 17.4 still defines the older combined lifecycle (`pending_upload`, `payload_verified`, `active`, `metadata_only`, etc.) and its creation protocol.
+
+More critically, section 17.4 step 6 transitions the record to `active`, while step 7 emits audit/outbox completion. That ordering conflicts with the F.5 invariant that activation and mandatory audit acceptance commit atomically and that no active record exists before durable audit acceptance. Section 17.4 also says `payload_verified` is an evidence lifecycle state, while the canonical JSON uses `verified_quarantined` as a payload state and `available` as the payload-ready state.
+
+**Required correction:** rewrite section 17.4 to use only the canonical evidence and payload state machines, replace its creation/recovery sequence with the F.5 transactional ordering, and remove all obsolete state names and post-activation audit ordering. Search the entire document for obsolete lifecycle terminology and reconcile every normative occurrence.
+
+**Acceptance:** a document-wide lifecycle vocabulary check finds no conflicting state model; every activation path proves that mandatory audit is durably committed in the same transaction before active visibility.
+
+#### F6-02 — High: The purported machine-readable lifecycle contract is not a JSON Schema
+
+The JSON file declares `$schema: https://json-schema.org/draft/2020-12/schema`, but its top-level structure is a descriptive contract object with `evidence`, `payload` and `globalInvariants`. It does not define a Draft 2020-12 schema using the standard schema keywords needed to validate a lifecycle record or transition instance (for example, `$defs`, `type`, `properties`, `required`, `$ref`, `enum` and `additionalProperties`). A standards-compliant validator would interpret the current document as a schema with no meaningful constraints, not validate the described contract as intended.
+
+**Required correction:** either rename and document this as a versioned lifecycle manifest (remove the misleading `$schema` claim and define a separate JSON Schema for evidence/payload records and transition commands), or make it a genuine Draft 2020-12 schema. Provide separate machine-checkable schemas for the lifecycle manifest/transition instances and the metadata/payload API objects as appropriate.
+
+**Acceptance:** run a standards-compliant JSON Schema validator against valid and invalid fixtures; demonstrate rejection of unknown states, unlisted transitions, invalid payload-mode combinations, and malformed lifecycle records. Structural JSON parsing alone is insufficient.
+
+#### F6-03 — High: The canonical artifact does not contain the API/error contract it is said to define
+
+Section 5 states that the complete v1.0 error enum is defined in the machine-readable contract. The JSON artifact has no error-code definitions, API result envelope schema, metadata response schema, cursor schema or method-level response definitions. This leaves the API contract partly prose-only and means the claim of one complete machine-readable v1.0 contract is inaccurate.
+
+**Required correction:** add machine-readable definitions for the success/error envelope, canonical error enum, metadata-only response shapes, list-page/cursor shapes and method-specific result constraints, or explicitly split these into separately versioned schemas and correct all references in section 5.
+
+**Acceptance:** schema fixtures cover every public metadata method, all canonical errors, empty-list success, non-disclosing not-found, stale cursor and forbidden payload diagnostics for NLCI.
+
+#### F6-04 — High: Payload lifecycle transitions do not consistently require durable audit acceptance
+
+The JSON includes an `auditEvent` field for each transition, but multiple payload transitions omit a mandatory audit-commit precondition, including ciphertext staging, verification, purge requests, cleanup, crypto-erasure and purge completion. The global invariant only explicitly prohibits active evidence without atomic mandatory audit commit. This does not enforce the wider audit requirements in sections 17.5, 19.7 and 21.4 for security-sensitive lifecycle changes.
+
+**Required correction:** define which transitions are auditable and require durable local audit-ledger acceptance for each such transition. For the initial SQLite topology, specify the atomic transaction boundary for metadata/payload lifecycle state, audit event and chain-head update; for external ciphertext operations, specify the durable intent/outbox/reconciliation protocol and ensure no externally visible state claims success before the required audit transaction commits.
+
+**Acceptance:** machine-readable transition validation and fault-injection tests prove that every auditable transition is rejected or remains non-visible when mandatory audit persistence fails; retries do not duplicate lifecycle events.
+
+#### F6-05 — Medium: F.5 contract closure claims exceed the artifacts currently delivered
+
+Section 21 says the machine-readable artifact defines transition actor/capability, audit event, preconditions, side effects, retry behavior and the single v1.0 authority. The artifact does contain many of these transition fields, but it does not yet encode the full API/error contract, and its audit-commit preconditions are incomplete. Section 21.6 correctly says independent validation is still required, but the overall F.5 closure language should not imply that the complete contract is already machine-validated.
+
+**Required correction:** after resolving F6-01 through F6-04, narrow the F.5 completion statement to distinguish a parsed descriptive manifest from validated JSON Schemas and executable transition conformance.
+
+**Acceptance:** documentation, JSON schemas, examples and test fixtures use the same terminology and clearly state what has been validated versus what remains planned.
+
+### 22.3 Verification and CI evidence
+
+- The lifecycle JSON parses as JSON and contains 10 evidence transitions and 14 payload transitions. This is a structural inspection only, not JSON Schema validation or runtime transition testing.
+- The threat/control/test matrix contains 15 threat rows and explicitly labels tests and operational evidence as planned, not run.
+- NLCI-008B Shared Contracts, NLCI-008D Observation Contract and NLCI-008E Read-only Knowledge Adapter workflows passed on the reviewed head.
+- BRAIN-OS CI shared-core/active-milestone validation job passed. The integrated Key-Lock MVP validation job was still in progress at review time; the overall BRAIN-OS CI workflow was therefore not yet complete.
+- No evidence-service security tests, penetration tests, cryptographic implementation tests, deployment ADRs or operational drills were run or represented as passed.
+
+### 22.4 Required next milestone
+
+**NLCI-008F.7 — Lifecycle/API Contract Reconciliation and Machine-Validation Closure**
+
+F.7 must:
+1. Resolve F6-01 through F6-05.
+2. Reconcile section 17.4 and every normative lifecycle reference with the canonical two-state-machine model.
+3. Deliver genuine JSON Schemas or explicitly named versioned manifests plus schemas, with validator-backed positive and negative fixtures.
+4. Define machine-readable API/error/cursor contracts and align section 5.
+5. Require durable audit acceptance for all auditable lifecycle transitions and define staged-payload reconciliation.
+6. Run focused contract/schema/transition tests and report exact results without implying runtime security validation.
+
+F.7 remains design/specification work only. It does not authorize implementation, migration, payload storage, NLCI-007 merge, payload access, or BRAIN-OS changes.
+
+### 22.5 Final disposition and guardrails
+
+- Architecture direction: **acceptable in principle**.
+- NLCI-008F design approval: **not granted; conditional rejection**.
+- Runtime implementation approval: **not granted**.
+- PR #246 must remain draft and unmerged.
+- No evidence-service runtime, schema migration, payload storage/data movement, NLCI-007 merge or payload access is authorized.
+- No BRAIN-OS milestone or runtime changes are authorized.
+- Passing regression CI does not override the contract and security blockers above.
+
+**Final decision: NOT APPROVED. Proceed only with NLCI-008F.7 corrective design work, then repeat independent review.**
