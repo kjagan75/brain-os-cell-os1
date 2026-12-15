@@ -1,0 +1,44 @@
+name: NLCI-008B Shared Contracts
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "nlci/008/**"
+      - "nlci/006/**"
+      - "nlci/005/**"
+      - "nlci/004/**"
+      - "nlci/003/**"
+      - "nlci/002/**"
+      - "nlci/001/**"
+      - ".github/workflows/nlci-008b.yml"
+  push:
+    branches:
+      - "nlci-008b-shared-contracts"
+    paths:
+      - "nlci/008/**"
+      - "nlci/006/**"
+      - "nlci/005/**"
+      - "nlci/004/**"
+      - "nlci/003/**"
+      - "nlci/002/**"
+      - "nlci/001/**"
+      - ".github/workflows/nlci-008b.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backward-compatibility:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Run existing NLCI-001 through NLCI-006 regression
+        run: node --test nlci/001/test/*.test.mjs nlci/002/test/*.test.mjs nlci/003/test/*.test.mjs nlci/004/test/*.test.mjs nlci/005/test/*.test.mjs nlci/006/test/*.test.mjs
