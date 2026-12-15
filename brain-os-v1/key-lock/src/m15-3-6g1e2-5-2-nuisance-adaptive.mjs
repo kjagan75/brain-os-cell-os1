@@ -189,3 +189,72 @@ function run(){
 export function runNuisanceAdaptiveExperiment(){return run();}
 export function writeNuisanceAdaptiveReport(path=resolve('artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json')){const r=run();mkdirSync(dirname(path),{recursive:true});writeFileSync(path,JSON.stringify(r,null,2)+'\n');return r;}
 if(process.argv[1]&&import.meta.url===new URL('file://'+resolve(process.argv[1])).href){const r=writeNuisanceAdaptiveReport();console.log(JSON.stringify({schema:r.schema,calibration:r.calibration.length,stationary:r.stationaryConfirmation.length,events:r.eventConfirmation.length,blind:r.blindChallenge.length},null,2));}
+
+
+// ABL-01: comparator-only diagnostic. It reuses the frozen calibration and
+// confirmation seeds and the unchanged fixed-nominal score stream.
+function firstAlarmWithComparator(scores,threshold,comparator){
+ const i=scores.findIndex(x=>comparator==='gte'?x>=threshold:x>threshold);
+ return i<0?null:i;
+}
+function findAlarmsWithComparator(scores,threshold,comparator,cooldown=3){
+ const out=[];
+ for(let i=0;i<scores.length;i++){
+  const hit=comparator==='gte'?scores[i]>=threshold:scores[i]>threshold;
+  if(hit){out.push(i);i+=cooldown;}
+ }
+ return out;
+}
+export function runFixedThresholdTieAblation(frozenReport){
+ if(frozenReport?.schema!==DESIGN.schema)throw Error('ABL-01 requires the frozen 2.5.2F report');
+ if(frozenReport.design?.reservedFinalTestSeedsAccessed!==false)throw Error('reserved final-test seed invariant');
+ if(frozenReport.design?.calibrationSeeds?.join(',')!==DESIGN.calibrationSeeds.join(','))throw Error('calibration seed partition mismatch');
+ if(frozenReport.design?.confirmationSeeds?.join(',')!==DESIGN.confirmationSeeds.join(','))throw Error('confirmation seed partition mismatch');
+ const calibration=[],stationary=[],events=[],support=[];
+ for(const ctx of DESIGN.contexts){
+  const baseP=base(ctx),scoreSupport=[0,...baseP.map(p=>-Math.log(Math.max(.005,p))/4)].sort((a,b)=>a-b);
+  const uniqueSupport=[...new Set(scoreSupport)];
+  const maxSupport=Math.max(...uniqueSupport);
+  for(const category of C){
+   const index=C.indexOf(category),score=-Math.log(Math.max(.005,baseP[index]))/4;
+   support.push({context:ctx,category,probability:baseP[index],score,equalsThreshold:false});
+  }
+  for(const method of ['fixed-nominal-control']){
+   const maxima=[];
+   for(const seed of DESIGN.calibrationSeeds){
+    let seedMaximum=0;
+    for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
+     seedMaximum=Math.max(seedMaximum,max(scoreObservationStream(sample(seed,ctx,'stationary',nuisance),method,ctx)));
+    }
+    maxima.push(seedMaximum);
+   }
+   const threshold=quantile(maxima,.95);
+   const frozen=frozenReport.calibration.find(x=>x.context===ctx&&x.method===method);
+   if(!frozen||Math.abs(frozen.threshold-threshold)>1e-12)throw Error('ABL-01 threshold does not match frozen calibration for '+ctx);
+   const equalitySupport=uniqueSupport.filter(x=>Math.abs(x-threshold)<=1e-12);
+   const greaterSupport=uniqueSupport.filter(x=>x>threshold);
+   calibration.push({context:ctx,method,threshold,frozenThreshold:frozen.threshold,calibrationSeedClusters:maxima.length,scoreSupport:uniqueSupport,maximumPossibleScore:maxSupport,thresholdEqualsMaximumSupport:Math.abs(threshold-maxSupport)<=1e-12,equalitySupportCount:equalitySupport.length,strictlyAboveThresholdSupportCount:greaterSupport.length,thresholdRule:'unchanged pooled stationary maximum-score 95th percentile'});
+   for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
+    const perSeed=DESIGN.confirmationSeeds.map(seed=>{
+     const scores=scoreObservationStream(sample(seed,ctx,'stationary',nuisance),method,ctx);
+     const ge=firstAlarmWithComparator(scores,threshold,'gte'),gt=firstAlarmWithComparator(scores,threshold,'gt');
+     return{ge:ge===null?0:1,gt:gt===null?0:1,equalityOnly:ge!==null&&gt===null?1:0,maxEquals:scores.some(x=>Math.abs(x-threshold)<=1e-12)?1:0};
+    });
+    const ge=perSeed.map(x=>x.ge),gt=perSeed.map(x=>x.gt),diff=perSeed.map(x=>x.ge-x.gt);
+    stationary.push({context:ctx,method,nuisance,trajectories:perSeed.length,greaterOrEqual:{falseAlarm:bootstrap(ge)},strictGreater:{falseAlarm:bootstrap(gt)},pairedDifference:{estimate:mean(diff),interval:bootstrap(diff)},equalityOnlyTrajectoryCount:perSeed.reduce((s,x)=>s+x.equalityOnly,0),trajectoriesWithThresholdScore:perSeed.reduce((s,x)=>s+x.maxEquals,0)});
+   }
+   for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift'])for(const regime of DESIGN.regimes){
+    const eps=episodes(regime);
+    const perSeed=DESIGN.confirmationSeeds.map(seed=>{
+     const scores=scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx);
+     const ge=findAlarmsWithComparator(scores,threshold,'gte'),gt=findAlarmsWithComparator(scores,threshold,'gt');
+     const metric=alarms=>{const hits=eps.map(([start,end])=>alarms.some(a=>a>=start&&a<end)?1:0);const delays=restrictedEpisodeDelays(alarms,eps);return{recall:hits.reduce((a,b)=>a+b,0)/hits.length,delay:delays.reduce((a,b)=>a+b,0)/delays.length,pre:alarms.some(a=>a<eps[0][0])?1:0};};
+     return{ge:metric(ge),gt:metric(gt)};
+    });
+    const geRecall=perSeed.map(x=>x.ge.recall),gtRecall=perSeed.map(x=>x.gt.recall),geDelay=perSeed.map(x=>x.ge.delay),gtDelay=perSeed.map(x=>x.gt.delay),gePre=perSeed.map(x=>x.ge.pre),gtPre=perSeed.map(x=>x.gt.pre);
+    events.push({context:ctx,method,nuisance,regime,trajectories:perSeed.length,greaterOrEqual:{recall:bootstrap(geRecall),restrictedMeanDelay:bootstrap(geDelay),preOnsetFalseAlarm:preOnsetSummary(gePre)},strictGreater:{recall:bootstrap(gtRecall),restrictedMeanDelay:bootstrap(gtDelay),preOnsetFalseAlarm:preOnsetSummary(gtPre)},pairedRecallDifference:{estimate:mean(geRecall.map((x,i)=>x-gtRecall[i])),interval:bootstrap(geRecall.map((x,i)=>x-gtRecall[i]))}});
+   }
+  }
+ }
+ return{schema:'m15.3.6g1e2-5-4-abl01-v1',milestone:'M15.3.6G.1E.2.5.4',experiment:'ABL-01 fixed threshold tie ablation',sourceReportSchema:frozenReport.schema,method:'fixed-nominal-control',calibrationSeeds:128,confirmationSeeds:64,blindSeedsAccessed:false,reservedFinalTestSeedsAccessed:false,thresholdsChanged:false,scoreFunctionChanged:false,observationsPaired:true,comparatorConditions:['score >= frozen threshold','score > frozen threshold'],calibration,scoreSupport:support,stationary,events,conclusion:{thresholdAtMaximumSupport:calibration.every(x=>x.thresholdEqualsMaximumSupport),anyScoreSupportAboveThreshold:calibration.some(x=>x.strictlyAboveThresholdSupportCount>0),strictGreaterEliminatesAllFixedDetectorAlarms:stationary.every(x=>x.strictGreater.falseAlarm.estimate===0)&&events.every(x=>x.strictGreater.recall.estimate===0),causalInterpretation:'Comparator equality contribution is identified by paired outcomes. If the threshold is the maximum attainable score, strict > removes all alarms but also all detections; therefore comparator replacement alone is not a valid correction.',promotionAuthorized:false},limitations:['Only the fixed nominal method is evaluated.','This is a deterministic synthetic diagnostic, not real-world validation.','No thresholds, seeds, observations, score functions or detector state updates are changed.','Paired bootstrap intervals are marginal and not simultaneous across strata.']};
+}
