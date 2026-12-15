@@ -24,8 +24,8 @@ test('adaptive experiment reports cluster intervals and keeps blind challenge se
  const r=runNuisanceAdaptiveExperiment();
  assert.equal(r.calibration.length,20);
  assert.ok(r.calibration.every(x=>x.pooledSeedClusters===128&&x.nuisanceFamiliesPooled===6));
- assert.equal(r.stationaryConfirmation.length,4*4*6);
- assert.equal(r.pooledStationaryConfirmation.length,4*4);
+ assert.equal(r.stationaryConfirmation.length,4*5*6);
+ assert.equal(r.pooledStationaryConfirmation.length,4*5);
  assert.equal(r.eventConfirmation.length,4*4*6*5);
  assert.equal(r.blindChallenge.length,4*5*4*5);
  assert.equal(r.blindStationaryConfirmation.length,4*5*4);
