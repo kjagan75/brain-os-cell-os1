@@ -29,7 +29,8 @@ Maximum payload size: 1 MiB of UTF-8 bytes. The store rejects duplicate evidence
 - `listEvidenceContent()` returns immutable records in deterministic binary evidence-ID order, verifying hashes.
 - `contentCount` reports stored payload count.
 - `close()` closes the database; later operations fail explicitly.
-- Store can share the database path with NLCI-006; it owns a separate table and does not change NLCI-006 schema version or files.
+- Store must share the same database path as NLCI-006; it owns a separate table with a foreign key to `nlci_evidence(id)` and does not change NLCI-006 schema version or files.
+- `addEvidenceContent` requires an existing metadata record and requires the payload `sourceRef` to exactly match that record's declared `sourceRef`.
 
 ## Safety and epistemic boundaries
 
@@ -45,6 +46,7 @@ Maximum payload size: 1 MiB of UTF-8 bytes. The store rejects duplicate evidence
 - Persist across close/reopen, reject duplicate IDs and invalid metadata.
 - Enforce the 1 MiB payload limit.
 - Verify content hash on every read and fail closed on corruption.
+- Enforce the NLCI-006 metadata foreign key and exact provenance-reference match.
 - Demonstrate a payload linked to an NLCI-006 metadata record using the same SQLite database.
 - Full NLCI-001 through NLCI-007 regression on Node.js 22, 24 and 26.
 
