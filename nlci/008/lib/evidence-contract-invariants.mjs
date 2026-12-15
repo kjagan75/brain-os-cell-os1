@@ -4,6 +4,8 @@
  * perform persistence, or replace transactional enforcement in the service.
  */
 const REQUIRED_AUDIT_PRECONDITION = "mandatory_audit_transaction_commits";
+const HOLD_RECHECK_PRECONDITION = "legal_hold_rechecked_against_expected_evidence_revision_inside_same_sqlite_write_transaction";
+const PURGE_COMPLETION_TARGETS = new Set(["crypto_erased", "purged"]);
 
 function fail(message) {
   return { valid: false, errors: [message] };
@@ -59,50 +61,114 @@ export function validateLifecycleManifest(manifest) {
       if (!Array.isArray(edge.preconditions) || !edge.preconditions.includes(REQUIRED_AUDIT_PRECONDITION)) {
         errors.push(`${resourceType} transition[${index}] lacks mandatory audit precondition`);
       }
+      const completesPurge = resourceType === "payload" && PURGE_COMPLETION_TARGETS.has(edge.to) ||
+        resourceType === "evidence" && edge.to === "deleted_tombstone";
+      if (completesPurge && (!edge.preconditions.includes("legal_hold_inactive") ||
+          !edge.preconditions.includes(HOLD_RECHECK_PRECONDITION))) {
+        errors.push(`${resourceType} transition[${index}] completes purge without transactional legal-hold recheck`);
+      }
     }
   }
 
   return { valid: errors.length === 0, errors };
 }
 
+const PAIR_COMPATIBILITY_V1 = Object.freeze({
+  pending: Object.freeze(["staged", "encrypted_unverified", "verified_quarantined"]),
+  active: Object.freeze(["available"]),
+  restricted: Object.freeze(["restricted", "purge_pending", "crypto_erased", "purged"]),
+  pending_deletion: Object.freeze(["purge_pending", "crypto_erased", "purged"]),
+  failed: Object.freeze(["failed", "purge_pending", "purged"]),
+  deleted_tombstone: Object.freeze(["purged"])
+});
+
 /**
- * Validates a metadata/payload pair. Pass null for a payload resource that
- * does not exist. A metadata-only record may have no payload or a not_present
- * placeholder, but can never be linked to an available payload.
+ * Builds a pair validator from the canonical, already schema-validated manifest.
+ * Fail closed when any manifest state lacks an explicit compatibility rule.
  */
-export function validateEvidencePayloadPair(evidence, payload = null) {
-  const errors = [];
-  if (!evidence || typeof evidence !== "object") return fail("evidence metadata must be an object");
-  const evidenceStates = new Set(["pending", "active", "restricted", "pending_deletion", "failed", "deleted_tombstone"]);
-  const payloadStates = new Set(["not_present", "staged", "encrypted_unverified", "verified_quarantined", "available", "failed", "purge_pending", "crypto_erased", "purged"]);
-  if (!evidenceStates.has(evidence.lifecycleState)) errors.push("unknown evidence lifecycleState");
-  if (!["required", "metadata_only"].includes(evidence.payloadMode)) errors.push("unknown payloadMode");
-
-  if (evidence.payloadMode === "metadata_only") {
-    if (evidence.payloadRef !== undefined) errors.push("metadata_only evidence must not have payloadRef");
-    if (payload && payload.payloadState !== "not_present") errors.push("metadata_only evidence cannot be associated with a payload other than not_present");
-    if (payload && payload.evidenceId !== evidence.evidenceId) errors.push("payload evidenceId does not match evidenceId");
-    if (payload && payload.ownerScopeId !== evidence.ownerScopeId) errors.push("payload ownerScopeId does not match evidence ownerScopeId");
-    return { valid: errors.length === 0, errors };
+export function createEvidencePayloadPairValidator(manifest) {
+  const graph = validateLifecycleManifest(manifest);
+  if (!graph.valid) throw new TypeError("invalid lifecycle manifest: " + graph.errors.join("; "));
+  const evidenceStates = new Set(manifest.evidence.states);
+  const payloadStates = new Set(manifest.payload.states);
+  const compatibilityKeys = new Set(Object.keys(PAIR_COMPATIBILITY_V1));
+  if (evidenceStates.size !== compatibilityKeys.size ||
+      [...evidenceStates].some(state => !compatibilityKeys.has(state))) {
+    throw new TypeError("every manifest evidence state must have an explicit pair-compatibility rule");
   }
+  const explicitlyHandledPayloadStates = new Set(["not_present", ...Object.values(PAIR_COMPATIBILITY_V1).flat()]);
+  if (payloadStates.size !== explicitlyHandledPayloadStates.size ||
+      [...payloadStates].some(state => !explicitlyHandledPayloadStates.has(state))) {
+    throw new TypeError("every manifest payload state must have an explicit pair-compatibility rule");
+  }
+  const compatible = new Map(Object.entries(PAIR_COMPATIBILITY_V1).map(
+    ([state, allowed]) => [state, new Set(allowed)]
+  ));
 
-  if (!payload) return fail("required-payload evidence must have a payload record");
-  if (!payloadStates.has(payload.payloadState)) errors.push("unknown payloadState");
-  if (payload.evidenceId !== evidence.evidenceId) errors.push("payload evidenceId does not match evidenceId");
-  if (payload.ownerScopeId !== evidence.ownerScopeId) errors.push("payload ownerScopeId does not match evidence ownerScopeId");
-  if (!evidence.payloadRef || payload.payloadId !== evidence.payloadRef) errors.push("payloadId does not match evidence payloadRef");
+  return function validatePair(evidence, payload = null) {
+    const errors = [];
+    if (!evidence || typeof evidence !== "object") return fail("evidence metadata must be an object");
+    if (!evidenceStates.has(evidence.lifecycleState)) errors.push("unknown evidence lifecycleState");
+    if (!["required", "metadata_only"].includes(evidence.payloadMode)) errors.push("unknown payloadMode");
+    const holdActive = evidence.legalHold?.active === true;
+    if (holdActive && evidence.lifecycleState === "deleted_tombstone") {
+      errors.push("active legal hold blocks evidence tombstoning");
+    }
 
-  const compatible = {
-    pending: new Set(["staged", "encrypted_unverified", "verified_quarantined"]),
-    active: new Set(["available"]),
-    restricted: new Set(["restricted", "purge_pending", "crypto_erased", "purged"]),
-    pending_deletion: new Set(["purge_pending", "crypto_erased", "purged"]),
-    failed: new Set(["failed", "purge_pending", "purged"]),
-    deleted_tombstone: new Set(["purged"])
+    if (evidence.payloadMode === "metadata_only") {
+      if (evidence.payloadRef !== undefined) errors.push("metadata_only evidence must not have payloadRef");
+      if (payload && payload.payloadState !== "not_present") errors.push("metadata_only evidence cannot be associated with a payload other than not_present");
+      if (payload && payload.evidenceId !== evidence.evidenceId) errors.push("payload evidenceId does not match evidenceId");
+      if (payload && payload.ownerScopeId !== evidence.ownerScopeId) errors.push("payload ownerScopeId does not match evidence ownerScopeId");
+      if (payload && holdActive && PURGE_COMPLETION_TARGETS.has(payload.payloadState)) {
+        errors.push("active legal hold blocks payload purge completion");
+      }
+      return { valid: errors.length === 0, errors };
+    }
+
+    if (!payload) return fail("required-payload evidence must have a payload record");
+    if (!payloadStates.has(payload.payloadState)) errors.push("unknown payloadState");
+    if (payload.evidenceId !== evidence.evidenceId) errors.push("payload evidenceId does not match evidenceId");
+    if (payload.ownerScopeId !== evidence.ownerScopeId) errors.push("payload ownerScopeId does not match evidence ownerScopeId");
+    if (!evidence.payloadRef || payload.payloadId !== evidence.payloadRef) errors.push("payloadId does not match evidence payloadRef");
+    if (holdActive && PURGE_COMPLETION_TARGETS.has(payload.payloadState)) {
+      errors.push("active legal hold blocks payload crypto-erasure and purge completion");
+    }
+    const allowed = compatible.get(evidence.lifecycleState);
+    if (allowed && payloadStates.has(payload.payloadState) && !allowed.has(payload.payloadState)) {
+      errors.push(`incompatible lifecycle pair: evidence=${evidence.lifecycleState}, payload=${payload.payloadState}`);
+    }
+    return { valid: errors.length === 0, errors };
   };
-  if (evidenceStates.has(evidence.lifecycleState) && payloadStates.has(payload.payloadState) &&
-      !compatible[evidence.lifecycleState].has(payload.payloadState)) {
-    errors.push(`incompatible lifecycle pair: evidence=${evidence.lifecycleState}, payload=${payload.payloadState}`);
+}
+
+/**
+ * Validates a destructive transition against a fresh evidence snapshot.
+ * The service must perform the revision comparison, hold recheck, transition,
+ * audit acceptance and lifecycle write in one SQLite write transaction.
+ */
+export function validateEvidenceLifecycleTransition({
+  manifest, resourceType, from, to, evidence, payload = null, expectedEvidenceRevision
+}) {
+  const errors = [];
+  const machine = manifest?.[resourceType];
+  const edge = machine?.transitions?.find(item => item.from === from && item.to === to);
+  if (!edge) return fail(`unlisted ${resourceType} transition ${from} -> ${to}`);
+  if (!edge.preconditions?.includes(REQUIRED_AUDIT_PRECONDITION)) errors.push("transition lacks mandatory audit commit");
+  const completesPurge = resourceType === "payload" && PURGE_COMPLETION_TARGETS.has(to) ||
+    resourceType === "evidence" && to === "deleted_tombstone";
+  if (completesPurge) {
+    if (!evidence || typeof evidence !== "object") errors.push("purge completion requires current evidence snapshot");
+    else {
+      if (evidence.legalHold?.active !== false) errors.push("purge completion requires legal hold to be explicitly inactive");
+      if (!expectedEvidenceRevision || expectedEvidenceRevision !== evidence.revision) {
+        errors.push("evidence revision changed or was not supplied; re-read and retry purge transition");
+      }
+    }
+  }
+  if (resourceType === "evidence" && to === "deleted_tombstone" && evidence?.payloadMode === "required" &&
+      payload?.payloadState !== "purged") {
+    errors.push("evidence tombstone requires required payload to be purged");
   }
   return { valid: errors.length === 0, errors };
 }
