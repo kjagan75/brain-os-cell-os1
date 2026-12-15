@@ -78,6 +78,7 @@ export function scoreObservationStream(seq,method,ctx){
 const max=a=>Math.max(...a);
 const quantile=(a,q)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.ceil(q*s.length)-1)];};
 const alarm=(scores,threshold)=>{const i=scores.findIndex(x=>x>=threshold);return i<0?null:i;};
+function findAlarms(scores,threshold,cooldown=3){const out=[];for(let i=0;i<scores.length;i++){if(scores[i]>=threshold){out.push(i);i+=cooldown;}}return out;}
 function bootstrap(values,seed=DESIGN.bootstrapSeed){
  const r=rng(seed),n=values.length,means=[];
  for(let b=0;b<DESIGN.bootstrapReplicates;b++){let s=0;for(let i=0;i<n;i++)s+=values[Math.floor(r()*n)];means.push(s/n);}
@@ -100,17 +101,17 @@ function run(){
    stationary.push({context:ctx,method,nuisance,clusterBootstrap:bootstrap(outcomes)});
    for(const regime of DESIGN.regimes){
     const perSeed=DESIGN.confirmationSeeds.map(seed=>{
-     const a=alarm(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);
-     const eps=episodes(regime);const hits=eps.map(([start,end])=>a!==null&&a>=start&&a<end?1:0);
-     const delays=eps.map(([start,end],i)=>hits[i]?a-start:null).filter(x=>x!==null);
-     return{recall:hits.reduce((x,y)=>x+y,0)/hits.length,delay:delays.length?delays.reduce((x,y)=>x+y,0)/delays.length:null,preAlarm:a!==null&&a<eps[0][0]?1:0};
+     const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);
+     const eps=episodes(regime);const hits=eps.map(([start,end])=>alarms.some(a=>a>=start&&a<end)?1:0);
+     const delays=eps.map(([start,end],i)=>{const a=alarms.find(x=>x>=start&&x<end);return a===undefined?null:a-start;}).filter(x=>x!==null);
+     return{recall:hits.reduce((x,y)=>x+y,0)/hits.length,delay:delays.length?delays.reduce((x,y)=>x+y,0)/delays.length:null,preAlarm:alarms.some(a=>a<eps[0][0])?1:0};
     });
     events.push({context:ctx,method,nuisance,regime,recall:bootstrap(perSeed.map(x=>x.recall)),delay:bootstrap(perSeed.map(x=>x.delay??DESIGN.horizon)),preOnsetFalseAlarm:bootstrap(perSeed.map(x=>x.preAlarm))});
    }
   }
   for(const nuisance of ['compoundBlind','autocorrelation','drift']){
    for(const regime of DESIGN.regimes){
-    const vals=DESIGN.blindSeeds.map(seed=>{const a=alarm(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);const eps=episodes(regime);return eps.map(([st,en])=>a!==null&&a>=st&&a<en?1:0).reduce((x,y)=>x+y,0)/eps.length;});
+    const vals=DESIGN.blindSeeds.map(seed=>{const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);const eps=episodes(regime);return eps.map(([st,en])=>alarms.some(a=>a>=st&&a<en)?1:0).reduce((x,y)=>x+y,0)/eps.length;});
     blind.push({context:ctx,method,blindNuisance:nuisance,regime,recall:bootstrap(vals)});
    }
   }
