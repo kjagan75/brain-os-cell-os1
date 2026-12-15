@@ -31,6 +31,7 @@
     "demo:m15.3.6g1e": "node src/m15-3-6g1e-root-cause-redesign.mjs",
     "demo:m15.3.6g1e2": "node src/m15-3-6g1e2-observability.mjs",
     "demo:m15.3.6g1e2.4": "node src/m15-3-6g1e2-4-robustness-experiments.mjs",
-    "demo:m15.3.6g1e2.5": "node src/m15-3-6g1e2-5-false-alarm-calibration.mjs"
+    "demo:m15.3.6g1e2.5": "node src/m15-3-6g1e2-5-false-alarm-calibration.mjs",
+    "demo:m15.3.6g1e2.5.1": "node src/m15-3-6g1e2-5-1-root-cause-analysis.mjs"
   }
 }
