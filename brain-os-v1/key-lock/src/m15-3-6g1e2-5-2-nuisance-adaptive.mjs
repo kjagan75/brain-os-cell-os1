@@ -96,11 +96,11 @@ function run(){
   }
   const threshold=quantile(maxima,.95);calibration.push({context:ctx,method,threshold,pooledTrajectories:maxima.length,conditionLabelsUsedForThreshold:false});
   for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
-   const outcomes=DESIGN.confirmationSeeds.map(seed=>alarm(scoreStream(sample(seed,ctx,'stationary',nuisance),method,ctx),threshold)!==null?1:0);
+   const outcomes=DESIGN.confirmationSeeds.map(seed=>alarm(scoreObservationStream(sample(seed,ctx,'stationary',nuisance),method,ctx),threshold)!==null?1:0);
    stationary.push({context:ctx,method,nuisance,clusterBootstrap:bootstrap(outcomes)});
    for(const regime of DESIGN.regimes){
     const perSeed=DESIGN.confirmationSeeds.map(seed=>{
-     const a=alarm(scoreStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);
+     const a=alarm(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);
      const eps=episodes(regime);const hits=eps.map(([start,end])=>a!==null&&a>=start&&a<end?1:0);
      const delays=eps.map(([start,end],i)=>hits[i]?a-start:null).filter(x=>x!==null);
      return{recall:hits.reduce((x,y)=>x+y,0)/hits.length,delay:delays.length?delays.reduce((x,y)=>x+y,0)/delays.length:null,preAlarm:a!==null&&a<eps[0][0]?1:0};
@@ -110,7 +110,7 @@ function run(){
   }
   for(const nuisance of ['compoundBlind','autocorrelation','drift']){
    for(const regime of DESIGN.regimes){
-    const vals=DESIGN.blindSeeds.map(seed=>{const a=alarm(scoreStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);const eps=episodes(regime);return eps.map(([st,en])=>a!==null&&a>=st&&a<en?1:0).reduce((x,y)=>x+y,0)/eps.length;});
+    const vals=DESIGN.blindSeeds.map(seed=>{const a=alarm(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);const eps=episodes(regime);return eps.map(([st,en])=>a!==null&&a>=st&&a<en?1:0).reduce((x,y)=>x+y,0)/eps.length;});
     blind.push({context:ctx,method,blindNuisance:nuisance,regime,recall:bootstrap(vals)});
    }
   }
