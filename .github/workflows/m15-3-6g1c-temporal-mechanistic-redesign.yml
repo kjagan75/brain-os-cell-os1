@@ -1,0 +1,42 @@
+name: M15.3.6G.1C Temporal Mechanistic Redesign
+on:
+  pull_request:
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6g1c-temporal-mechanistic-redesign.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6g1c-temporal-mechanistic-redesign.test.mjs"
+      - "brain-os-v1/key-lock/package.json"
+      - "brain-os-v1/key-lock/M15.3.6G.1C-SPEC.md"
+      - ".github/workflows/m15-3-6g1c-temporal-mechanistic-redesign.yml"
+  push:
+    branches: [m15-3-6g1c-temporal-mechanistic-redesign]
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6g1c-temporal-mechanistic-redesign.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6g1c-temporal-mechanistic-redesign.test.mjs"
+      - "brain-os-v1/key-lock/package.json"
+      - "brain-os-v1/key-lock/M15.3.6G.1C-SPEC.md"
+      - ".github/workflows/m15-3-6g1c-temporal-mechanistic-redesign.yml"
+permissions:
+  contents: read
+jobs:
+  g1c-experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run G.1C experiment
+        run: npm run demo:m15.3.6g1c --prefix brain-os-v1/key-lock
+      - name: Run focused G.1C tests
+        working-directory: brain-os-v1/key-lock
+        run: node --test test/m15-3-6g1c-temporal-mechanistic-redesign.test.mjs
+      - name: Run full Key-Lock suite
+        run: npm test --prefix brain-os-v1/key-lock
+      - name: Upload G.1C report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-3-6g1c-report
+          path: brain-os-v1/key-lock/artifacts/m15-3-6g1c-report.json
+          if-no-files-found: error
+          retention-days: 30
