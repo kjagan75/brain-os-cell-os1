@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brain-os.example/schemas/nlci-observation-1.0.schema.json",
+  "title": "BRAIN-OS Shared Observation Contract",
+  "description": "Modality-neutral observation envelope. Describes source observations only; it does not assert semantic interpretation or validated knowledge.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractVersion",
+    "recordType",
+    "observationId",
+    "observedAt",
+    "receivedAt",
+    "source",
+    "provenance",
+    "content"
+  ],
+  "properties": {
+    "contractVersion": {
+      "const": "1.0"
+    },
+    "recordType": {
+      "const": "observation"
+    },
+    "observationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "observedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "receivedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modality",
+        "sourceType",
+        "sourceId"
+      ],
+      "properties": {
+        "modality": {
+          "enum": [
+            "text",
+            "image",
+            "audio",
+            "video",
+            "sensor",
+            "telemetry",
+            "structured"
+          ]
+        },
+        "sourceType": {
+          "enum": [
+            "user_input",
+            "device",
+            "connector",
+            "external_source",
+            "system"
+          ]
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "producer",
+        "producerVersion",
+        "capturedAt"
+      ],
+      "properties": {
+        "producer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "producerVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "capturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "parentObservationIds": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "representation",
+        "mediaType",
+        "sha256"
+      ],
+      "properties": {
+        "representation": {
+          "enum": [
+            "inline_text",
+            "structured_value",
+            "external_ref"
+          ]
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 1000000
+        },
+        "value": {
+          "type": "object"
+        },
+        "payloadRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "representation": {
+              "const": "inline_text"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "value"
+                ]
+              },
+              {
+                "required": [
+                  "payloadRef"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "representation": {
+              "const": "structured_value"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "text"
+                ]
+              },
+              {
+                "required": [
+                  "payloadRef"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "representation": {
+              "const": "external_ref"
+            }
+          },
+          "required": [
+            "payloadRef"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "text"
+                ]
+              },
+              {
+                "required": [
+                  "value"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "extensions": {
+      "type": "object"
+    }
+  }
+}
