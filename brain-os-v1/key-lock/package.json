@@ -27,6 +27,7 @@
     "demo:m15.3.6g1": "node src/m15-3-6g1-sensitivity-recurrence-calibration.mjs",
     "demo:m15.3.6g1b": "node src/m15-3-6g1-sensitivity-recurrence-calibration.mjs",
     "demo:m15.3.6g1c": "node src/m15-3-6g1c-temporal-mechanistic-redesign.mjs",
-    "demo:m15.3.6g1c1d": "node src/m15-3-6g1c1d-evaluation-integrity.mjs"
+    "demo:m15.3.6g1c1d": "node src/m15-3-6g1c1d-evaluation-integrity.mjs",
+    "demo:m15.3.6g1e": "node src/m15-3-6g1e-root-cause-redesign.mjs"
   }
 }

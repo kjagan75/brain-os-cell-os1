@@ -1,0 +1,42 @@
+name: M15.3.6G.1E Root Cause and Model Redesign
+on:
+  pull_request:
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6g1e-root-cause-redesign.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6g1e-root-cause-redesign.test.mjs"
+      - "brain-os-v1/key-lock/package.json"
+      - "brain-os-v1/key-lock/M15.3.6G.1E-SPEC.md"
+      - ".github/workflows/m15-3-6g1e-root-cause-redesign.yml"
+  push:
+    branches: [m15-3-6g1e-root-cause-redesign]
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6g1e-root-cause-redesign.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6g1e-root-cause-redesign.test.mjs"
+      - "brain-os-v1/key-lock/package.json"
+      - "brain-os-v1/key-lock/M15.3.6G.1E-SPEC.md"
+      - ".github/workflows/m15-3-6g1e-root-cause-redesign.yml"
+permissions:
+  contents: read
+jobs:
+  root-cause-redesign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run G.1E factorial experiment
+        run: npm run demo:m15.3.6g1e --prefix brain-os-v1/key-lock
+      - name: Run focused G.1E tests
+        working-directory: brain-os-v1/key-lock
+        run: node --test test/m15-3-6g1e-root-cause-redesign.test.mjs
+      - name: Run full Key-Lock suite
+        run: npm test --prefix brain-os-v1/key-lock
+      - name: Upload G.1E report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-3-6g1e-report
+          path: brain-os-v1/key-lock/artifacts/m15-3-6g1e-root-cause-report.json
+          if-no-files-found: error
+          retention-days: 30
