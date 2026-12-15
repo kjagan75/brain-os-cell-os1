@@ -218,7 +218,7 @@ export function runFixedThresholdTieAblation(frozenReport){
   const maxSupport=Math.max(...uniqueSupport);
   for(const category of C){
    const index=C.indexOf(category),score=-Math.log(Math.max(.005,baseP[index]))/4;
-   support.push({context:ctx,category,probability:baseP[index],score,equalsThreshold:false});
+   support.push({context:ctx,category,probability:baseP[index],score});
   }
   for(const method of ['fixed-nominal-control']){
    const maxima=[];
