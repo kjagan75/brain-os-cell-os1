@@ -1,0 +1,34 @@
+name: M15.3.6G.1E.2.5 False Alarm Calibration
+on:
+  pull_request:
+    paths:
+      - 'brain-os-v1/key-lock/src/m15-3-6g1e2-5-false-alarm-calibration.mjs'
+      - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-false-alarm-calibration.test.mjs'
+      - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5-FALSE-ALARM-CALIBRATION-SPEC.md'
+      - '.github/workflows/m15-3-6g1e2-5-false-alarm-calibration.yml'
+      - 'brain-os-v1/key-lock/package.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  calibration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Focused calibration tests
+        run: node --test brain-os-v1/key-lock/test/m15-3-6g1e2-5-false-alarm-calibration.test.mjs
+      - name: Full Key-Lock regression
+        run: npm test --prefix brain-os-v1/key-lock
+      - name: Run calibration and confirmation experiment
+        run: npm run demo:m15.3.6g1e2.5 --prefix brain-os-v1/key-lock
+      - name: Validate report JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-calibration-report.json','utf8'))"
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-3-6g1e2-5-calibration-report
+          path: brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-calibration-report.json
+          if-no-files-found: error
