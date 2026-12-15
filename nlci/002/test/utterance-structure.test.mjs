@@ -58,7 +58,8 @@ test("preserves exact source spans and UTF-16 offsets with supplementary Unicode
     }
   }
   assert.equal(result.offsetUnit, "utf16_code_units");
-  assert.equal(result.sentences[0].start, 0);\n  assert.equal(result.sentences[0].tokens[0].start, 3);
+  assert.equal(result.sentences[0].start, 0);
+  assert.equal(result.sentences[0].tokens[0].start, 3);
 });
 
 test("keeps deterministic results for identical validated input", () => {
