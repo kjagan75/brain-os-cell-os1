@@ -38,6 +38,7 @@ const validateRevisionResponse = ajv.compile({ $ref: apiSchema.$id + "#/$defs/ge
 const validateListRequest = ajv.compile({ $ref: apiSchema.$id + "#/$defs/listEvidenceForTargetRequest" });
 
 const now = "2026-12-15T10:00:00.000Z";
+const HOLD_RECHECK_PRECONDITION = "legal_hold_rechecked_against_expected_evidence_revision_inside_same_sqlite_write_transaction";
 function validMetadata(overrides = {}) {
   return {
     contractVersion: "1.0", recordType: "evidence_metadata",
@@ -339,7 +340,7 @@ test("every destructive manifest edge requires a transactional legal-hold rechec
   assert.equal(valid.valid, true, JSON.stringify(valid.errors));
   const invalid = structuredClone(manifest);
   const edge = invalid.payload.transitions.find(item => item.from === "crypto_erased" && item.to === "purged");
-  edge.preconditions = edge.preconditions.filter(item => item !== holdRecheck);
+  edge.preconditions = edge.preconditions.filter(item => item !== HOLD_RECHECK_PRECONDITION);
   const rejected = validateLifecycleManifest(invalid);
   assert.equal(rejected.valid, false);
   assert.ok(rejected.errors.some(message => /transactional legal-hold recheck/.test(message)));
