@@ -1,4 +1,4 @@
-const TOKEN_PATTERN = /[\\p{L}\\p{M}\\p{N}]+/gu;
+const TOKEN_PATTERN = /[\p{L}\p{M}\p{N}]+/gu;
 const ELIGIBLE_STATUSES = new Set(["observed", "inferred", "hypothesis", "validated"]);
 const EXCLUDED_STATUSES = new Set(["refuted", "superseded"]);
 
@@ -11,7 +11,7 @@ function deepFreeze(value) {
 }
 
 function normalizeMatchText(value) {
-  return String(value ?? "").normalize("NFKC").toLocaleLowerCase("en").replace(/\\s+/gu, " ").trim();
+  return String(value ?? "").normalize("NFKC").toLocaleLowerCase("en").replace(/\s+/gu, " ").trim();
 }
 
 function tokenize(value) {
