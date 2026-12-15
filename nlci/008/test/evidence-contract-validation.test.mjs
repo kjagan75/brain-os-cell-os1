@@ -232,8 +232,12 @@ test("evidence/payload pair validator rejects incompatible states, cross-scope a
   const requiredActive = validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "active" });
   const invalidPairs = [
     [requiredActive, validPayload({ payloadState: "verified_quarantined" }), "active evidence with quarantined payload"],
+    [requiredActive, validPayload({ payloadState: "failed" }), "active evidence with failed payload"],
+    [requiredActive, validPayload({ payloadState: "purged" }), "active evidence with purged payload"],
     [validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending" }), validPayload({ payloadState: "available" }), "available payload with pending evidence"],
     [validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "restricted" }), validPayload({ payloadState: "available" }), "available payload with restricted evidence"],
+    [validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending_deletion" }), validPayload({ payloadState: "available" }), "available payload with deleting evidence"],
+    [validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "deleted_tombstone" }), validPayload({ payloadState: "available" }), "available payload with tombstoned evidence"],
     [requiredActive, validPayload({ evidenceId: "evidence:other", payloadState: "available" }), "mismatched evidence ID"],
     [requiredActive, validPayload({ ownerScopeId: "owner:other", payloadState: "available" }), "mismatched owner scope"],
     [requiredActive, validPayload({ payloadId: "payload:other", payloadState: "available" }), "mismatched payload reference"],
