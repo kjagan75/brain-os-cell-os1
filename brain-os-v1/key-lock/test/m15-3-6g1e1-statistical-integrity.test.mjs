@@ -9,13 +9,13 @@ test('G.1E.1 aligns delay point estimates and seed-cluster bootstrap estimands',
  const path=join(tmpdir(),'m15-3-6g1e1-test.json');
  try{
   const r=runG1E({outputPath:path}),saved=JSON.parse(readFileSync(path,'utf8'));
-  assert.equal(saved.schema,'m15-3-6g1e1-v1');
+  assert.equal(saved.schema,'m15.3.6g1e1-v1');
   assert.equal(r.design.finalTest19501to19600Accessed,false);
   assert.equal(r.design.confirmationUsedForTuning,false);
   for(const [name,v] of Object.entries(r.results)){
    const ci=v.confidenceIntervals;
    for(const k of ['detection','delay','missPenalizedDelay','stationaryFA','preShiftFA','recurrence']){
-    assert.ok(Number.isFinite(ci[k].point),name+' '+k+' point');
+    if(k==='delay'&&v.confirmation.hits===0) assert.equal(ci[k].point,null,name+' undefined conditional delay'); else assert.ok(Number.isFinite(ci[k].point),name+' '+k+' point');
     assert.ok(ci[k].lower95<=ci[k].upper95,name+' '+k+' interval ordering');
     assert.equal(ci[k].replicates,2000);
     assert.equal(ci[k].clusters,64);
