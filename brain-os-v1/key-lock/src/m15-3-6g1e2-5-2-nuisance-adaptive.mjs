@@ -47,7 +47,7 @@ function makeState(method,ctx){
  return{method,counts:[...b.map(x=>x*12)],fast:[...b],slow:[...b],prev:null,same:0,pairs:0,score:0};
 }
 function observe(state,x){
- if(x===null)return 0;
+ if(x===null){state.prev=null;return 0;}
  const i=C.indexOf(x),p=state.counts.map(v=>v/(state.counts.reduce((a,b)=>a+b,0)));
  const surprise=-Math.log(Math.max(.005,p[i]));
  let score=surprise/4;
@@ -90,26 +90,29 @@ function detectorAudit(){return{allowed:['observationStream','context','internal
 function run(){
  const all=[...DESIGN.calibrationSeeds,...DESIGN.confirmationSeeds,...DESIGN.blindSeeds];
  if(all.some(s=>s>=19501&&s<=19600)||new Set(all).size!==all.length)throw Error('seed overlap or reserved seed access');
- const methods=DESIGN.methods,calibration=[],stationary=[],events=[],blind=[];
+ const methods=DESIGN.methods,calibration=[],stationary=[],stationaryPooled=[],events=[],blind=[];
  for(const ctx of DESIGN.contexts)for(const method of methods){
   const maxima=[];
   for(const seed of DESIGN.calibrationSeeds)for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
    maxima.push(max(scoreObservationStream(sample(seed,ctx,'stationary',nuisance),method,ctx)));
   }
   const threshold=quantile(maxima,.95);calibration.push({context:ctx,method,threshold,pooledTrajectories:maxima.length,conditionLabelsUsedForThreshold:false});
+  const pooledBySeed=DESIGN.confirmationSeeds.map(()=>0);
   for(const nuisance of ['clean','autocorrelation','missingness','sensorNoise','classShift','drift']){
    const outcomes=DESIGN.confirmationSeeds.map(seed=>alarm(scoreObservationStream(sample(seed,ctx,'stationary',nuisance),method,ctx),threshold)!==null?1:0);
+   outcomes.forEach((v,i)=>pooledBySeed[i]+=v/6);
    stationary.push({context:ctx,method,nuisance,clusterBootstrap:bootstrap(outcomes)});
    for(const regime of DESIGN.regimes){
     const perSeed=DESIGN.confirmationSeeds.map(seed=>{
      const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);
      const eps=episodes(regime);const hits=eps.map(([start,end])=>alarms.some(a=>a>=start&&a<end)?1:0);
      const delays=eps.map(([start,end],i)=>{const a=alarms.find(x=>x>=start&&x<end);return a===undefined?null:a-start;}).filter(x=>x!==null);
-     return{recall:hits.reduce((x,y)=>x+y,0)/hits.length,delay:delays.length?delays.reduce((x,y)=>x+y,0)/delays.length:null,preAlarm:alarms.some(a=>a<eps[0][0])?1:0};
+     return{recall:hits.reduce((x,y)=>x+y,0)/hits.length,delay:delays.length?delays.reduce((x,y)=>x+y,0)/delays.length:null,preAlarm:alarms.some(a=>a<eps[0][0])?1:0,postAlarm:alarms.some(a=>a>=eps[eps.length-1][1])?1:0};
     });
-    events.push({context:ctx,method,nuisance,regime,recall:bootstrap(perSeed.map(x=>x.recall)),delay:bootstrap(perSeed.map(x=>x.delay??DESIGN.horizon)),preOnsetFalseAlarm:bootstrap(perSeed.map(x=>x.preAlarm))});
+    events.push({context:ctx,method,nuisance,regime,recall:bootstrap(perSeed.map(x=>x.recall)),delay:bootstrap(perSeed.map(x=>x.delay??DESIGN.horizon)),preOnsetFalseAlarm:bootstrap(perSeed.map(x=>x.preAlarm)),postEventFalseAlarm:bootstrap(perSeed.map(x=>x.postAlarm))});
    }
   }
+  stationaryPooled.push({context:ctx,method,pooledAcrossNuisanceFamilies:true,clusterBootstrap:bootstrap(pooledBySeed)});
   for(const nuisance of ['compoundBlind','compoundBlind2','autocorrelation','drift']){
    for(const regime of DESIGN.regimes){
     const vals=DESIGN.blindSeeds.map(seed=>{const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);const eps=episodes(regime);return eps.map(([st,en])=>alarms.some(a=>a>=st&&a<en)?1:0).reduce((x,y)=>x+y,0)/eps.length;});
@@ -117,8 +120,8 @@ function run(){
    }
   }
  }
- const summaries=methods.map(method=>({method,stationary:stationary.filter(x=>x.method===method),events:events.filter(x=>x.method===method),blind:blind.filter(x=>x.method===method)}));
- return{schema:DESIGN.schema,milestone:'M15.3.6G.1E.2.5.2',design:{...DESIGN,calibrationAndConfirmationDisjoint:true,blindAndOtherPartitionsDisjoint:true,reservedFinalTestSeedsAccessed:false,thresholds:'One pooled stationary maximum-score 95th percentile per context and method; nuisance labels not passed to detector or threshold routine.',intervalUnit:'seed trajectory cluster',intervals:'percentile 95% cluster bootstrap; marginal, not simultaneous'},detectorInputAudit:detectorAudit(),calibration,stationaryConfirmation:stationary,eventConfirmation:events,blindChallenge:blind,methodSummary:summaries,conclusions:{syntheticDiagnosticOnly:true,noPromotion:true,plannerRuntimeIntegration:false,realWorldClaim:false}};
+ const summaries=methods.map(method=>({method,pooledStationary:stationaryPooled.filter(x=>x.method===method),stationary:stationary.filter(x=>x.method===method),events:events.filter(x=>x.method===method),blind:blind.filter(x=>x.method===method)}));
+ return{schema:DESIGN.schema,milestone:'M15.3.6G.1E.2.5.2',design:{...DESIGN,calibrationAndConfirmationDisjoint:true,blindAndOtherPartitionsDisjoint:true,reservedFinalTestSeedsAccessed:false,thresholds:'One pooled stationary maximum-score 95th percentile per context and method; nuisance labels not passed to detector or threshold routine.',intervalUnit:'seed trajectory cluster',intervals:'percentile 95% cluster bootstrap; marginal, not simultaneous'},detectorInputAudit:detectorAudit(),calibration,stationaryConfirmation:stationary,pooledStationaryConfirmation:stationaryPooled,eventConfirmation:events,blindChallenge:blind,methodSummary:summaries,conclusions:{syntheticDiagnosticOnly:true,noPromotion:true,plannerRuntimeIntegration:false,realWorldClaim:false}};
 }
 export function runNuisanceAdaptiveExperiment(){return run();}
 export function writeNuisanceAdaptiveReport(path=resolve('artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json')){const r=run();mkdirSync(dirname(path),{recursive:true});writeFileSync(path,JSON.stringify(r,null,2)+'\n');return r;}
