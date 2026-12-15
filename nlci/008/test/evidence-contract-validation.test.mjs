@@ -77,6 +77,19 @@ test("lifecycle manifest validates against a genuine Draft 2020-12 schema", () =
   invalid.evidence.transitions[0].to = "unknown_state";
   assert.equal(validateManifest(invalid), true, "manifest schema checks shape; graph semantics are tested separately");
   assert.equal(manifest.manifestVersion, "1.0");
+  for (const [name, machine] of [["evidence", manifest.evidence], ["payload", manifest.payload]]) {
+    assert.ok(machine.initialStates.every(state => machine.states.includes(state)), name + " initial states must be declared");
+    assert.ok(machine.terminalStates.every(state => machine.states.includes(state)), name + " terminal states must be declared");
+    const seen = new Set();
+    for (const edge of machine.transitions) {
+      assert.ok(machine.states.includes(edge.from), name + " transition source must be declared");
+      assert.ok(machine.states.includes(edge.to), name + " transition target must be declared");
+      assert.ok(!machine.terminalStates.includes(edge.from), name + " terminal states cannot have outgoing transitions");
+      const key = edge.from + "->" + edge.to;
+      assert.ok(!seen.has(key), name + " transition edges must be unique");
+      seen.add(key);
+    }
+  }
 });
 
 test("evidence metadata schema accepts metadata-only and required-payload records", () => {
