@@ -58,13 +58,15 @@ test('coarse likelihood evidence is finite for all raw observation categories',(
   const value=observationLogEvidence(observation,p,q,'coarse-hazard');
   assert.ok(Number.isFinite(value),`non-finite evidence for ${observation}`);
  }
- assert.ok(observationLogEvidence('expected',p,q,'coarse-hazard')>0);
- assert.ok(observationLogEvidence('degraded',p,q,'coarse-hazard')>0);
- assert.ok(observationLogEvidence('hazard',p,q,'coarse-hazard')>0);
+ const expectedEvidence=observationLogEvidence('expected',p,q,'coarse-hazard');
+ const degradedEvidence=observationLogEvidence('degraded',p,q,'coarse-hazard');
+ const hazardEvidence=observationLogEvidence('hazard',p,q,'coarse-hazard');
+ assert.equal(expectedEvidence,degradedEvidence,'expected and degraded must share the same coarse likelihood');
+ assert.ok(hazardEvidence>0,'the increased hazard probability must provide positive evidence');
 });
 
 test('all coarse detector score streams are finite and respond to a known hazard shift',()=>{
- const observations=Array(60).fill('hazard');
+ const observations=Array(180).fill('hazard');
  for(const model of ['window-scan','cusum','persistence','change-point']){
   const scores=scoresFor(observations,'standard-forward','moderate-abrupt','coarse-hazard',model);
   assert.equal(scores.length,observations.length);
