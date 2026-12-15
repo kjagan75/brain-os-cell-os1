@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 // M15.3.6G.1E.2.4 — deterministic stress-test harness.
 // Synthetic diagnostic only. The likelihood ratio uses a matched alternative model;
 // results therefore do not establish blind or real-world detector performance.
@@ -162,7 +164,7 @@ export function runRobustnessExperiments({ seeds = ROBUSTNESS_DESIGN.confirmatio
       const rows = seeds.map(seed => {
         const sequence = sampleTrajectory(seed, context, 'stationary', condition);
         const result = detect(sequence, context, 'moderate-abrupt', condition);
-        return { seed, alarm: result.firstAlarm !== null && result.firstAlarm < 70 ? 1 : 0 };
+        return { seed, alarm: result.firstAlarm !== null ? 1 : 0 };
       });
       stationaryFalseAlarm.push({
         context, condition, falseAlarm: rows.reduce((s, row) => s + row.alarm, 0) / rows.length,
@@ -208,4 +210,16 @@ export function runRobustnessExperiments({ seeds = ROBUSTNESS_DESIGN.confirmatio
       ]
     }
   };
+}
+
+export function writeRobustnessReport(outputPath = resolve('artifacts/m15-3-6g1e2-4-robustness-report.json')) {
+  const report = runRobustnessExperiments();
+  mkdirSync(dirname(outputPath), { recursive: true });
+  writeFileSync(outputPath, JSON.stringify(report, null, 2) + '\\n');
+  return report;
+}
+
+if (process.argv[1] && import.meta.url === new URL('file://' + resolve(process.argv[1])).href) {
+  const report = writeRobustnessReport();
+  console.log(JSON.stringify({ schema: report.schema, strata: report.strata.length, stationaryFalseAlarmStrata: report.stationaryFalseAlarm.length, conditions: report.summary.conditionsTested, promotion: report.summary.candidateStatus }, null, 2));
 }
