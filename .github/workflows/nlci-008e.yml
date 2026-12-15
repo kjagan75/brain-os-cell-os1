@@ -46,6 +46,8 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - name: Install pinned E004.1P SQLite dependency
         run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run complete E004.1P persistence test suite
+        run: npm test --prefix e0041p
       - name: Test NLCI-008 observation and knowledge contracts
         run: node --test nlci/008/test/*.test.mjs
       - name: Run existing NLCI-001 through NLCI-006 regression unchanged
