@@ -1,0 +1,32 @@
+name: NLCI-002 Utterance Structure Validation
+
+on:
+  pull_request:
+    paths:
+      - "nlci/002/**"
+      - "nlci/001/**"
+      - ".github/workflows/nlci-002.yml"
+  push:
+    branches:
+      - "nlci-002-utterance-structure"
+    paths:
+      - "nlci/002/**"
+      - "nlci/001/**"
+      - ".github/workflows/nlci-002.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  nlci-002:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Run NLCI-001 and NLCI-002 contract tests
+        run: node --test nlci/001/test/*.test.mjs nlci/002/test/*.test.mjs
