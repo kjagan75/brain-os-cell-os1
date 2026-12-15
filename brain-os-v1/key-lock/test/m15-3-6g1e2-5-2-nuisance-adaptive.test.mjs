@@ -23,6 +23,7 @@ test('detectors consume observations and context only, with causal prefix invari
 test('adaptive experiment reports cluster intervals and keeps blind challenge separate',()=>{
  const r=runNuisanceAdaptiveExperiment();
  assert.equal(r.calibration.length,16);
+ assert.ok(r.calibration.every(x=>x.pooledSeedClusters===64&&x.nuisanceFamiliesPooled===6));
  assert.equal(r.stationaryConfirmation.length,4*4*6);
  assert.equal(r.pooledStationaryConfirmation.length,4*4);
  assert.equal(r.eventConfirmation.length,4*4*6*5);
