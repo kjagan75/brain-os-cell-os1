@@ -38,8 +38,12 @@ export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set(),
         unknownMapEdges++;
         const goalDistance=Math.abs(observation.goal.x-x)+Math.abs(observation.goal.y-y);
         const estimatedTotalCost=path.length+goalDistance;
-        candidates.push({path,kind:'map-frontier',informationGain:1.0,
-          goalDistance,estimatedTotalCost,score:1.0/(estimatedTotalCost+switchPenalty('map-frontier',x,y)),switchPenalty:switchPenalty('map-frontier',x,y),x,y,action,firstPrediction:current.firstPrediction});
+        const candidate={path,kind:'map-frontier',informationGain:1.0,
+          goalDistance,estimatedTotalCost,x,y,action,firstPrediction:current.firstPrediction};
+        candidate.objectiveId=evidenceObjectiveId(candidate);
+        candidate.switchPenalty=switchPenalty(candidate.objectiveId);
+        candidate.score=1.0/(estimatedTotalCost+candidate.switchPenalty);
+        candidates.push(candidate);
         continue;
       }
       if(tile==='#') continue;
@@ -50,8 +54,12 @@ export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set(),
         if(!excludedProbes.has(probeKey)) {
           const goalDistance=Math.abs(observation.goal.x-x)+Math.abs(observation.goal.y-y);
           const estimatedTotalCost=path.length+goalDistance;
-          candidates.push({path,kind:'missing-transition',probeKey,informationGain:0.8,
-            goalDistance,estimatedTotalCost,score:0.8/(estimatedTotalCost+switchPenalty('missing-transition',x,y)),switchPenalty:switchPenalty('missing-transition',x,y),x,y,action,firstPrediction:current.firstPrediction});
+          const candidate={path,kind:'missing-transition',probeKey,tile,hasKey:current.hasKey,informationGain:0.8,
+            goalDistance,estimatedTotalCost,x,y,action,firstPrediction:current.firstPrediction};
+          candidate.objectiveId=evidenceObjectiveId(candidate);
+          candidate.switchPenalty=switchPenalty(candidate.objectiveId);
+          candidate.score=0.8/(estimatedTotalCost+candidate.switchPenalty);
+          candidates.push(candidate);
         }
         continue;
       }
@@ -64,8 +72,12 @@ export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set(),
           if(!excludedProbes.has(probeKey)) {
             const goalDistance=Math.abs(observation.goal.x-x)+Math.abs(observation.goal.y-y);
             const estimatedTotalCost=path.length+goalDistance;
-            candidates.push({path,kind:'conflicting-transition',probeKey,informationGain:gain,
-              goalDistance,estimatedTotalCost,score:gain/(estimatedTotalCost+switchPenalty('conflicting-transition',x,y)),switchPenalty:switchPenalty('conflicting-transition',x,y),x,y,action,firstPrediction:current.firstPrediction});
+            const candidate={path,kind:'conflicting-transition',probeKey,tile,hasKey:current.hasKey,informationGain:gain,
+              goalDistance,estimatedTotalCost,x,y,action,firstPrediction:current.firstPrediction};
+            candidate.objectiveId=evidenceObjectiveId(candidate);
+            candidate.switchPenalty=switchPenalty(candidate.objectiveId);
+            candidate.score=gain/(estimatedTotalCost+candidate.switchPenalty);
+            candidates.push(candidate);
           }
         }
         continue;
@@ -90,22 +102,22 @@ export function chooseCoverageProbe(agent,observation,{excludedProbes=new Set(),
     b.unpenalizedScore-a.unpenalizedScore||tieBreak(a,b))[0]??null;
   candidates.sort((a,b)=>b.score-a.score||tieBreak(a,b));
   const selected=candidates[0]??null;
-  const sameTarget=(candidate,target)=>Boolean(candidate&&target&&candidate.kind===target.kind&&
-    candidate.x===target.x&&candidate.y===target.y);
+  const sameTarget=(candidate,target)=>Boolean(candidate&&target&&candidate.objectiveId===target.objectiveId);
   const decision={
     hadPreviousTarget:Boolean(previousTarget),
     previousTargetCandidatePresent:candidates.some(candidate=>sameTarget(candidate,previousTarget)),
     penaltyEligibleCandidateCount:candidates.filter(candidate=>candidate.switchPenalty>0).length,
     rankingChanged:Boolean(unpenalizedBest&&selected&&!sameTarget(unpenalizedBest,selected)),
     selectedPreviousTarget:sameTarget(selected,previousTarget),
-    unpenalizedBest:unpenalizedBest?{kind:unpenalizedBest.kind,x:unpenalizedBest.x,y:unpenalizedBest.y,
+    unpenalizedBest:unpenalizedBest?{objectiveId:unpenalizedBest.objectiveId,kind:unpenalizedBest.kind,x:unpenalizedBest.x,y:unpenalizedBest.y,
       score:unpenalizedBest.unpenalizedScore}:null,
-    penalizedBest:selected?{kind:selected.kind,x:selected.x,y:selected.y,score:selected.score,
+    penalizedBest:selected?{objectiveId:selected.objectiveId,kind:selected.kind,x:selected.x,y:selected.y,score:selected.score,
       unpenalizedScore:selected.unpenalizedScore,switchPenalty:selected.switchPenalty}:null
   };
   return {action:selected?.path[0]??null,selected,diagnostics:{
     reachableStates:expanded,unknownMapEdges,missingTransitionEdges,conflictingEdges,
-    candidateCount:candidates.length,decision
+    candidateCount:candidates.length,decision,
+    candidateObjectiveIds:candidates.map(candidate=>candidate.objectiveId)
   }};
 }
 
@@ -115,10 +127,13 @@ export function createM152ActionSelector(options={}) {
     reachableStates:0,unknownMapEdges:0,missingTransitionEdges:0,conflictingEdges:0,
     coverageDecisionCount:0,decisionsWithPreviousTarget:0,decisionsWithPreviousTargetCandidate:0,
     penaltyEligibleCandidateCount:0,decisionsWherePenaltyChangedWinner:0,selectedPreviousTargetCount:0,
-    totalCandidatesConsidered:0,evidenceObjectivesCreated:0,evidenceObjectivesCompleted:0,\n    evidenceObjectivesDormant:0,evidenceObjectivesResumed:0,evidenceObjectivesActive:0,\n    totalEstimatedCoverageCost:0,meanEstimatedCoverageCost:0};
+    totalCandidatesConsidered:0,evidenceObjectivesCreated:0,evidenceObjectivesCompleted:0,
+    evidenceObjectivesDormant:0,evidenceObjectivesResumed:0,evidenceObjectivesActive:0,
+    totalEstimatedCoverageCost:0,meanEstimatedCoverageCost:0};
   let previousPrediction=null,previousSeed=null;
   const attemptedBySeed=new Map();
-  const previousTargetBySeed=new Map();\n  const evidenceObjectivesBySeed=new Map();
+  const previousTargetBySeed=new Map();
+  const evidenceObjectivesBySeed=new Map();
   const targetSwitchCost=options.targetSwitchCost??0;
   const selector=(agent,observation)=>{
     agent.lastActionWasFrontier=false;
@@ -148,7 +163,20 @@ export function createM152ActionSelector(options={}) {
     diagnostics.coverageSearches++;
     for(const field of ['reachableStates','unknownMapEdges','missingTransitionEdges','conflictingEdges'])
       diagnostics[field]+=coverage.diagnostics[field];
-    const decision=coverage.diagnostics.decision;\n    const objectives=evidenceObjectivesBySeed.get(observation.seed)??new Map();\n    evidenceObjectivesBySeed.set(observation.seed,objectives);\n    const beforeObjectiveCount=objectives.size;\n    const lifecycle=reconcileEvidenceObjectives(objectives,{\n      grid:agent.store.loadMap(observation.seed),model:agent.model,\n      candidateObjectiveIds:new Set(coverage.diagnostics.candidateObjectiveIds),step:observation.step??0});\n    diagnostics.evidenceObjectivesCreated+=objectives.size-beforeObjectiveCount;\n    diagnostics.evidenceObjectivesCompleted+=lifecycle.completed;\n    diagnostics.evidenceObjectivesDormant+=lifecycle.dormant;\n    diagnostics.evidenceObjectivesResumed+=lifecycle.resumed;\n    diagnostics.evidenceObjectivesActive+=lifecycle.active;\n    const previous=previousTargetBySeed.get(observation.seed);\n    if(previous&&objectives.get(previous.objectiveId)?.status==='completed') previousTargetBySeed.delete(observation.seed);
+    const decision=coverage.diagnostics.decision;
+    const objectives=evidenceObjectivesBySeed.get(observation.seed)??new Map();
+    evidenceObjectivesBySeed.set(observation.seed,objectives);
+    const beforeObjectiveCount=objectives.size;
+    const lifecycle=reconcileEvidenceObjectives(objectives,{
+      grid:agent.store.loadMap(observation.seed),model:agent.model,
+      candidateObjectiveIds:new Set(coverage.diagnostics.candidateObjectiveIds),step:observation.step??0});
+    diagnostics.evidenceObjectivesCreated+=objectives.size-beforeObjectiveCount;
+    diagnostics.evidenceObjectivesCompleted+=lifecycle.completed;
+    diagnostics.evidenceObjectivesDormant+=lifecycle.dormant;
+    diagnostics.evidenceObjectivesResumed+=lifecycle.resumed;
+    diagnostics.evidenceObjectivesActive+=lifecycle.active;
+    const previous=previousTargetBySeed.get(observation.seed);
+    if(previous&&objectives.get(previous.objectiveId)?.status==='completed') previousTargetBySeed.delete(observation.seed);
     diagnostics.coverageDecisionCount++;
     diagnostics.totalCandidatesConsidered+=coverage.diagnostics.candidateCount;
     if(decision.hadPreviousTarget) diagnostics.decisionsWithPreviousTarget++;
@@ -161,7 +189,10 @@ export function createM152ActionSelector(options={}) {
       diagnostics.totalEstimatedCoverageCost+=coverage.selected.estimatedTotalCost;
       diagnostics.meanEstimatedCoverageCost=diagnostics.totalEstimatedCoverageCost/diagnostics.coverageSelections;
       const kind=coverage.selected.kind;
-      const selectedTarget={kind,x:coverage.selected.x,y:coverage.selected.y};
+      const priorSize=objectives.size;
+      const objective=registerEvidenceObjective(objectives,coverage.selected,observation.step??0);
+      if(objectives.size>priorSize) diagnostics.evidenceObjectivesCreated++;
+      const selectedTarget={objectiveId:objective.id,kind,x:coverage.selected.x,y:coverage.selected.y};
       previousTargetBySeed.set(observation.seed,selectedTarget);
       if(kind!=='map-frontier'&&coverage.selected.path.length===1&&coverage.selected.probeKey)
         attempted.add(coverage.selected.probeKey);
@@ -185,6 +216,8 @@ export function createM152ActionSelector(options={}) {
       coverageDiagnostics:coverage.diagnostics};
     return agent.nextAction(observation);
   };
-  selector.getDiagnostics=()=>({...diagnostics,selectedKinds:{...diagnostics.selectedKinds},\n    evidenceObjectives:Object.fromEntries([...evidenceObjectivesBySeed].map(([seed,registry])=>\n      [seed,summarizeEvidenceObjectives(registry)]))});
+  selector.getDiagnostics=()=>({...diagnostics,selectedKinds:{...diagnostics.selectedKinds},
+    evidenceObjectives:Object.fromEntries([...evidenceObjectivesBySeed].map(([seed,registry])=>
+      [seed,summarizeEvidenceObjectives(registry)]))});
   return selector;
 }
