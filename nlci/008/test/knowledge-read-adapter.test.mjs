@@ -143,3 +143,20 @@ test("enforces page-size bounds and requires exactly one backing source", () => 
   const adapter = new KnowledgeReadAdapter({ classification, maxPageSize: 2 });
   assert.throws(() => adapter.listKnowledgeRecords({ limit: 3 }), /limit/);
 });
+
+test("preserves exact E004.1P IDs and content rather than trimming source bytes", async t => {
+  const store = await new SqliteKnowledgeStore({ filePath: await sqliteFixture(t) }).open();
+  t.after(() => store.close());
+  await store.add({
+    id: " spaced-id ",
+    content: "  exact source content  ",
+    metadata: {
+      kind: "concept", status: "observed", confidence: 0.5,
+      provenance, evidenceRefs: []
+    }
+  });
+  const adapter = new KnowledgeReadAdapter({ store });
+  const record = adapter.getKnowledgeRecord(" spaced-id ");
+  assert.equal(record.id, " spaced-id ");
+  assert.equal(record.content, "  exact source content  ");
+});
