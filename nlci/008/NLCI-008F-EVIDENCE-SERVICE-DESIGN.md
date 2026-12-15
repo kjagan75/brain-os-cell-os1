@@ -122,7 +122,7 @@ NLCI's initial adapter has no payload-read, payload-write, deletion, key, quaran
 
 ### 5.3 Canonical error codes and non-disclosure
 
-The API schema defines the complete error enum:
+The API schema defines the complete error enum, bounded list request (page size 1–500), opaque snapshot cursor and method response shapes:
 - `not_found`: also used for unauthorized resource discovery where existence must not be disclosed;
 - `invalid_contract`, `unsupported_version`, `invalid_cursor`, `stale_snapshot`;
 - `unavailable`, `integrity_failure`, `idempotency_conflict`, `size_limit_exceeded`, `retention_blocked`;
@@ -191,7 +191,7 @@ Audit events are append-only and capture actor/workload identity, operation, evi
 - Cursors are opaque and authenticated references to a server-side manifest. They bind contract version, caller/owner scope, query fingerprint, page size, sort order, snapshot ID and last position. A cursor is not an authorization token.
 - Every page re-authorizes the caller. Revocation, owner/policy scope change, item restriction/deletion affecting disclosure, cursor tampering or snapshot expiry invalidates the snapshot and returns `stale_snapshot` (or non-disclosing `not_found` where resource existence must be hidden).
 - Concurrent inserts and ordinary metadata updates after snapshot creation do not alter the manifest. A policy-relevant change invalidates it rather than silently shifting page contents.
-- Concrete maximum result count, page size, snapshot lifetime, manifest persistence, cleanup quota and cursor-key rotation MUST be selected in a deployment ADR before implementation. Queries exceeding the configured bound fail explicitly; they are never silently truncated.
+- The API schema defines a hard page-size ceiling of 500; the deployment ADR MUST select the effective lower-or-equal limit, maximum result count, snapshot lifetime, manifest persistence, cleanup quota and cursor-key rotation before implementation. Queries exceeding the configured bound fail explicitly; they are never silently truncated.
 - Collection revision advances on committed create, metadata update, restriction, deletion, target association and owner/policy-relevant changes. Immutable revisions are retained at least for the configured snapshot lifetime unless a privacy/deletion requirement forces invalidation.
 - No SQLite read transaction remains open across client requests or process restarts. Restart may preserve manifests only if the selected persistence design guarantees their integrity and expiry; otherwise all prior cursors fail safely as `stale_snapshot`.
 - Metadata and payload operations do not assume distributed atomicity. The initial implementation is constrained by section 21 to one transactional metadata/audit database for lifecycle activation; payload bytes remain separately encrypted and staged.
@@ -1106,7 +1106,7 @@ The former `evidence-lifecycle-contract-1.0.json` is now explicitly a descriptiv
 
 ### 23.3 F6-03 — Machine-readable API and error contracts
 
-The API schema defines typed success/error envelopes, canonical errors, metadata-only error restrictions, and method-specific `getEvidence`, `listEvidenceForTarget` and `getEvidenceRevision` response shapes. It encodes successful empty-list behavior and prevents metadata-only responses from carrying payload state or payload diagnostics.
+The API schema defines typed success/error envelopes, canonical errors, metadata-only error restrictions, a bounded `listEvidenceForTarget` request with opaque cursor, and method-specific `getEvidence`, `listEvidenceForTarget` and `getEvidenceRevision` response shapes. It encodes successful empty-list behavior and prevents metadata-only responses from carrying payload state or payload diagnostics.
 
 ### 23.4 F6-04 — Durable audit for every lifecycle transition
 
@@ -1114,7 +1114,7 @@ Every evidence and payload transition in the manifest now requires `mandatory_au
 
 ### 23.5 F6-05 — Validation claims narrowed
 
-Added `test/evidence-contract-validation.test.mjs`, using Ajv 8.17.1 with the Draft 2020-12 implementation and ajv-formats 3.0.1. Tests cover manifest/schema validation, valid and invalid metadata/payload fixtures, transition-command shape and graph membership, transition audit requirements, atomic activation coupling, typed metadata API responses, empty-list success, stale snapshots and forbidden payload diagnostics.
+Added `test/evidence-contract-validation.test.mjs`, using Ajv 8.17.1 with the Draft 2020-12 implementation and ajv-formats 3.0.1. Eleven tests cover manifest/schema validation, valid and invalid metadata/payload fixtures, transition-command shape and graph membership, transition audit requirements, atomic activation coupling, typed metadata API responses, bounded list requests and cursors, empty-list success, stale snapshots and forbidden payload diagnostics.
 
 Added `.github/workflows/nlci-008f.yml` to run the contract tests and unchanged NLCI-001..006 regression on Node.js 22, 24 and 26. The workflow installation and test execution are **pending CI results** at the time this specification was committed. No local or CI pass is claimed here.
 
