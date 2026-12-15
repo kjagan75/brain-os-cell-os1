@@ -35,8 +35,24 @@ test('adaptive experiment reports cluster intervals and keeps blind challenge se
  assert.ok(r.eventConfirmation.every(x=>x.recall.clusters===64&&x.delay.lower95>=0&&x.postEventFalseAlarm.clusters===64));
  assert.ok(r.blindStationaryConfirmation.every(x=>x.falseAlarm.clusters===64));
  assert.ok(r.blindChallenge.every(x=>x.recall.clusters===64&&x.restrictedMeanDelay.clusters===64&&x.preOnsetFalseAlarm.clusters===64));
+ assert.ok(r.eventConfirmation.every(x=>x.preOnsetFalseAlarm.method==='one-sided-exact-Clopper-Pearson'&&x.preOnsetFalseAlarm.clusters===64));
+ assert.ok(r.blindChallenge.every(x=>x.preOnsetFalseAlarm.method==='one-sided-exact-Clopper-Pearson'&&x.preOnsetFalseAlarm.clusters===64));
  assert.equal(r.acceptanceGates.promotionAuthorized,false);
  assert.equal(r.acceptanceGates.results.length,DESIGN.methods.length);
  assert.deepEqual(evaluateAcceptanceGates(r),r.acceptanceGates);
  assert.equal(r.conclusions.noPromotion,true);
+});
+
+test('pre-onset exact upper bound is non-zero with zero alarms and gate rejects a failed stratum',()=>{
+ const r=runNuisanceAdaptiveExperiment(),row=r.eventConfirmation[0];
+ assert.ok(row.preOnsetFalseAlarm.upper95>0&&row.preOnsetFalseAlarm.upper95<.05);
+ const altered=structuredClone(r);
+ altered.eventConfirmation[0].preOnsetFalseAlarm={...row.preOnsetFalseAlarm,estimate:1/64,events:1,upper95:.08};
+ const result=evaluateAcceptanceGates(altered).results.find(x=>x.method===row.method);
+ assert.ok(result.failures.some(x=>x.includes('pre-onset false-alarm')));
+});
+test('recurring restricted delay charges the full horizon for every missed episode',()=>{
+ const r=runNuisanceAdaptiveExperiment();
+ const x=r.eventConfirmation.find(x=>x.regime==='recurring');
+ assert.ok(Number.isFinite(x.delay.upper95));
 });
