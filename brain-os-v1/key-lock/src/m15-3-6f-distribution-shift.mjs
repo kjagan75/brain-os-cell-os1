@@ -135,15 +135,23 @@ function summarize(episodes, method, threshold) {
     falseAlarmRate: total ? falseAlarms / total : 0, stationaryFalseAlarmRate: stationaryN ? stationaryFalseAlarms / stationaryN : null };
 }
 function tune(episodes, method, thresholds) {
-  let best = null;
-  for (const threshold of thresholds) {
+  const targetStationaryFalseAlarmRate = 0.05;
+  const candidates = thresholds.map(threshold => {
     const metrics = summarize(episodes, method, threshold);
     const score = (metrics.detectionRate ?? 0) - 2.0 * metrics.falseAlarmRate
       - 0.20 * ((metrics.meanDetectionDelay ?? HORIZON) / HORIZON);
-    const candidate = { threshold, score, metrics };
-    if (!best || candidate.score > best.score) best = candidate;
-  }
-  return best;
+    return { threshold, score, metrics };
+  });
+  const feasible = candidates.filter(c => c.metrics.stationaryFalseAlarmRate <= targetStationaryFalseAlarmRate);
+  const pool = feasible.length ? feasible : candidates;
+  const best = pool.reduce((a, b) => {
+    if (!a) return b;
+    if (!feasible.length && b.metrics.stationaryFalseAlarmRate !== a.metrics.stationaryFalseAlarmRate)
+      return b.metrics.stationaryFalseAlarmRate < a.metrics.stationaryFalseAlarmRate ? b : a;
+    return b.score > a.score ? b : a;
+  }, null);
+  return { ...best, targetStationaryFalseAlarmRate, targetMetOnValidation: feasible.length > 0,
+    candidateCount: candidates.length };
 }
 function adaptiveTrace(episode, detectorTime) {
   const counts = Object.fromEntries(OUTCOMES.map(o => [o, 0]));
@@ -208,8 +216,8 @@ export function runM1536F({ outputPath = resolve('artifacts/m15-3-6f-distributio
   const validation = streamEpisodes(VALIDATION_SEEDS, scenarios, baseline);
   const confirmation = streamEpisodes(CONFIRMATION_SEEDS, scenarios, baseline);
   const tuned = {
-    cusum: tune(validation, 'cusum', [3, 4, 5, 6, 8, 10]),
-    glr: tune(validation, 'glr', [4, 6, 8, 10, 12, 16, 20, 24])
+    cusum: tune(validation, 'cusum', [8, 10, 12, 15, 18, 22, 26, 30, 36, 45]),
+    glr: tune(validation, 'glr', [10, 12, 16, 20, 24, 30, 36, 45, 54, 64])
   };
   const confirmationMetrics = {};
   const adaptive = {};
@@ -233,7 +241,7 @@ export function runM1536F({ outputPath = resolve('artifacts/m15-3-6f-distributio
       glr: 'Sliding-window multinomial likelihood-ratio scan against the frozen baseline; window=24.',
       adaptiveConfidence: 'After a confirmed alarm, exponentially decay old-regime pseudo-count weight and update from fresh post-alarm outcomes.'
     },
-    thresholds: { tunedOnValidationOnly: Object.fromEntries(Object.entries(tuned).map(([k,v]) => [k, { threshold:v.threshold, validationScore:v.score, validationMetrics:v.metrics }])),
+    thresholds: { tunedOnValidationOnly: Object.fromEntries(Object.entries(tuned).map(([k,v]) => [k, { threshold:v.threshold, validationScore:v.score, validationMetrics:v.metrics, targetStationaryFalseAlarmRate:v.targetStationaryFalseAlarmRate, targetMetOnValidation:v.targetMetOnValidation, candidateCount:v.candidateCount }])),
       cusumDriftAllowance: 0.25, glrWindow: WINDOW, priorStrength: PRIOR_STRENGTH, priorHalfLifeSteps: HALF_LIFE },
     confirmation: confirmationMetrics,
     adaptiveConfidence: adaptive,
