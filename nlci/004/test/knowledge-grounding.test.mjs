@@ -35,9 +35,11 @@ test("grounds an exact phrase as a candidate and preserves evidence provenance",
 });
 
 test("uses transparent partial token coverage, not a probability", () => {
-  const { result } = analyze("Alice builds robots.", [record("alice-robot", "Alice builds a small robot system")]);
+  const { result } = analyze("New York builds robots.", [record("new-city", "New City")]);
   const match = mentionResults(result)[0];
-  assert.equal(match.candidates[0].heuristicScore, 1);
+  assert.equal(match.text, "New York");
+  assert.equal(match.candidates[0].heuristicScore, 0.5);
+  assert.equal(match.candidates[0].matchMethod, "mention_token_coverage");
   assert.equal(match.candidates[0].scoreMeaning, "lexical_match_signal_not_probability_or_identity_confidence");
 });
 
