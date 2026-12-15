@@ -5,10 +5,10 @@ export const DESIGN=Object.freeze({
  schema:'m15.3.6g1e2-5-2-v1',
  contexts:['standard-forward','standard-side','conveyor-forward','conveyor-side'],
  regimes:['subtle-abrupt','moderate-abrupt','gradual','delayed-state','recurring'],
- methods:['fixed-nominal-control','adaptive-dirichlet','dual-timescale-adaptive','dependence-aware-innovation'],
- calibrationSeeds:Array.from({length:64},(_,i)=>94001+i),
- confirmationSeeds:Array.from({length:32},(_,i)=>95001+i),
- blindSeeds:Array.from({length:32},(_,i)=>96001+i),
+ methods:['fixed-nominal-control','adaptive-dirichlet','dual-timescale-adaptive','dependence-aware-innovation','prequential-cusum'],
+ calibrationSeeds:Array.from({length:128},(_,i)=>94001+i),
+ confirmationSeeds:Array.from({length:64},(_,i)=>95001+i),
+ blindSeeds:Array.from({length:64},(_,i)=>96001+i),
  reservedFinalTestRange:[19501,19600],horizon:180,onset:70,delayedOnset:94,
  bootstrapReplicates:2000,bootstrapSeed:97123
 });
@@ -44,7 +44,7 @@ function sample(seed,ctx,regime,nuisance){
 }
 function makeState(method,ctx){
  const b=base(ctx);
- return{method,counts:[...b.map(x=>x*12)],fast:[...b],slow:[...b],prev:null,same:0,pairs:0,score:0};
+ return{method,counts:[...b.map(x=>x*12)],fast:[...b],slow:[...b],prev:null,same:0,pairs:0,score:0,evidence:0,surpriseMean:0,surpriseVar:1};
 }
 function observe(state,x){
  if(x===null){state.prev=null;return 0;}
@@ -69,6 +69,15 @@ function observe(state,x){
   if(state.prev!==null){state.pairs++;if(state.prev===x)state.same++;}
   for(let j=0;j<3;j++)state.counts[j]=.99*state.counts[j]+(j===i?1:0);
  }
+ if(state.method==='prequential-cusum'){
+  const z=(surprise-state.surpriseMean)/Math.sqrt(Math.max(.05,state.surpriseVar));
+  state.evidence=Math.max(0,state.evidence+z-.35);
+  score=state.evidence;
+  const delta=surprise-state.surpriseMean;
+  state.surpriseMean+=.01*delta;
+  state.surpriseVar=.99*state.surpriseVar+.01*delta*delta;
+  for(let j=0;j<3;j++)state.counts[j]=.997*state.counts[j]+(j===i?1:0);
+ }
  state.prev=x;return score;
 }
 function baseForState(s){return s.contextBase;}
@@ -87,10 +96,41 @@ function bootstrap(values,seed=DESIGN.bootstrapSeed){
 }
 function episodes(reg){return reg==='recurring'?[[70,98],[130,158]]:[[reg==='delayed-state'?94:70,180]];}
 function detectorAudit(){return{allowed:['observationStream','context','internalPastState'],forbidden:['regime','nuisanceCondition','eventOnset','eventType','generatorParameters','futureObservations'],labelsPassedToDetector:false,prequential:true};}
+
+const RECALL_FLOORS=Object.freeze({'subtle-abrupt':.20,'moderate-abrupt':.35,gradual:.25,'delayed-state':.20,recurring:.20});
+export function evaluateAcceptanceGates(report){
+ const methods=report.design.methods,results=[];
+ for(const method of methods){
+  const failures=[];
+  const own=a=>a.filter(x=>x.method===method);
+  const st=own(report.stationaryConfirmation),ev=own(report.eventConfirmation),bs=own(report.blindStationaryConfirmation||[]),be=own(report.blindChallenge);
+  if(st.length!==4*6)failures.push('missing stationary context/nuisance strata');
+  if(ev.length!==4*6*5)failures.push('missing confirmation event context/nuisance/regime strata');
+  if(bs.length!==4*4)failures.push('missing blind stationary false-alarm strata');
+  if(be.length!==4*4*5)failures.push('missing blind event context/nuisance/regime strata');
+  for(const x of st)if(!Number.isFinite(x.clusterBootstrap?.upper95)||x.clusterBootstrap.upper95>.05)failures.push(`stationary false-alarm upper bound > 0.05: ${x.context}/${x.nuisance}`);
+  for(const x of ev){
+   if(!Number.isFinite(x.recall?.lower95)||x.recall.lower95<RECALL_FLOORS[x.regime])failures.push(`confirmation recall floor failed: ${x.context}/${x.nuisance}/${x.regime}`);
+   if(!Number.isFinite(x.delay?.upper95)||x.delay.upper95>60)failures.push(`confirmation restricted delay > 60: ${x.context}/${x.nuisance}/${x.regime}`);
+  }
+  for(const x of bs)if(!Number.isFinite(x.falseAlarm?.upper95)||x.falseAlarm.upper95>.05)failures.push(`blind stationary false-alarm upper bound > 0.05: ${x.context}/${x.blindNuisance}`);
+  for(const x of be){
+   if(!Number.isFinite(x.recall?.lower95)||x.recall.lower95<RECALL_FLOORS[x.regime])failures.push(`blind recall floor failed: ${x.context}/${x.blindNuisance}/${x.regime}`);
+   if(!Number.isFinite(x.restrictedMeanDelay?.upper95)||x.restrictedMeanDelay.upper95>60)failures.push(`blind restricted delay > 60: ${x.context}/${x.blindNuisance}/${x.regime}`);
+  }
+  const intervals=[...st.map(x=>x.clusterBootstrap),...ev.flatMap(x=>[x.recall,x.delay]),...bs.map(x=>x.falseAlarm),...be.flatMap(x=>[x.recall,x.restrictedMeanDelay])];
+  if(intervals.some(x=>x?.clusters!==64||x?.replicates!==2000))failures.push('cluster bootstrap contract violated');
+  if(report.detectorInputAudit?.labelsPassedToDetector!==false||report.detectorInputAudit?.prequential!==true)failures.push('detector information-boundary audit failed');
+  if(report.design?.reservedFinalTestSeedsAccessed!==false)failures.push('reserved final-test seed invariant failed');
+  results.push({method,eligible:failures.length===0,failures});
+ }
+ return{policy:'all-context-all-stratum; no pooled-average substitution; marginal percentile seed-cluster intervals',recallFloors:RECALL_FLOORS,stationaryFalseAlarmUpper95Max:.05,restrictedMeanDelayUpper95Max:60,results,anyEligible:results.some(x=>x.eligible),promotionAuthorized:false};
+}
 function run(){
  const all=[...DESIGN.calibrationSeeds,...DESIGN.confirmationSeeds,...DESIGN.blindSeeds];
  if(all.some(s=>s>=19501&&s<=19600)||new Set(all).size!==all.length)throw Error('seed overlap or reserved seed access');
- const methods=DESIGN.methods,calibration=[],stationary=[],stationaryPooled=[],events=[],blind=[];
+ if(DESIGN.calibrationSeeds.length!==128||DESIGN.confirmationSeeds.length!==64||DESIGN.blindSeeds.length!==64)throw Error('frozen seed partition size mismatch');
+ const methods=DESIGN.methods,calibration=[],stationary=[],stationaryPooled=[],events=[],blind=[],blindStationary=[];
  for(const ctx of DESIGN.contexts)for(const method of methods){
   const maxima=[];
   for(const seed of DESIGN.calibrationSeeds){
@@ -118,14 +158,21 @@ function run(){
   }
   stationaryPooled.push({context:ctx,method,pooledAcrossNuisanceFamilies:true,clusterBootstrap:bootstrap(pooledBySeed)});
   for(const nuisance of ['compoundBlind','compoundBlind2','autocorrelation','drift']){
+   const stationaryFalseAlarms=DESIGN.blindSeeds.map(seed=>alarm(scoreObservationStream(sample(seed,ctx,'stationary',nuisance),method,ctx),threshold)!==null?1:0);
+   blindStationary.push({context:ctx,method,blindNuisance:nuisance,falseAlarm:bootstrap(stationaryFalseAlarms)});
    for(const regime of DESIGN.regimes){
-    const vals=DESIGN.blindSeeds.map(seed=>{const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);const eps=episodes(regime);return eps.map(([st,en])=>alarms.some(a=>a>=st&&a<en)?1:0).reduce((x,y)=>x+y,0)/eps.length;});
-    blind.push({context:ctx,method,blindNuisance:nuisance,regime,recall:bootstrap(vals)});
+    const perSeed=DESIGN.blindSeeds.map(seed=>{
+     const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold),eps=episodes(regime);
+     const hits=eps.map(([st,en])=>alarms.some(a=>a>=st&&a<en)?1:0);
+     const delays=eps.map(([st,en])=>{const a=alarms.find(x=>x>=st&&x<en);return a===undefined?null:a-st;}).filter(x=>x!==null);
+     return{recall:hits.reduce((x,y)=>x+y,0)/hits.length,delay:delays.length?delays.reduce((x,y)=>x+y,0)/delays.length:null,preAlarm:alarms.some(a=>a<eps[0][0])?1:0,postAlarm:alarms.some(a=>a>=eps[eps.length-1][1])?1:0};
+    });
+    blind.push({context:ctx,method,blindNuisance:nuisance,regime,recall:bootstrap(perSeed.map(x=>x.recall)),restrictedMeanDelay:bootstrap(perSeed.map(x=>x.delay??DESIGN.horizon)),preOnsetFalseAlarm:bootstrap(perSeed.map(x=>x.preAlarm)),postEventFalseAlarm:bootstrap(perSeed.map(x=>x.postAlarm))});
    }
   }
  }
- const summaries=methods.map(method=>({method,pooledStationary:stationaryPooled.filter(x=>x.method===method),stationary:stationary.filter(x=>x.method===method),events:events.filter(x=>x.method===method),blind:blind.filter(x=>x.method===method)}));
- return{schema:DESIGN.schema,milestone:'M15.3.6G.1E.2.5.2',design:{...DESIGN,calibrationAndConfirmationDisjoint:true,blindAndOtherPartitionsDisjoint:true,reservedFinalTestSeedsAccessed:false,thresholds:'One pooled stationary maximum-score 95th percentile per context and method; nuisance labels not passed to detector or threshold routine.',intervalUnit:'seed trajectory cluster',intervals:'percentile 95% cluster bootstrap; marginal, not simultaneous'},detectorInputAudit:detectorAudit(),calibration,stationaryConfirmation:stationary,pooledStationaryConfirmation:stationaryPooled,eventConfirmation:events,blindChallenge:blind,methodSummary:summaries,conclusions:{syntheticDiagnosticOnly:true,noPromotion:true,plannerRuntimeIntegration:false,realWorldClaim:false}};
+ const summaries=methods.map(method=>({method,pooledStationary:stationaryPooled.filter(x=>x.method===method),stationary:stationary.filter(x=>x.method===method),events:events.filter(x=>x.method===method),blindStationary:blindStationary.filter(x=>x.method===method),blind:blind.filter(x=>x.method===method)}));
+ const report={schema:DESIGN.schema,milestone:'M15.3.6G.1E.2.5.2',design:{...DESIGN,calibrationAndConfirmationDisjoint:true,blindAndOtherPartitionsDisjoint:true,reservedFinalTestSeedsAccessed:false,thresholds:'One pooled stationary maximum-score 95th percentile per context and method; nuisance labels not passed to detector or threshold routine.',intervalUnit:'seed trajectory cluster',intervals:'percentile 95% cluster bootstrap; marginal, not simultaneous'},detectorInputAudit:detectorAudit(),calibration,stationaryConfirmation:stationary,pooledStationaryConfirmation:stationaryPooled,eventConfirmation:events,blindChallenge:blind,blindStationaryConfirmation:blindStationary,methodSummary:summaries,conclusions:{syntheticDiagnosticOnly:true,noPromotion:true,plannerRuntimeIntegration:false,realWorldClaim:false,scientificAcceptance:'pending-independent-review'}};report.acceptanceGates=evaluateAcceptanceGates(report);return report;
 }
 export function runNuisanceAdaptiveExperiment(){return run();}
 export function writeNuisanceAdaptiveReport(path=resolve('artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json')){const r=run();mkdirSync(dirname(path),{recursive:true});writeFileSync(path,JSON.stringify(r,null,2)+'\n');return r;}

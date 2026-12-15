@@ -33,6 +33,7 @@
     "demo:m15.3.6g1e2.4": "node src/m15-3-6g1e2-4-robustness-experiments.mjs",
     "demo:m15.3.6g1e2.5": "node src/m15-3-6g1e2-5-false-alarm-calibration.mjs",
     "demo:m15.3.6g1e2.5.1": "node src/m15-3-6g1e2-5-1-root-cause-analysis.mjs",
-    "demo:m15.3.6g1e2.5.2": "node src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs"
+    "demo:m15.3.6g1e2.5.2": "node src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs",
+    "test:m15.3.6g1e2.5.2": "node --test test/m15-3-6g1e2-5-2-nuisance-adaptive.test.mjs"
   }
 }
