@@ -105,6 +105,7 @@ function preOnsetSummary(values){
  return{estimate:events/trials,upper95:exactOneSidedUpper95(events,trials),events,trials,clusters:trials,method:'one-sided-exact-Clopper-Pearson',confidence:.95};
 }
 function episodes(reg){return reg==='recurring'?[[70,98],[130,158]]:[[reg==='delayed-state'?94:70,180]];}
+export function restrictedEpisodeDelays(alarms,episodeList,horizon=DESIGN.horizon){return episodeList.map(([start,end])=>{const alarmIndex=alarms.find(x=>x>=start&&x<end);return alarmIndex===undefined?horizon:alarmIndex-start;});}
 function detectorAudit(){return{allowed:['observationStream','context','internalPastState'],forbidden:['regime','nuisanceCondition','eventOnset','eventType','generatorParameters','futureObservations'],labelsPassedToDetector:false,prequential:true};}
 
 const RECALL_FLOORS=Object.freeze({'subtle-abrupt':.20,'moderate-abrupt':.35,gradual:.25,'delayed-state':.20,recurring:.20});
@@ -161,7 +162,7 @@ function run(){
     const perSeed=DESIGN.confirmationSeeds.map(seed=>{
      const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold);
      const eps=episodes(regime);const hits=eps.map(([start,end])=>alarms.some(a=>a>=start&&a<end)?1:0);
-     const delays=eps.map(([start,end])=>{const a=alarms.find(x=>x>=start&&x<end);return a===undefined?DESIGN.horizon:a-start;});
+     const delays=restrictedEpisodeDelays(alarms,eps);
      return{recall:hits.reduce((x,y)=>x+y,0)/hits.length,delay:delays.length?delays.reduce((x,y)=>x+y,0)/delays.length:null,preAlarm:alarms.some(a=>a<eps[0][0])?1:0,postAlarm:alarms.some(a=>a>=eps[eps.length-1][1])?1:0};
     });
     events.push({context:ctx,method,nuisance,regime,recall:bootstrap(perSeed.map(x=>x.recall)),delay:bootstrap(perSeed.map(x=>x.delay??DESIGN.horizon)),preOnsetFalseAlarm:preOnsetSummary(perSeed.map(x=>x.preAlarm)),postEventFalseAlarm:bootstrap(perSeed.map(x=>x.postAlarm))});
@@ -175,7 +176,7 @@ function run(){
     const perSeed=DESIGN.blindSeeds.map(seed=>{
      const alarms=findAlarms(scoreObservationStream(sample(seed,ctx,regime,nuisance),method,ctx),threshold),eps=episodes(regime);
      const hits=eps.map(([st,en])=>alarms.some(a=>a>=st&&a<en)?1:0);
-     const delays=eps.map(([st,en])=>{const a=alarms.find(x=>x>=st&&x<en);return a===undefined?DESIGN.horizon:a-st;});
+     const delays=restrictedEpisodeDelays(alarms,eps);
      return{recall:hits.reduce((x,y)=>x+y,0)/hits.length,delay:delays.length?delays.reduce((x,y)=>x+y,0)/delays.length:null,preAlarm:alarms.some(a=>a<eps[0][0])?1:0,postAlarm:alarms.some(a=>a>=eps[eps.length-1][1])?1:0};
     });
     blind.push({context:ctx,method,blindNuisance:nuisance,regime,recall:bootstrap(perSeed.map(x=>x.recall)),restrictedMeanDelay:bootstrap(perSeed.map(x=>x.delay??DESIGN.horizon)),preOnsetFalseAlarm:preOnsetSummary(perSeed.map(x=>x.preAlarm)),postEventFalseAlarm:bootstrap(perSeed.map(x=>x.postAlarm))});
