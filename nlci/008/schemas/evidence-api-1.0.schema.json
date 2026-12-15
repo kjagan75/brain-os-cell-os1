@@ -191,9 +191,13 @@
                   }
                 },
                 "nextCursor": {
-                  "type": [
-                    "string",
-                    "null"
+                  "oneOf": [
+                    {
+                      "$ref": "#/$defs/cursor"
+                    },
+                    {
+                      "type": "null"
+                    }
                   ]
                 },
                 "snapshotRevision": {
@@ -244,6 +248,56 @@
     },
     "privilegedResponse": {
       "$ref": "#/$defs/failed"
+    },
+    "cursor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "description": "Opaque authenticated reference to a server-side snapshot manifest; not an authorization token."
+    },
+    "listEvidenceForTargetRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetRef"
+      ],
+      "properties": {
+        "targetRef": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "targetType",
+            "targetId"
+          ],
+          "properties": {
+            "targetType": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "cursor": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
     }
   }
 }
