@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {runG1E} from '../src/m15-3-6g1e-root-cause-redesign.mjs';
+
+test('G.1E.1 aligns delay point estimates and seed-cluster bootstrap estimands',()=>{
+ const path=join(tmpdir(),'m15-3-6g1e1-test.json');
+ try{
+  const r=runG1E({outputPath:path}),saved=JSON.parse(readFileSync(path,'utf8'));
+  assert.equal(saved.schema,'m15-3-6g1e1-v1');
+  assert.equal(r.design.finalTest19501to19600Accessed,false);
+  assert.equal(r.design.confirmationUsedForTuning,false);
+  for(const [name,v] of Object.entries(r.results)){
+   const ci=v.confidenceIntervals;
+   for(const k of ['detection','delay','missPenalizedDelay','stationaryFA','preShiftFA','recurrence']){
+    assert.ok(Number.isFinite(ci[k].point),name+' '+k+' point');
+    assert.ok(ci[k].lower95<=ci[k].point&&ci[k].point<=ci[k].upper95,name+' '+k+' interval contains point');
+    assert.equal(ci[k].replicates,2000);
+    assert.equal(ci[k].clusters,64);
+    assert.equal(ci[k].unit,'seed-cluster');
+   }
+   assert.equal(ci.delay.point,v.confirmation.meanDelay);
+   assert.equal(ci.missPenalizedDelay.point,v.confirmation.missPenalizedDelay);
+   assert.ok(v.confirmation.hits<=v.confirmation.segments);
+   assert.equal(v.seedRows.length,64);
+   for(const s of Object.values(ci.byScenario)){
+    for(const k of ['detection','delay','missPenalizedDelay']){
+     assert.ok(s[k].lower95<=s[k].point&&s[k].point<=s[k].upper95);
+    }
+   }
+   for(const c of Object.values(ci.byContext)){
+    assert.ok(c.detection.lower95<=c.detection.point&&c.detection.point<=c.detection.upper95);
+   }
+   assert.equal(v.promotable,false);
+  }
+  assert.equal(r.selection.promotionAllowed,false);
+ }finally{rmSync(path,{force:true});}
+});
