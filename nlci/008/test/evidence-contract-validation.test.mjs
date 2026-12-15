@@ -219,6 +219,10 @@ test("evidence/payload pair validator accepts valid metadata-only and required-p
   const payload = validPayload({ payloadState: "available" });
   assert.equal(validateEvidencePayloadPair(evidence, payload).valid, true);
   assert.equal(validateEvidencePayloadPair(
+    validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "restricted" }),
+    validPayload({ payloadState: "restricted" })
+  ).valid, true);
+  assert.equal(validateEvidencePayloadPair(
     validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending" }),
     validPayload({ payloadState: "verified_quarantined" })
   ).valid, true);
@@ -229,6 +233,7 @@ test("evidence/payload pair validator rejects incompatible states, cross-scope a
   const invalidPairs = [
     [requiredActive, validPayload({ payloadState: "verified_quarantined" }), "active evidence with quarantined payload"],
     [validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending" }), validPayload({ payloadState: "available" }), "available payload with pending evidence"],
+    [validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "restricted" }), validPayload({ payloadState: "available" }), "available payload with restricted evidence"],
     [requiredActive, validPayload({ evidenceId: "evidence:other", payloadState: "available" }), "mismatched evidence ID"],
     [requiredActive, validPayload({ ownerScopeId: "owner:other", payloadState: "available" }), "mismatched owner scope"],
     [requiredActive, validPayload({ payloadId: "payload:other", payloadState: "available" }), "mismatched payload reference"],
