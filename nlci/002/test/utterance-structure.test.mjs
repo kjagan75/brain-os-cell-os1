@@ -17,6 +17,13 @@ test("segments sentences, respects common abbreviations and decimal points", () 
   ]);
 });
 
+test("does not split at e.g. and i.e. abbreviations", () => {
+  const result = analyzeEnglishUtterance(input("Use e.g. this example. That is i.e. an explanation."));
+  assert.equal(result.sentences.length, 2);
+  assert.equal(result.sentences[0].text, "Use e.g. this example.");
+  assert.equal(result.sentences[1].text, "That is i.e. an explanation.");
+});
+
 test("classifies explicit questions and common polite requests with rule evidence", () => {
   const result = analyzeEnglishUtterance(input("Where are you going? Could you open the window?"));
   assert.equal(result.sentences[0].utteranceType, "question");
