@@ -16,6 +16,14 @@ const payload = (evidenceId, overrides = {}) => ({
   capturedAt: at,
   ...overrides
 });
+function seedMetadata(path, evidenceId, sourceRef = "lab:experiment-42") {
+  const registry = openNLCIEvidenceRegistry({ databasePath: path });
+  registry.addEvidence({
+    id: evidenceId, knowledgeId: "alice", stance: "supports",
+    sourceType: "experiment", sourceRef, recordedAt: at
+  });
+  registry.close();
+}
 function withDatabase(run) {
   const directory = mkdtempSync(join(tmpdir(), "nlci-007-"));
   const databasePath = join(directory, "nlci.sqlite");
@@ -66,6 +74,19 @@ test("lists deterministically and returns immutable snapshots", () => withDataba
   assert.deepEqual(rows.map(row => row.evidenceId), ["ev-a", "ev-z"]);
   assert.equal(Object.isFrozen(rows[0]), true);
   assert.throws(() => { rows[0].content = "tampered"; }, TypeError);
+  store.close();
+}));
+
+test("rejects payloads without matching metadata or with mismatched provenance", () => withDatabase(path => {
+  const registry = openNLCIEvidenceRegistry({ databasePath: path });
+  registry.addEvidence({
+    id: "ev-1", knowledgeId: "alice", stance: "supports",
+    sourceType: "experiment", sourceRef: "declared:source", recordedAt: at
+  });
+  registry.close();
+  const store = openNLCIEvidenceContentStore({ databasePath: path });
+  assert.throws(() => store.addEvidenceContent(payload("unknown")), /metadata record does not exist/);
+  assert.throws(() => store.addEvidenceContent(payload("ev-1")), /sourceRef must match/);
   store.close();
 }));
 
