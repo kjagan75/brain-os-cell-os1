@@ -25,8 +25,9 @@ function state(c,s,t){const b=baseline(c),sub=target(c,'subtle'),mod=target(c,'m
 }
 function makeRows(seeds){const rows=[];for(const seed of seeds)for(const scenario of SCENARIOS)for(const context of CONTEXTS){const salt=[...scenario+'|'+context].reduce((n,ch)=>(n*33+ch.charCodeAt(0))>>>0,5381),r=rng(seed^salt);rows.push({seed,scenario,context,y:Array.from({length:H},(_,t)=>draw(state(context,scenario,t),r))});}return rows;}
 const mapCat=(y,repr)=>repr==='full-categorical'?y:(y==='hazard'?'hazard':'nonhazard');
+function isAltSample(s,t){if(s==='stationary')return false;if(s==='recurring')return(t>=70&&t<98)||(t>=130&&t<158);if(s==='delayed-state')return t>=94;return t>=ONSET;}
 function counts(rows,repr){const out={};for(const c of CONTEXTS){out[c]={base:Object.fromEntries((repr==='full-categorical'?CATS:['nonhazard','hazard']).map(k=>[k,1])),alt:Object.fromEntries((repr==='full-categorical'?CATS:['nonhazard','hazard']).map(k=>[k,1]))};}
- for(const e of rows){for(let t=0;t<H;t++){const y=mapCat(e.y[t],repr);if(e.scenario==='stationary'||t<ONSET)out[e.context].base[y]++;else out[e.context].alt[y]++;}}
+ for(const e of rows){for(let t=0;t<H;t++){const y=mapCat(e.y[t],repr);if(isAltSample(e.scenario,t))out[e.context].alt[y]++;else out[e.context].base[y]++;}}
  return Object.fromEntries(CONTEXTS.map(c=>{const z=out[c],keys=Object.keys(z.base),sum=a=>keys.reduce((s,k)=>s+a[k],0);return[c,{base:Object.fromEntries(keys.map(k=>[k,z.base[k]/sum(z.base)])),alt:Object.fromEntries(keys.map(k=>[k,z.alt[k]/sum(z.alt)]))}]}));}
 function evidence(y,p){return Math.log(Math.max(1e-8,p.alt[y])/Math.max(1e-8,p.base[y]));}
 function scoreRow(e,p,model){const ll=e.y.map(y=>evidence(mapCat(y,p.repr),p.params[e.context])),prefix=[0];for(const v of ll)prefix.push(prefix.at(-1)+v);const scores=Array(H).fill(0);
