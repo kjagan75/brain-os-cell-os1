@@ -22,6 +22,11 @@ const VERBS = new Map([
   ["travel", "travel"], ["travels", "travel"], ["travelled", "travel"], ["traveled", "travel"]
 ]);
 const MODALS = new Set(["may", "might", "must", "should", "can", "could", "will", "would", "shall"]);
+const SUBJECT_BOUNDARY_CUES = new Set([
+  "am", "is", "are", "was", "were", "be", "been", "being",
+  "have", "has", "had", "do", "does", "did",
+  ...MODALS, "not", "never", "no"
+]);
 const IRREGULAR_PAST = new Set(["built", "sent", "wrote", "knew", "read", "made", "went", "came", "ran", "fell"]);
 const PRONOUNS = new Set(["i", "you", "he", "she", "it", "we", "they", "me", "him", "her", "us", "them", "this", "that", "these", "those"]);
 const DETERMINERS = new Set(["a", "an", "the", "this", "that", "these", "those", "my", "your", "his", "her", "its", "our", "their"]);
@@ -98,7 +103,12 @@ function analyzeClause(text, clause, sentenceIndex, clauseIndex, connective) {
   };
 
   const verbIndex = predicate.index;
-  const subjectRange = trimTokenRange(tokens, 0, verbIndex);
+  // Auxiliary, modal and negation tokens belong to the predicate frame, not the subject.
+  const boundary = tokens.slice(0, verbIndex).findIndex(token =>
+    SUBJECT_BOUNDARY_CUES.has(token.text.toLowerCase())
+  );
+  const subjectEnd = boundary >= 0 ? boundary : verbIndex;
+  const subjectRange = trimTokenRange(tokens, 0, subjectEnd);
   const afterIndex = verbIndex + 1;
   const objectRange = trimTokenRange(tokens, afterIndex, tokens.length);
   const subject = mentionFor(text, subjectRange, `${prefix}m1`, "subject_candidate");
