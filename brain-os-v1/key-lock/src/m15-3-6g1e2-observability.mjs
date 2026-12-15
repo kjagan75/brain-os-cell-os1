@@ -28,9 +28,23 @@ function seqTV(p,q,n){let states=[{p:1,q:1}];for(let i=0;i<n;i++){const next=[];
 function exactSequenceOracle(p,q,maxN=8){const rows=[];for(let n=1;n<=maxN;n++) {const d=seqTV(p,q,n);rows.push({observations:n,totalVariation:d,bayesErrorEqualPrior:(1-d)/2,bayesAccuracyEqualPrior:(1+d)/2});}return rows;}
 function onset(s){return s==='delayed-state'?94:ONSET;}
 function segments(s){return s==='stationary'?[]:s==='recurring'?[[70,98],[130,158]]:[[onset(s),H]];}
-function evidence(y,c,s,repr){const p=project(baseline(c),repr),q=project(alternativeDistribution(c,s),repr);return Math.log(Math.max(1e-12,q[y])/Math.max(1e-12,p[y]));}
+export function mapObservation(observation,representation){
+ if(!CATS.includes(observation))throw new TypeError('observation must be expected, degraded or hazard');
+ if(representation==='full-categorical')return observation;
+ if(representation==='coarse-hazard')return observation==='hazard'?'hazard':'nonhazard';
+ throw new TypeError('unsupported observation representation');
+}
+export function observationLogEvidence(observation,baselineDistribution,shiftedDistribution,representation){
+ const p=project(baselineDistribution,representation),q=project(shiftedDistribution,representation);
+ const key=mapObservation(observation,representation);
+ if(!Number.isFinite(p[key])||!Number.isFinite(q[key])||p[key]<=0||q[key]<=0)throw new RangeError('projected observation probabilities must be finite and positive');
+ const value=Math.log(q[key]/p[key]);
+ if(!Number.isFinite(value))throw new RangeError('observation log-evidence must be finite');
+ return value;
+}
+function evidence(y,c,s,repr){return observationLogEvidence(y,baseline(c),alternativeDistribution(c,s),repr);}
 function trajectory(seed,scenario,context){const salt=[...scenario+'|'+context].reduce((n,ch)=>(n*33+ch.charCodeAt(0))>>>0,5381),r=rng(seed^salt);return Array.from({length:H},(_,t)=>draw(distribution(context,scenario,t),r));}
-function scoresFor(y,c,s,repr,model){const ll=y.map((v,t)=>evidence(v,c,s,repr)),prefix=[0];for(const v of ll)prefix.push(prefix.at(-1)+v);let run=0,ewma=0;const out=[];for(let t=0;t<H;t++){let best=0;if(model==='window-scan'){for(const w of[6,10,16,24,36,52]){const a=Math.max(0,t-w+1);best=Math.max(best,prefix[t+1]-prefix[a]-.15*Math.log(w));}}else if(model==='cusum'){run=Math.max(0,run+ll[t]);best=run;}else if(model==='persistence'){ewma=Math.max(0,.88*ewma+Math.max(-.8,ll[t]));best=ewma;}else{for(const w of[8,12,20,32,48]){const a=Math.max(0,t-w+1),n=t-a+1;best=Math.max(best,(prefix[t+1]-prefix[a])/Math.sqrt(n)-.25*Math.log(n));}}out.push(best);}return out;}
+export function scoresFor(y,c,s,repr,model){const ll=y.map((v,t)=>evidence(v,c,s,repr)),prefix=[0];for(const v of ll)prefix.push(prefix.at(-1)+v);let run=0,ewma=0;const out=[];for(let t=0;t<H;t++){let best=0;if(model==='window-scan'){for(const w of[6,10,16,24,36,52]){const a=Math.max(0,t-w+1);best=Math.max(best,prefix[t+1]-prefix[a]-.15*Math.log(w));}}else if(model==='cusum'){run=Math.max(0,run+ll[t]);best=run;}else if(model==='persistence'){ewma=Math.max(0,.88*ewma+Math.max(-.8,ll[t]));best=ewma;}else{for(const w of[8,12,20,32,48]){const a=Math.max(0,t-w+1),n=t-a+1;best=Math.max(best,(prefix[t+1]-prefix[a])/Math.sqrt(n)-.25*Math.log(n));}}if(!Number.isFinite(best))throw new RangeError('detector score must be finite');out.push(best);}return out;}
 function alarmTimes(scores,threshold){const out=[];let last=-99;for(let t=0;t<scores.length;t++)if(scores[t]>=threshold&&t-last>=10){out.push(t);last=t;}return out;}
 function outcome(y,c,s,repr,model,threshold){const a=alarmTimes(scoresFor(y,c,s,repr,model),threshold),segs=segments(s);let hits=0,delays=0,restricted=0,pre=0;for(const t of a)if(segs.length&&t<segs[0][0])pre++;for(const [start,end]of segs){const hit=a.find(t=>t>=start&&t<end);if(hit!==undefined){hits++;delays+=hit-start;restricted+=hit-start;}else restricted+=end-start;}return{segments:segs.length,hits,delaySum:delays,restrictedDelaySum:restricted,preShiftAlarm:pre>0?1:0,stationaryAlarm:s==='stationary'&&a.length>0?1:0};}
 function aggregateOut(rows){const n=rows.reduce((s,x)=>s+x.segments,0),h=rows.reduce((s,x)=>s+x.hits,0),d=rows.reduce((s,x)=>s+x.delaySum,0),r=rows.reduce((s,x)=>s+x.restrictedDelaySum,0),stationary=rows.filter(x=>x.scenario==='stationary'),adverse=rows.filter(x=>x.scenario!=='stationary'),stationaryFANumerator=stationary.reduce((s,x)=>s+x.stationaryAlarm,0),preShiftFANumerator=adverse.reduce((s,x)=>s+x.preShiftAlarm,0);return{detection:n?h/n:0,conditionalDelay:h?d/h:null,missPenalisedRestrictedDelay:n?r/n:null,segments:n,hits:h,stationaryFalseAlarm:stationaryFANumerator/Math.max(1,stationary.length),preShiftFalseAlarm:preShiftFANumerator/Math.max(1,adverse.length),stationaryFANumerator,stationaryFADenominator:stationary.length,preShiftFANumerator,preShiftFADenominator:adverse.length,delayNumerator:d,delayDenominator:h,restrictedDelayNumerator:r,restrictedDelayDenominator:n};}
