@@ -6,7 +6,7 @@ const nonEmpty = value => typeof value === "string" && value.trim().length > 0;
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 
 function canonicalTimestamp(value, label) {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value)) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) {
     throw new TypeError(label + " must be a canonical ISO-8601 UTC timestamp");
   }
   const parsed = new Date(value);
