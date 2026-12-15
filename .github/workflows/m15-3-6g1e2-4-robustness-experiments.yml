@@ -1,0 +1,24 @@
+name: M15.3.6G.1E.2.4 Robustness Experiments
+
+on:
+  pull_request:
+    paths:
+      - 'brain-os-v1/key-lock/src/m15-3-6g1e2-4-robustness-experiments.mjs'
+      - 'brain-os-v1/key-lock/test/m15-3-6g1e2-4-robustness-experiments.test.mjs'
+      - 'brain-os-v1/key-lock/M15.3.6G.1E.2.4-ROBUSTNESS-EXPERIMENTS-SPEC.md'
+      - '.github/workflows/m15-3-6g1e2-4-robustness-experiments.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  robustness-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test brain-os-v1/key-lock/test/m15-3-6g1e2-4-robustness-experiments.test.mjs
+      - run: npm test --prefix brain-os-v1/key-lock
