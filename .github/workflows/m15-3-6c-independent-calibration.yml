@@ -1,0 +1,48 @@
+name: M15.3.6C Independent Transition Calibration
+on:
+  pull_request:
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6-transition-confidence.mjs"
+      - "brain-os-v1/key-lock/src/m15-3-6b-calibration.mjs"
+      - "brain-os-v1/key-lock/src/m15-3-6c-experiment.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6c-experiment.test.mjs"
+      - "brain-os-v1/key-lock/package.json"
+      - ".github/workflows/m15-3-6c-independent-calibration.yml"
+  push:
+    branches:
+      - m15-3-6c-independent-calibration
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6-transition-confidence.mjs"
+      - "brain-os-v1/key-lock/src/m15-3-6b-calibration.mjs"
+      - "brain-os-v1/key-lock/src/m15-3-6c-experiment.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6c-experiment.test.mjs"
+      - "brain-os-v1/key-lock/package.json"
+      - ".github/workflows/m15-3-6c-independent-calibration.yml"
+permissions:
+  contents: read
+jobs:
+  independent-calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run independent calibration experiment
+        run: npm run demo:m15.3.6c --prefix brain-os-v1/key-lock
+      - name: Run M15.3.6C experiment tests
+        working-directory: brain-os-v1/key-lock
+        run: node --test test/m15-3-6c-experiment.test.mjs
+      - name: Run complete Key-Lock test suite
+        run: npm test --prefix brain-os-v1/key-lock
+      - name: Run M15.3.6A and M15.3.6B focused regression tests
+        working-directory: brain-os-v1/key-lock
+        run: node --test test/m15-3-6-transition-confidence.test.mjs test/m15-3-6b-calibration.test.mjs
+      - name: Upload calibration report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-3-6c-independent-calibration-report
+          path: brain-os-v1/key-lock/artifacts/m15-3-6c-calibration-report.json
+          if-no-files-found: error
+          retention-days: 30
