@@ -151,6 +151,8 @@ export function validateEvidenceLifecycleTransition({
   manifest, resourceType, from, to, evidence, payload = null, expectedEvidenceRevision
 }) {
   const errors = [];
+  const graph = validateLifecycleManifest(manifest);
+  if (!graph.valid) return { valid: false, errors: ["invalid lifecycle manifest", ...graph.errors] };
   const machine = manifest?.[resourceType];
   const edge = machine?.transitions?.find(item => item.from === from && item.to === to);
   if (!edge) return fail(`unlisted ${resourceType} transition ${from} -> ${to}`);
