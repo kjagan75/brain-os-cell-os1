@@ -587,3 +587,245 @@ Required guardrails remain:
 - No payload access enabled.
 
 **Next milestone:** NLCI-008F.3 — Resolve Independent Review Findings. This is a documentation/specification correction only. A passing CI run is not a substitute for security review, and completing F2-01 through F2-06 does not by itself approve production deployment; explicit architecture/security acceptance remains required.
+
+
+---
+
+## 19. NLCI-008F.3 — Resolution of independent review findings
+
+**Status:** Corrective design specification; independent re-review required.  
+**Precedence:** This section is normative and supersedes conflicting lifecycle, audit, identity, decryption, idempotency and cursor wording in earlier sections.  
+**Scope:** Documentation/specification only. This section does not approve implementation, choose a cloud/KMS vendor, set retention durations or authorize payload access.
+
+### 19.1 F2-01 — Atomic lifecycle transition and mandatory audit acceptance
+
+Separate three concepts:
+- **Security audit ledger:** durable, attributable record of security-relevant decisions and lifecycle transitions.
+- **Transactional outbox:** retryable delivery of notifications/integration events; it is not itself proof that an audit event was durably recorded.
+- **External audit anchor:** independently administered immutable checkpoint destination used to detect later alteration/deletion of the local audit chain.
+
+For metadata and audit records stored in the same transactional database, a lifecycle transition and its mandatory audit event MUST be committed in the same database transaction. The transaction MUST:
+1. Check the expected evidence/payload revision and allowed prior state.
+2. Allocate the next audit sequence and update the chain head under the same serialized transaction.
+3. Insert the canonical audit event.
+4. Apply the lifecycle transition.
+5. Insert any notification/outbox event.
+6. Commit all of the above atomically.
+
+The evidence service MUST NOT expose an evidence record as `active` unless the transaction containing its activation event has committed. If audit and metadata cannot share a transactional database, an implementation ADR MUST define a durable prepare/commit protocol with an equivalent invariant; best-effort logging or a notification queue is insufficient.
+
+**Crash outcomes**
+- Crash before transaction commit: neither activation nor its audit event is committed; retry may safely attempt the same idempotent transition.
+- Crash after commit but before response/notification: activation and audit event both exist; retry returns the committed result and outbox delivery resumes.
+- Audit persistence unavailable or transaction fails: activation, deletion, payload release and other operations requiring mandatory audit fail closed.
+- External immutable anchor unavailable: locally committed audit events remain durable; anchor delivery retries. The deployment policy MUST set a bounded anchor backlog/age and alert threshold. Once the configured bound is exceeded, operations designated high-risk by policy fail closed until anchoring recovers. No deployment may silently disable anchoring.
+
+Audit sequence allocation and chain-head updates are serialized so concurrent writers cannot create two valid successors to the same chain head. The outbox is operational delivery state and may be retried independently; it MUST NOT be substituted for the audit ledger.
+
+**Acceptance evidence:** fault-injection tests at each transaction boundary prove that no active record exists without its mandatory durable audit event, retries do not duplicate logical lifecycle events, and outbox delay does not change the committed security decision.
+
+### 19.2 F2-02 — Authenticated decryption and zero partial plaintext release
+
+AEAD decryption is an all-or-nothing trust boundary. Some streaming implementations expose provisional plaintext before final tag verification. Such bytes are unauthenticated and MUST be treated as untrusted quarantine data.
+
+Required sequence:
+1. Read ciphertext and encryption metadata into the trusted evidence-service boundary.
+2. Decrypt only into a bounded, access-controlled quarantine destination that is not addressable by callers, NLCI, general application code, logs, indexes or ordinary media processors.
+3. Finalize AEAD verification, including authentication tag and AAD validation.
+4. Verify exact plaintext byte length and the protected integrity digest.
+5. Only after both cryptographic and content-integrity checks succeed may the quarantined plaintext be passed to an explicitly authorized internal validation/scanning component.
+6. Only after required validation succeeds may the payload become eligible for activation or authorized release.
+7. Atomically mark the quarantine artifact as releasable or destroy it; never expose provisional chunks.
+
+For payloads too large for bounded memory, use an encrypted, access-controlled temporary artifact. Its key, permissions, expiry and cleanup are governed as sensitive payload resources. It MUST remain inaccessible to ordinary consumers until final authentication and integrity checks succeed. A streaming API MUST NOT stream unauthenticated plaintext to its caller.
+
+On authentication, AAD, length or digest failure:
+- release zero plaintext bytes to any caller or downstream processor;
+- destroy the quarantine artifact and ephemeral keys where possible;
+- leave the payload/evidence non-active and mark the operation failed or quarantined;
+- durably audit a non-sensitive `integrity_failure` event;
+- return no cryptographic internals or partial content.
+
+**Acceptance evidence:** tests tampering with ciphertext, AAD and the final authentication tag demonstrate that zero bytes reach callers, scanners, parsers, indexes or other downstream components. Tests also cover process termination during quarantine cleanup.
+
+### 19.3 F2-03 — Canonical evidence and payload lifecycle models
+
+Evidence lifecycle and payload lifecycle are distinct resources. There is one canonical state model for each; earlier informal state lists are superseded.
+
+**Evidence lifecycle**
+
+| State | Meaning | Allowed next states |
+|---|---|---|
+| `pending` | Evidence metadata reserved; not discoverable as active evidence | `active`, `restricted`, `pending_deletion`, `failed` |
+| `active` | Metadata and its declared payload mode satisfy activation requirements | `restricted`, `pending_deletion` |
+| `restricted` | Ordinary discovery or access blocked by policy/review | `active` after authorized review, or `pending_deletion` |
+| `pending_deletion` | Deletion accepted; normal reads/releases denied | `deleted_tombstone` after required purge verification; remains pending while legal hold or purge work blocks completion |
+| `failed` | Creation failed; never presented as active evidence | `pending_deletion` for cleanup; no direct activation |
+| `deleted_tombstone` | Terminal evidence record; minimal permitted tombstone remains | terminal |
+
+**Payload lifecycle**
+
+| State | Meaning | Allowed next states |
+|---|---|---|
+| `not_present` | No payload is expected for metadata-only evidence | terminal for this payload resource |
+| `staged` | Upload reservation/staging exists; no verified ciphertext is available | `encrypted_unverified`, `failed`, `purge_pending` |
+| `encrypted_unverified` | Ciphertext and wrapped key persisted but not yet verified | `verified_quarantined`, `failed`, `purge_pending` |
+| `verified_quarantined` | AEAD, AAD, length and integrity checks passed; payload remains quarantined pending required content validation | `available`, `failed`, `purge_pending` |
+| `available` | Payload passed all required checks and may be released only under per-request authorization | `purge_pending` |
+| `failed` | Upload, cryptographic verification or required validation failed | `purge_pending` |
+| `purge_pending` | Payload access denied while replicas, keys, caches and backups are reconciled | `crypto_erased`, `purged` |
+| `crypto_erased` | Required per-payload key material is irrecoverably destroyed; ciphertext may remain pending physical expiry | `purged` |
+| `purged` | Required payload copies and key references are removed or have reached the approved expiry boundary | terminal |
+
+**Canonical rules**
+- Evidence metadata MUST include an immutable `payloadMode` of `required` or `metadata_only`. It cannot be changed after creation; replacing a payload creates a new payload revision/resource under an explicit authorized operation.
+- A `metadata_only` evidence record has no payload resource (`not_present`) and may become `active` only after metadata validation and its mandatory audit event commit.
+- Evidence with `payloadMode=required` MUST remain `pending` until its payload reaches `available` and the activation audit transaction commits.
+- `verified_quarantined` is not `available`; no ordinary evidence reader may treat it as an active payload.
+- An evidence record cannot be `active` while a required payload is staged, unverified, quarantined, failed, or pending deletion.
+- Evidence deletion moves the evidence to `pending_deletion` and the payload, if any, to `purge_pending`. The tombstone transition is allowed only after the deletion completion criteria in section 17.6 and the audit transaction are satisfied.
+- Legal hold prevents the required purge/tombstone completion and leaves the resource restricted from ordinary reads as appropriate; it does not restore payload access.
+
+API schemas MUST expose the evidence state and payload state as separate typed fields. NLCI metadata readers may observe only states explicitly allowed by the caller's metadata capability. They receive no payload bytes or quarantine location. Internal staging identifiers and key references are never exposed to NLCI.
+
+**Acceptance evidence:** a machine-readable enum/transition specification and tests reject every unlisted transition, reject activation with an unavailable required payload, and prove metadata-only evidence is distinguishable from incomplete upload.
+
+### 19.4 F2-04 — Request-bound idempotency without a public digest oracle
+
+An idempotency record is bound to:
+- verified caller/workload identity;
+- immutable owner scope;
+- operation and target scope;
+- idempotency key;
+- canonical request metadata;
+- payload content identity when the operation includes bytes;
+- the idempotency policy/key version and expiry.
+
+The service computes a server-side request fingerprint. For payload bytes, use a keyed digest (for example, HMAC-SHA-256 under a dedicated server-controlled fingerprint key) over the exact byte stream plus canonical immutable request context. Do not expose the plaintext SHA-256 digest or keyed fingerprint through ordinary metadata, error messages, logs or caller-visible diagnostics.
+
+The fingerprint key is separate from payload encryption keys, cursor-signing keys and audit-signing keys. Store its key-version identifier with the idempotency record. Retain verification capability for the full idempotency window during key rotation; expiry and retirement of old fingerprint keys MUST be coordinated so a valid retry is not misclassified.
+
+**Retry semantics**
+- Same caller, scope, operation, idempotency key and fingerprint: return the original operation/result; do not create a second payload or lifecycle event.
+- Same key but different caller, scope, target, metadata or payload fingerprint: return `idempotency_conflict` without disclosing the prior request or payload identity.
+- Concurrent requests with the same idempotency key are serialized by a unique constraint/transactional claim; only one operation may commit.
+- A retry after the idempotency record expires is treated as a new request only under the published expiry policy. The API must make the expiry boundary explicit; it must not claim exactly-once behavior after that boundary.
+- Fingerprints are comparison controls, not authentication, provenance or proof of source identity.
+
+**Acceptance evidence:** same-request retry, changed-content retry, changed-scope retry, key rotation, expiry and concurrent-request tests prove one committed result and no externally observable digest oracle.
+
+### 19.5 F2-05 — Initial owner/principal scope
+
+The initial deployment uses an explicit, provisioned **owner scope** even if it is single-user/single-tenant. The owner scope is an immutable server-side identifier created by deployment configuration/administration; it is never accepted from an untrusted request field.
+
+Every evidence record, payload resource, target association, cursor snapshot and audit event is bound to exactly one owner scope. The authenticated principal is distinct from the owner scope:
+- workload identity identifies the calling service;
+- an optional delegated subject identifies the user/actor on whose behalf it acts;
+- the owner scope identifies the data boundary being accessed.
+
+The gateway derives the owner scope from a trusted identity-to-owner mapping and policy decision. Caller-supplied owner/tenant identifiers are treated only as requested resource selectors and are checked against the trusted scope; they never establish authority.
+
+Targets must be registered under an owner scope by a trusted BRAIN-OS component. Evidence creation rejects a target that is missing, unregistered or associated with another owner scope. Multiple target associations are allowed only when every target is explicitly authorized within the same owner scope. Cross-owner association is rejected; no implicit sharing or cross-tenant lookup exists in this version.
+
+Owner reassignment is not an update to the owner field. It requires a separately authorized export/transfer workflow, new ownership-bound evidence records and audit trail; it is outside this milestone.
+
+Future multi-tenant federation, shared targets and cross-owner evidence access require a new versioned architecture/security decision. They must not be inferred from this single-owner baseline.
+
+**Acceptance evidence:** tests cover forged owner selectors, unregistered targets, cross-owner target association, cursor reuse across owners, policy revocation and attempted owner reassignment.
+
+### 19.6 F2-06 — Materialized, revision-bound collection snapshots
+
+A cursor MUST NOT depend on keeping a SQLite read transaction open across client requests or process restarts.
+
+The baseline contract uses a **server-side materialized snapshot manifest**:
+1. On the first authorized list request, the service opens a bounded read transaction and captures the collection revision for the normalized target query and owner scope.
+2. It materializes the ordered result manifest containing immutable evidence IDs and the exact immutable metadata revision/version for each result. The manifest is stored server-side with an opaque snapshot ID, query fingerprint, owner scope, caller scope, authorization-policy version, sort order, page size and creation/expiry times.
+3. Subsequent pages read from that manifest and those immutable metadata versions, not from a newly evaluated live query.
+4. Every page request performs fresh authorization. If the caller loses authorization, the owner/policy scope changes, or an item is newly restricted/deleted in a way that would violate current access policy, the service invalidates the snapshot and returns `stale_snapshot` rather than disclosing a now-protected record.
+5. New records or ordinary metadata changes after snapshot creation do not alter the manifest. They appear in a later snapshot.
+6. The manifest has a bounded lifetime and resource quota. Expiry/cleanup releases manifest storage and makes further use return `stale_snapshot`.
+
+The externally supplied cursor is opaque and authenticated. It references the server-side snapshot and binds the contract version, caller/owner scope, query fingerprint, page size, sort order, snapshot ID and last position. It is not an authorization token. A cursor cannot change the query or scope and cannot survive snapshot expiry.
+
+**Revision rules**
+- Every committed create, metadata update, restriction, deletion, target association change and ownership/policy-relevant change advances the relevant collection revision.
+- Immutable metadata revisions are retained at least for the maximum snapshot lifetime; retention/deletion policy may force earlier invalidation, which returns `stale_snapshot`.
+- Snapshot creation is bounded by maximum result count, page size and lifetime. If a query exceeds limits, reject it with a documented limit error rather than silently truncating.
+- The implementation ADR MUST specify concrete limits, manifest persistence, cleanup, cursor-signing algorithm/key rotation and behavior during process restart.
+- Concurrent writes after snapshot creation do not cause duplicate or skipped entries within the manifest. If a relevant record becomes inaccessible, invalidate rather than silently changing the page set.
+
+**Acceptance evidence:** tests with concurrent inserts, updates, restrictions, deletions and target reassignment prove stable manifest pagination or explicit invalidation; process restart, cursor tampering, expiry and signing-key rotation tests fail safely.
+
+### 19.7 Clarification decisions for the seven review questions
+
+#### A. Audit chain concurrency and external anchoring
+- Canonical audit event encoding is deterministic UTF-8 JSON using a documented canonicalization profile (RFC 8785 or a versioned equivalent).
+- Each event hash covers the canonical event bytes, previous event hash, sequence and chain identifier.
+- Sequence allocation and chain-head compare/update are serialized transactionally. A concurrent writer must retry from the newly committed head; forked chains are invalid.
+- Checkpoints include chain identifier, final sequence, final hash, checkpoint time and signing-key version. They are signed by a separately controlled audit-signing key and anchored to an independently administered immutable destination.
+- Anchor verification is mandatory on restore and during scheduled integrity verification. Anchor outage follows the bounded backlog/fail-closed policy in section 19.1; the implementation ADR must set the actual bound and alert thresholds before deployment.
+
+#### B. Workload and delegated user identity
+- Baseline workload authentication is mutually authenticated TLS with a provisioned workload certificate mapped to a stable workload identity (SPIFFE ID or an equivalent controlled identity namespace).
+- When an operation is performed on behalf of a user, the gateway additionally validates a short-lived signed delegation token with fixed issuer, audience, expiry, subject, permitted purpose and target scope. The token is cryptographically bound to the calling workload certificate (for example, certificate thumbprint confirmation).
+- The gateway derives the effective principal from the verified workload identity and validated delegation; neither the token nor caller body may self-assert a role or owner scope.
+- Certificate/token rotation and revocation are checked server-side. The implementation ADR must name the actual identity provider, trust roots, token profile and revocation/failure behavior before deployment.
+
+#### C. Key destruction, rotation and disaster recovery
+- Routine KEK rotation and compromise response are separate procedures. Routine rotation re-wraps DEKs under the new approved KEK version and verifies recovery before retiring the old version.
+- Compromise response revokes affected key versions, blocks payload release, assesses exposure and re-encrypts affected payloads with new DEKs/nonces where recovery is permitted.
+- Cryptographic erasure may be claimed only when all recoverable copies of the per-payload DEK/wrapping material are irreversibly destroyed or rendered unusable, including copies in backups and disaster-recovery environments.
+- If the selected KMS cannot irreversibly destroy a per-payload wrapping key, deletion remains pending until every retained wrapped-DEK copy expires or is purged under the backup policy. Deleting only the live database row is not cryptographic erasure.
+- Key deletion requires dual control, legal-hold checks, retention checks and a recoverability/restore check appropriate to the operation. Key backups must not defeat a completed deletion claim.
+- The implementation ADR must choose the concrete per-payload key-destruction mechanism and demonstrate that restore cannot resurrect a deleted key.
+
+#### D. Retention classification and policy changes
+- A designated data-governance owner approves retention classes and their mapping to evidence categories before production use.
+- At creation, the service records the selected retention class, policy version, assigning principal and timestamp. The service validates the class against a server-side policy registry; callers cannot invent or extend retention.
+- A policy update creates a new version. Existing records retain their original policy version unless an authorized migration explicitly reclassifies them with an audit event and legal/privacy review.
+- A policy change that shortens retention may trigger a controlled deletion schedule; a change that extends retention requires documented authority and cannot override a legal deletion obligation by itself.
+- Exact durations, jurisdictional rules and category mappings remain deployment-specific and must be approved before production data is stored.
+
+#### E. Malware scanning and media validation
+- Validate declared media type, actual file signature, size and allowed format before accepting the upload; do not trust caller-supplied MIME type.
+- Persist only encrypted staged payload bytes. Perform cryptographic authentication and integrity verification before any plaintext is supplied to a scanner or parser.
+- Malware scanning, content disarm/reconstruction where required, and media parsing run only inside an isolated, least-privilege quarantine boundary with no public network egress by default.
+- Scanner input is authenticated plaintext in quarantine, never provisional AEAD output. Scanner output is a verdict and, where applicable, a separately identified sanitized derivative with its own provenance, digest, encryption and audit trail.
+- A required scan failure, timeout, unsupported format or indeterminate verdict prevents activation. Policy may define explicit `not_required` categories, but that decision is versioned and audited.
+- No active payload is automatically rendered or executed. NLCI receives neither quarantine paths nor raw scanner artifacts.
+
+#### F. Consistent get/error contract and anti-enumeration
+The public API uses a single typed result convention:
+- Successful authorized lookup: `{ status: "ok", evidence: ... }`.
+- Authorized lookup with no matching record: `{ status: "not_found" }`.
+- Caller not authorized to discover the requested record: the same external `not_found` result and materially equivalent response behavior.
+- Invalid contract/cursor: `invalid_contract` or `invalid_cursor` as appropriate.
+- Stale collection snapshot: `stale_snapshot`.
+- Service/storage dependency unavailable: `unavailable`.
+- Integrity failure: `integrity_failure`, with no plaintext.
+- Explicit authorization denial may be returned as `access_denied` only when policy permits the caller to know the target/resource exists; otherwise apply the non-disclosing `not_found` behavior.
+
+The earlier “metadata or null” shorthand is superseded and MUST NOT be used in new interface definitions. A successful empty collection page is `status: "ok"` with an empty records array; it is not an error and is not interchangeable with `not_found` for a single record.
+
+#### G. Audit outage and bounded queue policy
+- The local transactional audit ledger is mandatory for every operation designated auditable; inability to commit the ledger event means the operation fails closed.
+- External anchor delivery may be temporarily asynchronous only while a durable local chain exists and the configured maximum backlog count/age is not exceeded.
+- The implementation ADR must define backlog count, maximum age, alerting, retry/backoff and the exact high-risk operations blocked during anchor outage. These are deployment settings and must be set before production enablement, not guessed in this specification.
+- When the bound is exceeded, all operations requiring a fresh external anchor and all high-risk operations designated by policy fail closed. No unbounded queue, silent drop or plaintext fallback is permitted.
+- Recovery verifies chain continuity, signs and submits the missing checkpoint range, confirms external anchoring, and only then clears the degraded state.
+
+### 19.8 Updated implementation-entry gate
+
+Before runtime implementation is authorized, the independent reviewer must verify:
+1. The F2-01 to F2-06 requirements above are reflected consistently in the API, schema, lifecycle and operational sections.
+2. One canonical evidence/payload state model and machine-readable transition definition exist.
+3. The audit transaction protocol, external anchor outage policy and restore verification are specified.
+4. The authenticated-decryption quarantine and zero-partial-release invariant is testable.
+5. The idempotency fingerprint and key-rotation behavior are specified without exposing a digest oracle.
+6. Owner-scope registration and cross-scope denial are explicit.
+7. The materialized snapshot strategy, manifest expiry and invalidation behavior are defined.
+8. Identity provider, KMS/key-destruction approach, retention classes, scan policy, audit backlog limits and storage topology are selected in deployment ADRs.
+9. Automated security test cases and operational evidence are mapped to every threat and invariant.
+10. Explicit architecture/security acceptance is recorded; CI success alone does not satisfy this gate.
+
+**Scope remains design-only.** No runtime service, schema migration, payload storage, data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime change is authorized by NLCI-008F.3. PR #246 remains draft pending independent re-review.
