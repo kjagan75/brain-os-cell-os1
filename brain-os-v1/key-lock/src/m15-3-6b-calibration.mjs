@@ -157,7 +157,7 @@ function validatePartition(records, partition) {
     if (!record.mechanism || typeof record.mechanism !== 'string') {
       throw new TypeError('every record requires a mechanism label');
     }
-    if (seen.has(record.seed + '|' + record.mechanism + '|' + record.caseId)) {
+    if ((typeof record.caseId !== 'string' && !Number.isInteger(record.caseId)) || String(record.caseId).length === 0) {\n      throw new TypeError('every record requires a stable caseId');\n    }\n    if (seen.has(record.seed + '|' + record.mechanism + '|' + record.caseId)) {
       throw new Error('duplicate seed/mechanism/caseId record');
     }
     seen.add(record.seed + '|' + record.mechanism + '|' + record.caseId);
@@ -173,7 +173,7 @@ function validatePartition(records, partition) {
   }
 }
 
-function evaluateGroup(records, thresholds) {
+function wilsonReliability(records, bins = 10) {\n  if (!records.length) return null;\n  let value = 0;\n  const details = [];\n  for (let bin = 0; bin < bins; bin++) {\n    const low = bin / bins, high = (bin + 1) / bins;\n    const selected = records.filter(record => record.wilsonLower >= low &&\n      (bin === bins - 1 ? record.wilsonLower <= high : record.wilsonLower < high));\n    if (!selected.length) continue;\n    const confidence = selected.reduce((sum, record) => sum + record.wilsonLower, 0) / selected.length;\n    const accuracy = selected.filter(record => topPrediction(record.bayesian)[0] === record.observedOutcome).length / selected.length;\n    value += selected.length / records.length * Math.abs(accuracy - confidence);\n    details.push({ lower: low, upper: high, count: selected.length, meanWilsonLower: confidence, accuracy });\n  }\n  return { value, bins: details };\n}\n\nfunction evaluateGroup(records, thresholds) {
   const all = summarize(records, 'bayesian');
   const frequency = summarize(records, 'frequency');
   const accepted = records.filter(record => record.accepted);
@@ -191,7 +191,7 @@ function evaluateGroup(records, thresholds) {
     accuracyLowerBound: accuracyInterval.lower !== null && accuracyInterval.lower >= thresholds.accuracyLower95,
     falseAcceptanceUpperBound: falseAcceptanceInterval.upper !== null &&
       falseAcceptanceInterval.upper <= thresholds.falseAcceptanceUpper95,
-    ece: all !== null && all.ece.value <= thresholds.eceMechanism,
+    ece: all !== null && all.ece.value <= thresholds.eceMechanism,\n    acceptedPosteriorGate: accepted.every(record => record.posteriorLower95 >= thresholds.posteriorLowerBound &&\n      record.probabilityTrueOutcomeAtLeast95 >= thresholds.posteriorProbabilityAtLeast95 &&\n      topPrediction(record.bayesian)[1] >= thresholds.predictiveProbability),
     minimumCoverage: coverage >= thresholds.minimumCoverage,
     bayesianBrierImproves: comparison.lower95 !== null &&
       comparison.lower95 < 0 && comparison.upper95 <= thresholds.maximumBrierRegression
