@@ -1130,3 +1130,106 @@ Added `.github/workflows/nlci-008f.yml` to run the contract tests and unchanged 
 F6-01 through F6-05 have corrective artifacts recorded. Their acceptance remains subject to successful CI execution and a fresh independent review. PR #246 MUST remain draft and unmerged pending that review. NLCI-008G implementation is not authorized by F.7. NLCI remains a consumer of BRAIN-OS shared services; it does not create a competing knowledge or evidence authority.
 
 **F.7 status: corrective package committed; validation/re-review pending.**
+
+
+---
+
+## 24. NLCI-008F.8 — Independent re-review of F.7
+
+**Reviewed revision:** F.7 corrective package, commit `f21773f6a1d8d005fe79e677b4de14d0a27b1fad`.  
+**Review method:** Independent static inspection of the full design document, all five Draft 2020-12 schemas, descriptive lifecycle manifest, threat/control/test matrix, validation tests, workflow definitions, PR file set and completed workflow jobs. This review does not treat schema tests as runtime security evidence.  
+**Decision:** **CONDITIONAL REJECTION — DESIGN APPROVAL NOT GRANTED; IMPLEMENTATION NOT AUTHORIZED.**
+
+### 24.1 Findings resolved
+
+| F.6 finding | F.8 result | Evidence |
+|---|---|---|
+| F6-01 — Lifecycle prose contradiction | Resolved in the normative sections | Sections 4 and 17.4 now use separate evidence and payload states; required-payload activation is defined as one audited transaction. |
+| F6-02 — Manifest misrepresented as JSON Schema | Resolved | The lifecycle file is a descriptive manifest; a separate Draft 2020-12 schema validates its structure. Metadata, payload, transition-command and API schemas are separate artifacts. |
+| F6-03 — Missing machine-readable metadata API/error contract | Substantially resolved | Typed metadata success/error envelopes, metadata-only error enum, get/list/revision responses, bounded list request and opaque cursor are defined and validator-tested. |
+| F6-04 — Missing audit preconditions | Resolved at specification level | All 24 declared transitions carry an audit event and mandatory audit-commit precondition; required-payload activation couples both resource states with audit, chain head and outbox. |
+| F6-05 — Validation claims too broad | Partially resolved | The document narrows runtime/security claims, but it still overstates what the current tests prove about graph and cross-resource invariants (F8-01 and F8-03 below). |
+
+### 24.2 Blocking findings
+
+#### F8-01 — High: Lifecycle graph semantics are not validated as a complete manifest
+
+The Draft 2020-12 manifest schema validates the shape of state-machine and transition objects, but `from` and `to` are unrestricted strings. It does not enforce that transition endpoints belong to the declared state list, that terminal states have no outgoing edges, or that edges are unique.
+
+The test suite checks those properties against the current checked-in manifest. However, it deliberately mutates a copy to an unknown destination and asserts that schema validation still succeeds. There is no negative manifest-graph validator test proving that a corrupted manifest is rejected. The separate transition helper tests one allowed and one disallowed evidence edge, but it is a test-local helper, not a complete manifest validator or runtime contract implementation. Cross-resource state names are not covered by negative cases.
+
+**Required correction:**
+- Add a reusable manifest semantic validator (or equivalent machine-checkable contract validator) that checks declared endpoints, initial/terminal membership, unique edges, terminal-state behavior and resource-specific state membership.
+- Test corrupted manifest fixtures: unknown source, unknown destination, duplicate edge, undeclared initial/terminal state, outgoing terminal edge and cross-resource transition.
+- Make the test fail when any such invalid manifest is supplied; do not assert that the malformed graph is acceptable merely because its JSON shape is valid.
+
+**Acceptance:** valid manifest passes; each malformed graph fixture fails with a specific semantic validation error. Runtime implementation must apply the same transition policy rather than relying on test-only logic.
+
+#### F8-02 — Medium: Legal-hold invariants are not enforced by the schemas
+
+The manifest schema treats `legalHoldOverlay` as a generic object. The evidence metadata schema requires only `legalHold.active`; it accepts `active: true` without `policyRef`, `placedAt` or `placedBy`. This is weaker than the design's stated rule that placing a hold is a governed, attributable and audited policy action. There are no positive/negative fixtures for legal-hold schema behavior.
+
+**Required correction:**
+- Define the legal-hold object once as a reusable Draft 2020-12 schema and reference it from the manifest and evidence metadata schema.
+- When `active=true`, require the policy reference, placement timestamp and placing principal; define whether inactive records may retain historical placement details.
+- Add fixtures for valid active hold, missing each required attribution field, malformed timestamp and inactive hold.
+- Keep authorization and audit-event enforcement explicitly as service-level invariants; schema validity must not be presented as proof of either.
+
+**Acceptance:** the validator rejects incomplete active-hold metadata and accepts valid active/inactive examples consistent with the document.
+
+#### F8-03 — High: Cross-resource activation invariants are asserted, not actually exercised
+
+F.7 section 23.6 says cross-resource activation invariants are checked by contract tests. The current test only checks that descriptive precondition strings exist on the evidence and payload activation transitions. It does not evaluate paired evidence/payload fixtures or reject inconsistent combinations such as:
+- required-payload evidence in `active` while its payload is `verified_quarantined`, `failed` or `purged`;
+- payload `available` while its evidence is `pending`, `restricted`, `pending_deletion` or `deleted_tombstone`;
+- mismatched `evidenceId` or `ownerScopeId` between metadata and payload;
+- metadata-only evidence associated with an available payload.
+
+The schemas validate each resource independently, so they cannot establish these cross-resource relationships by themselves.
+
+**Required correction:**
+- Add an explicit cross-resource invariant validator for paired evidence/payload records and test valid plus invalid pair fixtures.
+- Check payload mode, evidence ID, owner scope, evidence lifecycle state and payload lifecycle state together.
+- Correct section 23.6 to distinguish schema validation from executable pair-invariant validation until those tests exist.
+- State that the same invariants must be enforced inside the future transactional service, not only in a test helper.
+
+**Acceptance:** all listed invalid pair fixtures are rejected; only permitted lifecycle combinations pass. The validator must not infer payload availability from a reference ID alone.
+
+### 24.3 CI and validation evidence
+
+- NLCI-008F Evidence Contract Validation passed on Node.js 22, 24 and 26.
+- In each F workflow job, both the Ajv contract-validation test step and the NLCI-001..006 regression step passed.
+- NLCI-008E Read-only Knowledge Adapter workflow passed on Node.js 22, 24 and 26, including the complete E004.1P persistence suite, NLCI-008 tests and NLCI-001..006 regression.
+- NLCI-008B Shared Contracts and NLCI-008D Observation Contract workflows passed on the reviewed head.
+- At review time, BRAIN-OS CI's Integrated Key-Lock MVP validation had passed; its shared-core/active-milestone validation job remained in progress. This is not an evidence-service security test.
+- No evidence-service runtime tests, authorization/IDOR tests, fault-injection tests, cryptographic implementation tests, malware-scanning tests, penetration tests, deployment ADRs or operational drills were run.
+
+### 24.4 Positive architecture assessment
+
+The following decisions remain sound:
+1. BRAIN-OS remains the sole shared evidence authority; NLCI remains a metadata-only consumer.
+2. Evidence metadata and payload remain separately governed resources.
+3. The first implementation remains constrained to one transactional SQLite boundary for metadata lifecycle, mandatory audit ledger/head and outbox.
+4. Payload ciphertext remains staged and inaccessible until audited activation.
+5. The threat matrix is useful and explicitly labels security/operational verification as planned, not passed.
+6. NLCI work remains isolated from BRAIN-OS runtime and milestones.
+
+### 24.5 Required next corrective milestone
+
+**NLCI-008F.9 — Lifecycle Graph, Legal-Hold and Cross-Resource Invariant Validation**
+
+F.9 must resolve F8-01 through F8-03, add negative fixtures, update the F.7 validation-coverage statement and rerun the supported Node.js matrix. It remains design/specification and validation work only.
+
+### 24.6 Final disposition and guardrails
+
+- F.6 lifecycle/API contradictions and missing schema artifacts: **resolved at design level**.
+- F.7 CI validation: **passed on Node.js 22, 24 and 26** for the focused contract and NLCI-001..006 regression jobs.
+- Full lifecycle graph semantic validation: **not yet closed**.
+- Legal-hold schema invariants: **not yet closed**.
+- Cross-resource activation validation: **not yet closed**.
+- Architecture approval: **not granted**.
+- Runtime implementation approval: **not granted**.
+- PR #246 MUST remain draft and unmerged.
+- No evidence-service runtime, migration, payload storage/data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime change is authorized.
+
+**Final F.8 decision: CONDITIONAL REJECTION. Proceed only with NLCI-008F.9 corrective validation.**
