@@ -1,0 +1,42 @@
+name: M15.3.6G.1C.1D Evaluation Integrity
+on:
+  pull_request:
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6g1c1d-evaluation-integrity.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6g1c1d-evaluation-integrity.test.mjs"
+      - "brain-os-v1/key-lock/package.json"
+      - "brain-os-v1/key-lock/M15.3.6G.1C.1D-SPEC.md"
+      - ".github/workflows/m15-3-6g1c1d-evaluation-integrity.yml"
+  push:
+    branches: [m15-3-6g1c1d-evaluation-integrity]
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6g1c1d-evaluation-integrity.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6g1c1d-evaluation-integrity.test.mjs"
+      - "brain-os-v1/key-lock/package.json"
+      - "brain-os-v1/key-lock/M15.3.6G.1C.1D-SPEC.md"
+      - ".github/workflows/m15-3-6g1c1d-evaluation-integrity.yml"
+permissions:
+  contents: read
+jobs:
+  evaluation-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run corrected G.1C.1D experiment
+        run: npm run demo:m15.3.6g1c1d --prefix brain-os-v1/key-lock
+      - name: Run focused G.1C.1D tests
+        working-directory: brain-os-v1/key-lock
+        run: node --test test/m15-3-6g1c1d-evaluation-integrity.test.mjs
+      - name: Run full Key-Lock suite
+        run: npm test --prefix brain-os-v1/key-lock
+      - name: Upload corrected report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-3-6g1c1d-report
+          path: brain-os-v1/key-lock/artifacts/m15-3-6g1c1d-report.json
+          if-no-files-found: error
+          retention-days: 30
