@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {runG1E2} from '../src/m15-3-6g1e2-observability.mjs';
+import {runG1E2,mapObservation,observationLogEvidence,scoresFor} from '../src/m15-3-6g1e2-observability.mjs';
 
 test('G.1E.2 separates observation limits, representation loss and detector performance',()=>{
  const path=join(tmpdir(),'m15-3-6g1e2-test.json');
@@ -49,4 +49,40 @@ test('coarse representation cannot increase total variation under deterministic 
  const agg=x=>({nonhazard:x.expected+x.degraded,hazard:x.hazard});
  const tv=(a,b)=>.5*Object.keys(a).reduce((s,k)=>s+Math.abs(a[k]-b[k]),0);
  assert.ok(tv(agg(p),agg(q))<=tv(p,q)+1e-12);
+});
+
+test('coarse likelihood evidence is finite for all raw observation categories',()=>{
+ const p={expected:.86,degraded:.12,hazard:.02};
+ const q={expected:.64,degraded:.24,hazard:.12};
+ for(const observation of ['expected','degraded','hazard']){
+  const value=observationLogEvidence(observation,p,q,'coarse-hazard');
+  assert.ok(Number.isFinite(value),`non-finite evidence for ${observation}`);
+ }
+ assert.ok(observationLogEvidence('expected',p,q,'coarse-hazard')>0);
+ assert.ok(observationLogEvidence('degraded',p,q,'coarse-hazard')>0);
+ assert.ok(observationLogEvidence('hazard',p,q,'coarse-hazard')>0);
+});
+
+test('all coarse detector score streams are finite and respond to a known hazard shift',()=>{
+ const observations=Array(60).fill('hazard');
+ for(const model of ['window-scan','cusum','persistence','change-point']){
+  const scores=scoresFor(observations,'standard-forward','moderate-abrupt','coarse-hazard',model);
+  assert.equal(scores.length,observations.length);
+  assert.ok(scores.every(Number.isFinite),`${model} produced a non-finite score`);
+  assert.ok(Math.max(...scores)>0,`${model} failed to respond to repeated hazard evidence`);
+ }
+});
+
+test('all eight confirmation candidates contain finite detector metrics and coarse candidates are evaluated',()=>{
+ const r=runG1E2({outputPath:join(tmpdir(),'g1e2-integrity-report.json')});
+ assert.equal(Object.keys(r.candidates).length,8);
+ for(const [key,candidate] of Object.entries(r.candidates)){
+  for(const metric of ['detection','missPenalisedRestrictedDelay','stationaryFalseAlarm','preShiftFalseAlarm']){
+   assert.ok(Number.isFinite(candidate.confirmation[metric]),`${key} ${metric} is non-finite`);
+  }
+ }
+ for(const model of ['window-scan','cusum','persistence','change-point']){
+  const candidate=r.candidates['coarse-hazard|'+model];
+  assert.ok(candidate.confirmation.detection>0,`${model} coarse detector has no detections`);
+ }
 });
