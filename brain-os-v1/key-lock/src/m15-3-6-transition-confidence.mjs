@@ -217,7 +217,8 @@ export class DirichletTransitionEstimator {
       posteriorAlpha: item.alpha,
       probability: item.alpha / totalAlpha
     }));
-    probabilities.sort((a, b) => b.probability - a.probability || a.key.localeCompare(b.key));
+    probabilities.sort((a, b) => b.probability - a.probability ||
+      (a.key === OTHER_OUTCOME_KEY ? 1 : b.key === OTHER_OUTCOME_KEY ? -1 : a.key.localeCompare(b.key)));
     const winner = probabilities[0];
     const otherProbability = probabilities.find(item => item.key === OTHER_OUTCOME_KEY).probability;
     const lower95 = betaQuantile(0.05, winner.posteriorAlpha, totalAlpha - winner.posteriorAlpha);
