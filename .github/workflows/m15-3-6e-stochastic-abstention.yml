@@ -1,0 +1,41 @@
+name: M15.3.6E Stochastic Transition and Abstention Evaluation
+on:
+  pull_request:
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6e-stochastic-abstention.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6e-stochastic-abstention.test.mjs"
+      - "brain-os-v1/key-lock/package.json"
+      - ".github/workflows/m15-3-6e-stochastic-abstention.yml"
+  push:
+    branches:
+      - m15-3-6e-stochastic-abstention-planning
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6e-stochastic-abstention.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6e-stochastic-abstention.test.mjs"
+      - "brain-os-v1/key-lock/package.json"
+      - ".github/workflows/m15-3-6e-stochastic-abstention.yml"
+permissions:
+  contents: read
+jobs:
+  stochastic-abstention:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run M15.3.6E experiment
+        run: npm run demo:m15.3.6e --prefix brain-os-v1/key-lock
+      - name: Run M15.3.6E focused tests
+        working-directory: brain-os-v1/key-lock
+        run: node --test test/m15-3-6e-stochastic-abstention.test.mjs
+      - name: Run complete Key-Lock test suite
+        run: npm test --prefix brain-os-v1/key-lock
+      - name: Upload M15.3.6E report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-3-6e-stochastic-abstention-report
+          path: brain-os-v1/key-lock/artifacts/m15-3-6e-stochastic-abstention-report.json
+          if-no-files-found: error
+          retention-days: 30
