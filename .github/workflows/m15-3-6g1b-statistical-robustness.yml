@@ -1,0 +1,40 @@
+name: M15.3.6G.1B Statistical Robustness
+on:
+  pull_request:
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6g1-sensitivity-recurrence-calibration.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6g1-sensitivity-recurrence-calibration.test.mjs"
+      - "brain-os-v1/key-lock/package.json"
+      - ".github/workflows/m15-3-6g1b-statistical-robustness.yml"
+  push:
+    branches: [m15-3-6g1b-statistical-robustness]
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6g1-sensitivity-recurrence-calibration.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6g1-sensitivity-recurrence-calibration.test.mjs"
+      - "brain-os-v1/key-lock/package.json"
+      - ".github/workflows/m15-3-6g1b-statistical-robustness.yml"
+permissions:
+  contents: read
+jobs:
+  g1b-experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run G.1B experiment
+        run: npm run demo:m15.3.6g1b --prefix brain-os-v1/key-lock
+      - name: Run focused G.1B tests
+        working-directory: brain-os-v1/key-lock
+        run: node --test test/m15-3-6g1-sensitivity-recurrence-calibration.test.mjs
+      - name: Run full Key-Lock suite
+        run: npm test --prefix brain-os-v1/key-lock
+      - name: Upload G.1B report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-3-6g1b-report
+          path: brain-os-v1/key-lock/artifacts/m15-3-6g1b-report.json
+          if-no-files-found: error
+          retention-days: 30
