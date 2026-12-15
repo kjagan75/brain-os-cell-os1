@@ -39,7 +39,7 @@ export function createEnglishInputRecord({
     throw new TypeError("text must be a non-empty English statement");
   }
   if (text.length > MAX_TEXT_LENGTH) {
-    throw new RangeError("text must be at most " + MAX_TEXT_LENGTH + " UTF-16 code units");
+    throw new RangeError("text must be at most " + MAX_TEXT_LENGTH.toLocaleString("en-US") + " UTF-16 code units");
   }
   if (!nonEmpty(recordId) || recordId.length > MAX_RECORD_ID_LENGTH) {
     throw new TypeError("recordId must be a non-empty string of at most " + MAX_RECORD_ID_LENGTH + " characters");
@@ -74,7 +74,7 @@ export function validateEnglishInputRecord(record) {
     throw new TypeError("text must be a non-empty English statement");
   }
   if (record.text.length > MAX_TEXT_LENGTH) {
-    throw new RangeError("text must be at most " + MAX_TEXT_LENGTH + " UTF-16 code units");
+    throw new RangeError("text must be at most " + MAX_TEXT_LENGTH.toLocaleString("en-US") + " UTF-16 code units");
   }
   if (!nonEmpty(record.recordId) || record.recordId.length > MAX_RECORD_ID_LENGTH) {
     throw new TypeError("recordId must be a non-empty string of at most " + MAX_RECORD_ID_LENGTH + " characters");
