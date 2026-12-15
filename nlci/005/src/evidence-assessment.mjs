@@ -14,7 +14,7 @@ function nonEmpty(value) {
 
 function isValidIsoDateTime(value) {
   if (typeof value !== "string" ||
-      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$/u.test(value)) {
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/u.test(value)) {
     return false;
   }
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
@@ -24,10 +24,8 @@ function isValidIsoDateTime(value) {
   if (calendarDate.getUTCFullYear() !== year ||
       calendarDate.getUTCMonth() !== month - 1 ||
       calendarDate.getUTCDate() !== day) return false;
-  const time = Date.parse(value);
-  return Number.isFinite(time);
+  return Number.isFinite(Date.parse(value));
 }
-
 function assertGroundingResult(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new TypeError("NLCI-004 grounding result is required");
@@ -77,13 +75,8 @@ function snapshotEvidence(evidenceSource) {
     if (!item || typeof item !== "object" || Array.isArray(item) ||
         !nonEmpty(item.id) || !nonEmpty(item.knowledgeId) ||
         !STANCES.has(item.stance) || !nonEmpty(item.sourceType) ||
-        !nonEmpty(item.sourceRef) || !nonEmpty(item.recordedAt) ||
-        !Number.isFinite(Date.parse(item.recordedAt))) {
+        !nonEmpty(item.sourceRef) || !isValidIsoDateTime(item.recordedAt)) {
       throw new Error("evidence source contains a malformed evidence record");
-    }
-    const parsed = new Date(item.recordedAt);
-    if (!/^\d{4}-\d{2}-\d{2}T/u.test(item.recordedAt) || !Number.isFinite(parsed.getTime())) {
-      throw new Error("evidence recordedAt must be an ISO-8601 timestamp");
     }
     if (ids.has(item.id)) throw new Error("evidence source contains duplicate evidence IDs");
     ids.add(item.id);
@@ -93,11 +86,10 @@ function snapshotEvidence(evidenceSource) {
       stance: item.stance,
       sourceType: item.sourceType,
       sourceRef: item.sourceRef,
-      recordedAt: parsed.toISOString()
+      recordedAt: new Date(item.recordedAt).toISOString()
     };
   });
 }
-
 function assessCandidate(candidate, evidenceById) {
   const resolved = [];
   const missingEvidenceRefs = [];
