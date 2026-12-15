@@ -11,7 +11,9 @@ test('G.1E.2 separates observation limits, representation loss and detector perf
   const r=runG1E2({outputPath:path}),saved=JSON.parse(readFileSync(path,'utf8'));
   assert.equal(saved.schema,'m15.3.6g1e2-v1');
   assert.equal(r.observability && Object.keys(r.observability).length,20);
-  assert.equal(r.design.trainSeeds.length,24);\n  assert.equal(r.design.trainingSeedsUsed,false);\n  assert.equal(r.design.trainingOmittedBecauseDistributionsAreKnown,true);
+  assert.equal(r.design.trainSeeds.length,24);
+  assert.equal(r.design.trainingSeedsUsed,false);
+  assert.equal(r.design.trainingOmittedBecauseDistributionsAreKnown,true);
   assert.equal(r.design.validationSeeds.length,32);
   assert.equal(r.design.confirmationSeeds.length,64);
   assert.equal(r.design.finalTest19501to19600Accessed,false);
@@ -29,7 +31,14 @@ test('G.1E.2 separates observation limits, representation loss and detector perf
   for(const v of Object.values(r.candidates)){
    assert.equal(v.promotable,false);
    assert.ok(v.confirmation.detection>=0&&v.confirmation.detection<=1);
-   assert.ok(v.confirmation.stationaryFalseAlarm>=0&&v.confirmation.stationaryFalseAlarm<=1);\n   assert.equal(v.confirmationSeedRows.length,64);\n   for(const ci of Object.values(v.confidenceIntervals)){\n    assert.equal(ci.replicates,2000);\n    assert.equal(ci.clusters,64);\n    assert.equal(ci.unit,'seed-cluster');\n    if(ci.point!==null) assert.ok(ci.lower95<=ci.upper95);\n   }
+   assert.ok(v.confirmation.stationaryFalseAlarm>=0&&v.confirmation.stationaryFalseAlarm<=1);
+   assert.equal(v.confirmationSeedRows.length,64);
+   for(const ci of Object.values(v.confidenceIntervals)){
+    assert.equal(ci.replicates,2000);
+    assert.equal(ci.clusters,64);
+    assert.equal(ci.unit,'seed-cluster');
+    if(ci.point!==null) assert.ok(ci.lower95<=ci.upper95);
+   }
   }
   assert.equal(r.acceptance.promotionAllowed,false);
  }finally{rmSync(path,{force:true});}
