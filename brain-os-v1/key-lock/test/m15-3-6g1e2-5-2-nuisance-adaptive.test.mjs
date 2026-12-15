@@ -25,7 +25,7 @@ test('adaptive experiment reports cluster intervals and keeps blind challenge se
  assert.equal(r.calibration.length,16);
  assert.equal(r.stationaryConfirmation.length,4*4*6);
  assert.equal(r.eventConfirmation.length,4*4*6*5);
- assert.equal(r.blindChallenge.length,4*4*3*5);
+ assert.equal(r.blindChallenge.length,4*4*4*5);
  assert.equal(r.detectorInputAudit.labelsPassedToDetector,false);
  assert.equal(r.design.reservedFinalTestSeedsAccessed,false);
  assert.ok(r.stationaryConfirmation.every(x=>x.clusterBootstrap.clusters===32&&x.clusterBootstrap.replicates===2000));
