@@ -1,0 +1,39 @@
+name: NLCI-004 Knowledge Grounding
+
+on:
+  pull_request:
+    paths:
+      - "nlci/004/**"
+      - "nlci/003/**"
+      - "nlci/002/**"
+      - "nlci/001/**"
+      - "e0042b/src/knowledge-classification.mjs"
+      - ".github/workflows/nlci-004.yml"
+  push:
+    branches:
+      - "nlci-004-knowledge-grounding"
+    paths:
+      - "nlci/004/**"
+      - "nlci/003/**"
+      - "nlci/002/**"
+      - "nlci/001/**"
+      - "e0042b/src/knowledge-classification.mjs"
+      - ".github/workflows/nlci-004.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Run NLCI-001 through NLCI-004 regression
+        run: node --test nlci/001/test/*.test.mjs nlci/002/test/*.test.mjs nlci/003/test/*.test.mjs nlci/004/test/*.test.mjs
