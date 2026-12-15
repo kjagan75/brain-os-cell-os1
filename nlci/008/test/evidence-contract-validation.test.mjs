@@ -312,14 +312,14 @@ test("purge transitions require a fresh inactive hold check bound to the evidenc
 
   const stale = validateEvidenceLifecycleTransition({
     manifest, resourceType: "payload", from: "crypto_erased", to: "purged",
-    evidence: inactive, payload, expectedEvidenceRevision: "rev:1"
+    evidence: inactive, payload: validPayload({ payloadState: "crypto_erased" }), expectedEvidenceRevision: "rev:1"
   });
   assert.equal(stale.valid, false);
   assert.ok(stale.errors.some(message => /revision changed/.test(message)));
 
   const current = validateEvidenceLifecycleTransition({
     manifest, resourceType: "payload", from: "crypto_erased", to: "purged",
-    evidence: inactive, payload, expectedEvidenceRevision: "rev:2"
+    evidence: inactive, payload: validPayload({ payloadState: "crypto_erased" }), expectedEvidenceRevision: "rev:2"
   });
   assert.equal(current.valid, true, JSON.stringify(current.errors));
 
