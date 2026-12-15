@@ -8,9 +8,9 @@ This is a valid negative result. Do not integrate the Bayesian estimator into pl
 
 ## Reproducible run
 
-- Final workflow run: [49524070812](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49524070812)
-- Head commit: `a28c0ffaed913df0b93f89c66cdfe23105ca691c`
-- Artifact: `m15-3-6c-independent-calibration-report` (artifact ID `16871435003`)
+- Final workflow run: [49524362007](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49524070812)
+- Head commit: `d12549b700c888c32e92b91135841560f4f6a6c6`
+- Artifact: `m15-3-6c-independent-calibration-report` (artifact ID `16869783477`)
 - Environment: repository `KeyLockEnvironment`
 - Mechanisms: standard and conveyor
 - Estimator: M15.3.6A Dirichlet transition estimator, symmetric Jeffreys prior `alpha=0.5`
