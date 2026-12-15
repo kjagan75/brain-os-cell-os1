@@ -63,7 +63,8 @@ export function validateLifecycleManifest(manifest) {
       }
       const completesPurge = resourceType === "payload" && PURGE_COMPLETION_TARGETS.has(edge.to) ||
         resourceType === "evidence" && edge.to === "deleted_tombstone";
-      if (completesPurge && (!edge.preconditions.includes("legal_hold_inactive") ||
+      if (completesPurge && (!Array.isArray(edge.preconditions) ||
+          !edge.preconditions.includes("legal_hold_inactive") ||
           !edge.preconditions.includes(HOLD_RECHECK_PRECONDITION))) {
         errors.push(`${resourceType} transition[${index}] completes purge without transactional legal-hold recheck`);
       }
@@ -157,6 +158,8 @@ export function validateEvidenceLifecycleTransition({
   const edge = machine?.transitions?.find(item => item.from === from && item.to === to);
   if (!edge) return fail(`unlisted ${resourceType} transition ${from} -> ${to}`);
   if (!edge.preconditions?.includes(REQUIRED_AUDIT_PRECONDITION)) errors.push("transition lacks mandatory audit commit");
+  if (resourceType === "evidence" && evidence?.lifecycleState !== from) errors.push("evidence current state does not match transition source");
+  if (resourceType === "payload" && payload?.payloadState !== from) errors.push("payload current state does not match transition source");
   const completesPurge = resourceType === "payload" && PURGE_COMPLETION_TARGETS.has(to) ||
     resourceType === "evidence" && to === "deleted_tombstone";
   if (completesPurge) {
