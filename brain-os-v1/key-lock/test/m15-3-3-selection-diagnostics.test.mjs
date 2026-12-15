@@ -18,7 +18,7 @@ const observation={
 };
 
 test('M15.3.3 reports whether the switch penalty changes the winning candidate',()=>{
-  const previousTarget={kind:'map-frontier',x:4,y:3};
+  const previousTarget={objectiveId:'map-frontier:4,3',kind:'map-frontier',x:4,y:3};
   const zero=chooseCoverageProbe(fixture(),observation,{previousTarget,targetSwitchCost:0});
   const one=chooseCoverageProbe(fixture(),observation,{previousTarget,targetSwitchCost:1});
   assert.equal(zero.selected.action,'up');
