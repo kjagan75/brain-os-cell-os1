@@ -9,7 +9,7 @@ export const CALIBRATION_DESIGN = Object.freeze({
   contexts: ['standard-forward', 'standard-side', 'conveyor-forward', 'conveyor-side'],
   regimes: ['subtle-abrupt', 'moderate-abrupt', 'gradual', 'delayed-state', 'recurring'],
   conditions: ['clean', 'autocorrelation', 'missingness', 'sensor-noise', 'class-imbalance', 'baseline-drift', 'compound'],
-  calibrationSeeds: Array.from({length: 64}, (_,i)=>90001+i),
+  calibrationSeeds: Array.from({length: 128}, (_,i)=>90001+i),
   confirmationSeeds: Array.from({length: 64}, (_,i)=>91001+i),
   reservedFinalTestRange: [19501,19600],
   thresholds: [3,4,5,6,7,8,10],
