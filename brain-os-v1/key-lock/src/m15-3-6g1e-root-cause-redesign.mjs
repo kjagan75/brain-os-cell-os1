@@ -81,7 +81,7 @@ export function runG1E({outputPath=resolve('artifacts/m15-3-6g1e-root-cause-repo
  recurrence:clusterRatio(seedRows,x=>x.recurrenceNumerator,x=>x.recurrenceDenominator,811356)
 };
 const byScenario={},byContext={};
-for(const scenario of SCENARIOS){
+for(const scenario of ADVERSE){
  const subset=seedRows.filter(x=>x.byScenario[scenario]);
  byScenario[scenario]={
   detection:clusterRatio(subset,x=>x.byScenario[scenario].hits,x=>x.byScenario[scenario].segments,812001+SCENARIOS.indexOf(scenario)*10),
