@@ -1,0 +1,29 @@
+name: M15.3.6G.1E.2.3 Robust Detector Evaluation
+on:
+  pull_request:
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6g1e2-3-robust-evaluation.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6g1e2-3-robust-evaluation.test.mjs"
+      - "brain-os-v1/key-lock/M15.3.6G.1E.2.3-ROBUST-EVALUATION-SPEC.md"
+      - ".github/workflows/m15-3-6g1e2-3-robust-evaluation.yml"
+  push:
+    branches: [m15-3-6g1e2-3-robust-evaluation]
+    paths:
+      - "brain-os-v1/key-lock/src/m15-3-6g1e2-3-robust-evaluation.mjs"
+      - "brain-os-v1/key-lock/test/m15-3-6g1e2-3-robust-evaluation.test.mjs"
+      - "brain-os-v1/key-lock/M15.3.6G.1E.2.3-ROBUST-EVALUATION-SPEC.md"
+      - ".github/workflows/m15-3-6g1e2-3-robust-evaluation.yml"
+permissions:
+  contents: read
+jobs:
+  robust-evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run robust evaluation contract tests
+        working-directory: brain-os-v1/key-lock
+        run: node --test test/m15-3-6g1e2-3-robust-evaluation.test.mjs
