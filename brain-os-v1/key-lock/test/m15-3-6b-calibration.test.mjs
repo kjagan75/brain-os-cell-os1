@@ -67,6 +67,20 @@ test('M15.3.6B evaluates Bayesian, frequency and Wilson diagnostics on held-out 
   assert.equal(report.promotionAllowed, false);
 });
 
+
+test('M15.3.6B uses independent seed clusters for acceptance gates, not pooled transition counts', () => {
+  const report = evaluateTransitionCalibration(passingRecords(), {
+    partition: 'calibration', thresholds: testThresholds
+  });
+  const clustered = report.overall.seedClusteredAcceptanceReliability;
+  assert.equal(clustered.independentAcceptedSeeds, 60);
+  assert.equal(clustered.seedsWithAllAcceptedPredictionsCorrect, 60);
+  assert.equal(clustered.seedsWithAtLeastOneFalseAcceptance, 0);
+  assert.ok(clustered.cleanSeedWilsonOneSided95Lower < report.overall.acceptedAccuracyPooledWilsonDiagnosticLower);
+  assert.ok(clustered.cleanSeedWilsonOneSided95Lower >= 0.95);
+  assert.ok(clustered.falseAcceptanceSeedWilsonOneSided95Upper <= 0.05);
+});
+
 test('M15.3.6B reports calibration separately by mechanism', () => {
   const report = evaluateTransitionCalibration(passingRecords(), {
     partition: 'calibration', thresholds: testThresholds
