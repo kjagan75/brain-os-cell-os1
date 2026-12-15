@@ -4,6 +4,8 @@ on:
     paths:
       - 'brain-os-v1/key-lock/src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs'
       - 'brain-os-v1/key-lock/src/m15-3-6g1e2-5-3-root-cause-analysis.mjs'
+      - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-4-abl01-threshold-tie.test.mjs'
+      - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.4-ABL01-THRESHOLD-TIE-SPEC.md'
       - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-3-root-cause-analysis.test.mjs'
       - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.3-ROOT-CAUSE-ANALYSIS-SPEC.md'
       - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-2-nuisance-adaptive.test.mjs'
@@ -25,6 +27,8 @@ jobs:
         run: node --test brain-os-v1/key-lock/test/m15-3-6g1e2-5-2-nuisance-adaptive.test.mjs
       - name: Focused root-cause analysis tests
         run: node --test brain-os-v1/key-lock/test/m15-3-6g1e2-5-3-root-cause-analysis.test.mjs
+      - name: Focused ABL-01 threshold-tie tests
+        run: npm run test:m15.3.6g1e2.5.4.abl01 --prefix brain-os-v1/key-lock
       - name: Full Key-Lock regression
         run: npm test --prefix brain-os-v1/key-lock
       - name: Run nuisance-adaptive experiment
@@ -37,6 +41,11 @@ jobs:
       - name: Strict root-cause report validation
         run: |
           node --input-type=module -e "import fs from 'node:fs'; const p='brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-3-root-cause-analysis.json'; const r=JSON.parse(fs.readFileSync(p,'utf8')); if(r.schema!=='m15.3.6g1e2-5-3-root-cause-v1'||r.methodSummaries.length!==5||r.methodFindings.length!==5||r.sharedFindings.length!==3||r.nextExperiments.length!==6||r.acceptance.methodsEligible!==0||r.acceptance.promotionAuthorized!==false||r.source.thresholdsChanged!==false||r.source.reservedFinalTestSeedsAccessed!==false)process.exit(1);"
+      - name: Run ABL-01 paired comparator ablation
+        run: npm run demo:m15.3.6g1e2.5.4.abl01 --prefix brain-os-v1/key-lock
+      - name: Strict ABL-01 evidence validation
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const p='brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-4-abl01-threshold-tie.json'; const r=JSON.parse(fs.readFileSync(p,'utf8')); if(r.schema!=='m15.3.6g1e2-5-4-abl01-v1'||r.calibration.length!==4||r.stationary.length!==24||r.events.length!==120||r.thresholdsChanged!==false||r.scoreFunctionChanged!==false||r.observationsPaired!==true||r.reservedFinalTestSeedsAccessed!==false||r.blindSeedsAccessed!==false||!r.conclusion.thresholdAtMaximumSupport||r.conclusion.anyScoreSupportAboveThreshold||!r.conclusion.strictGreaterEliminatesAllFixedDetectorAlarms||r.conclusion.promotionAuthorized!==false)process.exit(1);"
       - name: Upload experiment report
         uses: actions/upload-artifact@v4
         with:
@@ -44,4 +53,5 @@ jobs:
           path: |
             brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json
             brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-3-root-cause-analysis.json
+            brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-4-abl01-threshold-tie.json
           if-no-files-found: error
