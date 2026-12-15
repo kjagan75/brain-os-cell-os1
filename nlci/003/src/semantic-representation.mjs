@@ -22,6 +22,7 @@ const VERBS = new Map([
   ["travel", "travel"], ["travels", "travel"], ["travelled", "travel"], ["traveled", "travel"]
 ]);
 const MODALS = new Set(["may", "might", "must", "should", "can", "could", "will", "would", "shall"]);
+const IRREGULAR_PAST = new Set(["built", "sent", "wrote", "knew", "read", "made", "went", "came", "ran", "fell"]);
 const PRONOUNS = new Set(["i", "you", "he", "she", "it", "we", "they", "me", "him", "her", "us", "them", "this", "that", "these", "those"]);
 const DETERMINERS = new Set(["a", "an", "the", "this", "that", "these", "those", "my", "your", "his", "her", "its", "our", "their"]);
 const COPULA_PROPERTIES = new Set(["available", "unavailable", "ready", "large", "small", "good", "bad", "true", "false", "open", "closed", "important", "possible", "safe", "unsafe", "happy", "tired"]);
@@ -55,7 +56,7 @@ function mentionFor(text, range, id, role) {
 function inferTense(tokens, verbIndex, surface) {
   const prior = tokens.slice(Math.max(0, verbIndex - 2), verbIndex).map(t => t.text.toLowerCase());
   if (prior.some(w => ["will", "shall"].includes(w))) return "future";
-  if (prior.some(w => ["did", "was", "were", "had"].includes(w)) || /(?:ed)$/iu.test(surface)) return "past";
+  if (prior.some(w => ["did", "was", "were", "had"].includes(w)) || /(?:ed)$/iu.test(surface) || IRREGULAR_PAST.has(surface.toLowerCase())) return "past";
   if (prior.some(w => ["am", "is", "are", "do", "does", "has", "have"].includes(w))) return "present";
   if (/^(am|is|are|has|have|does)$/iu.test(surface)) return "present";
   if (/^(was|were|had|did)$/iu.test(surface)) return "past";
