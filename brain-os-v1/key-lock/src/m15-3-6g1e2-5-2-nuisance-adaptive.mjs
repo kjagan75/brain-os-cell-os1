@@ -94,7 +94,7 @@ function bootstrap(values,seed=DESIGN.bootstrapSeed){
  for(let b=0;b<DESIGN.bootstrapReplicates;b++){let s=0;for(let i=0;i<n;i++)s+=values[Math.floor(r()*n)];means.push(s/n);}
  return{estimate:values.reduce((a,b)=>a+b,0)/n,lower95:quantile(means,.025),upper95:quantile(means,.975),clusters:n,replicates:DESIGN.bootstrapReplicates};
 }
-function exactOneSidedUpper95(successes,trials,alpha=.05){
+export function exactOneSidedUpper95(successes,trials,alpha=.05){
  if(!Number.isInteger(successes)||!Number.isInteger(trials)||trials<=0||successes<0||successes>trials)return NaN;
  if(successes===trials)return 1;
  const cdf=p=>{let term=Math.pow(1-p,trials),sum=term;for(let k=0;k<successes;k++){term*=((trials-k)/(k+1))*(p/(1-p));sum+=term;}return sum;};
