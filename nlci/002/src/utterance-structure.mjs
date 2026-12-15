@@ -50,6 +50,8 @@ function trimSpan(text, start, end) {
 }
 
 function isAbbreviationPeriod(text, index) {
+  const shortForm = text.slice(index - 1, index + 3).toLowerCase();
+  if (shortForm === "e.g." || shortForm === "i.e.") return true;
   const before = text.slice(0, index);
   const match = before.match(/([A-Za-z]+(?:\.[A-Za-z]+)*)$/u);
   if (!match) return false;
