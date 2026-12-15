@@ -283,3 +283,20 @@ Run: `npm run demo:m15.3.1`. CI artifact: `m15-3-1-coverage-routing-report`.
 M15.3.2 isolates the M15.3.1 target-switch penalty rather than introducing another planner change. It compares the unchanged selector (`targetSwitchCost=0`) with the M15.3.1 candidate (`targetSwitchCost=1`) on identical held-out seeds in two independent batches (16501–16560 and 17501–17560), using the same fixed training seeds (10501–10512). Each arm uses separate persistent SQLite databases; validation models remain frozen. Reports include paired action wins/ties/losses, per-seed success and safety, target-switch counts, target-distance progress, prediction mismatches, and the conventional partial-map BFS gap. The cost-one candidate is only eligible for review if both batches show positive paired action savings, fewer target switches, and no success, safety, or prediction regression. No automatic promotion.
 
 Run: `npm run demo:m15.3.2`. CI artifact: `m15-3-2-target-continuity-ablation-report`.
+
+
+## M15.3.3 — Target-selection mechanism diagnostics
+
+M15.3.3 instruments the candidate-ranking decision directly. It records the number of decisions with a previous target, whether that target remains a candidate, the number of penalty-eligible candidates, and whether the penalty changes the winning objective. The M15.3.2 CI artifact contains these counters. Across its two 60-seed replications, the previous target remained a candidate in 808/1,805 and 760/1,756 decisions respectively. With cost one, the penalty changed the winning candidate once in each batch (1/1,877 and 1/1,828 decisions). The penalty was therefore applied to many candidates but rarely changed the winner. The cost-zero and cost-one arms remained tied on all 120 paired action outcomes.
+
+Run: existing M15.3.2 experiment. CI artifact: `m15-3-2-target-continuity-ablation-report`. This is mechanism diagnosis, not evidence that target continuity improves efficiency.
+
+## M15.3.4 — Persistent evidence objectives
+
+M15.3.4 gives evidence targets stable identities across replanning. Map-frontier objectives are identified by the unknown cell; transition objectives are identified by target tile, key state and action, independent of the route or coordinates from which they are approached. The episode-local registry tracks objectives as active, dormant or completed. A map objective completes when its cell becomes known; a transition objective completes when the learned model supports that action-conditioned context. An objective that is temporarily absent from the reachable candidate set becomes dormant rather than being incorrectly treated as completed. Dormant objectives can resume if they become reachable again.
+
+This registry is episode-local working memory, not durable cross-restart storage. Learned map and transition evidence continue to use the existing SQLite persistence. The selector still traverses only supported transitions, executes only the first selected action, and treats environment feedback as authoritative. Target-switch cost remains experimental; the default remains zero until paired held-out evidence supports a change.
+
+The M15.3.4 paired experiment uses new training seeds 11501–11512 and two new 60-seed validation batches (18501–18560 and 19501–19560), separate databases per arm, frozen validation models, and the conventional partial-map BFS comparator. It reports objective creation/completion/dormancy/resumption alongside ranking changes, paired actions, safety and prediction checks. No automatic promotion.
+
+Run: `npm run demo:m15.3.4`. CI artifact: `m15-3-4-evidence-objectives-report`.
