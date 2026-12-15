@@ -18,6 +18,11 @@ test('G.1 uses independent seeds, multi-scale detection and whole-population cal
   assert.equal(r.uncertainty.confidenceIntervals.detectionRate.replicates,2000);
   assert.equal(r.uncertainty.confidenceIntervals.detectionRate.clusterUnit,'confirmation seed');
   assert.equal(r.uncertainty.seedLevelRows,64);
+  assert.equal(r.uncertainty.seedLevelMetrics.length,64);
+  for(const metric of Object.values(r.uncertainty.confidenceIntervals)) assert.ok(metric.lower95<=metric.upper95);
+  assert.ok(r.uncertainty.confidenceIntervals.detectionRate.upper95>r.uncertainty.confidenceIntervals.detectionRate.lower95,'bootstrap interval must reflect seed-cluster variation');
+  const seedMean=r.uncertainty.seedLevelMetrics.reduce((sum,row)=>sum+row.detectionRate,0)/64;
+  assert.ok(Math.abs(seedMean-r.uncertainty.confidenceIntervals.detectionRate.pointEstimate)<1e-12);
   assert.equal(r.confirmation.preShiftFalseAlarmEpisodes<=r.confirmation.shiftEpisodes,true);
   assert.ok(r.confirmation.preShiftFalseAlarmEvents>=r.confirmation.preShiftFalseAlarmEpisodes);
   assert.equal(r.thresholdRobustness.validationOnly,true);
