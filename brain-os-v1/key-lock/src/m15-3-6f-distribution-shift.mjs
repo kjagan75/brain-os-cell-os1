@@ -116,12 +116,12 @@ function firstShift(scenario) {
   return scenario === 'stationary' ? Infinity : SHIFT_START;
 }
 function summarize(episodes, method, threshold) {
-  let falseAlarms = 0, shifted = 0, detected = 0, delayTotal = 0, late = 0, stationaryN = 0;
+  let falseAlarms = 0, stationaryFalseAlarms = 0, shifted = 0, detected = 0, delayTotal = 0, late = 0, stationaryN = 0;
   for (const episode of episodes) {
     const alarm = detect(episode, method, threshold), start = firstShift(episode.scenario);
     if (episode.scenario === 'stationary') {
       stationaryN++;
-      if (alarm >= 0) falseAlarms++;
+      if (alarm >= 0) { falseAlarms++; stationaryFalseAlarms++; }
     } else {
       shifted++;
       if (alarm >= 0 && alarm < start) falseAlarms++;
@@ -132,7 +132,7 @@ function summarize(episodes, method, threshold) {
   const total = episodes.length;
   return { episodes: total, shiftedEpisodes: shifted, detectionRate: shifted ? detected / shifted : null,
     meanDetectionDelay: detected ? delayTotal / detected : null, missedOrLate: late,
-    falseAlarmRate: total ? falseAlarms / total : 0, stationaryFalseAlarmRate: stationaryN ? falseAlarms / total : null };
+    falseAlarmRate: total ? falseAlarms / total : 0, stationaryFalseAlarmRate: stationaryN ? stationaryFalseAlarms / stationaryN : null };
 }
 function tune(episodes, method, thresholds) {
   let best = null;
