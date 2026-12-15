@@ -233,6 +233,8 @@ function evaluateGroup(records, thresholds) {
     falseAcceptanceWilsonOneSided95Upper: falseAcceptanceInterval.upper,
     bayesian: all,
     frequencyBaseline: frequency,
+    wilsonDiagnostic: { lowerBoundReliability: wilsonReliability(records),
+      meanLowerBound: records.length ? records.reduce((sum, record) => sum + record.wilsonLower, 0) / records.length : null },
     pairedSeedClusteredBrierDifference: comparison,
     checks,
     passed: Object.values(checks).every(Boolean)
