@@ -5,6 +5,8 @@ on:
       - 'brain-os-v1/key-lock/src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs'
       - 'brain-os-v1/key-lock/src/m15-3-6g1e2-5-3-root-cause-analysis.mjs'
       - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-4-abl01-threshold-tie.test.mjs'
+      - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-5-abl02-dirichlet-absorption.test.mjs'
+      - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.5-ABL02-ADAPTIVE-DIRICHLET-ABSORPTION-SPEC.md'
       - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.4-ABL01-THRESHOLD-TIE-SPEC.md'
       - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-3-root-cause-analysis.test.mjs'
       - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.3-ROOT-CAUSE-ANALYSIS-SPEC.md'
@@ -29,6 +31,8 @@ jobs:
         run: node --test brain-os-v1/key-lock/test/m15-3-6g1e2-5-3-root-cause-analysis.test.mjs
       - name: Focused ABL-01 threshold-tie tests
         run: npm run test:m15.3.6g1e2.5.4.abl01 --prefix brain-os-v1/key-lock
+      - name: Focused ABL-02 adaptive Dirichlet tests
+        run: npm run test:m15.3.6g1e2.5.5.abl02 --prefix brain-os-v1/key-lock
       - name: Full Key-Lock regression
         run: npm test --prefix brain-os-v1/key-lock
       - name: Run nuisance-adaptive experiment
@@ -46,6 +50,11 @@ jobs:
       - name: Strict ABL-01 evidence validation
         run: |
           node --input-type=module -e "import fs from 'node:fs'; const p='brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-4-abl01-threshold-tie.json'; const r=JSON.parse(fs.readFileSync(p,'utf8')); if(r.schema!=='m15.3.6g1e2-5-4-abl01-v1'||r.calibration.length!==4||r.stationary.length!==24||r.events.length!==120||r.thresholdsChanged!==false||r.scoreFunctionChanged!==false||r.observationsPaired!==true||r.reservedFinalTestSeedsAccessed!==false||r.blindSeedsAccessed!==false||!r.conclusion.thresholdAtMaximumSupport||r.conclusion.anyScoreSupportAboveThreshold||!r.conclusion.strictGreaterEliminatesAllFixedDetectorAlarms||r.conclusion.promotionAuthorized!==false)process.exit(1);"
+      - name: Run ABL-02 adaptive Dirichlet absorption ablation
+        run: npm run demo:m15.3.6g1e2.5.5.abl02 --prefix brain-os-v1/key-lock
+      - name: Strict ABL-02 evidence validation
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const p='brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-5-abl02-dirichlet-absorption.json'; const r=JSON.parse(fs.readFileSync(p,'utf8')); if(r.schema!=='m15.3.6g1e2-5-5-abl02-v1'||r.calibration.length!==4||r.variants.length!==5||r.stationary.length!==120||r.events.length!==600||r.pairedComparisons.length!==4*6+4*6*5*2||r.calibrationSeeds!==128||r.confirmationSeeds!==64||r.blindSeedsAccessed!==false||r.reservedFinalTestSeedsAccessed!==false||r.thresholdsChanged!==false||r.scoreFunctionChanged!==false||r.observationsPaired!==true||r.conclusion.currentVariantReproducesFrozenDetector!==true||r.conclusion.promotionAuthorized!==false)process.exit(1); const keys=new Set(r.variants.map(x=>x.id)); if(keys.size!==5||!keys.has('freeze-after-onset'))process.exit(1);"
       - name: Upload experiment report
         uses: actions/upload-artifact@v4
         with:
@@ -54,4 +63,5 @@ jobs:
             brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json
             brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-3-root-cause-analysis.json
             brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-4-abl01-threshold-tie.json
+            brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-5-abl02-dirichlet-absorption.json
           if-no-files-found: error
