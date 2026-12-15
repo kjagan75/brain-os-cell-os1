@@ -22,7 +22,7 @@ test('G.1E runs paired representation x temporal-model ablation with isolated pa
   assert.equal(saved.schema,'m15.3.6g1e-v1');
   for(const [name,v] of Object.entries(r.results)){
    assert.equal(v.confirmation.episodes,64*6*4,name);
-   assert.equal(v.confirmation.segments,64*4*5,name);
+   assert.equal(v.confirmation.segments,64*4*6,name);
    assert.equal(v.seedRows.length,64,name);
    assert.equal(v.promotable,false,name);
    for(const ci of Object.values(v.confidenceIntervals)){
