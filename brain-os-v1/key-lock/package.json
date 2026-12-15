@@ -34,6 +34,8 @@
     "demo:m15.3.6g1e2.5": "node src/m15-3-6g1e2-5-false-alarm-calibration.mjs",
     "demo:m15.3.6g1e2.5.1": "node src/m15-3-6g1e2-5-1-root-cause-analysis.mjs",
     "demo:m15.3.6g1e2.5.2": "node src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs",
-    "test:m15.3.6g1e2.5.2": "node --test test/m15-3-6g1e2-5-2-nuisance-adaptive.test.mjs"
+    "test:m15.3.6g1e2.5.2": "node --test test/m15-3-6g1e2-5-2-nuisance-adaptive.test.mjs",
+    "demo:m15.3.6g1e2.5.3": "node --input-type=module -e \"import fs from 'node:fs'; import {analyzeNuisanceAdaptiveRootCauses} from './src/m15-3-6g1e2-5-3-root-cause-analysis.mjs'; const input='artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json'; const output='artifacts/m15-3-6g1e2-5-3-root-cause-analysis.json'; const r=analyzeNuisanceAdaptiveRootCauses(JSON.parse(fs.readFileSync(input,'utf8'))); fs.writeFileSync(output,JSON.stringify(r,null,2)); console.log(JSON.stringify({schema:r.schema,methods:r.methodSummaries.map(x=>({method:x.method,confirmationRecallFailures:x.confirmation.recallGateFailures,confirmationDelayFailures:x.confirmation.delayGateFailures,stationaryFailures:x.confirmation.stationaryFalseAlarmGateFailures,blindStationaryFailures:x.blind.stationaryFalseAlarmGateFailures})),promotionAuthorized:r.acceptance.promotionAuthorized},null,2));\"",
+    "test:m15.3.6g1e2.5.3": "node --test test/m15-3-6g1e2-5-3-root-cause-analysis.test.mjs"
   }
 }

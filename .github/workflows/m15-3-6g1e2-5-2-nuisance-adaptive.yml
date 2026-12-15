@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'brain-os-v1/key-lock/src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs'
+      - 'brain-os-v1/key-lock/src/m15-3-6g1e2-5-3-root-cause-analysis.mjs'
+      - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-3-root-cause-analysis.test.mjs'
+      - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.3-ROOT-CAUSE-ANALYSIS-SPEC.md'
       - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-2-nuisance-adaptive.test.mjs'
       - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.2-NUISANCE-AWARE-ADAPTIVE-BASELINE-SPEC.md'
       - '.github/workflows/m15-3-6g1e2-5-2-nuisance-adaptive.yml'
@@ -20,6 +23,8 @@ jobs:
           node-version: 24
       - name: Focused nuisance-adaptive tests
         run: node --test brain-os-v1/key-lock/test/m15-3-6g1e2-5-2-nuisance-adaptive.test.mjs
+      - name: Focused root-cause analysis tests
+        run: node --test brain-os-v1/key-lock/test/m15-3-6g1e2-5-3-root-cause-analysis.test.mjs
       - name: Full Key-Lock regression
         run: npm test --prefix brain-os-v1/key-lock
       - name: Run nuisance-adaptive experiment
@@ -27,9 +32,16 @@ jobs:
       - name: Strict report and acceptance-gate validation
         run: |
           node --input-type=module -e "import fs from 'node:fs'; import {evaluateAcceptanceGates} from './brain-os-v1/key-lock/src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs'; const p='brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json'; const r=JSON.parse(fs.readFileSync(p,'utf8')); const finite=x=>{if(typeof x==='number'&&!Number.isFinite(x))return false;if(Array.isArray(x))return x.every(finite);if(x&&typeof x==='object')return Object.values(x).every(finite);return true;}; if(r.schema!=='m15.3.6g1e2-5-2-v1'||r.design.calibrationSeeds.length!==128||r.design.confirmationSeeds.length!==64||r.design.blindSeeds.length!==64||r.stationaryConfirmation.length!==120||r.eventConfirmation.length!==600||r.blindStationaryConfirmation.length!==80||r.blindChallenge.length!==400||r.eventConfirmation.some(x=>x.preOnsetFalseAlarm?.method!=='one-sided-exact-Clopper-Pearson')||r.blindChallenge.some(x=>x.preOnsetFalseAlarm?.method!=='one-sided-exact-Clopper-Pearson')||r.detectorInputAudit.labelsPassedToDetector!==false||r.design.reservedFinalTestSeedsAccessed!==false||r.conclusions.noPromotion!==true||!finite(r))process.exit(1); const g=evaluateAcceptanceGates(r); if(JSON.stringify(g)!==JSON.stringify(r.acceptanceGates)||g.promotionAuthorized!==false)process.exit(1);"
+      - name: Generate root-cause analysis report
+        run: npm run demo:m15.3.6g1e2.5.3 --prefix brain-os-v1/key-lock
+      - name: Strict root-cause report validation
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const p='brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-3-root-cause-analysis.json'; const r=JSON.parse(fs.readFileSync(p,'utf8')); if(r.schema!=='m15.3.6g1e2-5-3-root-cause-v1'||r.methodSummaries.length!==5||r.methodFindings.length!==5||r.sharedFindings.length!==3||r.nextExperiments.length!==6||r.acceptance.methodsEligible!==0||r.acceptance.promotionAuthorized!==false||r.source.thresholdsChanged!==false||r.source.reservedFinalTestSeedsAccessed!==false)process.exit(1);"
       - name: Upload experiment report
         uses: actions/upload-artifact@v4
         with:
           name: m15-3-6g1e2-5-2-nuisance-adaptive-report
-          path: brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json
+          path: |
+            brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json
+            brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-3-root-cause-analysis.json
           if-no-files-found: error
