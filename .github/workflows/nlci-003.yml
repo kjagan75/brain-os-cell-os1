@@ -1,0 +1,27 @@
+name: NLCI-003 Semantic Representation
+on:
+  pull_request:
+    paths:
+      - "nlci/003/**"
+      - ".github/workflows/nlci-003.yml"
+  push:
+    branches:
+      - "nlci-003-semantic-representation"
+    paths:
+      - "nlci/003/**"
+      - ".github/workflows/nlci-003.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - run: node --test nlci/001/test/*.test.mjs nlci/002/test/*.test.mjs nlci/003/test/*.test.mjs
