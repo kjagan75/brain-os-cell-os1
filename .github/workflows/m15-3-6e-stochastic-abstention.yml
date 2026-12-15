@@ -1,4 +1,5 @@
 name: M15.3.6E Stochastic Transition and Abstention Evaluation
+# CI validates the paired-decision comparison and complete Key-Lock regression suite.
 on:
   pull_request:
     paths:
