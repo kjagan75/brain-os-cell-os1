@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "test": "node --test",
     "demo": "node src/run.mjs",
@@ -18,6 +20,7 @@
     "demo:m15.1": "node src/m15-1-diagnostic-demo.mjs",
     "demo:m15.2": "node src/m15-2-demo.mjs",
     "demo:m15.3.6c": "node src/m15-3-6c-experiment.mjs",
-    "demo:m15.3.6d": "node src/m15-3-6d-root-cause.mjs"
+    "demo:m15.3.6d": "node src/m15-3-6d-root-cause.mjs",
+    "demo:m15.3.6e": "node src/m15-3-6e-stochastic-abstention.mjs"
   }
 }
