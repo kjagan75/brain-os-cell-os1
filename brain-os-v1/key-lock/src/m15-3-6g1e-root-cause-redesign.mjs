@@ -67,7 +67,7 @@ function clusterRatio(rows,numerator,denominator,seed){
  const ratio=sample=>{let n=0,d=0;for(const row of sample){n+=numerator(row);d+=denominator(row);}return d?n/d:null;};
  const point=ratio(rows),boot=[];
  for(let b=0;b<2000;b++){const sample=Array.from({length:rows.length},()=>rows[Math.floor(rand()*rows.length)]);const v=ratio(sample);if(v!==null)boot.push(v);}
- return{point,lower95:pct(boot,.025),upper95:pct(boot,.975),replicates:2000,clusters:rows.length,unit:'seed-cluster',interval:'percentile'};
+ return{point,lower95:boot.length?pct(boot,.025):null,upper95:boot.length?pct(boot,.975):null,replicates:2000,clusters:rows.length,unit:'seed-cluster',interval:'percentile',undefinedWhenNoEvents:boot.length===0};
 }
 export function runG1E({outputPath=resolve('artifacts/m15-3-6g1e-root-cause-report.json')}={}){const all=[...TRAIN,...VALID,...CONFIRM];if(new Set(all).size!==all.length||all.some(x=>x>=19501&&x<=19600))throw Error('partition leakage');const train=makeRows(TRAIN),validation=makeRows(VALID),confirmation=makeRows(CONFIRM),results={};
  for(const repr of REPRS){const p=fitRepresentation(train,repr);for(const model of MODELS){const key=repr+'|'+model,sel=select(validation,p,model),cache=new Map(confirmation.map(e=>[e,detect(scoreRow(e,p,model),sel.threshold)])),m=metrics(confirmation,p,model,sel.threshold,cache);
