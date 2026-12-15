@@ -71,7 +71,18 @@ function inferAspect(tokens, verbIndex) {
 function findPredicate(tokens) {
   for (let i = 0; i < tokens.length; i++) {
     const word = tokens[i].text.toLowerCase();
-    if (VERBS.has(word)) return { index: i, lemma: VERBS.get(word), surface: tokens[i].text };
+    if (!VERBS.has(word)) continue;
+    // Prefer a lexical verb after do/have auxiliaries; retain be as a copula
+    // unless a supported lexical verb follows it.
+    if (["do", "have"].includes(VERBS.get(word))) {
+      const later = tokens.slice(i + 1).findIndex(t => VERBS.has(t.text.toLowerCase()) && !["be", "do", "have"].includes(VERBS.get(t.text.toLowerCase())));
+      if (later >= 0) continue;
+    }
+    if (VERBS.get(word) === "be") {
+      const later = tokens.slice(i + 1).findIndex(t => VERBS.has(t.text.toLowerCase()) && !["be", "do", "have"].includes(VERBS.get(t.text.toLowerCase())));
+      if (later >= 0) continue;
+    }
+    return { index: i, lemma: VERBS.get(word), surface: tokens[i].text };
   }
   return null;
 }
