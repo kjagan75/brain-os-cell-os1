@@ -15,6 +15,8 @@ class LearningTask:
     initial_success: float
     learning_rate: float
     ceiling: float = 0.95
+    utility_weight: float = 1.0
+    action_cost: float = 1.0
 
     def __post_init__(self) -> None:
         if not self.name.strip():
@@ -27,6 +29,10 @@ class LearningTask:
             raise ValueError("ceiling must be in (0, 1]")
         if self.initial_success > self.ceiling:
             raise ValueError("initial_success cannot exceed ceiling")
+        if not math.isfinite(self.utility_weight) or self.utility_weight <= 0.0:
+            raise ValueError("utility_weight must be finite and positive")
+        if not math.isfinite(self.action_cost) or self.action_cost <= 0.0:
+            raise ValueError("action_cost must be finite and positive")
 
 
 DEFAULT_LEARNING_TASKS = (
@@ -86,7 +92,7 @@ def run_task_selection_episode(
     """Train with one policy, then freeze selection and evaluate each task separately."""
     if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
         raise ValueError("seed must be a non-negative integer")
-    if policy not in {"random", "round_robin", "learning_progress", "posterior_progress", "information_gain"}:
+    if policy not in {"random", "round_robin", "learning_progress", "posterior_progress", "information_gain", "utility_information_gain"}:
         raise ValueError("unknown task-selection policy")
     if training_steps < 1 or held_out_trials_per_task < 1 or warmup_per_task < 2:
         raise ValueError("training/held-out counts must be positive and warmup must be >= 2")
@@ -119,11 +125,14 @@ def run_task_selection_episode(
                 scores = {}
                 for task in tasks:
                     outcomes = histories[task.name]
-                    if policy == "information_gain":
+                    if policy in {"information_gain", "utility_information_gain"}:
                         successes = sum(outcomes)
-                        scores[task.name] = _beta_bernoulli_information_gain(
+                        information_gain = _beta_bernoulli_information_gain(
                             successes, len(outcomes) - successes
                         )
+                        if policy == "utility_information_gain":
+                            information_gain *= task.utility_weight / task.action_cost
+                        scores[task.name] = information_gain
                         continue
                     recent = outcomes[-warmup_per_task:] if len(outcomes) >= 2 * warmup_per_task else []
                     previous = outcomes[-2 * warmup_per_task:-warmup_per_task] if recent else []
@@ -183,9 +192,19 @@ def run_task_selection_episode(
             "frozen_success_probability": probability,
         }
 
+    weighted_success = sum(
+        task.utility_weight * float(held_out[task.name]["held_out_success_rate"])
+        for task in tasks
+    ) / sum(task.utility_weight for task in tasks)
+    training_cost = sum(
+        task.action_cost * selections[task.name] for task in tasks
+    )
     return {
         "policy": policy,
         "seed": seed,
+        "weighted_held_out_success_rate": weighted_success,
+        "training_cost": training_cost,
+        "utility_per_training_cost": weighted_success / training_cost,
         "training_steps": training_steps,
         "held_out_trials": total_trials,
         "held_out_successes": total_successes,
@@ -312,8 +331,16 @@ def run_task_selection_robustness(seed_count: int = 32, training_steps: int = 72
             "tasks": DEFAULT_LEARNING_TASKS,
             "feedback_noise": 0.05, "evaluation_shift": 0.08,
         },
+        "utility_cost_tradeoff": {
+            "tasks": (
+                LearningTask("low_value_recall", 0.55, 0.06, utility_weight=0.7, action_cost=0.5),
+                LearningTask("medium_value_inference", 0.32, 0.08, utility_weight=1.4, action_cost=1.0),
+                LearningTask("high_value_planning", 0.18, 0.10, utility_weight=3.0, action_cost=1.2),
+            ),
+            "feedback_noise": 0.05, "evaluation_shift": 0.0,
+        },
     }
-    policies = ("random", "round_robin", "learning_progress", "posterior_progress", "information_gain")
+    policies = ("random", "round_robin", "learning_progress", "posterior_progress", "information_gain", "utility_information_gain")
     report: dict[str, object] = {}
     for scenario_index, (scenario_name, config) in enumerate(scenarios.items()):
         scenario_runs: dict[str, list[dict[str, object]]] = {}
@@ -334,6 +361,12 @@ def run_task_selection_robustness(seed_count: int = 32, training_steps: int = 72
                 "mean_held_out_success_rate": sum(
                     float(item["held_out_success_rate"]) for item in runs
                 ) / seed_count,
+                "mean_weighted_held_out_success_rate": sum(
+                    float(item["weighted_held_out_success_rate"]) for item in runs
+                ) / seed_count,
+                "mean_utility_per_training_cost": sum(
+                    float(item["utility_per_training_cost"]) for item in runs
+                ) / seed_count,
                 "per_seed_success_rates": [
                     float(item["held_out_success_rate"]) for item in runs
                 ],
@@ -341,7 +374,7 @@ def run_task_selection_robustness(seed_count: int = 32, training_steps: int = 72
             for policy, runs in scenario_runs.items()
         }
         contrasts = {}
-        for candidate_index, candidate in enumerate(("learning_progress", "posterior_progress", "information_gain")):
+        for candidate_index, candidate in enumerate(("learning_progress", "posterior_progress", "information_gain", "utility_information_gain")):
             for baseline_index, baseline in enumerate(("random", "round_robin")):
                 paired = [
                     float(adaptive["held_out_success_rate"]) - float(control["held_out_success_rate"])
@@ -363,12 +396,36 @@ def run_task_selection_robustness(seed_count: int = 32, training_steps: int = 72
                         _percentile(boot, 0.025), _percentile(boot, 0.975)
                     ],
                 }
+        utility_contrasts = {}
+        for candidate_index, candidate in enumerate(("information_gain", "utility_information_gain")):
+            for baseline_index, baseline in enumerate(("random", "round_robin")):
+                paired = [
+                    float(adaptive["utility_per_training_cost"]) - float(control["utility_per_training_cost"])
+                    for adaptive, control in zip(
+                        scenario_runs[candidate], scenario_runs[baseline]
+                    )
+                ]
+                rng = random.Random(
+                    20271216 + scenario_index * 100 + candidate_index * 10 + baseline_index
+                )
+                boot = sorted(
+                    sum(rng.choice(paired) for _ in paired) / len(paired)
+                    for _ in range(10_000)
+                )
+                utility_contrasts[f"{candidate}_minus_{baseline}"] = {
+                    "paired_seed_count": seed_count,
+                    "mean_difference": sum(paired) / len(paired),
+                    "bootstrap_95_percentile_interval": [
+                        _percentile(boot, 0.025), _percentile(boot, 0.975)
+                    ],
+                }
         report[scenario_name] = {
             "training_steps_per_policy_seed": training_steps,
             "feedback_noise": config["feedback_noise"],
             "evaluation_shift": config["evaluation_shift"],
             "policy_results": policy_summary,
             "paired_contrasts": contrasts,
+            "utility_efficiency_contrasts": utility_contrasts,
             "promotion_decision": "not_evaluated; robustness stress test only",
         }
     return {
