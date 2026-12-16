@@ -1455,3 +1455,45 @@ F.13 must resolve F12-01 and F12-02, add the specified negative/positive tests, 
 - No architecture approval and no NLCI-008G implementation authorization.
 - No NLCI-007 merge, evidence service runtime, schema migration, payload storage/data movement, payload access enablement or BRAIN-OS milestone/runtime changes.
 - A later design approval will not itself authorize implementation; obtain separate explicit user approval.
+
+
+## 29. NLCI-008F.13 — Destructive pair binding and purge/hold semantics closure
+
+**Status:** Corrective contract package committed; full Node.js 22/24/26 validation pending.  
+**Baseline:** F.12 review commit `5dbd582ec56648c2de30b9e794faf46910a43041`.  
+**Scope:** Contract manifest, semantic validators, tests and documentation only. No runtime evidence service, schema migration, payload storage/data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime changes.
+
+### 29.1 F12-01 — Bind destructive transitions to the exact evidence/payload pair
+
+The destructive transition validator now composes the canonical manifest-backed pair validator. Payload crypto-erasure and purge completion require:
+- an evidence snapshot and payload snapshot;
+- exact evidence ID and owner-scope equality;
+- payload ID equal to the evidence payload reference;
+- a matching expected evidence revision;
+- a matching expected payload revision for payload destructive transitions;
+- a valid lifecycle pair at the transition boundary.
+
+Required-payload evidence tombstoning requires the same identity/scope/reference checks and a purged payload. Metadata-only tombstoning remains valid without a payload record. The future service must enforce these checks in the same transactional write that rechecks legal hold and commits the lifecycle/audit update.
+
+### 29.2 F12-02 — Queue deletion requests without starting destructive work under a hold
+
+The v1.0 policy explicitly allows a deletion/cleanup request to be recorded while a legal hold is active, but only as a **non-executable queue request**. Entering evidence `pending_deletion` or payload `purge_pending`:
+- denies payload release;
+- records a durable, audited, non-executable queue request;
+- performs no key destruction, ciphertext deletion, staging cleanup, replica/backup reconciliation or other destructive cleanup;
+- does not authorize a worker to begin purge.
+
+Every queue transition uses the same canonical precondition:
+`deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work`.
+
+Every such transition uses the single side-effect marker:
+`enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion`
+(and denies payload release). The semantic manifest validator rejects missing gates or destructive queue side effects. A worker may execute only after it re-reads the evidence record and confirms the hold is explicitly inactive, the expected evidence revision is current, and the check/lifecycle/audit operation are committed in the same SQLite write transaction. Completion transitions retain the existing `legal_hold_inactive` and expected-revision recheck requirements.
+
+### 29.3 Validation added
+
+Added tests for mismatched evidence IDs, owner scopes and payload references on payload crypto-erasure and evidence tombstoning; missing/stale evidence and payload revisions; required-payload versus metadata-only tombstone behavior; all manifest transitions into deletion/purge queue states; active-hold queueing without destructive side effects; and rejection of a malformed queue edge.
+
+### 29.4 Limits and guardrails
+
+These are contract validators and fixtures, not a running evidence service. They do not prove transaction atomicity, authorization, SQLite concurrency, worker isolation, key destruction, physical deletion, backup cleanup or race freedom. The service must recheck the legal hold and both revisions within the same transactional boundary before destructive work. PR #246 remains draft and unmerged pending full CI and independent review. No NLCI-008G implementation is authorized.
