@@ -169,3 +169,13 @@ PR #265 remains draft and unmerged. No changes to `main`, no automatic merge, no
 - Paired differences (learning-progress minus baseline): vs random +0.00608, 95% bootstrap interval [-0.01737, +0.03125]; vs round-robin -0.00174, interval [-0.02821, +0.02561].
 - Both intervals cross zero. The current adaptive heuristic has no demonstrated advantage over either control in this simulator. The small mean advantage over random is inconclusive; round-robin is marginally higher on the point estimate.
 - Decision: **do not promote the adaptive policy** and do not connect it to the live agent. Next, vary learning-curve shapes, noise, and regime shifts under a predeclared robustness matrix; retain random and round-robin controls. If the heuristic remains non-competitive, revise or reject it rather than tuning to this test set.
+
+
+## On-demand continuation — task-selection robustness matrix (2026-12-16)
+
+- Added explicit training-feedback noise and held-out distribution-shift controls to the task-selection simulator. Noise flips a bounded fraction of training observations; the policy sees only the noisy feedback. A held-out shift changes success probabilities only after the policy has been frozen.
+- Added six predeclared scenarios: balanced clean curves, early saturation, late bloomers, noisy feedback, downward held-out shift, and upward held-out shift.
+- Compared learning-progress selection with random and round-robin controls using equal budgets and paired deterministic seeds. Each contrast reports a paired-seed bootstrap 95% interval.
+- Added input validation and regression tests for deterministic noise/shift evaluation, scenario coverage, intervals and CLI integration.
+- This remains a synthetic robustness study. It does not show generalisation to unseen task semantics, and no policy is promoted.
+- Next: run the full GitHub validation, inspect scenario-level results, and decide whether the learning-progress heuristic should be revised or rejected. If it is not consistently competitive, retain simple controls and move to an alternative progress estimator rather than tuning to this matrix.
