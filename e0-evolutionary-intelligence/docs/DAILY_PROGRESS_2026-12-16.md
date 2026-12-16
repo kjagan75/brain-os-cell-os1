@@ -205,3 +205,12 @@ PR #265 remains draft and unmerged. No changes to `main`, no automatic merge, no
 - Across all six scenarios the candidate did not establish a reliable advantage. It was significantly below random in the late-bloomer scenario (mean difference −0.02734; 95% interval [−0.04427, −0.01042]) and below round-robin in noisy feedback (−0.01986; [−0.03646, −0.00358]). The remaining intervals also do not show a reliable benefit.
 - Decision: reject both short-window progress variants as live task-selection policies for this prototype. Keep them only as recorded experimental baselines; do not promote them.
 - Next: test a distinct, principled alternative—Bayesian expected information gain from a Beta-Bernoulli task model—against random and round-robin. This explores uncertainty reduction rather than assuming observed short-window progress predicts future learning.
+
+
+## Next candidate — Bayesian expected information gain (in progress)
+
+- Added a fifth policy to the offline robustness matrix: Beta-Bernoulli expected information gain.
+- For each task, the score is mutual information between its unknown Bernoulli success probability and one additional binary observation, under a Beta(1,1) prior updated from observed training outcomes.
+- The implementation uses a standard-library digamma approximation and the exact Beta-Bernoulli entropy identity; tests cover symmetry and decreasing information gain after concentrated evidence.
+- This is conceptually distinct from the rejected short-window progress estimators: it values reduction in uncertainty, not a recent improvement in success rate.
+- It remains an offline candidate. Compare with random and round-robin across all six predeclared scenarios; no promotion unless held-out evidence is robust and practically meaningful.
