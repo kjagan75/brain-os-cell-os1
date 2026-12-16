@@ -67,7 +67,7 @@ def test_robustness_matrix_covers_curve_noise_and_shift_scenarios():
             low, high = contrast["bootstrap_95_percentile_interval"]
             assert low <= contrast["mean_difference"] <= high
         assert scenario["promotion_decision"] == "not_evaluated; robustness stress test only"
-        assert "utility_information_gain_minus_random" in scenario["utility_efficiency_contrasts"]
+        assert set(scenario["utility_efficiency_contrasts"]) == {\n            "information_gain_minus_random", "information_gain_minus_round_robin",\n            "utility_information_gain_minus_random", "utility_information_gain_minus_round_robin",\n        }
     assert result["promotion_decision"].startswith("not_evaluated")
 
 
@@ -83,7 +83,7 @@ def test_cli_demo_includes_six_scenario_robustness_report(tmp_path):
 
     result = run_demo(tmp_path / "robustness-demo.sqlite3", max_steps=10)
     robustness = result["task_selection_robustness"]
-    assert len(robustness["scenarios"]) == 6
+    assert len(robustness["scenarios"]) == 7
     assert robustness["independent_seeds_per_policy_scenario"] == 32
     assert robustness["promotion_decision"].startswith("not_evaluated")
 
