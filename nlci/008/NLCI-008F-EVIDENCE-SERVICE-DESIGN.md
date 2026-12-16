@@ -1459,7 +1459,7 @@ F.13 must resolve F12-01 and F12-02, add the specified negative/positive tests, 
 
 ## 29. NLCI-008F.13 — Destructive pair binding and purge/hold semantics closure
 
-**Status:** Corrective contract package committed; full Node.js 22/24/26 validation pending.  
+**Status:** Corrective contract package committed; F.13 focused contract validation and unchanged NLCI-001..006 regression passed on Node.js 22, 24 and 26.  
 **Baseline:** F.12 review commit `5dbd582ec56648c2de30b9e794faf46910a43041`.  
 **Scope:** Contract manifest, semantic validators, tests and documentation only. No runtime evidence service, schema migration, payload storage/data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime changes.
 
@@ -1496,4 +1496,16 @@ Added tests for mismatched evidence IDs, owner scopes and payload references on 
 
 ### 29.4 Limits and guardrails
 
-These are contract validators and fixtures, not a running evidence service. They do not prove transaction atomicity, authorization, SQLite concurrency, worker isolation, key destruction, physical deletion, backup cleanup or race freedom. The service must recheck the legal hold and both revisions within the same transactional boundary before destructive work. PR #246 remains draft and unmerged pending full CI and independent review. No NLCI-008G implementation is authorized.
+These are contract validators and fixtures, not a running evidence service. They do not prove transaction atomicity, authorization, SQLite concurrency, worker isolation, key destruction, physical deletion, backup cleanup or race freedom. The service must recheck the legal hold and both revisions within the same transactional boundary before destructive work. PR #246 remains draft and unmerged pending independent review. No NLCI-008G implementation is authorized.
+
+
+### 29.5 F.13 CI result
+
+Latest F.13 validation commit before this documentation-only status update: `66267ad4a4f30fb24bee85edcd7b95050ae684c4`. Workflow run `49724622045` completed successfully:
+- Node.js 22: passed.
+- Node.js 24: passed.
+- Node.js 26: passed.
+- Focused evidence-contract validation passed on all three versions.
+- Unchanged NLCI-001..006 regression passed on all three versions (70/70 each).
+
+This remains contract-level automated validation only. It is not evidence of runtime authorization, SQLite transaction atomicity, race safety, cryptographic deletion or operational security.
