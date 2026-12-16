@@ -2,16 +2,16 @@
 
 An independent-from-scratch Python research prototype. This project lives in its own directory and branch; it does not import, call, or reuse existing BRAIN-OS/NLCI implementation code.
 
-## Initial scope
-Demonstrate the smallest evidence-driven loop:
-1. represent internal needs and capabilities;
-2. derive bounded intrinsic drives from unmet needs and uncertainty;
-3. create a goal from an observed knowledge gap;
-4. act in a tiny deterministic environment;
-5. store experience in SQLite with provenance;
-6. evaluate the outcome and update internal state.
+## Current demonstrated scope
+- Bounded internal state and transparent intrinsic-drive scoring.
+- Autonomous discovery of missing concepts from a synthetic environment's concept inventory.
+- Goal generation without the caller supplying a goal list.
+- Learning facts from environment feedback and retaining their evidence source/confidence.
+- Append-only experience and fact records in SQLite.
+- Durable internal state and learned knowledge across process restarts.
+- A bounded autonomous cycle that stops when its known inventory is learned or its step budget is exhausted.
 
-This is a research prototype, not an AGI claim.
+This is a small closed-world demonstration, not open-ended curiosity, general reasoning, or an AGI claim. The environment exposes a finite list of concepts and is the source of answers.
 
 ## Requirements
 - Python 3.12+
@@ -22,11 +22,11 @@ This is a research prototype, not an AGI claim.
 ## Run
 ```bash
 python -m pip install -e ".[dev]"
-python -m e0_foundation
+python -m e0_foundation --db e0_memory.sqlite3 --steps 10
 pytest
 ```
 
-The default demo uses a synthetic environment and does not require an LLM, network access, credentials, or a dataset.
+The same database can be reused across runs. The demo does not require an LLM, network access, credentials, or a training dataset.
 
 ## Evidence policy
 A feature is considered implemented only when:
