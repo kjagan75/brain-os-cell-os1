@@ -85,7 +85,15 @@ export function scoreObservationStream(seq,method,ctx){
  const s=makeState(method,ctx);s.contextBase=base(ctx);
  return seq.map(x=>observe(s,x));
 }
-const max=a=>Math.max(...a);
+export function maxValue(values){
+ let result=-Infinity;
+ for(const value of values){
+  if(Number.isNaN(value))return NaN;
+  if(value>result)result=value;
+ }
+ return result;
+}
+const max=maxValue;
 const quantile=(a,q)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.ceil(q*s.length)-1)];};
 const alarm=(scores,threshold)=>{const i=scores.findIndex(x=>x>=threshold);return i<0?null:i;};
 function findAlarms(scores,threshold,cooldown=3){const out=[];for(let i=0;i<scores.length;i++){if(scores[i]>=threshold){out.push(i);i+=cooldown;}}return out;}
@@ -353,23 +361,33 @@ const ABL021_CANDIDATES=Object.freeze([
  {id:'pooled-observation-q999',q:.999,kind:'observation'}
 ]);
 const ABL021_NUISANCE=['clean','autocorrelation','missingness','sensorNoise','classShift','drift'];
+function quantileSorted(sorted,q){
+ if(!sorted.length)return NaN;
+ return sorted[Math.min(sorted.length-1,Math.ceil(q*sorted.length)-1)];
+}
 function abl021Describe(values){
  const s=[...values].sort((a,b)=>a-b);
- return{count:s.length,min:s[0],q50:quantile(s,.5),q90:quantile(s,.9),q95:quantile(s,.95),q99:quantile(s,.99),max:s[s.length-1],uniqueSupport:[...new Set(s)]};
+ return{count:s.length,min:s[0],q50:quantileSorted(s,.5),q90:quantileSorted(s,.9),q95:quantileSorted(s,.95),q99:quantileSorted(s,.99),max:s[s.length-1],uniqueSupport:[...new Set(s)]};
 }
 function abl021Auc(positive,negative){
  let wins=0,ties=0;
  for(const p of positive)for(const n of negative){if(p>n)wins++;else if(p===n)ties++;}
  return(wins+.5*ties)/(positive.length*negative.length);
 }
-function abl021BootstrapThreshold(clusters,q,seed,pooled=false){
- const r=rng(seed),values=[];
+function abl021BootstrapThresholds(clusters,quantiles,seed,pooled=false){
+ const r=rng(seed),valuesByQuantile=quantiles.map(()=>[]);
  for(let b=0;b<1000;b++){
   const draw=[];
-  for(let i=0;i<clusters.length;i++)draw.push(...(pooled?clusters[Math.floor(r()*clusters.length)]:[clusters[Math.floor(r()*clusters.length)]]));
-  values.push(quantile(draw,q));
+  for(let i=0;i<clusters.length;i++){
+   const selected=clusters[Math.floor(r()*clusters.length)];
+   if(pooled){
+    for(const value of selected)draw.push(value);
+   }else draw.push(selected);
+  }
+  draw.sort((a,b)=>a-b);
+  for(let i=0;i<quantiles.length;i++)valuesByQuantile[i].push(quantileSorted(draw,quantiles[i]));
  }
- return{lower95:quantile(values,.025),median:quantile(values,.5),upper95:quantile(values,.975),replicates:1000,unit:'resampled calibration seed clusters'};
+ return quantiles.map((q,i)=>({q,lower95:quantile(valuesByQuantile[i],.025),median:quantile(valuesByQuantile[i],.5),upper95:quantile(valuesByQuantile[i],.975),replicates:1000,unit:'resampled calibration seed clusters',resampling:'shared deterministic cluster draws across quantile candidates'}));
 }
 export function runScoreCeilingCalibrationIdentifiability(frozenReport){
  if(frozenReport?.schema!==DESIGN.schema)throw Error('ABL-02.1 requires the frozen 2.5.2F report');
@@ -384,16 +402,23 @@ export function runScoreCeilingCalibrationIdentifiability(frozenReport){
    const scores=[];let seedMax=0;
    for(const nuisance of ABL021_NUISANCE){
     const stream=scoreObservationStream(sample(seed,context,'stationary',nuisance),'adaptive-dirichlet',context);
-    scores.push(...stream);seedMax=Math.max(seedMax,max(stream));
+    for(const value of stream)scores.push(value);
+    seedMax=Math.max(seedMax,max(stream));
    }
    maxClusters.push(seedMax);scoreClusters.push(scores);
   }
-  const pooled=scoreClusters.flat();
+  const pooled=[];
+  for(const cluster of scoreClusters)for(const value of cluster)pooled.push(value);
   const frozen=frozenReport.calibration.find(x=>x.context===context&&x.method==='adaptive-dirichlet');
   if(!frozen||Math.abs(frozen.threshold-quantile(maxClusters,.95))>1e-12)throw Error('ABL-02.1 cannot reproduce frozen q95 trajectory-maximum threshold for '+context);
-  const candidates=ABL021_CANDIDATES.map((c,i)=>{
-   const threshold=c.kind==='max'?quantile(maxClusters,c.q):quantile(pooled,c.q);
-   const stability=abl021BootstrapThreshold(c.kind==='max'?maxClusters:scoreClusters,c.q,99101+i,c.kind==='observation');
+  const sortedMaxClusters=[...maxClusters].sort((a,b)=>a-b);
+  const sortedPooled=[...pooled].sort((a,b)=>a-b);
+  const trajectoryQs=[.90,.95,.975],observationQs=[.99,.995,.999];
+  const trajectoryStability=abl021BootstrapThresholds(maxClusters,trajectoryQs,99101,false);
+  const observationStability=abl021BootstrapThresholds(scoreClusters,observationQs,99102,true);
+  const candidates=ABL021_CANDIDATES.map(c=>{
+   const threshold=c.kind==='max'?quantileSorted(sortedMaxClusters,c.q):quantileSorted(sortedPooled,c.q);
+   const stability=(c.kind==='max'?trajectoryStability:observationStability).find(x=>x.q===c.q);
    return{id:c.id,quantile:c.q,kind:c.kind,threshold,thresholdStability95:stability,calibrationSeedClusters:128,calibrationObservations:pooled.length};
   });
   thresholds[context]=candidates;
