@@ -44,6 +44,7 @@ def run_task_selection_episode(
     *, seed: int, policy: str, training_steps: int = 60,
     held_out_trials_per_task: int = 32, tasks: tuple[LearningTask, ...] = DEFAULT_LEARNING_TASKS,
     warmup_per_task: int = 4, exploration_weight: float = 0.12,
+    feedback_noise: float = 0.0, evaluation_shift: float = 0.0,
 ) -> dict[str, object]:
     """Train with one policy, then freeze selection and evaluate each task separately."""
     if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
@@ -56,6 +57,10 @@ def run_task_selection_episode(
         raise ValueError("tasks must be non-empty with unique names")
     if not 0.0 <= exploration_weight <= 1.0:
         raise ValueError("exploration_weight must be between 0 and 1")
+    if not 0.0 <= feedback_noise <= 0.5:
+        raise ValueError("feedback_noise must be between 0 and 0.5")
+    if not -0.5 <= evaluation_shift <= 0.5:
+        raise ValueError("evaluation_shift must be between -0.5 and 0.5")
 
     rng = random.Random(seed)
     histories: dict[str, list[bool]] = {task.name: [] for task in tasks}
@@ -94,7 +99,9 @@ def run_task_selection_episode(
 
         task = task_by_name[selected]
         practice = len(histories[selected])
-        outcome = rng.random() < _success_probability(task, practice)
+        latent_success = rng.random() < _success_probability(task, practice)
+        # Noisy feedback can flip the observed training label; the learner only sees this label.
+        outcome = (not latent_success) if rng.random() < feedback_noise else latent_success
         histories[selected].append(outcome)
         selections[selected] += 1
 
@@ -105,7 +112,7 @@ def run_task_selection_episode(
     total_trials = 0
     for task in tasks:
         practice = len(histories[task.name])
-        probability = _success_probability(task, practice)
+        probability = min(1.0, max(0.0, _success_probability(task, practice) + evaluation_shift))
         outcomes = [rng.random() < probability for _ in range(held_out_trials_per_task)]
         successes = sum(outcomes)
         total_successes += successes
@@ -190,5 +197,119 @@ def run_task_selection_benchmark(seed_count: int = 24, training_steps: int = 60)
             "the adaptive policy uses a short-window empirical progress heuristic",
             "held-out evaluation measures within-task practice, not transfer to unseen tasks",
             "24 seeds are exploratory and do not establish policy superiority",
+        ],
+    }
+
+
+def run_task_selection_robustness(seed_count: int = 32, training_steps: int = 72) -> dict[str, object]:
+    """Predeclared stress matrix for task selection under curve, noise and shift changes."""
+    if seed_count < 2:
+        raise ValueError("seed_count must be at least 2")
+    if training_steps < 12:
+        raise ValueError("training_steps must be at least 12")
+
+    scenarios = {
+        "balanced_clean": {
+            "tasks": (
+                LearningTask("recall", 0.42, 0.07),
+                LearningTask("inference", 0.32, 0.08),
+                LearningTask("planning", 0.22, 0.09),
+            ),
+            "feedback_noise": 0.0, "evaluation_shift": 0.0,
+        },
+        "early_saturation": {
+            "tasks": (
+                LearningTask("recall", 0.62, 0.14, 0.88),
+                LearningTask("inference", 0.28, 0.07, 0.70),
+                LearningTask("planning", 0.18, 0.05, 0.62),
+            ),
+            "feedback_noise": 0.0, "evaluation_shift": 0.0,
+        },
+        "late_bloomer": {
+            "tasks": (
+                LearningTask("recall", 0.58, 0.025, 0.82),
+                LearningTask("inference", 0.22, 0.105, 0.92),
+                LearningTask("planning", 0.12, 0.13, 0.94),
+            ),
+            "feedback_noise": 0.0, "evaluation_shift": 0.0,
+        },
+        "noisy_feedback": {
+            "tasks": DEFAULT_LEARNING_TASKS,
+            "feedback_noise": 0.18, "evaluation_shift": 0.0,
+        },
+        "downward_distribution_shift": {
+            "tasks": DEFAULT_LEARNING_TASKS,
+            "feedback_noise": 0.05, "evaluation_shift": -0.12,
+        },
+        "upward_distribution_shift": {
+            "tasks": DEFAULT_LEARNING_TASKS,
+            "feedback_noise": 0.05, "evaluation_shift": 0.08,
+        },
+    }
+    policies = ("random", "round_robin", "learning_progress")
+    report: dict[str, object] = {}
+    for scenario_index, (scenario_name, config) in enumerate(scenarios.items()):
+        scenario_runs: dict[str, list[dict[str, object]]] = {}
+        for policy in policies:
+            scenario_runs[policy] = [
+                run_task_selection_episode(
+                    seed=10_000 * (scenario_index + 1) + seed,
+                    policy=policy,
+                    training_steps=training_steps,
+                    tasks=config["tasks"],
+                    feedback_noise=config["feedback_noise"],
+                    evaluation_shift=config["evaluation_shift"],
+                )
+                for seed in range(seed_count)
+            ]
+        policy_summary = {
+            policy: {
+                "mean_held_out_success_rate": sum(
+                    float(item["held_out_success_rate"]) for item in runs
+                ) / seed_count,
+                "per_seed_success_rates": [
+                    float(item["held_out_success_rate"]) for item in runs
+                ],
+            }
+            for policy, runs in scenario_runs.items()
+        }
+        contrasts = {}
+        for baseline in ("random", "round_robin"):
+            paired = [
+                float(adaptive["held_out_success_rate"]) - float(control["held_out_success_rate"])
+                for adaptive, control in zip(
+                    scenario_runs["learning_progress"], scenario_runs[baseline]
+                )
+            ]
+            rng = random.Random(20261216 + scenario_index * 100 + (0 if baseline == "random" else 1))
+            boot = sorted(
+                sum(rng.choice(paired) for _ in paired) / len(paired)
+                for _ in range(10_000)
+            )
+            contrasts[f"learning_progress_minus_{baseline}"] = {
+                "paired_seed_count": seed_count,
+                "mean_difference": sum(paired) / len(paired),
+                "bootstrap_95_percentile_interval": [
+                    _percentile(boot, 0.025), _percentile(boot, 0.975)
+                ],
+            }
+        report[scenario_name] = {
+            "training_steps_per_policy_seed": training_steps,
+            "feedback_noise": config["feedback_noise"],
+            "evaluation_shift": config["evaluation_shift"],
+            "policy_results": policy_summary,
+            "paired_contrasts": contrasts,
+            "promotion_decision": "not_evaluated; robustness stress test only",
+        }
+    return {
+        "design": "six predeclared synthetic curve/noise/shift scenarios; equal budgets; paired seeds",
+        "independent_seeds_per_policy_scenario": seed_count,
+        "scenarios": report,
+        "promotion_decision": "not_evaluated; no policy promotion from synthetic stress tests",
+        "limitations": [
+            "all learning curves and shifts are stipulated, not measured from a real learner",
+            "feedback noise flips training observations; evaluation outcomes remain separate",
+            "distribution shift is a fixed additive change to held-out success probability",
+            "results do not measure transfer to genuinely unseen task families",
         ],
     }
