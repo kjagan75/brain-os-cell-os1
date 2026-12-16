@@ -398,41 +398,97 @@ test("evidence tombstoning validates the exact required evidence/payload pair", 
   }).valid, true);
 });
 
-test("every purge request is non-executable under a hold and cannot run cleanup side effects", () => {
+test("required-payload purge queueing is atomic across both resources and validates the resulting pair", () => {
   assert.equal(validateLifecycleManifest(manifest).valid, true);
-  for (const [resourceType, machine, target] of [
-    ["evidence", manifest.evidence, "pending_deletion"],
-    ["payload", manifest.payload, "purge_pending"]
-  ]) {
+  for (const [machine, target] of [[manifest.evidence, "pending_deletion"], [manifest.payload, "purge_pending"]]) {
     for (const edge of machine.transitions.filter(item => item.to === target)) {
       assert.ok(edge.preconditions.includes("deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"));
-      assert.deepEqual(edge.sideEffects, ["deny_payload_release", "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"]);
+      assert.ok(edge.preconditions.includes("required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox"));
+      assert.deepEqual([...edge.sideEffects].sort(), ["deny_payload_release", "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"].sort());
     }
   }
-  const held = validMetadata({
-    payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending_deletion",
+  const heldActive = validMetadata({
+    payloadMode: "required", payloadRef: "payload:001", lifecycleState: "active",
     legalHold: { active: true, policyRef: "policy:hold", placedAt: now, placedBy: "principal:legal" },
     revision: "rev:9"
   });
-  const queueEdge = manifest.payload.transitions.find(item => item.from === "available" && item.to === "purge_pending");
-  const queued = validateEvidenceLifecycleTransition({
+  const available = validPayload({ payloadState: "available", payloadRevision: "payload-rev:9" });
+  const validQueued = validateEvidenceLifecycleTransition({
     manifest, resourceType: "payload", from: "available", to: "purge_pending",
-    evidence: { ...held, lifecycleState: "active" }, payload: validPayload({ payloadState: "available" }),
-    expectedEvidenceRevision: "rev:9", expectedPayloadRevision: "payload-rev:1"
+    evidence: heldActive, payload: available,
+    pairedTransition: { resourceType: "evidence", from: "active", to: "pending_deletion" },
+    expectedEvidenceRevision: "rev:9", expectedPayloadRevision: "payload-rev:9"
   });
-  assert.equal(queued.valid, true, JSON.stringify(queued.errors));
-  const invalid = structuredClone(manifest);
-  const badEdge = invalid.payload.transitions.find(item => item.from === "restricted" && item.to === "purge_pending");
-  badEdge.preconditions = badEdge.preconditions.filter(item => item !== "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work");
-  badEdge.sideEffects = ["deny_payload_release", "reconcile_replicas_backups_and_keys"];
-  assert.equal(validateLifecycleManifest(invalid).valid, false);
-  const invalidRequest = validateEvidenceLifecycleTransition({
-    manifest: invalid, resourceType: "payload", from: "available", to: "purge_pending",
-    evidence: held, payload: validPayload({ payloadState: "available" }), expectedEvidenceRevision: "rev:9"
+  assert.equal(validQueued.valid, true, JSON.stringify(validQueued.errors));
+  const payloadOnly = validateEvidenceLifecycleTransition({
+    manifest, resourceType: "payload", from: "available", to: "purge_pending",
+    evidence: heldActive, payload: available,
+    expectedEvidenceRevision: "rev:9", expectedPayloadRevision: "payload-rev:9"
   });
-  assert.equal(invalidRequest.valid, false);
+  assert.equal(payloadOnly.valid, false);
+  assert.ok(payloadOnly.errors.some(message => /counterpart resource transition/.test(message)));
+  const evidenceOnly = validateEvidenceLifecycleTransition({
+    manifest, resourceType: "evidence", from: "active", to: "pending_deletion",
+    evidence: heldActive, payload: available, expectedEvidenceRevision: "rev:9"
+  });
+  assert.equal(evidenceOnly.valid, false);
+  assert.ok(evidenceOnly.errors.some(message => /counterpart resource transition/.test(message)));
+  const unheld = { ...heldActive, legalHold: { active: false } };
+  const unheldQueued = validateEvidenceLifecycleTransition({
+    manifest, resourceType: "evidence", from: "active", to: "pending_deletion",
+    evidence: unheld, payload: available,
+    pairedTransition: { resourceType: "payload", from: "available", to: "purge_pending" },
+    expectedEvidenceRevision: "rev:9", expectedPayloadRevision: "payload-rev:9"
+  });
+  assert.equal(unheldQueued.valid, true, JSON.stringify(unheldQueued.errors));
+  const pending = validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending", revision: "rev:10" });
+  const staged = validPayload({ payloadState: "staged", payloadRevision: "payload-rev:10" });
+  assert.equal(validateEvidenceLifecycleTransition({
+    manifest, resourceType: "evidence", from: "pending", to: "pending_deletion",
+    evidence: pending, payload: staged,
+    pairedTransition: { resourceType: "payload", from: "staged", to: "purge_pending" },
+    expectedEvidenceRevision: "rev:10", expectedPayloadRevision: "payload-rev:10"
+  }).valid, true);
+  const restricted = validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "restricted", revision: "rev:11" });
+  const restrictedPayload = validPayload({ payloadState: "restricted", payloadRevision: "payload-rev:11" });
+  assert.equal(validateEvidenceLifecycleTransition({
+    manifest, resourceType: "payload", from: "restricted", to: "purge_pending",
+    evidence: restricted, payload: restrictedPayload,
+    pairedTransition: { resourceType: "evidence", from: "restricted", to: "pending_deletion" },
+    expectedEvidenceRevision: "rev:11", expectedPayloadRevision: "payload-rev:11"
+  }).valid, true);
+  const metadataOnly = validMetadata({ lifecycleState: "pending", revision: "rev:12" });
+  assert.equal(validateEvidenceLifecycleTransition({
+    manifest, resourceType: "evidence", from: "pending", to: "pending_deletion",
+    evidence: metadataOnly, expectedEvidenceRevision: "rev:12"
+  }).valid, true);
 });
 
+test("queue validators require release denial and the exact side-effect allow-list", () => {
+  const cases = [
+    ["missing release denial", edge => { edge.sideEffects = ["enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"]; }],
+    ["worker dispatch", edge => { edge.sideEffects.push("dispatch_purge_worker"); }],
+    ["unrecognised side effect", edge => { edge.sideEffects.push("notify_external_executor"); }]
+  ];
+  for (const [label, mutate] of cases) {
+    const invalid = structuredClone(manifest);
+    const edge = invalid.payload.transitions.find(item => item.from === "available" && item.to === "purge_pending");
+    mutate(edge);
+    assert.equal(validateLifecycleManifest(invalid).valid, false, label + " must fail manifest validation");
+    const request = validateEvidenceLifecycleTransition({
+      manifest: invalid, resourceType: "payload", from: "available", to: "purge_pending",
+      evidence: validMetadata({ payloadMode: "required", payloadRef: "payload:001", lifecycleState: "active", revision: "rev:13" }),
+      payload: validPayload({ payloadState: "available", payloadRevision: "payload-rev:13" }),
+      pairedTransition: { resourceType: "evidence", from: "active", to: "pending_deletion" },
+      expectedEvidenceRevision: "rev:13", expectedPayloadRevision: "payload-rev:13"
+    });
+    assert.equal(request.valid, false, label + " must fail transition validation");
+  }
+  const missingAtomic = structuredClone(manifest);
+  const edge = missingAtomic.evidence.transitions.find(item => item.from === "active" && item.to === "pending_deletion");
+  edge.preconditions = edge.preconditions.filter(item => item !== "required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox");
+  assert.equal(validateLifecycleManifest(missingAtomic).valid, false);
+});
 
 test("payload purge completion also rejects cross-record, cross-owner and stale payload snapshots", () => {
   const evidence = validMetadata({
