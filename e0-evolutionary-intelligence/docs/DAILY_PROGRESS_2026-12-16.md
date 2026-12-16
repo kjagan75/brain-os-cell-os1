@@ -22,10 +22,10 @@ Independent-from-scratch Python prototype in `e0-evolutionary-intelligence/`, is
 
 ### Metacognitive increment
 - Initial validation run #26: 13 tests passed, one failed due to exact floating-point equality in the expected Brier score (computed 0.22499999999999998 vs expected 0.225).
-- This was a test precision issue, not a metric implementation defect. Updated the assertion to use pytest's approximate numeric comparison.
-- Fix committed: `b94ad0933fe58c5401054af2e255b9d118ebdf51`.
-- **The fixed head has not yet produced a completed validation run.** Do not claim the metacognitive increment is green until that run passes.
-- Failed-run evidence: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49866423179
+- Corrected the test to use approximate numeric comparison.
+- Fixed increment validation run #29 completed successfully: tests, deterministic demonstration and evidence artifact all passed.
+- Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49866588660
+- Fix commit: `b94ad0933fe58c5401054af2e255b9d118ebdf51`.
 
 ## What the new monitor measures
 - Brier score: mean squared probability error for binary outcomes.
@@ -36,7 +36,7 @@ Independent-from-scratch Python prototype in `e0-evolutionary-intelligence/`, is
 These statistics are not interchangeable. Aggregate calibration can hide task-specific overconfidence/underconfidence; the current monitor does not yet model task-conditioned competence or learning progress.
 
 ## Demonstrated vs not demonstrated
-Implemented:
+Implemented and validated:
 - Autonomous gap discovery in a finite synthetic environment.
 - SQLite persistence of facts, experiences, state and prediction trials.
 - Standalone prediction calibration measurement.
