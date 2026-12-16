@@ -67,6 +67,10 @@ export function runM15PlannerExperiment({controlDatabasePath,treatmentDatabasePa
       meanActionsSaved:paired.length?paired.reduce((s,x)=>s+x.treatmentSavedActions,0)/paired.length:null,
       m15BeatsM13:paired.length>0&&paired.filter(x=>x.treatmentSavedActions>0).length>paired.length/2},
     policyDiagnostics:treatment.policyDiagnostics,
+    learnedMechanismEvidence: {
+      source: 'm13-keylock-conveyor-transfer-v1:training-adaptation',
+      learnedConveyorPrediction: treatment.report.mechanismAdaptation.learnedConveyorPrediction
+    },
     m11Evidence:{control:control.report.experiment.evaluation,treatment:treatment.report.experiment.evaluation},
     qualification:'Simulator-grounded evidence only. M15 plans over full learned multi-step trajectories and replans after each observation. The learned model is frozen during held-out validation; maps still update from permitted local observations. No autonomous promotion, physical-world transfer or AGI claim.'
   };
