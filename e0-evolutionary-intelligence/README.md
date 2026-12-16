@@ -65,3 +65,8 @@ The stress matrix also compares an experimental Bayesian-smoothed progress candi
 
 
 The robustness matrix now includes a Beta-Bernoulli expected-information-gain policy. For each task, it estimates the mutual information between the unknown task success probability and one additional binary observation, then selects the task with the greatest expected information gain. This is an uncertainty-reduction policy, not a learning-progress predictor. It remains experimental and must beat fixed controls across held-out scenarios before any live integration is considered.
+
+
+## Utility- and cost-aware exploration
+
+The next experiment adds a utility-weighted expected-information-gain candidate. Each task declares a positive utility weight and action cost; the selector ranks expected information gain multiplied by utility and divided by action cost. The benchmark adds a value/cost trade-off scenario and reports both raw held-out success and utility per training cost. This remains a synthetic decision-theory experiment, not a live drive system.
