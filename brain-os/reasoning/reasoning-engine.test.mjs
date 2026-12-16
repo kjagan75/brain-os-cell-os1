@@ -22,13 +22,14 @@ test("derives a two-hop conclusion and preserves a replayable proof trace", () =
 
 test("supports multi-hop inference through derived facts", () => {
   const result = runReasoning({
-    facts: [{ id: "f1", predicate: "parent", args: ["a", "b"] }, { id: "f2", predicate: "parent", args: ["b", "c"] }],
+    facts: [{ id: "f1", predicate: "parent", args: ["a", "b"] }, { id: "f2", predicate: "parent", args: ["b", "c"] }, { id: "f3", predicate: "parent", args: ["c", "d"] }],
     rules: [
       { id: "r1", premises: [{ predicate: "parent", args: ["$x", "$y"] }, { predicate: "parent", args: ["$y", "$z"] }], conclusion: { predicate: "ancestor", args: ["$x", "$z"] } },
       { id: "r2", premises: [{ predicate: "ancestor", args: ["$x", "$z"] }, { predicate: "parent", args: ["$z", "$w"] }], conclusion: { predicate: "ancestor", args: ["$x", "$w"] } }
     ]
   });
   assert.ok(result.facts.some(fact => fact.predicate === "ancestor" && fact.args.join(",") === "a,c"));
+  assert.ok(result.facts.some(fact => fact.predicate === "ancestor" && fact.args.join(",") === "a,d"));
 });
 
 test("hypotheses and refuted facts are excluded from trusted inference", () => {
@@ -56,6 +57,9 @@ test("reports opposite-polarity conclusions rather than silently selecting one",
 
 test("rejects malformed rules and enforces deterministic resource bounds", () => {
   assert.throws(() => runReasoning({ rules: [{ id: "empty", premises: [], conclusion: { predicate: "x", args: [] } }] }), /at least one premise/);
+  assert.throws(() => runReasoning({ facts: [{ id: "f1", predicate: "p", args: ["a"] }], rules: [
+    { id: "unsafe", premises: [{ predicate: "p", args: ["$x"] }], conclusion: { predicate: "q", args: ["$y"] } }
+  ] }), /unbound conclusion variable/);
   assert.throws(() => runReasoning({ facts: [{ id: "f1", predicate: "p", args: [] }], limits: { maxFacts: 1, maxRules: 1, maxDerivations: 1 }, rules: [
     { id: "r1", premises: [{ predicate: "p", args: [] }], conclusion: { predicate: "q", args: [] } },
     { id: "r2", premises: [{ predicate: "q", args: [] }], conclusion: { predicate: "r", args: [] } }
