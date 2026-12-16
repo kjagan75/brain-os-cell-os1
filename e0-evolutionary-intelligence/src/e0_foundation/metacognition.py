@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import sqrt
+from typing import Any
 
 from .memory import ExperienceMemory
 
@@ -92,3 +93,79 @@ class MetacognitiveMonitor:
             wilson_95_lower=max(0.0, centre - margin),
             wilson_95_upper=min(1.0, centre + margin),
         )
+
+    def compare_task_conditioned_with_pooled(
+        self, minimum_prior_trials: int = 2
+    ) -> dict[str, Any]:
+        """Chronologically backtest task-specific Beta estimates against a pooled baseline.
+
+        Each trial is scored before its outcome is added to either history. The first
+        minimum_prior_trials observations are a warm-up and are not scored. This avoids
+        using future outcomes to predict the past and gives both estimators the same
+        held-out observations.
+        """
+        if minimum_prior_trials < 1:
+            raise ValueError("minimum_prior_trials must be at least 1")
+
+        history: list[int] = []
+        by_context: dict[str, list[int]] = {}
+        scores: dict[str, dict[str, float | int]] = {}
+
+        for trial in self.memory.prediction_trials():
+            context = str(trial["context"])
+            outcome = int(trial["success"])
+            if len(history) >= minimum_prior_trials:
+                local_history = by_context.get(context, [])
+                local_prediction = (sum(local_history) + 1) / (len(local_history) + 2)
+                pooled_prediction = (sum(history) + 1) / (len(history) + 2)
+                bucket = scores.setdefault(
+                    context,
+                    {
+                        "held_out_trials": 0,
+                        "task_conditioned_brier_sum": 0.0,
+                        "pooled_brier_sum": 0.0,
+                    },
+                )
+                bucket["held_out_trials"] += 1
+                bucket["task_conditioned_brier_sum"] += (local_prediction - outcome) ** 2
+                bucket["pooled_brier_sum"] += (pooled_prediction - outcome) ** 2
+
+            history.append(outcome)
+            by_context.setdefault(context, []).append(outcome)
+
+        held_out = sum(int(item["held_out_trials"]) for item in scores.values())
+        if held_out == 0:
+            return {
+                "minimum_prior_trials": minimum_prior_trials,
+                "held_out_trials": 0,
+                "task_conditioned_brier_score": None,
+                "pooled_brier_score": None,
+                "task_conditioned_brier_improvement": None,
+                "per_context": {},
+            }
+
+        task_sum = sum(float(item["task_conditioned_brier_sum"]) for item in scores.values())
+        pooled_sum = sum(float(item["pooled_brier_sum"]) for item in scores.values())
+        per_context = {
+            context: {
+                "held_out_trials": int(item["held_out_trials"]),
+                "task_conditioned_brier_score": (
+                    float(item["task_conditioned_brier_sum"])
+                    / int(item["held_out_trials"])
+                ),
+                "pooled_brier_score": (
+                    float(item["pooled_brier_sum"]) / int(item["held_out_trials"])
+                ),
+            }
+            for context, item in sorted(scores.items())
+        }
+        task_score = task_sum / held_out
+        pooled_score = pooled_sum / held_out
+        return {
+            "minimum_prior_trials": minimum_prior_trials,
+            "held_out_trials": held_out,
+            "task_conditioned_brier_score": task_score,
+            "pooled_brier_score": pooled_score,
+            "task_conditioned_brier_improvement": pooled_score - task_score,
+            "per_context": per_context,
+        }
