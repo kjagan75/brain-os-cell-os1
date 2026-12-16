@@ -1394,3 +1394,64 @@ Added tests for:
 These checks validate contract behavior only. They do not prove SQLite locking, transaction atomicity, authorization, cryptographic erasure, physical deletion, backup cleanup or race freedom in a running service. The future service must execute hold recheck, expected-revision comparison, lifecycle change and mandatory audit acceptance in the same write transaction. PR #246 remains draft and unmerged pending clean CI and another independent review. No NLCI-008G implementation is authorized.
 
 **F.11 status: corrective artifacts committed; focused contract validation and unchanged NLCI-001..006 regression passed on Node.js 22/24/26; independent review pending.**
+
+
+## 28. NLCI-008F.12 — Independent re-review of F.11
+
+**Review baseline:** `079ecd16c48fad6d63662d9346c7dd9209ac08cd`.  
+**PR:** #246.  
+**Disposition:** **Conditional rejection — architecture approval is not granted; implementation remains unauthorized.**
+
+### 28.1 Verification performed
+
+Reviewed the F.11 lifecycle manifest, Draft 2020-12 schemas, semantic validators, test fixtures, threat/control matrix, design sections 4–27, PR changed-file set and latest F.11 workflow run.
+
+- Latest F.11 focused workflow run `49664948214`: Node.js 22, 24 and 26 all passed.
+- The focused evidence-contract tests and unchanged NLCI-001..006 regression passed on all three versions.
+- PR #246 is open, draft and unmerged.
+- No runtime service, database transaction, authorization, cryptographic, backup/deletion, race/fault-injection or penetration tests were run. CI success is contract validation only.
+
+### 28.2 F.10 findings re-review
+
+- **F10-01 — Canonical state membership:** Resolved at contract level. The factory reads state membership from the manifest and rejects missing compatibility rules.
+- **F10-02 — Legal-hold purge enforcement:** Partially resolved. Completion transitions check an inactive hold and expected evidence revision, but purge-request/queue semantics are not consistently defined or validated (see F12-02).
+- **F10-03 — Duplicated state vocabulary:** Substantially resolved. The compatibility matrix remains explicit policy, while membership is manifest-derived; missing future-state rules fail closed.
+
+### 28.3 New blocking findings
+
+**F12-01 — High: Destructive transition validation does not bind the payload to the evidence snapshot.**
+
+`validateEvidenceLifecycleTransition` checks the payload's source state, but for payload crypto-erasure/purge it does not verify that the supplied payload's `evidenceId`, `ownerScopeId` and `payloadId` match the supplied evidence snapshot's `evidenceId`, `ownerScopeId` and `payloadRef`. The evidence-tombstone path only checks that the supplied payload state is `purged`; it likewise does not verify identity or owner scope. The helper also does not invoke the pair validator.
+
+Consequently, a purged payload belonging to another evidence record or owner scope could satisfy the contract helper's tombstone check if passed alongside the target evidence snapshot. The separate pair validator has identity checks, but the destructive-transition validator does not compose it, and the tests do not cover this path.
+
+**Required correction:** Bind every payload destructive transition to the exact evidence/payload pair and owner scope; reject missing/mismatched IDs and revisions; require the tombstone path to validate the same pair. Add negative tests for wrong evidence ID, owner scope and payload ID on crypto-erasure, purge completion and tombstoning. Ensure the future transactional service enforces the same checks inside the write transaction.
+
+**F12-02 — High: Legal-hold behavior at purge initiation is ambiguous and inconsistently specified.**
+
+The manifest contains multiple transitions into `purge_pending`. Some have no legal-hold precondition; the `restricted -> purge_pending` edge uses `legalHold_inactive` (different spelling from the canonical `legal_hold_inactive`). The semantic validator only enforces hold checks for transitions whose destination is `crypto_erased`, `purged` or `deleted_tombstone`. It therefore does not detect the inconsistent purge-request edges.
+
+The design says an active hold blocks purge, but does not normatively distinguish (a) recording a deletion request/queue item while held from (b) scheduling or beginning purge work. The current edge side effects can be read as starting cleanup before the hold is cleared.
+
+**Required correction:** Define whether a held record may enter a queued deletion state while all destructive work remains blocked, or whether purge-request transitions themselves require an inactive hold. Use one canonical precondition vocabulary. If requests may be queued under hold, specify a non-executable blocked/queued state or equivalent worker gate, prohibit key/ciphertext deletion and cleanup side effects until a fresh transactional hold check passes, and test every transition into `purge_pending` with active and inactive holds. The manifest validator must enforce the selected rule.
+
+### 28.4 Positive findings and remaining limits
+
+- Manifest-derived state membership and explicit compatibility coverage are sound design improvements.
+- Restricted/restricted pairing is covered.
+- Completion-time legal-hold checks and expected-revision checks are materially improved.
+- Existing NLCI regression and contract CI are green on the latest F.11 head.
+- The design's single-SQLite transactional boundary remains a reasonable v1.0 constraint, but has not been implemented or operationally verified.
+
+### 28.5 Required next milestone
+
+**NLCI-008F.13 — Destructive Pair Binding and Purge/Hold Semantics Closure.**
+
+F.13 must resolve F12-01 and F12-02, add the specified negative/positive tests, rerun the complete Node.js 22/24/26 contract and NLCI regression matrix, and then undergo another independent review.
+
+### 28.6 Final guardrails
+
+- PR #246 remains draft and unmerged.
+- No architecture approval and no NLCI-008G implementation authorization.
+- No NLCI-007 merge, evidence service runtime, schema migration, payload storage/data movement, payload access enablement or BRAIN-OS milestone/runtime changes.
+- A later design approval will not itself authorize implementation; obtain separate explicit user approval.
