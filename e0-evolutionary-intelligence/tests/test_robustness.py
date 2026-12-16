@@ -62,3 +62,13 @@ def test_robustness_matrix_rejects_insufficient_design():
         run_task_selection_robustness(seed_count=1)
     with pytest.raises(ValueError):
         run_task_selection_robustness(seed_count=4, training_steps=8)
+
+
+def test_cli_demo_includes_six_scenario_robustness_report(tmp_path):
+    from e0_foundation.cli import run_demo
+
+    result = run_demo(tmp_path / "robustness-demo.sqlite3", max_steps=10)
+    robustness = result["task_selection_robustness"]
+    assert len(robustness["scenarios"]) == 6
+    assert robustness["independent_seeds_per_policy_scenario"] == 32
+    assert robustness["promotion_decision"].startswith("not_evaluated")
