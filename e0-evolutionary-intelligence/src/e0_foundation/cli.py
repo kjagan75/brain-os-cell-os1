@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .agent import EvolutionaryAgent, ToyKnowledgeEnvironment
 from .memory import ExperienceMemory
+from .planning import run_task_selection_benchmark
 from .tasks import ControlledTaskEnvironment
 
 
@@ -109,12 +110,14 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
         shrinkage_strength=4.0,
     )
     repeated_benchmark = run_repeated_seed_benchmark(agent)
+    task_selection_benchmark = run_task_selection_benchmark(seed_count=24, training_steps=60)
     return {
         "prototype": "BRAIN-OS E0",
         "claim_scope": "bounded autonomous gap-discovery demonstration in a synthetic environment",
         "new_learning_steps": [step.__dict__ for step in steps],
         "task_family_benchmark": task_benchmark,
         "repeated_seed_benchmark": repeated_benchmark,
+        "task_selection_benchmark": task_selection_benchmark,
         "status": agent.status(),
     }
 
