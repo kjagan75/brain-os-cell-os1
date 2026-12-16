@@ -59,3 +59,6 @@ This is an experiment harness only: the simulator's success probability rises wi
 The CLI now adds a predeclared six-scenario stress matrix for the three task-selection controls. Scenarios vary the learning-curve shape (balanced, early saturation, late bloomers), noisy training feedback, and upward/downward shifts between training and held-out success probabilities. Each policy receives the same budget; the report retains per-seed outcomes and paired-seed bootstrap intervals against random and round-robin controls.
 
 The stress matrix is synthetic and diagnostic. No policy is promoted from these results. In particular, the shifted evaluation changes held-out success probabilities but does not model arbitrary semantic or compositional transfer to unseen tasks.
+
+
+The stress matrix also compares an experimental Bayesian-smoothed progress candidate. It estimates progress as the difference between Beta(1,1)-smoothed recent and preceding outcome windows, with an uncertainty bonus. This is a candidate for comparison only; it is not connected to the live agent and will be judged against the same random and round-robin controls.
