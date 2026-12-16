@@ -179,3 +179,19 @@ PR #265 remains draft and unmerged. No changes to `main`, no automatic merge, no
 - Added input validation and regression tests for deterministic noise/shift evaluation, scenario coverage, intervals and CLI integration.
 - This remains a synthetic robustness study. It does not show generalisation to unseen task semantics, and no policy is promoted.
 - Next: run the full GitHub validation, inspect scenario-level results, and decide whether the learning-progress heuristic should be revised or rejected. If it is not consistently competitive, retain simple controls and move to an alternative progress estimator rather than tuning to this matrix.
+
+
+### Robustness results — run #100 (validated)
+
+- E0 validation run #100 completed successfully on Python 3.12: **48 tests passed**, CLI deterministic demonstration passed, evidence artifact upload passed.
+- Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49914648268
+- 32 paired seeds per policy in each of six synthetic scenarios.
+- Learning-progress minus random / round-robin mean held-out success-rate differences:
+  - Balanced clean: -0.01693 [−0.03874, +0.00391] / +0.00553 [−0.01921, +0.03060].
+  - Early saturation: -0.02604 [−0.04069, −0.01107] / -0.03060 [−0.04980, −0.01107].
+  - Late bloomer: -0.01497 [−0.03353, +0.00163] / +0.00260 [−0.02083, +0.02539].
+  - Noisy feedback: -0.00944 [−0.02441, +0.00521] / -0.01693 [−0.03320, −0.00033].
+  - Downward shift: -0.01660 [−0.03548, +0.00130] / -0.02279 [−0.04427, −0.00065].
+  - Upward shift: -0.00033 [−0.01432, +0.01335] / -0.00098 [−0.02246, +0.02018].
+- Decision: the short-window heuristic is not robustly competitive. It is significantly worse than round-robin in early saturation, noisy feedback and downward shift; no scenario establishes a reliable advantage. Keep it out of the live agent.
+- Next: compare a Beta(1,1)-smoothed progress estimate with an uncertainty bonus against the same controls and stress matrix. This is a new candidate, not an assumed improvement.
