@@ -187,6 +187,14 @@ export function validateEvidenceLifecycleTransition({
     // only queues work; the worker cannot execute until a fresh hold check.
     if (!evidence || typeof evidence !== "object") errors.push("purge request requires current evidence snapshot");
     if (expectedEvidenceRevision !== evidence?.revision) errors.push("purge request evidence revision is missing or stale");
+    if (evidence && typeof evidence === "object") {
+      const pairValidator = createEvidencePayloadPairValidator(manifest);
+      const pair = pairValidator(evidence, payload);
+      if (!pair.valid) errors.push("evidence/payload pair invalid for purge request: " + pair.errors.join("; "));
+      if (resourceType === "payload" && (!expectedPayloadRevision || expectedPayloadRevision !== payload?.payloadRevision)) {
+        errors.push("purge request payload revision is missing or stale");
+      }
+    }
   }
 
   const completesPurge = resourceType === "payload" && PURGE_COMPLETION_TARGETS.has(to) ||
@@ -202,6 +210,9 @@ export function validateEvidenceLifecycleTransition({
     if (!payload || typeof payload !== "object") {
       if (!(resourceType === "evidence" && evidence?.payloadMode === "metadata_only")) {
         errors.push("destructive transition requires the associated payload snapshot");
+      } else {
+        const pair = createEvidencePayloadPairValidator(manifest)(evidence, null);
+        if (!pair.valid) errors.push("evidence/payload pair invalid: " + pair.errors.join("; "));
       }
     } else {
       if (!evidence || payload.evidenceId !== evidence.evidenceId) errors.push("payload evidenceId does not match evidence snapshot");
