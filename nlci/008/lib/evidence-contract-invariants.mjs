@@ -8,6 +8,8 @@ const HOLD_RECHECK_PRECONDITION = "legal_hold_rechecked_against_expected_evidenc
 const PURGE_COMPLETION_TARGETS = new Set(["crypto_erased", "purged"]);
 const PURGE_QUEUE_GATE_PRECONDITION = "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work";
 const PURGE_QUEUE_SIDE_EFFECT = "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion";
+const PURGE_QUEUE_ATOMIC_PRECONDITION = "required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox";
+const PURGE_QUEUE_SIDE_EFFECTS = Object.freeze(["deny_payload_release", PURGE_QUEUE_SIDE_EFFECT]);
 
 function fail(message) {
   return { valid: false, errors: [message] };
@@ -67,9 +69,11 @@ export function validateLifecycleManifest(manifest) {
         resourceType === "evidence" && edge.to === "pending_deletion";
       if (queuesPurge && (!Array.isArray(edge.preconditions) ||
           !edge.preconditions.includes(PURGE_QUEUE_GATE_PRECONDITION) ||
-          !Array.isArray(edge.sideEffects) || !edge.sideEffects.includes(PURGE_QUEUE_SIDE_EFFECT) ||
-          edge.sideEffects.some(effect => /delete|destroy|erase|purge|cleanup|reconcile/i.test(effect) && effect !== PURGE_QUEUE_SIDE_EFFECT))) {
-        errors.push(`${resourceType} transition[${index}] queues purge without a non-executable legal-hold gate`);
+          !edge.preconditions.includes(PURGE_QUEUE_ATOMIC_PRECONDITION) ||
+          !Array.isArray(edge.sideEffects) ||
+          edge.sideEffects.length !== PURGE_QUEUE_SIDE_EFFECTS.length ||
+          PURGE_QUEUE_SIDE_EFFECTS.some(effect => !edge.sideEffects.includes(effect)))) {
+        errors.push(resourceType + " transition[" + index + "] queues purge without the exact atomic, non-executable queue contract");
       }
       const completesPurge = resourceType === "payload" && PURGE_COMPLETION_TARGETS.has(edge.to) ||
         resourceType === "evidence" && edge.to === "deleted_tombstone";
@@ -160,7 +164,7 @@ export function createEvidencePayloadPairValidator(manifest) {
  */
 export function validateEvidenceLifecycleTransition({
   manifest, resourceType, from, to, evidence, payload = null,
-  expectedEvidenceRevision, expectedPayloadRevision
+  expectedEvidenceRevision, expectedPayloadRevision, pairedTransition = null
 }) {
   const errors = [];
   const graph = validateLifecycleManifest(manifest);
@@ -176,24 +180,59 @@ export function validateEvidenceLifecycleTransition({
     resourceType === "evidence" && to === "pending_deletion";
   if (queuesPurge) {
     if (!edge.preconditions?.includes(PURGE_QUEUE_GATE_PRECONDITION) ||
-        !edge.sideEffects?.includes(PURGE_QUEUE_SIDE_EFFECT)) {
-      errors.push("purge request lacks non-executable legal-hold queue gate");
+        !edge.preconditions?.includes(PURGE_QUEUE_ATOMIC_PRECONDITION) ||
+        !Array.isArray(edge.sideEffects) ||
+        edge.sideEffects.length !== PURGE_QUEUE_SIDE_EFFECTS.length ||
+        PURGE_QUEUE_SIDE_EFFECTS.some(effect => !edge.sideEffects.includes(effect))) {
+      errors.push("purge request violates the exact non-executable queue side-effect contract");
     }
-    if (edge.sideEffects?.some(effect => /delete|destroy|erase|purge|cleanup|reconcile/i.test(effect) &&
-        effect !== PURGE_QUEUE_SIDE_EFFECT)) {
-      errors.push("purge request must not perform destructive or cleanup side effects");
-    }
-    // A request may be recorded while a hold is active, but this transition
-    // only queues work; the worker cannot execute until a fresh hold check.
     if (!evidence || typeof evidence !== "object") errors.push("purge request requires current evidence snapshot");
     if (expectedEvidenceRevision !== evidence?.revision) errors.push("purge request evidence revision is missing or stale");
-    if (evidence && typeof evidence === "object") {
-      const pairValidator = createEvidencePayloadPairValidator(manifest);
-      const pair = pairValidator(evidence, payload);
-      if (!pair.valid) errors.push("evidence/payload pair invalid for purge request: " + pair.errors.join("; "));
-      if (resourceType === "payload" && (!expectedPayloadRevision || expectedPayloadRevision !== payload?.payloadRevision)) {
-        errors.push("purge request payload revision is missing or stale");
+    if (!evidence || typeof evidence !== "object") return { valid: false, errors };
+    const pairValidator = createEvidencePayloadPairValidator(manifest);
+    const currentPair = pairValidator(evidence, payload);
+    if (!currentPair.valid) errors.push("current evidence/payload pair invalid for purge request: " + currentPair.errors.join("; "));
+    if (evidence.payloadMode === "required") {
+      if (!payload || typeof payload !== "object") errors.push("required-payload queue operation requires both resource snapshots");
+      if (!pairedTransition || !["evidence", "payload"].includes(pairedTransition.resourceType) ||
+          pairedTransition.resourceType === resourceType) {
+        errors.push("required-payload queue operation requires the counterpart resource transition");
+      } else {
+        const pairedEdge = manifest[pairedTransition.resourceType]?.transitions?.find(item =>
+          item.from === pairedTransition.from && item.to === pairedTransition.to);
+        if (!pairedEdge || !pairedEdge.preconditions?.includes(PURGE_QUEUE_GATE_PRECONDITION) ||
+            !pairedEdge.preconditions?.includes(PURGE_QUEUE_ATOMIC_PRECONDITION) ||
+            !Array.isArray(pairedEdge.sideEffects) ||
+            pairedEdge.sideEffects.length !== PURGE_QUEUE_SIDE_EFFECTS.length ||
+            PURGE_QUEUE_SIDE_EFFECTS.some(effect => !pairedEdge.sideEffects.includes(effect))) {
+          errors.push("counterpart resource transition is not a valid atomic queue edge");
+        }
+        const evidenceEdge = resourceType === "evidence" ? edge : pairedEdge;
+        const payloadEdge = resourceType === "payload" ? edge : pairedEdge;
+        const evidenceFrom = resourceType === "evidence" ? from : pairedTransition.from;
+        const evidenceTo = resourceType === "evidence" ? to : pairedTransition.to;
+        const payloadFrom = resourceType === "payload" ? from : pairedTransition.from;
+        const payloadTo = resourceType === "payload" ? to : pairedTransition.to;
+        if (!evidenceEdge || evidenceEdge.to !== "pending_deletion" ||
+            !payloadEdge || payloadEdge.to !== "purge_pending") {
+          errors.push("paired queue operation must move evidence to pending_deletion and payload to purge_pending");
+        }
+        if (evidence?.lifecycleState !== evidenceFrom || payload?.payloadState !== payloadFrom) {
+          errors.push("paired queue operation source states do not match both snapshots");
+        }
+        if (!expectedPayloadRevision || expectedPayloadRevision !== payload?.payloadRevision) {
+          errors.push("purge request payload revision is missing or stale");
+        }
+        const resultingPair = pairValidator(
+          { ...evidence, lifecycleState: evidenceTo },
+          { ...payload, payloadState: payloadTo }
+        );
+        if (!resultingPair.valid) errors.push("resulting evidence/payload pair invalid: " + resultingPair.errors.join("; "));
       }
+    } else {
+      if (resourceType !== "evidence" || pairedTransition) errors.push("metadata-only queueing is an evidence-only transition");
+      const resultingPair = pairValidator({ ...evidence, lifecycleState: to }, null);
+      if (!resultingPair.valid) errors.push("resulting metadata-only evidence state invalid: " + resultingPair.errors.join("; "));
     }
   }
 
