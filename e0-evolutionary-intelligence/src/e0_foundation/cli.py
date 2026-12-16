@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 from pathlib import Path
 
 from .agent import EvolutionaryAgent, ToyKnowledgeEnvironment
@@ -12,12 +13,55 @@ from .tasks import ControlledTaskEnvironment
 
 
 
+def _percentile(sorted_values: list[float], probability: float) -> float:
+    """Linearly interpolated percentile of an already sorted non-empty sequence."""
+    position = (len(sorted_values) - 1) * probability
+    lower = int(position)
+    upper = min(lower + 1, len(sorted_values) - 1)
+    fraction = position - lower
+    return sorted_values[lower] * (1.0 - fraction) + sorted_values[upper] * fraction
+
+
+def _paired_seed_bootstrap(
+    differences: list[float], *, seed: int, resamples: int = 10_000
+) -> dict[str, float | int | str]:
+    """Percentile interval for mean paired seed differences, resampling whole seeds."""
+    if len(differences) < 2:
+        raise ValueError("at least two paired seed differences are required")
+    if resamples < 100:
+        raise ValueError("resamples must be at least 100")
+    observed_mean = sum(differences) / len(differences)
+    rng = random.Random(seed)
+    means = [
+        sum(rng.choice(differences) for _ in differences) / len(differences)
+        for _ in range(resamples)
+    ]
+    means.sort()
+    return {
+        "paired_seed_count": len(differences),
+        "mean_difference": observed_mean,
+        "bootstrap_95_percentile_interval": [
+            _percentile(means, 0.025), _percentile(means, 0.975)
+        ],
+        "resamples": resamples,
+        "method": "paired_seed_percentile_bootstrap; deterministic_resampling",
+    }
+
+
 def run_repeated_seed_benchmark(agent: EvolutionaryAgent, seed_count: int = 12) -> dict[str, object]:
-    """Run fixed estimators across independent seeds and two synthetic regimes."""
+    """Run fixed estimators and paired-seed uncertainty analysis in two regimes."""
     if seed_count < 2:
         raise ValueError("seed_count must be at least 2")
     summary: dict[str, object] = {}
-    for regime in ("nominal", "shifted"):
+    estimator_keys = {
+        "task_conditioned": "task_conditioned_brier_score",
+        "pooled": "pooled_brier_score",
+        "shrunk": "shrunk_brier_score",
+    }
+    comparisons = (("task_conditioned", "pooled"),
+                   ("shrunk", "pooled"),
+                   ("task_conditioned", "shrunk"))
+    for regime_index, regime in enumerate(("nominal", "shifted")):
         runs = []
         for seed in range(seed_count):
             env = ControlledTaskEnvironment.from_seed(seed, regime=regime)
@@ -27,6 +71,15 @@ def run_repeated_seed_benchmark(agent: EvolutionaryAgent, seed_count: int = 12) 
                 difficulty_by_context=env.difficulty_by_family(),
                 shrinkage_strength=4.0,
             ))
+        uncertainty = {}
+        for comparison_index, (left, right) in enumerate(comparisons):
+            left_key, right_key = estimator_keys[left], estimator_keys[right]
+            paired = [
+                float(run[left_key]) - float(run[right_key]) for run in runs
+            ]
+            uncertainty[f"{left}_minus_{right}"] = _paired_seed_bootstrap(
+                paired, seed=20261216 + regime_index * 100 + comparison_index
+            )
         summary[regime] = {
             "independent_seeds": seed_count,
             "training_trials_per_seed": 96,
@@ -36,6 +89,7 @@ def run_repeated_seed_benchmark(agent: EvolutionaryAgent, seed_count: int = 12) 
                 for key in ("task_conditioned_brier_score", "pooled_brier_score",
                             "shrunk_brier_score")
             },
+            "paired_seed_uncertainty": uncertainty,
             "seed_results": runs,
             "promotion_decision": "not_evaluated; synthetic benchmark only",
         }
