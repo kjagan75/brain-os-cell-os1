@@ -1,6 +1,6 @@
 # E0 research basis and design decisions
 
-This note records the research foundations used to select the first E0 mechanisms. It is not a claim that the prototype implements the full theories.
+This note records research foundations used to select E0 mechanisms. It is not a claim that the prototype implements the full theories.
 
 ## 1. Homeostasis as a computational control problem
 
@@ -43,7 +43,19 @@ Design implication:
 
 E0 status: autonomous selection from a finite synthetic concept inventory is implemented. Intrinsic capability assessment and adaptive learning-strategy selection are not yet implemented.
 
-## 4. Competence awareness in unfamiliar environments
+## 4. Predicting learning progress and competence
+
+Gaven et al., "MAGELLAN: Metacognitive predictions of learning progress guide autotelic LLM agents in large goal spaces", ICML 2025, PMLR 267, pp. 18920–18953:
+https://proceedings.mlr.press/v267/gaven25a.html
+
+Design implication:
+- A learner needs estimates of its own competence and expected learning progress to prioritize goals.
+- Those estimates should be evaluated against observed outcomes rather than treated as ground truth.
+- Goal selection should eventually consider expected learning progress, task difficulty and uncertainty.
+
+E0 status: the current increment records predicted binary success probabilities and outcomes, then reports calibration metrics. It does not yet predict learning progress or generalize competence across related tasks.
+
+## 5. Competence awareness in unfamiliar environments
 
 Valiente and Pilly, "Metacognition for Unknown Situations and Environments (MUSE)", Neural Networks 194 (2026), article 108131, DOI: https://doi.org/10.1016/j.neunet.2025.108131
 
@@ -54,13 +66,28 @@ Design implication:
 
 E0 status: reserved as a design direction; no MUSE implementation is copied.
 
-## Engineering decision
+## Engineering decision: first calibration monitor
 
-Build in this order:
+The first monitor stores each predicted probability of success alongside the eventual binary outcome. It reports:
+- Brier score: mean squared probability error, a proper scoring rule for binary outcomes.
+- Absolute calibration gap: difference between mean predicted probability and observed success rate.
+- Beta(1,1) posterior mean: a smoothed descriptive estimate of the overall success rate.
+- 95% Wilson score interval: uncertainty around the observed binary success rate.
+
+These metrics answer different questions. Brier score combines calibration and resolution; the aggregate calibration gap alone can hide overconfidence in some task groups and underconfidence in others. The Wilson interval is a frequentist interval, not a Bayesian credible interval. The Beta posterior mean is not a substitute for task-conditioned calibration.
+
+Engineering guardrails:
+- No competence increase is inferred merely from a self-reported confidence score.
+- Empty evidence produces undefined metrics, not fabricated zeros.
+- Prediction records are append-only and survive restarts.
+- Do not promote strategies from a small aggregate score; later work must use task/regime partitions, repeated trials and held-out evaluation.
+
+## Engineering sequence
+
 1. Persistent experience and knowledge records with provenance.
 2. Measurable prediction and outcome evaluation.
-3. Capability estimates with uncertainty.
+3. Task-conditioned capability estimates with uncertainty.
 4. Metacognitive planning and strategy selection.
 5. Controlled candidate strategy evolution with held-out evaluation.
 
-The first synthetic environment is deliberately finite and deterministic. It proves only that the code can discover a missing concept from an exposed inventory, query a bounded environment, store evidence, and resume after restart. It does not prove open-ended curiosity, broad knowledge acquisition, general reasoning, or AGI.
+The first synthetic environment is deliberately finite and deterministic. It proves only that the code can discover a missing concept from an exposed inventory, query a bounded environment, store evidence, and resume after restart. The new calibration monitor is a separate measurement primitive; it is not yet wired into the autonomous agent's goal policy. None of this proves open-ended curiosity, broad knowledge acquisition, general reasoning, or AGI.
