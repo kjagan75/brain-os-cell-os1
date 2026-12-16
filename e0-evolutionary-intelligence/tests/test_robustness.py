@@ -18,6 +18,8 @@ def test_noise_and_shift_episode_is_deterministic_and_explicit():
     assert first == again
     assert first["held_out_trials"] == 96
     assert first["evaluation"].startswith("held_out_labels_not_used")
+    posterior = run_task_selection_episode(seed=31, policy="posterior_progress")
+    assert posterior == run_task_selection_episode(seed=31, policy="posterior_progress")
 
 
 @pytest.mark.parametrize("kwargs", [
@@ -44,11 +46,13 @@ def test_robustness_matrix_covers_curve_noise_and_shift_scenarios():
     for scenario in result["scenarios"].values():
         assert scenario["training_steps_per_policy_seed"] == 24
         assert set(scenario["policy_results"]) == {
-            "random", "round_robin", "learning_progress"
+            "random", "round_robin", "learning_progress", "posterior_progress"
         }
         assert set(scenario["paired_contrasts"]) == {
             "learning_progress_minus_random",
             "learning_progress_minus_round_robin",
+            "posterior_progress_minus_random",
+            "posterior_progress_minus_round_robin",
         }
         for contrast in scenario["paired_contrasts"].values():
             low, high = contrast["bootstrap_95_percentile_interval"]
