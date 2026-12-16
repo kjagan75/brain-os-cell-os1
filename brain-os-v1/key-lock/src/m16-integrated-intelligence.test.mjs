@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runReasoning } from '../../reasoning/reasoning-engine.mjs';
+import { runReasoning } from '../../../brain-os/reasoning/reasoning-engine.mjs';
 import { buildM16ReasoningInput } from './m16-integrated-intelligence.mjs';
 
 test('M16 bridges a learned changed transition into a replayable planning inference', () => {
