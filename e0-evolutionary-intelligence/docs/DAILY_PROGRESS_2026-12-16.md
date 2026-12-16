@@ -214,3 +214,20 @@ PR #265 remains draft and unmerged. No changes to `main`, no automatic merge, no
 - The implementation uses a standard-library digamma approximation and the exact Beta-Bernoulli entropy identity; tests cover symmetry and decreasing information gain after concentrated evidence.
 - This is conceptually distinct from the rejected short-window progress estimators: it values reduction in uncertainty, not a recent improvement in success rate.
 - It remains an offline candidate. Compare with random and round-robin across all six predeclared scenarios; no promotion unless held-out evidence is robust and practically meaningful.
+
+
+### Expected-information-gain results — run #117 (validated)
+
+- E0 validation run #117 completed successfully: **49 tests passed**, CLI deterministic demonstration passed, evidence artifact upload passed.
+- Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49915166120
+- The information-gain selector beat round-robin in the balanced-clean scenario (mean difference +0.03125; 95% interval [+0.01204, +0.04980]) but not random (interval crossed zero).
+- It did not generalise: in the late-bloomer scenario it was significantly below random (−0.02572; [−0.04069, −0.01139]); all other scenario contrasts failed to show a reliable advantage.
+- Decision: do not promote pure information gain. Its value depends on whether uncertainty reduction is useful for the agent's goals, and on the cost of obtaining the information.
+
+## Next candidate — utility- and cost-aware information gain (in progress)
+
+- Extended task definitions with explicit positive utility weights and action costs.
+- Added a candidate that ranks tasks by expected information gain × utility / action cost.
+- Added a seventh scenario with distinct task values and costs; the report retains raw success, utility-weighted success, utility per training cost, and paired bootstrap contrasts.
+- This tests a more relevant decision objective: not just learning what is uncertain, but whether the expected knowledge is valuable enough to justify the effort.
+- Still synthetic and offline; no live policy integration or promotion.
