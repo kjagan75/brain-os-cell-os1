@@ -28,6 +28,9 @@ def test_agent_learns_and_persists_experience(tmp_path):
 
     assert result.outcome == "learned:0_C"
     assert result.knowledge_coverage_after == 1 / 3
+    assert result.predicted_success_probability == 0.5
+    assert result.observed_success is True
+    assert result.prediction_trial_id == 1
     assert memory.count() == 1
     record = memory.recent()[0]
     assert record["evidence_source"] == "synthetic_environment"
@@ -42,6 +45,8 @@ def test_failed_lookup_is_remembered_without_fabricating_knowledge(tmp_path):
 
     assert result.outcome == "unresolved"
     assert result.knowledge_coverage_after == 0.0
+    assert result.observed_success is False
+    assert result.predicted_success_probability == 0.5
     assert memory.count() == 1
     assert memory.recent()[0]["confidence"] == 0.0
     assert memory.learned_fact("unknown_fact") is None
@@ -165,3 +170,51 @@ def test_invalid_prediction_probability_is_rejected(tmp_path):
         pass
     else:
         raise AssertionError("out-of-range prediction should be rejected")
+
+
+def test_agent_forecasts_before_action_and_updates_task_conditioned_estimate(tmp_path):
+    agent = EvolutionaryAgent(ExperienceMemory(tmp_path / "agent-forecast.sqlite3"))
+    results = agent.run_autonomous_cycle(ToyKnowledgeEnvironment())
+
+    assert [r.predicted_success_probability for r in results] == pytest.approx(
+        [0.5, 2 / 3, 3 / 4]
+    )
+    assert all(r.observed_success for r in results)
+    competence = agent.status()["task_competence"]
+    assert competence["trials"] == 3
+    assert competence["successes"] == 3
+    assert competence["beta_posterior_mean"] == pytest.approx(0.8)
+    # The generic state competence is not inflated by an arbitrary fixed increment.
+    assert agent.status()["internal_state"]["competence"] == 0.0
+
+
+def test_failed_attempt_changes_next_pre_action_forecast(tmp_path):
+    agent = EvolutionaryAgent(ExperienceMemory(tmp_path / "failure-forecast.sqlite3"))
+    failed = agent.learn_one_gap(ToyKnowledgeEnvironment(), "not_in_environment")
+    recovered = agent.learn_one_gap(ToyKnowledgeEnvironment(), "water_freezes_at")
+
+    assert failed.predicted_success_probability == 0.5
+    assert failed.observed_success is False
+    assert recovered.predicted_success_probability == pytest.approx(1 / 3)
+    assert recovered.observed_success is True
+
+
+def test_task_conditioned_forecast_survives_agent_restart(tmp_path):
+    database = tmp_path / "forecast-restart.sqlite3"
+    first = EvolutionaryAgent(ExperienceMemory(database))
+    first.learn_one_gap(ToyKnowledgeEnvironment(), "water_freezes_at")
+
+    restarted = EvolutionaryAgent(ExperienceMemory(database))
+    next_result = restarted.learn_one_gap(
+        ToyKnowledgeEnvironment(), "water_boils_at_standard_pressure"
+    )
+    assert next_result.predicted_success_probability == pytest.approx(2 / 3)
+
+
+def test_prediction_forecasts_are_isolated_by_task_context(tmp_path):
+    monitor = MetacognitiveMonitor(ExperienceMemory(tmp_path / "contexts.sqlite3"))
+    monitor.predict_and_record(
+        context="task-a", predicted_success_probability=0.9, success=True
+    )
+    assert monitor.predict_success_probability("task-a") == pytest.approx(2 / 3)
+    assert monitor.predict_success_probability("task-b") == pytest.approx(0.5)
