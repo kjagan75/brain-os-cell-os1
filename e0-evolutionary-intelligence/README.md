@@ -10,10 +10,11 @@ An independent-from-scratch Python research prototype. This project lives in its
 - Append-only experience, fact, and prediction-trial records in SQLite.
 - Durable internal state, learned knowledge, and prediction evidence across process restarts.
 - A bounded autonomous cycle that stops when its known inventory is learned or its step budget is exhausted.
-- Pre-action success forecasts for a task family, updated from prior observed outcomes using a Beta(1,1) prior.
+- Pre-action success forecasts for the current synthetic fact-lookup task, updated from prior observed outcomes using a Beta(1,1) prior.
 - Task-conditioned metacognitive status with Brier score, aggregate calibration gap, posterior mean, and Wilson interval.
+- A chronological, leakage-safe held-out comparison of task-conditioned Beta estimates against a pooled Beta baseline, including per-context Brier scores.
 
-The forecast is currently scoped to one synthetic task family and does not generalize to unseen task families. The agent reports task-conditioned evidence separately and no longer increments generic competence by a hand-coded constant. Strategy selection does not yet adapt to forecast results. This remains a small closed-world demonstration, not open-ended curiosity, general reasoning, or an AGI claim.
+The live autonomous fact-learning loop is still limited to one synthetic task family. The new comparison evaluator can assess multiple task contexts already recorded in SQLite, but it does not yet create a broader multi-family agent environment or generalise to unseen task families. The comparison is an offline evaluation only; it does not yet change strategy selection. This remains a small closed-world demonstration, not open-ended curiosity, general reasoning, or an AGI claim.
 
 ## Requirements
 - Python 3.12+
