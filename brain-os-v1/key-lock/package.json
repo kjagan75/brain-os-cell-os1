@@ -43,6 +43,8 @@
     "test:m15.3.6g1e2.5.5.abl02": "node --test test/m15-3-6g1e2-5-5-abl02-dirichlet-absorption.test.mjs",
     "demo:m15.3.6g1e2.5.6.abl021": "node --input-type=module -e \"import fs from 'node:fs'; import {runScoreCeilingCalibrationIdentifiability} from './src/m15-3-6g1e2-5-2-nuisance-adaptive.mjs'; const p='artifacts/m15-3-6g1e2-5-2-nuisance-adaptive-report.json'; const o='artifacts/m15-3-6g1e2-5-6-abl021-score-calibration.json'; const r=runScoreCeilingCalibrationIdentifiability(JSON.parse(fs.readFileSync(p,'utf8'))); fs.writeFileSync(o,JSON.stringify(r,null,2)); console.log(JSON.stringify({schema:r.schema,candidates:r.candidateSummary,promotionAuthorized:r.promotionAuthorized},null,2));\"",
     "test:m15.3.6g1e2.5.6.abl021": "node --test test/m15-3-6g1e2-5-6-abl021-score-calibration.test.mjs",
-    "test:m15.3.6g1e2.5.7": "node --test test/m15-3-6g1e2-5-7-sequential-evidence.test.mjs"
+    "test:m15.3.6g1e2.5.7": "node --test test/m15-3-6g1e2-5-7-sequential-evidence.test.mjs",
+    "demo:m15.3.6g1e2.5.7e": "node --input-type=module -e \"import {writeControlledSequentialEvidenceReport} from './src/m15-3-6g1e2-5-7e-controlled-evaluation.mjs'; const r=writeControlledSequentialEvidenceReport(); console.log(JSON.stringify({schema:r.schema,candidateSummary:r.candidateSummary,stationaryStrata:r.stationary.length,eventStrata:r.events.length,aucStrata:r.auc.length,blindSeedsAccessed:r.design.blindSeedsAccessed,reservedFinalTestSeedsAccessed:r.design.reservedFinalTestSeedsAccessed},null,2));\"",
+    "test:m15.3.6g1e2.5.7e": "node --test test/m15-3-6g1e2-5-7e-controlled-evaluation.test.mjs"
   }
 }
