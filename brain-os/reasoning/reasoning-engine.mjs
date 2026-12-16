@@ -83,6 +83,7 @@ export function runReasoning({ facts = [], rules = [], limits = {} } = {}) {
     if (!isRecord(input)) throw new TypeError("each fact must be an object");
     const id = nonEmpty(input.id, "fact.id");
     const literal = normalizeLiteral(input, "fact");
+    validatePolarity(literal.polarity, "fact " + id);
     const status = input.status ?? "observed";
     if (!ALL_STATUSES.has(status)) throw new TypeError("unsupported fact status: " + status);
     const confidence = input.confidence ?? 1;
@@ -159,7 +160,7 @@ export function runReasoning({ facts = [], rules = [], limits = {} } = {}) {
         }
         const id = "derived:" + rule.id + ":" + (derivations + 1);
         factMap.set(key, Object.freeze({
-          id, ...conclusion, status: "inferred", confidence: 1, sourceRef: null,
+          id, ...conclusion, status: "inferred", confidence: null, sourceRef: null,
           derivedBy: rule.id, premises: Object.freeze([...match.premiseIds].sort(compareText))
         }));
         derivations += 1;
