@@ -2,16 +2,17 @@
 
 An independent-from-scratch Python research prototype. This project lives in its own directory and branch; it does not import, call, or reuse existing BRAIN-OS/NLCI implementation code.
 
-## Current demonstrated scope
+## Current implemented scope
 - Bounded internal state and transparent intrinsic-drive scoring.
 - Autonomous discovery of missing concepts from a synthetic environment's concept inventory.
 - Goal generation without the caller supplying a goal list.
 - Learning facts from environment feedback and retaining their evidence source/confidence.
-- Append-only experience and fact records in SQLite.
-- Durable internal state and learned knowledge across process restarts.
+- Append-only experience, fact, and prediction-trial records in SQLite.
+- Durable internal state, learned knowledge, and prediction evidence across process restarts.
 - A bounded autonomous cycle that stops when its known inventory is learned or its step budget is exhausted.
+- A metacognitive monitor that scores predicted binary success against observed outcomes using Brier score, aggregate calibration gap, a Beta(1,1) posterior mean, and a Wilson interval.
 
-This is a small closed-world demonstration, not open-ended curiosity, general reasoning, or an AGI claim. The environment exposes a finite list of concepts and is the source of answers.
+The calibration monitor is currently a standalone measurement primitive; it is not yet connected to goal selection or strategy adaptation. This remains a small closed-world demonstration, not open-ended curiosity, general reasoning, or an AGI claim. The environment exposes a finite list of concepts and is the source of answers.
 
 ## Requirements
 - Python 3.12+
