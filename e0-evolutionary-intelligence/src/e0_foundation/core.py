@@ -96,7 +96,7 @@ class DriveModel:
         if max(learning.intensity, curiosity.intensity) < 0.1:
             return None
         return Goal(
-            goal_id="learn-001",
+            goal_id=f"learn:{known_gap.strip()}",
             description=f"Investigate and reduce knowledge gap: {known_gap.strip()}",
             drive=learning.name if learning.intensity >= curiosity.intensity else curiosity.name,
             expected_benefit=round(max(learning.intensity, curiosity.intensity), 4),
