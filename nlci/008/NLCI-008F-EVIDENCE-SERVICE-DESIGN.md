@@ -1584,3 +1584,28 @@ F.15 must resolve F14-01 and F14-02, add positive/negative tests for resulting s
 - Even a later design approval will not itself authorize implementation; separate explicit user approval is required.
 
 **Final F.14 decision: CONDITIONAL REJECTION. Proceed only with NLCI-008F.15 corrective closure.**
+
+
+## 31. NLCI-008F.15 — Atomic cross-resource queue transitions and enforced queue safety
+
+**Status:** Corrective contract package committed; validation pending.  
+**Baseline:** F.14 review commit `d910a11e634bde83a5dda0f39cd66abf51ea5409`.  
+**Scope:** Lifecycle manifest, contract semantic validators, tests and design documentation only.
+
+### 31.1 F14-01 — Require one coordinated required-payload queue operation
+
+Every required-payload deletion request is represented as one operation containing both the evidence transition to `pending_deletion` and the payload transition to `purge_pending`. The caller must provide the counterpart transition. The validator checks both manifest edges, both source states, evidence and payload revisions, exact record/scope/reference binding, and the resulting pair after applying both target states. A one-sided transition is rejected. Metadata-only evidence remains an evidence-only queue operation.
+
+The future service must execute the paired state changes, non-executable queue record, mandatory audit ledger update and transactional outbox in one SQLite write transaction. The contract helper does not implement that transaction.
+
+### 31.2 F14-02 — Enforce the exact queue side-effect allow-list
+
+Every queue edge must contain exactly `deny_payload_release` and `enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion`. The semantic manifest and selected-transition validators reject missing release denial, worker dispatch, extra/unrecognised side effects, and missing atomic queue precondition.
+
+### 31.3 Validation added
+
+Added positive cases for held and unheld coordinated queue operations, pending/staged and restricted/restricted pairs, and metadata-only evidence queueing. Added negative cases for payload-only and evidence-only required-payload queueing, invalid resulting pairs, missing release denial, worker dispatch, unrecognised side effects and missing atomic precondition.
+
+### 31.4 Limits
+
+This is contract-level validation only. It does not prove a running SQLite transaction, audit/outbox atomicity, worker non-execution, release denial at runtime, authorization, race safety, key destruction or physical deletion. PR #246 remains draft/unmerged; no NLCI-008G implementation is authorized.
