@@ -1623,3 +1623,60 @@ Related compatibility workflows on the same corrective revision also passed:
 - NLCI-008D observation contract: Node.js 22, 24 and 26 (run `49725811019`).
 
 BRAIN-OS CI run `49725810928` was still executing at the time this record was written. No BRAIN-OS files were changed by F.15. Passing contract CI does not establish runtime transaction atomicity, authorization, worker isolation, release denial, cryptographic deletion or operational security.
+
+
+## 32. NLCI-008F.16 — Independent re-review of F.15
+
+**Decision: APPROVED at the architecture/contract-design level.**  
+**Runtime implementation: NOT APPROVED by this review.**  
+**PR disposition: remain draft and unmerged pending the user's explicit decision.**
+
+### 32.1 Review baseline
+
+Reviewed the F.15 branch artifacts on PR #246:
+- `nlci/008/lib/evidence-contract-invariants.mjs`
+- `nlci/008/schemas/evidence-lifecycle-contract-1.0.json`
+- `nlci/008/test/evidence-contract-validation.test.mjs`
+- `nlci/008/NLCI-008F-EVIDENCE-SERVICE-DESIGN.md`
+- F.15 CI run `49725918444`, including Node.js 22, 24 and 26 and unchanged NLCI-001..006 regression.
+- PR changed-file set and current draft/unmerged state.
+
+### 32.2 F14-01 — Atomic cross-resource queue transition
+
+**Resolved at contract level.**
+- Required-payload queue requests require the opposite resource transition as an explicit counterpart.
+- Both manifest edges must exist and carry the canonical legal-hold gate, atomic-queue precondition and exact queue side-effect allow-list.
+- Both source states are checked against the supplied evidence and payload snapshots.
+- Evidence revision and payload revision are both required and compared with the supplied snapshots.
+- The resulting evidence/payload pair is validated after applying both target states.
+- Required-payload evidence-only and payload-only queue requests are rejected.
+- Metadata-only evidence remains an evidence-only path.
+- The tested cases cover active/available, pending/staged and restricted/restricted pairs; the manifest semantic validator checks every edge entering either queue target.
+
+### 32.3 F14-02 — Enforced non-executable queue safety
+
+**Resolved at contract level.**
+- Queue edges require exactly `deny_payload_release` and `enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion`.
+- Missing release denial, worker dispatch and any additional side effect are rejected by the semantic manifest validator.
+- The selected-transition validator checks the same exact allow-list for both primary and counterpart edges.
+- Both queue edges require the canonical active-hold/non-executable gate and atomic queue precondition.
+- Active legal holds may be recorded as deletion requests, but the queue contract does not authorize destructive work.
+
+### 32.4 Validation and compatibility
+
+F.15 workflow `49725918444` passed on Node.js 22, 24 and 26. The schema/contract test step and unchanged NLCI-001..006 regression passed in all three jobs. Related NLCI-008B, 008D and 008E workflows also passed on the same corrective revision. BRAIN-OS CI run `49725810928` subsequently completed successfully; F.15 made no BRAIN-OS source changes.
+
+### 32.5 Residual implementation boundary — not a design blocker
+
+The validator proves that a proposed pair of queue transitions is contract-valid; it does not itself execute a combined transaction. The string precondition and paired-transition argument cannot guarantee runtime atomicity. Before implementation can be approved, the service must:
+1. Apply evidence and payload state changes, the non-executable queue record, mandatory audit ledger/head update and transactional outbox in one SQLite write transaction.
+2. Roll back all of them together on any failure.
+3. Re-check the legal hold and both expected revisions in the same transaction used to accept the queue request.
+4. Ensure no worker can observe/execute a partial request and that release denial is enforced at the authorization/data-access boundary.
+5. Supply transaction, rollback, concurrent-request, hold-race, audit-failure and worker-isolation tests.
+
+These are explicit runtime acceptance gates, not claims satisfied by F.15 contract CI.
+
+### 32.6 Final disposition
+
+F.15 closes both F.14 findings at the architecture/contract-design level. No additional F.15 corrective milestone is required. The design review is approved, but this is not approval to implement, mark PR #246 ready, merge PR #246, migrate NLCI-006/007 data, enable payload access or change any BRAIN-OS milestone. Any NLCI-008G runtime implementation requires a separate explicit user authorization and its own security/architecture review.
