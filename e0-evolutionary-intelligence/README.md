@@ -14,7 +14,9 @@ An independent-from-scratch Python research prototype. This project lives in its
 - Task-conditioned metacognitive status with Brier score, aggregate calibration gap, posterior mean, and Wilson interval.
 - A chronological, leakage-safe held-out comparison of task-conditioned Beta estimates against a pooled Beta baseline, including per-context Brier scores.
 - A controlled three-family synthetic benchmark with explicit difficulty, separate training and held-out outcomes, and repeated trials.
-- A fixed-forecast held-out evaluator that derives both estimators exclusively from training outcomes; changing held-out labels cannot change the forecasts.
+- A fixed-forecast held-out evaluator that derives all forecasts exclusively from training outcomes; changing held-out labels cannot change the forecasts.
+- A three-estimator comparison: task-conditioned Beta, pooled Beta, and a fixed-strength partial-pooling/shrinkage baseline.
+- Repeated synthetic evaluation across 12 independent seeds in nominal and shifted regimes, retaining per-seed metrics without automatic strategy promotion.
 - CLI output containing the three-family benchmark report, including sample counts, per-family forecasts and Brier scores.
 
 The live autonomous fact-learning loop is still limited to one synthetic fact-lookup task family. The three-family benchmark is a controlled offline evaluation, not a live general-purpose agent learning across those families. It does not yet generalise to unseen task families or change strategy selection. This remains a small closed-world demonstration, not open-ended curiosity, general reasoning, or an AGI claim.

@@ -98,3 +98,15 @@ The suite now includes a synthetic multi-context comparison. The same SQLite DB 
 
 ## Governance
 PR #265 remains draft and unmerged. No changes to `main`, no automatic merge, no external spending or credentials, no arbitrary command execution, and no self-modifying deployment.
+
+
+## Immediate on-demand build — repeated-seed estimator study (2026-12-16)
+
+- Added reproducible task-family generation from independent seeds, with separate training and held-out samples in two stipulated synthetic regimes: nominal and shifted.
+- Added a third candidate forecast: fixed-strength partial pooling toward the pooled training rate. This is a transparent shrinkage baseline, not a fitted hierarchical model.
+- The estimator suite freezes task-conditioned, pooled and shrunk forecasts from training data only, then scores untouched held-out labels.
+- Integrated a 12-seed × 2-regime benchmark into the CLI: 24 seeded environments, each with 96 training and 96 held-out outcomes.
+- Each regime reports mean Brier scores and per-seed results for all three estimators. No estimator is promoted.
+- Added tests for deterministic seeds, regime separation, estimator output, holdout leakage resistance, invalid shrinkage and repeated-seed reporting.
+- These generated outcomes use stipulated synthetic probabilities; they are simulation evidence, not empirical real-world performance.
+- Next: inspect per-seed/regime variation and confidence intervals, then consider a preregistered strategy-selection experiment only if evidence supports it. Do not select from aggregate synthetic means alone.

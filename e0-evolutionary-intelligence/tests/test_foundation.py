@@ -355,3 +355,58 @@ def test_cli_demo_includes_multi_family_heldout_evidence(tmp_path):
     assert benchmark["held_out_trials"] == 12
     assert benchmark["task_conditioned_brier_score"] < benchmark["pooled_brier_score"]
     assert len(benchmark["per_context"]) == 3
+    assert "shrunk_brier_score" in benchmark
+    assert result["repeated_seed_benchmark"]["nominal"]["independent_seeds"] == 12
+    assert result["repeated_seed_benchmark"]["shifted"]["independent_seeds"] == 12
+
+
+
+def test_seeded_environment_is_reproducible_and_regime_specific():
+    first = ControlledTaskEnvironment.from_seed(17, regime="nominal")
+    again = ControlledTaskEnvironment.from_seed(17, regime="nominal")
+    shifted = ControlledTaskEnvironment.from_seed(17, regime="shifted")
+    assert first.training_data() == again.training_data()
+    assert first.held_out_data() == again.held_out_data()
+    assert first.training_data() != shifted.training_data()
+    with pytest.raises(ValueError):
+        ControlledTaskEnvironment.from_seed(-1)
+    with pytest.raises(ValueError):
+        ControlledTaskEnvironment.from_seed(2, regime="other")
+
+
+def test_shrunk_estimator_uses_training_only_and_rejects_bad_strength(tmp_path):
+    env = ControlledTaskEnvironment.from_seed(23)
+    monitor = MetacognitiveMonitor(ExperienceMemory(tmp_path / "shrink.sqlite3"))
+    result = monitor.evaluate_estimator_suite(
+        training_by_context=env.training_data(), held_out_by_context=env.held_out_data(),
+        difficulty_by_context=env.difficulty_by_family(), shrinkage_strength=4.0,
+    )
+    assert 0.0 <= result["shrunk_brier_score"] <= 1.0
+    flipped = {name: tuple(not v for v in values)
+               for name, values in env.held_out_data().items()}
+    changed = monitor.evaluate_estimator_suite(
+        training_by_context=env.training_data(), held_out_by_context=flipped,
+        difficulty_by_context=env.difficulty_by_family(), shrinkage_strength=4.0,
+    )
+    for name in result["per_context"]:
+        assert result["per_context"][name]["shrunk_forecast"] == (
+            changed["per_context"][name]["shrunk_forecast"]
+        )
+    with pytest.raises(ValueError):
+        monitor.evaluate_estimator_suite(
+            training_by_context=env.training_data(), held_out_by_context=env.held_out_data(),
+            shrinkage_strength=0.0,
+        )
+
+
+def test_repeated_seed_benchmark_reports_nominal_and_shifted_without_promotion(tmp_path):
+    from e0_foundation.cli import run_repeated_seed_benchmark
+    agent = EvolutionaryAgent(ExperienceMemory(tmp_path / "seed-study.sqlite3"))
+    result = run_repeated_seed_benchmark(agent, seed_count=3)
+    assert set(result) == {"nominal", "shifted"}
+    for regime in result.values():
+        assert regime["independent_seeds"] == 3
+        assert regime["training_trials_per_seed"] == 96
+        assert regime["held_out_trials_per_seed"] == 96
+        assert "shrunk_brier_score" in regime["mean_brier_scores"]
+        assert regime["promotion_decision"] == "not_evaluated; synthetic benchmark only"

@@ -6,6 +6,7 @@ This module supplies benchmark data, not a claim that the agent solved open-worl
 from __future__ import annotations
 
 from dataclasses import dataclass
+import random
 
 
 @dataclass(frozen=True)
@@ -66,3 +67,32 @@ class ControlledTaskEnvironment:
 
     def difficulty_by_family(self) -> dict[str, float]:
         return {family.name: family.difficulty for family in self.families}
+
+    @classmethod
+    def from_seed(cls, seed: int, *, regime: str = "nominal",
+                  training_trials: int = 32, held_out_trials: int = 32
+                  ) -> "ControlledTaskEnvironment":
+        """Build a reproducible synthetic split; regime probabilities are stipulated."""
+        if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
+            raise ValueError("seed must be a non-negative integer")
+        if regime not in {"nominal", "shifted"}:
+            raise ValueError("regime must be 'nominal' or 'shifted'")
+        if any(not isinstance(n, int) or isinstance(n, bool) or n < 1
+               for n in (training_trials, held_out_trials)):
+            raise ValueError("trial counts must be positive integers")
+        probabilities = (
+            {"symbol_recall": 0.82, "relational_inference": 0.62,
+             "compositional_planning": 0.42}
+            if regime == "nominal" else
+            {"symbol_recall": 0.68, "relational_inference": 0.48,
+             "compositional_planning": 0.28}
+        )
+        difficulty = {"symbol_recall": 0.2, "relational_inference": 0.65,
+                      "compositional_planning": 0.9}
+        rng = random.Random(seed)
+        families = []
+        for name, probability in probabilities.items():
+            train = tuple(rng.random() < probability for _ in range(training_trials))
+            heldout = tuple(rng.random() < probability for _ in range(held_out_trials))
+            families.append(TaskFamily(name, difficulty[name], train, heldout))
+        return cls(tuple(families))

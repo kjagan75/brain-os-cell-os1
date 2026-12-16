@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import sqrt
+from math import isfinite, sqrt
 from typing import Any
 
 from .memory import ExperienceMemory
@@ -255,3 +255,42 @@ class MetacognitiveMonitor:
             "per_context": per_context,
             "evaluation": "fixed_forecasts_from_training_only; held_out_labels_never_update_estimators",
         }
+
+
+    def evaluate_estimator_suite(
+        self, *, training_by_context: dict[str, tuple[bool, ...]],
+        held_out_by_context: dict[str, tuple[bool, ...]],
+        difficulty_by_context: dict[str, float] | None = None,
+        shrinkage_strength: float = 4.0,
+    ) -> dict[str, Any]:
+        """Compare task-conditioned, pooled and fixed-strength shrunk forecasts.
+
+        The shrunk forecast partially pools each family estimate toward the pooled
+        training rate. Its strength is fixed before scoring; holdout labels cannot
+        tune it. This is a simple baseline, not a fitted hierarchical model.
+        """
+        if not isfinite(shrinkage_strength) or shrinkage_strength <= 0:
+            raise ValueError("shrinkage_strength must be finite and positive")
+        result = self.evaluate_separated_holdout(
+            training_by_context=training_by_context,
+            held_out_by_context=held_out_by_context,
+            difficulty_by_context=difficulty_by_context,
+        )
+        all_training = [v for values in training_by_context.values() for v in values]
+        pooled = (sum(all_training) + 1) / (len(all_training) + 2)
+        total_loss = 0.0
+        total_n = 0
+        for context, outcomes in held_out_by_context.items():
+            local = training_by_context[context]
+            forecast = (sum(local) + shrinkage_strength * pooled) / (
+                len(local) + shrinkage_strength
+            )
+            loss = sum((forecast - int(actual)) ** 2 for actual in outcomes)
+            result["per_context"][context]["shrunk_forecast"] = forecast
+            result["per_context"][context]["shrunk_brier_score"] = loss / len(outcomes)
+            total_loss += loss
+            total_n += len(outcomes)
+        result["shrunk_brier_score"] = total_loss / total_n
+        result["shrinkage_strength"] = shrinkage_strength
+        result["estimator_scope"] = "fixed_training_only; strength_not_tuned_on_holdout"
+        return result
