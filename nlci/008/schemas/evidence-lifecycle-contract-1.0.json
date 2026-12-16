@@ -260,6 +260,7 @@
           "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
+          "deny_payload_release",
           "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
@@ -306,6 +307,7 @@
           "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
+          "deny_payload_release",
           "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
@@ -351,6 +353,7 @@
           "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
+          "deny_payload_release",
           "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
@@ -366,6 +369,7 @@
           "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
+          "deny_payload_release",
           "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
@@ -381,6 +385,7 @@
           "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
+          "deny_payload_release",
           "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
@@ -472,6 +477,7 @@
           "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
+          "deny_payload_release",
           "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
