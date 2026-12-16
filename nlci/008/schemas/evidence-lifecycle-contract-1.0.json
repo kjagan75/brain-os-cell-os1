@@ -56,11 +56,12 @@
         "auditEvent": "evidence_deletion_requested",
         "preconditions": [
           "authorized_request",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
           "deny_payload_release",
-          "schedule_payload_purge_if_present"
+          "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
       },
@@ -100,11 +101,12 @@
         "auditEvent": "evidence_deletion_requested",
         "preconditions": [
           "authorized_request",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
           "deny_payload_release",
-          "schedule_payload_purge"
+          "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
       },
@@ -130,11 +132,12 @@
         "auditEvent": "evidence_deletion_requested",
         "preconditions": [
           "authorized_request",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
           "deny_payload_release",
-          "schedule_payload_purge"
+          "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
       },
@@ -145,10 +148,12 @@
         "auditEvent": "evidence_cleanup_requested",
         "preconditions": [
           "authorized_or_system_cleanup",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
-          "schedule_staging_and_payload_cleanup"
+          "deny_payload_release",
+          "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
       },
@@ -184,7 +189,11 @@
         "active_hold_denies_payload_release",
         "clear_requires_capability_evidence.legal_hold.clear_and_mandatory_audit",
         "clearing_does_not_auto_complete_deletion",
-        "inactive_hold_may_retain_historical_placement_attribution"
+        "inactive_hold_may_retain_historical_placement_attribution",
+        "deletion_request_may_be_recorded_while_hold_active_but_queue_is_non_executable",
+        "purge_pending_is_a_non_executable_queue_state_not_permission_to_delete",
+        "worker_must_recheck_hold_and_expected_evidence_revision_in_same_write_transaction_before_any_key_or_ciphertext_destruction",
+        "no_staging_cleanup_replica_reconciliation_or_key_destruction_while_hold_active"
       ]
     }
   },
@@ -247,10 +256,11 @@
         "auditEvent": "payload_purge_requested",
         "preconditions": [
           "authorized_cleanup_or_deletion",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
-          "deny_release"
+          "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
       },
@@ -292,10 +302,11 @@
         "auditEvent": "payload_purge_requested",
         "preconditions": [
           "authorized_cleanup_or_deletion",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
-          "deny_release"
+          "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
       },
@@ -336,10 +347,11 @@
         "auditEvent": "payload_purge_requested",
         "preconditions": [
           "authorized_cleanup_or_deletion",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
-          "deny_release"
+          "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
       },
@@ -350,11 +362,11 @@
         "auditEvent": "payload_purge_requested",
         "preconditions": [
           "authorized_deletion_or_retention_expiry",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
-          "deny_future_release",
-          "reconcile_replicas_backups_and_keys"
+          "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
       },
@@ -365,10 +377,11 @@
         "auditEvent": "payload_cleanup_started",
         "preconditions": [
           "cleanup_authorized",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
-          "reconcile_staging_and_key_material"
+          "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
       },
@@ -455,12 +468,11 @@
         "auditEvent": "payload_purge_requested",
         "preconditions": [
           "authorized_deletion_or_retention_expiry",
-          "legalHold_inactive",
-          "mandatory_audit_transaction_commits"
+          "mandatory_audit_transaction_commits",
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
         ],
         "sideEffects": [
-          "deny_release",
-          "reconcile_replicas_backups_and_keys"
+          "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"
         ],
         "retry": "idempotent_by_operation_id"
       }
@@ -478,7 +490,10 @@
     "every_auditable_transition_requires_mandatory_audit_transaction_commit",
     "required_payload_activation_commits_evidence_active_payload_available_audit_event_chain_head_and_outbox_atomically",
     "no_lifecycle_state_is_visible_before_its_required_audit_transaction_commits",
-    "restricted_evidence_with_required_payload_requires_payload_restricted_or_purge_state"
+    "restricted_evidence_with_required_payload_requires_payload_restricted_or_purge_state",
+    "deletion_requests_may_be_queued_during_active_hold_but_no_destructive_work_may_start",
+    "purge_pending_is_non_executable_until_fresh_transactional_hold_recheck_confirms_inactive",
+    "every_transition_into_pending_deletion_or_purge_pending_uses_canonical_non_executable_hold_gate"
   ],
   "manifestVersion": "1.0"
 }
