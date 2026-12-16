@@ -110,3 +110,15 @@ PR #265 remains draft and unmerged. No changes to `main`, no automatic merge, no
 - Added tests for deterministic seeds, regime separation, estimator output, holdout leakage resistance, invalid shrinkage and repeated-seed reporting.
 - These generated outcomes use stipulated synthetic probabilities; they are simulation evidence, not empirical real-world performance.
 - Next: inspect per-seed/regime variation and confidence intervals, then consider a preregistered strategy-selection experiment only if evidence supports it. Do not select from aggregate synthetic means alone.
+
+
+### Validation of the repeated-seed/shrinkage increment
+
+- GitHub Actions run #67 completed successfully on commit `d6ab40715f835a37dcb061b4c8161662c2f12942`.
+- **27 tests passed** on Python 3.12; the deterministic CLI demonstration, evidence-summary generation and artifact upload all succeeded.
+- Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49897357564
+- Evidence artifact: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49897357564/artifacts/17045701269
+- Across 12 seeds per regime (1,152 held-out outcomes per regime), mean Brier scores were:
+  - Nominal: task-conditioned 0.21188; shrunk 0.21275; pooled 0.24137.
+  - Shifted: task-conditioned 0.22901; shrunk 0.22962; pooled 0.25522.
+- These close task-conditioned/shrunk results and poorer pooled results are descriptive synthetic benchmark findings only. They do not establish external validity or justify estimator/strategy promotion. No model selection or strategy change was made.
