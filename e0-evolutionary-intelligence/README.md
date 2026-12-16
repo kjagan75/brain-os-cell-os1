@@ -13,8 +13,11 @@ An independent-from-scratch Python research prototype. This project lives in its
 - Pre-action success forecasts for the current synthetic fact-lookup task, updated from prior observed outcomes using a Beta(1,1) prior.
 - Task-conditioned metacognitive status with Brier score, aggregate calibration gap, posterior mean, and Wilson interval.
 - A chronological, leakage-safe held-out comparison of task-conditioned Beta estimates against a pooled Beta baseline, including per-context Brier scores.
+- A controlled three-family synthetic benchmark with explicit difficulty, separate training and held-out outcomes, and repeated trials.
+- A fixed-forecast held-out evaluator that derives both estimators exclusively from training outcomes; changing held-out labels cannot change the forecasts.
+- CLI output containing the three-family benchmark report, including sample counts, per-family forecasts and Brier scores.
 
-The live autonomous fact-learning loop is still limited to one synthetic task family. The new comparison evaluator can assess multiple task contexts already recorded in SQLite, but it does not yet create a broader multi-family agent environment or generalise to unseen task families. The comparison is an offline evaluation only; it does not yet change strategy selection. This remains a small closed-world demonstration, not open-ended curiosity, general reasoning, or an AGI claim.
+The live autonomous fact-learning loop is still limited to one synthetic fact-lookup task family. The three-family benchmark is a controlled offline evaluation, not a live general-purpose agent learning across those families. It does not yet generalise to unseen task families or change strategy selection. This remains a small closed-world demonstration, not open-ended curiosity, general reasoning, or an AGI claim.
 
 ## Requirements
 - Python 3.12+
