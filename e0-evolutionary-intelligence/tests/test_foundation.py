@@ -218,3 +218,48 @@ def test_prediction_forecasts_are_isolated_by_task_context(tmp_path):
     )
     assert monitor.predict_success_probability("task-a") == pytest.approx(2 / 3)
     assert monitor.predict_success_probability("task-b") == pytest.approx(0.5)
+
+
+
+def test_task_conditioned_estimator_beats_pooled_baseline_on_distinct_task_families(tmp_path):
+    monitor = MetacognitiveMonitor(ExperienceMemory(tmp_path / "task-families.sqlite3"))
+    # Two deliberately distinct synthetic task families: easy always succeeds,
+    # hard always fails. Outcomes are interleaved to make the pooled baseline
+    # misleading while keeping the chronological held-out comparison deterministic.
+    for _ in range(12):
+        monitor.predict_and_record(
+            context="easy-recall",
+            predicted_success_probability=0.5,
+            success=True,
+        )
+        monitor.predict_and_record(
+            context="hard-recall",
+            predicted_success_probability=0.5,
+            success=False,
+        )
+
+    comparison = monitor.compare_task_conditioned_with_pooled(minimum_prior_trials=2)
+
+    assert comparison["held_out_trials"] == 22
+    assert comparison["task_conditioned_brier_score"] < comparison["pooled_brier_score"]
+    assert comparison["task_conditioned_brier_improvement"] > 0.0
+    assert set(comparison["per_context"]) == {"easy-recall", "hard-recall"}
+    assert all(
+        item["held_out_trials"] > 0
+        for item in comparison["per_context"].values()
+    )
+
+
+def test_task_conditioned_comparison_requires_warmup_and_handles_empty_holdout(tmp_path):
+    monitor = MetacognitiveMonitor(ExperienceMemory(tmp_path / "short-history.sqlite3"))
+    monitor.predict_and_record(
+        context="one-task", predicted_success_probability=0.5, success=True
+    )
+
+    comparison = monitor.compare_task_conditioned_with_pooled(minimum_prior_trials=2)
+
+    assert comparison["held_out_trials"] == 0
+    assert comparison["task_conditioned_brier_score"] is None
+    assert comparison["pooled_brier_score"] is None
+    with pytest.raises(ValueError):
+        monitor.compare_task_conditioned_with_pooled(minimum_prior_trials=0)
