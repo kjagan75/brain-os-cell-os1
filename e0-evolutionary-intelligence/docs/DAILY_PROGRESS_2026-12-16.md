@@ -155,3 +155,17 @@ PR #265 remains draft and unmerged. No changes to `main`, no automatic merge, no
 - Added paired-seed bootstrap comparisons against both controls, per-task practice counts, held-out outcomes, deterministic seeds, and input validation.
 - Integrated the benchmark into the CLI and added unit/integration tests. This remains an offline simulator; it does not train the live agent or demonstrate transfer.
 - No policy is promoted. The next step is inspect actual benchmark intervals, then test robustness across different learning-curve shapes and regimes before considering any live integration.
+
+
+
+### Task-selection experiment — validation and first results
+
+- Final E0 validation for branch head `b2170ec4a44157f922c87be41ffdff2b3cc6cca5` succeeded: **40 tests passed**; CLI deterministic demonstration and evidence artifact upload passed.
+- Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49912166378
+- Across 24 paired synthetic seeds, mean held-out success rates were:
+  - Learning-progress heuristic: 0.71094
+  - Uniform random: 0.70486
+  - Round-robin: 0.71267
+- Paired differences (learning-progress minus baseline): vs random +0.00608, 95% bootstrap interval [-0.01737, +0.03125]; vs round-robin -0.00174, interval [-0.02821, +0.02561].
+- Both intervals cross zero. The current adaptive heuristic has no demonstrated advantage over either control in this simulator. The small mean advantage over random is inconclusive; round-robin is marginally higher on the point estimate.
+- Decision: **do not promote the adaptive policy** and do not connect it to the live agent. Next, vary learning-curve shapes, noise, and regime shifts under a predeclared robustness matrix; retain random and round-robin controls. If the heuristic remains non-competitive, revise or reject it rather than tuning to this test set.
