@@ -358,6 +358,12 @@ def test_cli_demo_includes_multi_family_heldout_evidence(tmp_path):
     assert "shrunk_brier_score" in benchmark
     assert result["repeated_seed_benchmark"]["nominal"]["independent_seeds"] == 12
     assert result["repeated_seed_benchmark"]["shifted"]["independent_seeds"] == 12
+    assert set(result["task_selection_benchmark"]["policies"]) == {
+        "random", "round_robin", "learning_progress"
+    }
+    assert result["task_selection_benchmark"]["promotion_decision"] == (
+        "not_evaluated; synthetic task-selection experiment only"
+    )
 
 
 
