@@ -195,3 +195,13 @@ PR #265 remains draft and unmerged. No changes to `main`, no automatic merge, no
   - Upward shift: -0.00033 [−0.01432, +0.01335] / -0.00098 [−0.02246, +0.02018].
 - Decision: the short-window heuristic is not robustly competitive. It is significantly worse than round-robin in early saturation, noisy feedback and downward shift; no scenario establishes a reliable advantage. Keep it out of the live agent.
 - Next: compare a Beta(1,1)-smoothed progress estimate with an uncertainty bonus against the same controls and stress matrix. This is a new candidate, not an assumed improvement.
+
+
+### Bayesian-smoothed progress candidate — run #109 (validated)
+
+- E0 validation run #109 succeeded: **48 tests passed**, CLI deterministic demonstration passed, evidence artifact upload passed.
+- Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49914897784
+- Added a Beta(1,1)-smoothed difference between recent and preceding outcome windows, with an uncertainty bonus, and compared it against the same six stress scenarios and controls.
+- Across all six scenarios the candidate did not establish a reliable advantage. It was significantly below random in the late-bloomer scenario (mean difference −0.02734; 95% interval [−0.04427, −0.01042]) and below round-robin in noisy feedback (−0.01986; [−0.03646, −0.00358]). The remaining intervals also do not show a reliable benefit.
+- Decision: reject both short-window progress variants as live task-selection policies for this prototype. Keep them only as recorded experimental baselines; do not promote them.
+- Next: test a distinct, principled alternative—Bayesian expected information gain from a Beta-Bernoulli task model—against random and round-robin. This explores uncertainty reduction rather than assuming observed short-window progress predicts future learning.
