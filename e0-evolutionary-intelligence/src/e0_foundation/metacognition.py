@@ -169,3 +169,89 @@ class MetacognitiveMonitor:
             "task_conditioned_brier_improvement": pooled_score - task_score,
             "per_context": per_context,
         }
+
+
+    def evaluate_separated_holdout(
+        self,
+        *,
+        training_by_context: dict[str, tuple[bool, ...]],
+        held_out_by_context: dict[str, tuple[bool, ...]],
+        difficulty_by_context: dict[str, float] | None = None,
+    ) -> dict[str, Any]:
+        """Compare task-conditioned and pooled Beta forecasts on untouched held-out trials.
+
+        Forecasts are calculated exclusively from training outcomes. Held-out labels
+        are read only after forecasts have been fixed, so they cannot influence either
+        estimator. The task-conditioned estimator uses a Beta(1, 1) prior per family;
+        the pooled baseline uses one Beta(1, 1) prior across all training families.
+        """
+        if not training_by_context or not held_out_by_context:
+            raise ValueError("training and held-out task families are required")
+        if set(held_out_by_context) - set(training_by_context):
+            raise ValueError("held-out families must have a corresponding training family")
+        if difficulty_by_context is not None:
+            if set(difficulty_by_context) != set(training_by_context):
+                raise ValueError("difficulty must be supplied for every training family")
+            if any(not 0.0 <= value <= 1.0 for value in difficulty_by_context.values()):
+                raise ValueError("difficulty values must be between 0 and 1")
+
+        pooled_outcomes = [
+            outcome
+            for outcomes in training_by_context.values()
+            for outcome in outcomes
+        ]
+        if not pooled_outcomes:
+            raise ValueError("at least one training outcome is required")
+        if any(not isinstance(value, bool) for values in training_by_context.values() for value in values):
+            raise TypeError("training outcomes must be booleans")
+        if any(not isinstance(value, bool) for values in held_out_by_context.values() for value in values):
+            raise TypeError("held-out outcomes must be booleans")
+        if any(not values for values in training_by_context.values()):
+            raise ValueError("every family needs at least one training outcome")
+        if any(not values for values in held_out_by_context.values()):
+            raise ValueError("every family needs at least one held-out outcome")
+
+        pooled_prediction = (sum(pooled_outcomes) + 1) / (len(pooled_outcomes) + 2)
+        per_context: dict[str, dict[str, Any]] = {}
+        task_brier_sum = 0.0
+        pooled_brier_sum = 0.0
+        held_out_count = 0
+
+        # Freeze every forecast from training data before reading held-out labels.
+        forecasts: dict[str, float] = {}
+        for context, outcomes in training_by_context.items():
+            forecasts[context] = (sum(outcomes) + 1) / (len(outcomes) + 2)
+
+        for context, outcomes in held_out_by_context.items():
+            task_prediction = forecasts[context]
+            task_score = sum((task_prediction - int(actual)) ** 2 for actual in outcomes) / len(outcomes)
+            pooled_score = sum((pooled_prediction - int(actual)) ** 2 for actual in outcomes) / len(outcomes)
+            per_context[context] = {
+                "difficulty": (
+                    difficulty_by_context[context]
+                    if difficulty_by_context is not None
+                    else None
+                ),
+                "training_trials": len(training_by_context[context]),
+                "training_successes": sum(training_by_context[context]),
+                "held_out_trials": len(outcomes),
+                "task_conditioned_forecast": task_prediction,
+                "pooled_forecast": pooled_prediction,
+                "task_conditioned_brier_score": task_score,
+                "pooled_brier_score": pooled_score,
+            }
+            task_brier_sum += sum((task_prediction - int(actual)) ** 2 for actual in outcomes)
+            pooled_brier_sum += sum((pooled_prediction - int(actual)) ** 2 for actual in outcomes)
+            held_out_count += len(outcomes)
+
+        task_score = task_brier_sum / held_out_count
+        pooled_score = pooled_brier_sum / held_out_count
+        return {
+            "training_trials": len(pooled_outcomes),
+            "held_out_trials": held_out_count,
+            "task_conditioned_brier_score": task_score,
+            "pooled_brier_score": pooled_score,
+            "task_conditioned_brier_improvement": pooled_score - task_score,
+            "per_context": per_context,
+            "evaluation": "fixed_forecasts_from_training_only; held_out_labels_never_update_estimators",
+        }
