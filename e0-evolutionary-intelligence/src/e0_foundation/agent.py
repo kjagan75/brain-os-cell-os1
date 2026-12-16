@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass
 
 from .core import DriveModel, InternalState
 from .memory import ExperienceMemory
+from .metacognition import MetacognitiveMonitor
 
 
 @dataclass(frozen=True)
@@ -16,6 +17,9 @@ class StepResult:
     knowledge_coverage_before: float
     knowledge_coverage_after: float
     memory_id: int
+    predicted_success_probability: float
+    observed_success: bool
+    prediction_trial_id: int
 
 
 class ToyKnowledgeEnvironment:
@@ -40,6 +44,7 @@ class EvolutionaryAgent:
     def __init__(self, memory: ExperienceMemory) -> None:
         self.memory = memory
         self.drives = DriveModel()
+        self.metacognition = MetacognitiveMonitor(memory)
         saved = memory.load_state()
         self.state = InternalState(**saved) if saved else InternalState()
 
@@ -57,7 +62,19 @@ class EvolutionaryAgent:
         goal = self.drives.choose_goal(self.state, gap)
         if goal is None:
             raise RuntimeError("No safe, useful learning goal can be selected")
+
+        # Forecast before querying the environment. The estimate uses only earlier
+        # outcomes from this task family, with a transparent Beta(1, 1) prior.
+        task_context = "synthetic_fact_lookup"
+        predicted_success = self.metacognition.predict_success_probability(task_context)
         answer = environment.answer(gap)
+        observed_success = answer is not None
+        prediction_trial_id = self.metacognition.predict_and_record(
+            context=task_context,
+            predicted_success_probability=predicted_success,
+            success=observed_success,
+        )
+
         before = self.state.knowledge_coverage
         if answer is None:
             outcome = "unresolved"
@@ -78,7 +95,13 @@ class EvolutionaryAgent:
             outcome=outcome,
             evidence_source="synthetic_environment",
             confidence=confidence,
-            metadata={"goal_id": goal.goal_id, "drive": goal.drive.value},
+            metadata={
+                "goal_id": goal.goal_id,
+                "drive": goal.drive.value,
+                "task_context": task_context,
+                "predicted_success_probability": predicted_success,
+                "prediction_trial_id": prediction_trial_id,
+            },
         )
         inventory_size = len(environment.available_questions())
         known_count = len(self.memory.learned_concepts())
@@ -89,7 +112,9 @@ class EvolutionaryAgent:
             integrity=self.state.integrity,
             knowledge_coverage=coverage,
             uncertainty=max(0.0, 1.0 - coverage),
-            competence=min(1.0, self.state.competence + (0.1 if answer else 0.0)),
+            # Competence is no longer increased by a hand-coded constant. The
+            # task-conditioned posterior is exposed separately in status().
+            competence=self.state.competence,
             unresolved_goals=0 if answer else self.state.unresolved_goals + 1,
             resource_budget=max(0.0, self.state.resource_budget - 0.01),
         )
@@ -101,6 +126,9 @@ class EvolutionaryAgent:
             knowledge_coverage_before=before,
             knowledge_coverage_after=self.state.knowledge_coverage,
             memory_id=memory_id,
+            predicted_success_probability=predicted_success,
+            observed_success=observed_success,
+            prediction_trial_id=prediction_trial_id,
         )
 
     def run_autonomous_cycle(
@@ -138,4 +166,7 @@ class EvolutionaryAgent:
             ],
             "experience_count": self.memory.count(),
             "learned_concepts": self.memory.learned_concepts(),
+            "task_competence": asdict(
+                self.metacognition.evaluate(context="synthetic_fact_lookup")
+            ),
         }
