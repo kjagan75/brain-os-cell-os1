@@ -460,3 +460,14 @@ export function runScoreCeilingCalibrationIdentifiability(frozenReport){
  });
  return{schema:'m15.3.6g1e2-5-6-abl021-v1',milestone:'M15.3.6G.1E.2.5.6',experiment:'score ceiling and calibration identifiability',sourceReportSchema:frozenReport.schema,method:'adaptive-dirichlet',calibrationSeeds:128,confirmationSeeds:64,blindSeedsAccessed:false,reservedFinalTestSeedsAccessed:false,calibrationAndConfirmationDisjoint:true,blindAndOtherPartitionsDisjoint:true,thresholdsChanged:false,scoreFunctionChanged:false,productionDetectorChanged:false,candidateSelectionPerformed:false,promotionAuthorized:false,acceptancePolicy:{stationaryFalseAlarmUpper95Max:.05,preOnsetFalseAlarmUpper95Max:.05,restrictedMeanDelayUpper95Max:60,recallFloors:RECALL_FLOORS,allContextAllStratum:true},candidateDefinitions:ABL021_CANDIDATES,calibration,thresholdSupport,stationary,events,separation,candidateSummary,conclusion:{frozenThresholdReproduced:true,scoreCeilingIdentifiability:'pending-evidence-review',thresholdSelection:'No candidate selected; candidates are predeclared diagnostics only.',causalClaim:'Not established until confirmation evidence is inspected.',detectorPromotionAuthorized:false},limitations:['Synthetic categorical streams only; no real-world claim.','Candidate thresholds are fitted only on 128 calibration seed clusters and frozen before confirmation.','Confirmation data are evaluation only and are not used to select or refit a candidate.','Blind and reserved final-test partitions remain untouched.','Observation-quantile bootstrap retains all nuisance observations within resampled seed clusters.','Bootstrap intervals are marginal, not simultaneous across strata.','No candidate threshold is proposed for production.']};
 }
+
+// Narrow, label-free generator adapter for the 2.5.7 controlled comparison.
+export function m15ControlledGeneratorStream(seed, context, regime, nuisance) {
+  if (!DESIGN.contexts.includes(context)) throw new RangeError('unknown context');
+  if (![...DESIGN.regimes, 'stationary'].includes(regime)) throw new RangeError('unknown regime');
+  if (!['clean','autocorrelation','missingness','sensorNoise','classShift','drift'].includes(nuisance)) throw new RangeError('unknown nuisance family');
+  return sample(seed, context, regime, nuisance);
+}
+export function m15ControlledContextPrior(context) { return [...base(context)]; }
+export const M15_CONTROLLED_NUISANCE_FAMILIES = Object.freeze(['clean','autocorrelation','missingness','sensorNoise','classShift','drift']);
+export const M15_CONTROLLED_RECALL_FLOORS = RECALL_FLOORS;

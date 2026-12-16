@@ -7,6 +7,11 @@ on:
       - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-4-abl01-threshold-tie.test.mjs'
       - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-5-abl02-dirichlet-absorption.test.mjs'
       - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-6-abl021-score-calibration.test.mjs'
+      - 'brain-os-v1/key-lock/src/m15-3-6g1e2-5-7-sequential-evidence.mjs'
+      - 'brain-os-v1/key-lock/src/m15-3-6g1e2-5-7e-controlled-evaluation.mjs'
+      - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-7e-controlled-evaluation.test.mjs'
+      - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-7-sequential-evidence.test.mjs'
+      - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.7-SCORE-REPRESENTATION-REDESIGN.md'
       - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.6-ABL021-SCORE-CEILING-CALIBRATION-SPEC.md'
       - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.5-ABL02-ADAPTIVE-DIRICHLET-ABSORPTION-SPEC.md'
       - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.4-ABL01-THRESHOLD-TIE-SPEC.md'
@@ -21,6 +26,7 @@ permissions:
   contents: read
 jobs:
   nuisance-adaptive:
+    if: github.head_ref != 'm15-3-6g1e2-5-7-score-representation-audit'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +43,8 @@ jobs:
         run: npm run test:m15.3.6g1e2.5.5.abl02 --prefix brain-os-v1/key-lock
       - name: Focused ABL-02.1 score-ceiling and calibration tests
         run: npm run test:m15.3.6g1e2.5.6.abl021 --prefix brain-os-v1/key-lock
+      - name: Focused M15.3.6G.1E.2.5.7 sequential evidence model tests
+        run: npm run test:m15.3.6g1e2.5.7 --prefix brain-os-v1/key-lock
       - name: Full Key-Lock regression
         run: npm test --prefix brain-os-v1/key-lock
       - name: Run nuisance-adaptive experiment
@@ -74,4 +82,30 @@ jobs:
             brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-4-abl01-threshold-tie.json
             brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-5-abl02-dirichlet-absorption.json
             brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-6-abl021-score-calibration.json
+          if-no-files-found: error
+
+  controlled-sequential-evidence:
+    if: github.head_ref == 'm15-3-6g1e2-5-7-score-representation-audit'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Focused sequential-evidence model tests
+        run: npm run test:m15.3.6g1e2.5.7 --prefix brain-os-v1/key-lock
+      - name: Focused controlled-evaluation contract tests
+        run: npm run test:m15.3.6g1e2.5.7e --prefix brain-os-v1/key-lock
+      - name: Full Key-Lock regression
+        run: npm test --prefix brain-os-v1/key-lock
+      - name: Run controlled generator-level evaluation
+        run: npm run demo:m15.3.6g1e2.5.7e --prefix brain-os-v1/key-lock
+      - name: Strict controlled-evaluation evidence validation
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const p='brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-7e-controlled-evaluation.json'; const r=JSON.parse(fs.readFileSync(p,'utf8')); const finite=x=>{if(typeof x==='number'&&!Number.isFinite(x))return false;if(Array.isArray(x))return x.every(finite);if(x&&typeof x==='object')return Object.values(x).every(finite);return true;}; if(r.schema!=='m15.3.6g1e2-5-7e-v1'||r.design.calibrationSeeds!==128||r.design.confirmationSeeds!==64||r.design.calibrationAndConfirmationDisjoint!==true||r.design.blindSeedsAccessed!==false||r.design.reservedFinalTestSeedsAccessed!==false||r.design.detectorInputAudit.labelsPassedToDetector!==false||r.design.detectorInputAudit.prequential!==true||r.design.allArmsReceiveIdenticalPerTrajectorySequence!==true||r.design.equalObservationBudget!==true||r.design.equalComputeBudget!==false||r.baselineThresholdsReproduced!==true||r.calibrationMaxima.length!==16||r.stationary.length!==96||r.events.length!==480||r.auc.length!==480||r.candidateSummary.length!==4||r.conclusion.promotionAuthorized!==false||r.conclusion.productionDetectorChanged!==false||r.conclusion.plannerRuntimeIntegration!==false||!finite(r))process.exit(1); for(const c of r.design.contexts){const t=r.thresholds[c]; if(!t||Object.keys(t).length!==4)process.exit(1); for(const arm of Object.keys(t))if(!Number.isFinite(t[arm]))process.exit(1);} if(r.events.some(x=>x.preOnsetFalseAlarm.method!=='one-sided-exact-Clopper-Pearson'||x.preOnsetFalseAlarm.trials!==64))process.exit(1); if(r.auc.some(x=>x.postOnset.equalExposureObservations!==70||x.preOnset.equalExposureObservations!==70))process.exit(1);"
+      - name: Upload controlled-evaluation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: m15-3-6g1e2-5-7e-controlled-evaluation
+          path: brain-os-v1/key-lock/artifacts/m15-3-6g1e2-5-7e-controlled-evaluation.json
           if-no-files-found: error
