@@ -116,6 +116,12 @@ export function runReasoning({ facts = [], rules = [], limits = {} } = {}) {
     const premises = input.premises.map((item, index) => normalizeLiteral(item, "rule " + id + " premise " + index));
     const conclusion = normalizeLiteral(input.conclusion, "rule " + id + " conclusion");
     for (const literal of [...premises, conclusion]) validatePolarity(literal.polarity, "rule " + id);
+    const boundVariables = new Set(premises.flatMap(literal => literal.args.filter(isVariable)));
+    for (const term of conclusion.args) {
+      if (isVariable(term) && !boundVariables.has(term)) {
+        throw new Error("rule " + id + " has an unbound conclusion variable: " + term);
+      }
+    }
     return Object.freeze({ id, premises: Object.freeze(premises), conclusion });
   }).sort((a, b) => compareText(a.id, b.id));
 
