@@ -27,6 +27,14 @@ class MetacognitiveMonitor:
     def __init__(self, memory: ExperienceMemory) -> None:
         self.memory = memory
 
+    def predict_success_probability(self, context: str) -> float:
+        """Estimate success using only earlier outcomes in the same task context."""
+        if not context.strip():
+            raise ValueError("context is required")
+        trials = self.memory.prediction_trials(context)
+        successes = sum(int(row["success"]) for row in trials)
+        return (successes + 1) / (len(trials) + 2)
+
     def predict_and_record(
         self, *, context: str, predicted_success_probability: float, success: bool
     ) -> int:
@@ -42,8 +50,8 @@ class MetacognitiveMonitor:
             success=success,
         )
 
-    def evaluate(self) -> CalibrationSummary:
-        trials = self.memory.prediction_trials()
+    def evaluate(self, context: str | None = None) -> CalibrationSummary:
+        trials = self.memory.prediction_trials(context)
         n = len(trials)
         if n == 0:
             return CalibrationSummary(0, 0, None, None, None, None, None, None, None)
