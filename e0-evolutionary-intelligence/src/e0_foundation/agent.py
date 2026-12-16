@@ -80,12 +80,11 @@ class EvolutionaryAgent:
             confidence=confidence,
             metadata={"goal_id": goal.goal_id, "drive": goal.drive.value},
         )
+        inventory_size = len(environment.available_questions())
         known_count = len(self.memory.learned_concepts())
-        # Coverage is measured against this environment's known inventory in the
-        # autonomous loop; for a manually supplied gap it is only a local progress signal.
         coverage = self.state.knowledge_coverage
-        if answer is not None:
-            coverage = max(coverage, min(1.0, known_count / 3.0))
+        if answer is not None and inventory_size:
+            coverage = max(coverage, min(1.0, known_count / inventory_size))
         self.state = InternalState(
             integrity=self.state.integrity,
             knowledge_coverage=coverage,
