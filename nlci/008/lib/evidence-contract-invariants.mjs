@@ -6,6 +6,8 @@
 const REQUIRED_AUDIT_PRECONDITION = "mandatory_audit_transaction_commits";
 const HOLD_RECHECK_PRECONDITION = "legal_hold_rechecked_against_expected_evidence_revision_inside_same_sqlite_write_transaction";
 const PURGE_COMPLETION_TARGETS = new Set(["crypto_erased", "purged"]);
+const PURGE_QUEUE_GATE_PRECONDITION = "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work";
+const PURGE_QUEUE_SIDE_EFFECT = "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion";
 
 function fail(message) {
   return { valid: false, errors: [message] };
@@ -60,6 +62,14 @@ export function validateLifecycleManifest(manifest) {
       if (!edge.auditEvent) errors.push(`${resourceType} transition[${index}] lacks auditEvent`);
       if (!Array.isArray(edge.preconditions) || !edge.preconditions.includes(REQUIRED_AUDIT_PRECONDITION)) {
         errors.push(`${resourceType} transition[${index}] lacks mandatory audit precondition`);
+      }
+      const queuesPurge = resourceType === "payload" && edge.to === "purge_pending" ||
+        resourceType === "evidence" && edge.to === "pending_deletion";
+      if (queuesPurge && (!Array.isArray(edge.preconditions) ||
+          !edge.preconditions.includes(PURGE_QUEUE_GATE_PRECONDITION) ||
+          !Array.isArray(edge.sideEffects) || !edge.sideEffects.includes(PURGE_QUEUE_SIDE_EFFECT) ||
+          edge.sideEffects.some(effect => /delete|destroy|erase|purge|cleanup|reconcile/i.test(effect) && effect !== PURGE_QUEUE_SIDE_EFFECT))) {
+        errors.push(`${resourceType} transition[${index}] queues purge without a non-executable legal-hold gate`);
       }
       const completesPurge = resourceType === "payload" && PURGE_COMPLETION_TARGETS.has(edge.to) ||
         resourceType === "evidence" && edge.to === "deleted_tombstone";
@@ -149,7 +159,8 @@ export function createEvidencePayloadPairValidator(manifest) {
  * audit acceptance and lifecycle write in one SQLite write transaction.
  */
 export function validateEvidenceLifecycleTransition({
-  manifest, resourceType, from, to, evidence, payload = null, expectedEvidenceRevision
+  manifest, resourceType, from, to, evidence, payload = null,
+  expectedEvidenceRevision, expectedPayloadRevision
 }) {
   const errors = [];
   const graph = validateLifecycleManifest(manifest);
@@ -160,6 +171,24 @@ export function validateEvidenceLifecycleTransition({
   if (!edge.preconditions?.includes(REQUIRED_AUDIT_PRECONDITION)) errors.push("transition lacks mandatory audit commit");
   if (resourceType === "evidence" && evidence?.lifecycleState !== from) errors.push("evidence current state does not match transition source");
   if (resourceType === "payload" && payload?.payloadState !== from) errors.push("payload current state does not match transition source");
+
+  const queuesPurge = resourceType === "payload" && to === "purge_pending" ||
+    resourceType === "evidence" && to === "pending_deletion";
+  if (queuesPurge) {
+    if (!edge.preconditions?.includes(PURGE_QUEUE_GATE_PRECONDITION) ||
+        !edge.sideEffects?.includes(PURGE_QUEUE_SIDE_EFFECT)) {
+      errors.push("purge request lacks non-executable legal-hold queue gate");
+    }
+    if (edge.sideEffects?.some(effect => /delete|destroy|erase|purge|cleanup|reconcile/i.test(effect) &&
+        effect !== PURGE_QUEUE_SIDE_EFFECT)) {
+      errors.push("purge request must not perform destructive or cleanup side effects");
+    }
+    // A request may be recorded while a hold is active, but this transition
+    // only queues work; the worker cannot execute until a fresh hold check.
+    if (!evidence || typeof evidence !== "object") errors.push("purge request requires current evidence snapshot");
+    if (expectedEvidenceRevision !== evidence?.revision) errors.push("purge request evidence revision is missing or stale");
+  }
+
   const completesPurge = resourceType === "payload" && PURGE_COMPLETION_TARGETS.has(to) ||
     resourceType === "evidence" && to === "deleted_tombstone";
   if (completesPurge) {
@@ -170,7 +199,25 @@ export function validateEvidenceLifecycleTransition({
         errors.push("evidence revision changed or was not supplied; re-read and retry purge transition");
       }
     }
+    if (!payload || typeof payload !== "object") {
+      if (!(resourceType === "evidence" && evidence?.payloadMode === "metadata_only")) {
+        errors.push("destructive transition requires the associated payload snapshot");
+      }
+    } else {
+      if (!evidence || payload.evidenceId !== evidence.evidenceId) errors.push("payload evidenceId does not match evidence snapshot");
+      if (!evidence || payload.ownerScopeId !== evidence.ownerScopeId) errors.push("payload ownerScopeId does not match evidence snapshot");
+      if (!evidence?.payloadRef || payload.payloadId !== evidence.payloadRef) errors.push("payloadId does not match evidence payloadRef");
+      if (resourceType === "payload") {
+        if (!expectedPayloadRevision || expectedPayloadRevision !== payload.payloadRevision) {
+          errors.push("payload revision changed or was not supplied; re-read and retry destructive transition");
+        }
+      }
+      const pairValidator = createEvidencePayloadPairValidator(manifest);
+      const pair = pairValidator(evidence, payload);
+      if (!pair.valid) errors.push("evidence/payload pair invalid: " + pair.errors.join("; "));
+    }
   }
+
   if (resourceType === "evidence" && to === "deleted_tombstone" && evidence?.payloadMode === "required" &&
       payload?.payloadState !== "purged") {
     errors.push("evidence tombstone requires required payload to be purged");
