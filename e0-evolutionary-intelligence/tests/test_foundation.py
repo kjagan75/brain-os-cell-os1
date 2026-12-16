@@ -1,6 +1,7 @@
 from e0_foundation.agent import EvolutionaryAgent, ToyKnowledgeEnvironment
 from e0_foundation.core import DriveModel, InternalState
 from e0_foundation.memory import ExperienceMemory
+from e0_foundation.metacognition import MetacognitiveMonitor
 
 
 def test_drive_model_prioritises_learning_when_knowledge_is_missing():
@@ -105,3 +106,60 @@ def test_invalid_fact_confidence_is_rejected(tmp_path):
         pass
     else:
         raise AssertionError("invalid confidence should be rejected")
+
+
+def test_metacognitive_monitor_scores_prediction_calibration(tmp_path):
+    monitor = MetacognitiveMonitor(ExperienceMemory(tmp_path / "monitor.sqlite3"))
+    for probability, success in ((0.9, True), (0.8, True), (0.7, False), (0.6, False)):
+        monitor.predict_and_record(
+            context="basic-recall",
+            predicted_success_probability=probability,
+            success=success,
+        )
+
+    result = monitor.evaluate()
+    assert result.trials == 4
+    assert result.successes == 2
+    assert result.mean_predicted_success == 0.75
+    assert result.observed_success_rate == 0.5
+    assert result.brier_score == 0.225
+    assert result.absolute_calibration_gap == 0.25
+    assert result.beta_posterior_mean == 0.5
+    assert 0.0 <= result.wilson_95_lower < 0.5 < result.wilson_95_upper <= 1.0
+
+
+def test_metacognitive_monitor_empty_state_is_explicit(tmp_path):
+    result = MetacognitiveMonitor(
+        ExperienceMemory(tmp_path / "empty-monitor.sqlite3")
+    ).evaluate()
+    assert result.trials == 0
+    assert result.brier_score is None
+    assert result.wilson_95_lower is None
+
+
+def test_prediction_trials_persist_across_memory_restart(tmp_path):
+    database = tmp_path / "predictions.sqlite3"
+    first = MetacognitiveMonitor(ExperienceMemory(database))
+    first.predict_and_record(
+        context="novel-task",
+        predicted_success_probability=0.4,
+        success=False,
+    )
+
+    restarted = MetacognitiveMonitor(ExperienceMemory(database))
+    result = restarted.evaluate()
+    assert result.trials == 1
+    assert result.observed_success_rate == 0.0
+    assert result.mean_predicted_success == 0.4
+
+
+def test_invalid_prediction_probability_is_rejected(tmp_path):
+    monitor = MetacognitiveMonitor(ExperienceMemory(tmp_path / "invalid.sqlite3"))
+    try:
+        monitor.predict_and_record(
+            context="bad", predicted_success_probability=1.2, success=True
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("out-of-range prediction should be rejected")
