@@ -22,6 +22,10 @@ def test_noise_and_shift_episode_is_deterministic_and_explicit():
     assert posterior == run_task_selection_episode(seed=31, policy="posterior_progress")
     info_gain = run_task_selection_episode(seed=31, policy="information_gain")
     assert info_gain == run_task_selection_episode(seed=31, policy="information_gain")
+    utility_gain = run_task_selection_episode(seed=31, policy="utility_information_gain")
+    assert utility_gain == run_task_selection_episode(seed=31, policy="utility_information_gain")
+    assert utility_gain["training_cost"] > 0
+    assert utility_gain["utility_per_training_cost"] > 0
 
 
 @pytest.mark.parametrize("kwargs", [
@@ -44,11 +48,12 @@ def test_robustness_matrix_covers_curve_noise_and_shift_scenarios():
         "noisy_feedback",
         "downward_distribution_shift",
         "upward_distribution_shift",
+        "utility_cost_tradeoff",
     }
     for scenario in result["scenarios"].values():
         assert scenario["training_steps_per_policy_seed"] == 24
         assert set(scenario["policy_results"]) == {
-            "random", "round_robin", "learning_progress", "posterior_progress", "information_gain"
+            "random", "round_robin", "learning_progress", "posterior_progress", "information_gain", "utility_information_gain"
         }
         assert set(scenario["paired_contrasts"]) == {
             "learning_progress_minus_random",
@@ -62,6 +67,7 @@ def test_robustness_matrix_covers_curve_noise_and_shift_scenarios():
             low, high = contrast["bootstrap_95_percentile_interval"]
             assert low <= contrast["mean_difference"] <= high
         assert scenario["promotion_decision"] == "not_evaluated; robustness stress test only"
+        assert "utility_information_gain_minus_random" in scenario["utility_efficiency_contrasts"]
     assert result["promotion_decision"].startswith("not_evaluated")
 
 
@@ -92,3 +98,12 @@ def test_beta_bernoulli_information_gain_is_symmetric_and_decreases_with_evidenc
         _beta_bernoulli_information_gain(0, 8)
     )
     assert prior_gain > _beta_bernoulli_information_gain(8, 0)
+
+
+def test_learning_task_rejects_invalid_utility_and_action_cost():
+    from e0_foundation.planning import LearningTask
+
+    with pytest.raises(ValueError):
+        LearningTask("bad-utility", 0.2, 0.1, utility_weight=0.0)
+    with pytest.raises(ValueError):
+        LearningTask("bad-cost", 0.2, 0.1, action_cost=-1.0)
