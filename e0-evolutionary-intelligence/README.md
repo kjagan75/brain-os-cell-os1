@@ -10,9 +10,10 @@ An independent-from-scratch Python research prototype. This project lives in its
 - Append-only experience, fact, and prediction-trial records in SQLite.
 - Durable internal state, learned knowledge, and prediction evidence across process restarts.
 - A bounded autonomous cycle that stops when its known inventory is learned or its step budget is exhausted.
-- A metacognitive monitor that scores predicted binary success against observed outcomes using Brier score, aggregate calibration gap, a Beta(1,1) posterior mean, and a Wilson interval.
+- Pre-action success forecasts for a task family, updated from prior observed outcomes using a Beta(1,1) prior.
+- Task-conditioned metacognitive status with Brier score, aggregate calibration gap, posterior mean, and Wilson interval.
 
-The calibration monitor is currently a standalone measurement primitive; it is not yet connected to goal selection or strategy adaptation. This remains a small closed-world demonstration, not open-ended curiosity, general reasoning, or an AGI claim. The environment exposes a finite list of concepts and is the source of answers.
+The forecast is currently scoped to one synthetic task family and does not generalize to unseen task families. The agent reports task-conditioned evidence separately and no longer increments generic competence by a hand-coded constant. Strategy selection does not yet adapt to forecast results. This remains a small closed-world demonstration, not open-ended curiosity, general reasoning, or an AGI claim.
 
 ## Requirements
 - Python 3.12+
