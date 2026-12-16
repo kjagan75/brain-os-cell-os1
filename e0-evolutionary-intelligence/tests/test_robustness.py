@@ -62,6 +62,8 @@ def test_robustness_matrix_covers_curve_noise_and_shift_scenarios():
             "posterior_progress_minus_round_robin",
             "information_gain_minus_random",
             "information_gain_minus_round_robin",
+            "utility_information_gain_minus_random",
+            "utility_information_gain_minus_round_robin",
         }
         for contrast in scenario["paired_contrasts"].values():
             low, high = contrast["bootstrap_95_percentile_interval"]
