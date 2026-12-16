@@ -1509,3 +1509,78 @@ Latest F.13 validation commit before this documentation-only status update: `662
 - Unchanged NLCI-001..006 regression passed on all three versions (70/70 each).
 
 This remains contract-level automated validation only. It is not evidence of runtime authorization, SQLite transaction atomicity, race safety, cryptographic deletion or operational security.
+
+
+
+## 30. NLCI-008F.14 — Independent re-review of F.13
+
+**Review baseline:** `2a1fb28a87cd952f7e68386aef45f95d134135d2`.  
+**PR:** #246.  
+**Disposition:** **Conditional rejection — architecture approval is not granted; implementation remains unauthorized.**
+
+### 30.1 Verification performed
+
+Reviewed the F.13 semantic validators, lifecycle manifest, evidence/payload/API schemas, contract tests, threat/control matrix, design sections 1–29, PR changed-file set and latest F.13 workflow run.
+
+- Latest head at review: `2a1fb28a87cd952f7e68386aef45f95d134135d2`.
+- Workflow run `49724707478`: evidence-contract validation and unchanged NLCI-001..006 regression passed on Node.js 22, 24 and 26.
+- All 13 changed files remain within the NLCI-008 design/contracts/workflow scope.
+- PR #246 is open, draft and unmerged.
+- No runtime evidence service, transactional SQLite implementation, authorization, cryptographic deletion, concurrency/fault-injection, malware scanning, penetration or operational tests were run.
+
+### 30.2 F.12 findings re-review
+
+- **F12-01 — Destructive pair binding:** Resolved at contract-helper level. Destructive payload transitions now check evidence ID, owner scope, payload reference, evidence revision and payload revision; required-payload tombstoning checks the exact pair and requires a purged payload. The metadata-only tombstone path is separately handled.
+- **F12-02 — Purge request and hold semantics:** Partially resolved. The manifest now consistently labels queue requests non-executable under a hold and uses a common queue precondition/side-effect marker. However, the validator does not yet enforce the full queue contract or the resulting cross-resource state pair (see F14-01 and F14-02).
+
+### 30.3 New blocking findings
+
+**F14-01 — High: Queue transitions validate the pre-transition pair, not the resulting evidence/payload pair or atomic coupling.**
+
+`validateEvidenceLifecycleTransition` validates the supplied current pair before accepting a queue transition. It does not construct and validate the post-transition pair, nor require a coordinated transition of both resources.
+
+The current compatibility matrix allows:
+- evidence `active` only with payload `available`;
+- evidence `pending_deletion` with payload `purge_pending`, `crypto_erased` or `purged`.
+
+But the tests explicitly accept a payload-only `available -> purge_pending` transition while the evidence snapshot remains `active`. The resulting pair (`active`, `purge_pending`) is incompatible. Conversely, an evidence-only `active -> pending_deletion` transition while its payload remains `available` also produces an incompatible pair. The manifest lists these as separate edges, but the transition validator does not require them to commit as one coordinated pair transition.
+
+**Required correction:**
+1. Define one atomic queue operation for required-payload evidence that moves evidence `active/restricted/pending/failed` and its payload into the appropriate deletion/purge states together, or explicitly revise the compatibility policy to define safe intermediate pairs.
+2. Validate the post-transition pair, not only the current pair.
+3. Ensure evidence state, payload state, non-executable queue item, mandatory audit event and outbox are committed in the same transaction where required.
+4. Add tests proving both one-sided transitions are rejected and the valid coordinated transition succeeds, including held and unheld cases.
+
+**F14-02 — Medium: Queue safety validator does not enforce payload-release denial or an exact side-effect allow-list.**
+
+The manifest validator checks for the non-executable queue marker and rejects side-effect strings matching a limited destructive-keyword regular expression. It does not require `deny_payload_release`. It can therefore accept a queue edge after that denial marker is removed. It also does not reject every unapproved side effect that could dispatch or activate work without containing one of the checked keywords. The current tests assert the existing manifest's side-effect array, but do not mutate it to prove the semantic validator rejects missing release denial or an unapproved worker-dispatch effect.
+
+**Required correction:**
+1. Require `deny_payload_release` on every evidence and payload queue transition.
+2. Enforce an explicit allow-list (or exact canonical side-effect set), rather than relying on keyword matching.
+3. Make `validateEvidenceLifecycleTransition` enforce those same conditions for the selected edge.
+4. Add negative tests that remove `deny_payload_release`, add a worker-dispatch/activation side effect, and add an unrecognized side effect.
+
+### 30.4 Positive findings and remaining limits
+
+- Exact evidence/payload identity, owner-scope and revision binding is materially improved.
+- Active-hold deletion requests are now described as non-executable queue requests; destructive completion still requires an explicitly inactive hold and revision recheck.
+- The Node.js 22/24/26 contract and unchanged NLCI regression matrix is green at the reviewed head.
+- The single-SQLite transaction boundary remains a sensible v1.0 design constraint, but it is not implemented or operationally verified.
+- F.13 CI validates schemas and contract helper behavior only; it does not prove service-level transaction atomicity, release denial, worker isolation or race safety.
+
+### 30.5 Required next corrective milestone
+
+**NLCI-008F.15 — Atomic Cross-Resource Queue Transitions and Enforced Queue Safety.**
+
+F.15 must resolve F14-01 and F14-02, add positive/negative tests for resulting state pairs and exact queue side effects, rerun the Node.js 22/24/26 contract and unchanged NLCI regression matrix, and then undergo another independent review.
+
+### 30.6 Final guardrails
+
+- PR #246 remains draft and unmerged.
+- Architecture/security approval is not granted.
+- No NLCI-008G runtime implementation is authorized.
+- No evidence service runtime, schema migration, payload storage/data movement, NLCI-007 merge, payload access enablement or BRAIN-OS milestone/runtime changes are authorized.
+- Even a later design approval will not itself authorize implementation; separate explicit user approval is required.
+
+**Final F.14 decision: CONDITIONAL REJECTION. Proceed only with NLCI-008F.15 corrective closure.**
