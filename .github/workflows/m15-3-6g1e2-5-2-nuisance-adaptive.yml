@@ -7,6 +7,9 @@ on:
       - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-4-abl01-threshold-tie.test.mjs'
       - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-5-abl02-dirichlet-absorption.test.mjs'
       - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-6-abl021-score-calibration.test.mjs'
+      - 'brain-os-v1/key-lock/src/m15-3-6g1e2-5-7-sequential-evidence.mjs'
+      - 'brain-os-v1/key-lock/test/m15-3-6g1e2-5-7-sequential-evidence.test.mjs'
+      - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.7-SCORE-REPRESENTATION-REDESIGN.md'
       - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.6-ABL021-SCORE-CEILING-CALIBRATION-SPEC.md'
       - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.5-ABL02-ADAPTIVE-DIRICHLET-ABSORPTION-SPEC.md'
       - 'brain-os-v1/key-lock/M15.3.6G.1E.2.5.4-ABL01-THRESHOLD-TIE-SPEC.md'
@@ -37,6 +40,8 @@ jobs:
         run: npm run test:m15.3.6g1e2.5.5.abl02 --prefix brain-os-v1/key-lock
       - name: Focused ABL-02.1 score-ceiling and calibration tests
         run: npm run test:m15.3.6g1e2.5.6.abl021 --prefix brain-os-v1/key-lock
+      - name: Focused M15.3.6G.1E.2.5.7 sequential evidence model tests
+        run: npm run test:m15.3.6g1e2.5.7 --prefix brain-os-v1/key-lock
       - name: Full Key-Lock regression
         run: npm test --prefix brain-os-v1/key-lock
       - name: Run nuisance-adaptive experiment
