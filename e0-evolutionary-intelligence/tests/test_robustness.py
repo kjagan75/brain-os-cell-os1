@@ -20,6 +20,8 @@ def test_noise_and_shift_episode_is_deterministic_and_explicit():
     assert first["evaluation"].startswith("held_out_labels_not_used")
     posterior = run_task_selection_episode(seed=31, policy="posterior_progress")
     assert posterior == run_task_selection_episode(seed=31, policy="posterior_progress")
+    info_gain = run_task_selection_episode(seed=31, policy="information_gain")
+    assert info_gain == run_task_selection_episode(seed=31, policy="information_gain")
 
 
 @pytest.mark.parametrize("kwargs", [
@@ -46,13 +48,15 @@ def test_robustness_matrix_covers_curve_noise_and_shift_scenarios():
     for scenario in result["scenarios"].values():
         assert scenario["training_steps_per_policy_seed"] == 24
         assert set(scenario["policy_results"]) == {
-            "random", "round_robin", "learning_progress", "posterior_progress"
+            "random", "round_robin", "learning_progress", "posterior_progress", "information_gain"
         }
         assert set(scenario["paired_contrasts"]) == {
             "learning_progress_minus_random",
             "learning_progress_minus_round_robin",
             "posterior_progress_minus_random",
             "posterior_progress_minus_round_robin",
+            "information_gain_minus_random",
+            "information_gain_minus_round_robin",
         }
         for contrast in scenario["paired_contrasts"].values():
             low, high = contrast["bootstrap_95_percentile_interval"]
@@ -76,3 +80,15 @@ def test_cli_demo_includes_six_scenario_robustness_report(tmp_path):
     assert len(robustness["scenarios"]) == 6
     assert robustness["independent_seeds_per_policy_scenario"] == 32
     assert robustness["promotion_decision"].startswith("not_evaluated")
+
+
+def test_beta_bernoulli_information_gain_is_symmetric_and_decreases_with_evidence():
+    from e0_foundation.planning import _beta_bernoulli_information_gain
+
+    prior_gain = _beta_bernoulli_information_gain(0, 0)
+    assert prior_gain > 0.0
+    assert prior_gain == pytest.approx(_beta_bernoulli_information_gain(0, 0))
+    assert _beta_bernoulli_information_gain(8, 0) == pytest.approx(
+        _beta_bernoulli_information_gain(0, 8)
+    )
+    assert prior_gain > _beta_bernoulli_information_gain(8, 0)
