@@ -312,14 +312,14 @@ test("purge transitions require a fresh inactive hold check bound to the evidenc
 
   const stale = validateEvidenceLifecycleTransition({
     manifest, resourceType: "payload", from: "crypto_erased", to: "purged",
-    evidence: inactive, payload: validPayload({ payloadState: "crypto_erased" }), expectedEvidenceRevision: "rev:1"
+    evidence: inactive, payload: validPayload({ payloadState: "crypto_erased" }), expectedEvidenceRevision: "rev:1", expectedPayloadRevision: "payload-rev:1"
   });
   assert.equal(stale.valid, false);
   assert.ok(stale.errors.some(message => /revision changed/.test(message)));
 
   const current = validateEvidenceLifecycleTransition({
     manifest, resourceType: "payload", from: "crypto_erased", to: "purged",
-    evidence: inactive, payload: validPayload({ payloadState: "crypto_erased" }), expectedEvidenceRevision: "rev:2"
+    evidence: inactive, payload: validPayload({ payloadState: "crypto_erased" }), expectedEvidenceRevision: "rev:2", expectedPayloadRevision: "payload-rev:1"
   });
   assert.equal(current.valid, true, JSON.stringify(current.errors));
 
@@ -344,4 +344,91 @@ test("every destructive manifest edge requires a transactional legal-hold rechec
   const rejected = validateLifecycleManifest(invalid);
   assert.equal(rejected.valid, false);
   assert.ok(rejected.errors.some(message => /transactional legal-hold recheck/.test(message)));
+});
+
+
+test("destructive transitions bind payload identity and scope to the evidence snapshot", () => {
+  const evidence = validMetadata({
+    payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending_deletion",
+    revision: "rev:7", legalHold: { active: false }
+  });
+  const basePayload = validPayload({ payloadState: "purge_pending", payloadRevision: "payload-rev:7" });
+  const check = (payload, overrides = {}) => validateEvidenceLifecycleTransition({
+    manifest, resourceType: "payload", from: "purge_pending", to: "crypto_erased",
+    evidence, payload, expectedEvidenceRevision: "rev:7",
+    expectedPayloadRevision: "payload-rev:7", ...overrides
+  });
+  assert.equal(check(basePayload).valid, true);
+  for (const [field, value] of [
+    ["evidenceId", "evidence:other"],
+    ["ownerScopeId", "owner:other"],
+    ["payloadId", "payload:other"]
+  ]) {
+    assert.equal(check({ ...basePayload, [field]: value }).valid, false, field + " mismatch must fail");
+  }
+  assert.equal(check(basePayload, { expectedEvidenceRevision: "rev:stale" }).valid, false);
+  assert.equal(check(basePayload, { expectedPayloadRevision: "payload-rev:stale" }).valid, false);
+  assert.equal(check(basePayload, { expectedPayloadRevision: undefined }).valid, false);
+});
+
+test("evidence tombstoning validates the exact required evidence/payload pair", () => {
+  const evidence = validMetadata({
+    payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending_deletion",
+    revision: "rev:8", legalHold: { active: false }
+  });
+  const good = validPayload({ payloadState: "purged" });
+  const run = payload => validateEvidenceLifecycleTransition({
+    manifest, resourceType: "evidence", from: "pending_deletion", to: "deleted_tombstone",
+    evidence, payload, expectedEvidenceRevision: "rev:8"
+  });
+  assert.equal(run(good).valid, true);
+  for (const [field, value] of [
+    ["evidenceId", "evidence:other"],
+    ["ownerScopeId", "owner:other"],
+    ["payloadId", "payload:other"]
+  ]) assert.equal(run({ ...good, [field]: value }).valid, false, field + " mismatch must fail tombstone");
+  assert.equal(run(null).valid, false);
+  const metadataOnly = validMetadata({
+    lifecycleState: "pending_deletion", payloadMode: "metadata_only", revision: "rev:8",
+    legalHold: { active: false }
+  });
+  assert.equal(validateEvidenceLifecycleTransition({
+    manifest, resourceType: "evidence", from: "pending_deletion", to: "deleted_tombstone",
+    evidence: metadataOnly, expectedEvidenceRevision: "rev:8"
+  }).valid, true);
+});
+
+test("every purge request is non-executable under a hold and cannot run cleanup side effects", () => {
+  assert.equal(validateLifecycleManifest(manifest).valid, true);
+  for (const [resourceType, machine, target] of [
+    ["evidence", manifest.evidence, "pending_deletion"],
+    ["payload", manifest.payload, "purge_pending"]
+  ]) {
+    for (const edge of machine.transitions.filter(item => item.to === target)) {
+      assert.ok(edge.preconditions.includes("deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"));
+      assert.deepEqual(edge.sideEffects, ["deny_payload_release", "enqueue_non_executable_purge_request_only_no_key_or_ciphertext_deletion"]);
+    }
+  }
+  const held = validMetadata({
+    payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending_deletion",
+    legalHold: { active: true, policyRef: "policy:hold", placedAt: now, placedBy: "principal:legal" },
+    revision: "rev:9"
+  });
+  const queueEdge = manifest.payload.transitions.find(item => item.from === "available" && item.to === "purge_pending");
+  const queued = validateEvidenceLifecycleTransition({
+    manifest, resourceType: "payload", from: "available", to: "purge_pending",
+    evidence: held, payload: validPayload({ payloadState: "available" }),
+    expectedEvidenceRevision: "rev:9"
+  });
+  assert.equal(queued.valid, true, JSON.stringify(queued.errors));
+  const invalid = structuredClone(manifest);
+  const badEdge = invalid.payload.transitions.find(item => item.from === "restricted" && item.to === "purge_pending");
+  badEdge.preconditions = badEdge.preconditions.filter(item => item !== "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work");
+  badEdge.sideEffects = ["deny_payload_release", "reconcile_replicas_backups_and_keys"];
+  assert.equal(validateLifecycleManifest(invalid).valid, false);
+  const invalidRequest = validateEvidenceLifecycleTransition({
+    manifest: invalid, resourceType: "payload", from: "available", to: "purge_pending",
+    evidence: held, payload: validPayload({ payloadState: "available" }), expectedEvidenceRevision: "rev:9"
+  });
+  assert.equal(invalidRequest.valid, false);
 });
