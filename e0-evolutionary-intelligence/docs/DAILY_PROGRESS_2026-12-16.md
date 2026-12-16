@@ -122,3 +122,14 @@ PR #265 remains draft and unmerged. No changes to `main`, no automatic merge, no
   - Nominal: task-conditioned 0.21188; shrunk 0.21275; pooled 0.24137.
   - Shifted: task-conditioned 0.22901; shrunk 0.22962; pooled 0.25522.
 - These close task-conditioned/shrunk results and poorer pooled results are descriptive synthetic benchmark findings only. They do not establish external validity or justify estimator/strategy promotion. No model selection or strategy change was made.
+
+
+
+## On-demand continuation — paired-seed uncertainty analysis
+
+- Added a deterministic paired-seed percentile bootstrap (10,000 resamples) for three predeclared estimator contrasts in each synthetic regime: task-conditioned minus pooled, shrunk minus pooled, and task-conditioned minus shrunk Brier score.
+- Resampling is paired at the seed level: each bootstrap draw samples a seed's complete set of estimator results together, preserving within-seed pairing rather than treating the three estimators as independent.
+- Reports the mean paired difference and 95% percentile interval. Negative differences favour the first estimator named in the contrast because lower Brier score is better.
+- Added deterministic and validation tests for the bootstrap routine and benchmark integration.
+- The interval describes variation across this synthetic seed generator only. It does not account for uncertainty about the stipulated data-generating probabilities, model misspecification, or real-world task distributions. With only 12 seeds, intervals are exploratory; they are not a promotion gate.
+- No estimator or strategy is selected or promoted. The next step is to inspect the actual intervals and decide whether a separately preregistered strategy experiment is justified.
