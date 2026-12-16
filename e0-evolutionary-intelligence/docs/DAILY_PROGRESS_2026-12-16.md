@@ -29,8 +29,9 @@ Independent-from-scratch Python prototype in `e0-evolutionary-intelligence/`, is
 
 ### Current increment
 - Implementation and regression tests committed to the feature branch.
-- CI result for the current head: pending at report authoring time. Do not treat the new comparison as validated until the E0 workflow completes successfully.
-- Expected suite size: 20 tests (18 previous tests plus 2 new comparison tests).
+- E0 validation run #50 completed successfully on Python 3.12: **20 tests passed**; deterministic demonstration and evidence-artifact steps succeeded.
+- Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49875129477
+- The two new tests validate that task-conditioned estimates outperform a pooled baseline on contrasting synthetic task families and that warm-up/empty-holdout behaviour is explicit.
 
 ## What is measured
 - Pre-action forecast probability for the synthetic fact-lookup task family.
@@ -48,7 +49,7 @@ Implemented; prior features validated:
 - Pre-action forecasting updated from prior outcomes in one task family.
 - Separate task-conditioned calibration/competence reporting.
 
-Implemented in this increment; CI validation pending:
+Implemented and validated in this increment:
 - Chronological held-out comparison of task-conditioned and pooled estimators across multiple task contexts.
 
 Not yet demonstrated:
