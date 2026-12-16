@@ -1,3 +1,5 @@
+import pytest
+
 from e0_foundation.agent import EvolutionaryAgent, ToyKnowledgeEnvironment
 from e0_foundation.core import DriveModel, InternalState
 from e0_foundation.memory import ExperienceMemory
@@ -120,11 +122,11 @@ def test_metacognitive_monitor_scores_prediction_calibration(tmp_path):
     result = monitor.evaluate()
     assert result.trials == 4
     assert result.successes == 2
-    assert result.mean_predicted_success == 0.75
-    assert result.observed_success_rate == 0.5
-    assert result.brier_score == 0.225
-    assert result.absolute_calibration_gap == 0.25
-    assert result.beta_posterior_mean == 0.5
+    assert result.mean_predicted_success == pytest.approx(0.75)
+    assert result.observed_success_rate == pytest.approx(0.5)
+    assert result.brier_score == pytest.approx(0.225)
+    assert result.absolute_calibration_gap == pytest.approx(0.25)
+    assert result.beta_posterior_mean == pytest.approx(0.5)
     assert 0.0 <= result.wilson_95_lower < 0.5 < result.wilson_95_upper <= 1.0
 
 
@@ -150,7 +152,7 @@ def test_prediction_trials_persist_across_memory_restart(tmp_path):
     result = restarted.evaluate()
     assert result.trials == 1
     assert result.observed_success_rate == 0.0
-    assert result.mean_predicted_success == 0.4
+    assert result.mean_predicted_success == pytest.approx(0.4)
 
 
 def test_invalid_prediction_probability_is_rejected(tmp_path):
