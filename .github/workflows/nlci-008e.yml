@@ -48,7 +48,9 @@ jobs:
         run: npm install --prefix e0041p --no-audit --no-fund
       - name: Run complete E004.1P persistence test suite
         run: npm test --prefix e0041p
-      - name: Test NLCI-008 observation and knowledge contracts
+      - name: Install pinned JSON Schema validator used by NLCI-008 contracts
+        run: npm install --no-save --no-package-lock --prefix nlci/008 ajv@8.17.1 ajv-formats@3.0.1
+      - name: Test NLCI-008 observation, knowledge and evidence contracts
         run: node --test nlci/008/test/*.test.mjs
       - name: Run existing NLCI-001 through NLCI-006 regression unchanged
         run: node --test nlci/001/test/*.test.mjs nlci/002/test/*.test.mjs nlci/003/test/*.test.mjs nlci/004/test/*.test.mjs nlci/005/test/*.test.mjs nlci/006/test/*.test.mjs

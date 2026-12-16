@@ -1,0 +1,36 @@
+name: NLCI-008F Evidence Contract Validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "nlci/008/**"
+      - ".github/workflows/nlci-008f.yml"
+  push:
+    branches:
+      - "nlci-008f-evidence-service-design"
+    paths:
+      - "nlci/008/**"
+      - ".github/workflows/nlci-008f.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  evidence-contract-validation:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install pinned JSON Schema validator
+        run: npm install --no-save --no-package-lock --prefix nlci/008 ajv@8.17.1 ajv-formats@3.0.1
+      - name: Validate lifecycle, metadata, payload, transition and API schemas
+        run: node --test nlci/008/test/evidence-contract-validation.test.mjs
+      - name: Run existing NLCI-001 through NLCI-006 regression unchanged
+        run: node --test nlci/001/test/*.test.mjs nlci/002/test/*.test.mjs nlci/003/test/*.test.mjs nlci/004/test/*.test.mjs nlci/005/test/*.test.mjs nlci/006/test/*.test.mjs

@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brain-os.example/schemas/evidence-api-1.0.schema.json",
+  "title": "BRAIN-OS evidence service API result contracts 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractVersion",
+    "recordType"
+  ],
+  "properties": {
+    "contractVersion": {
+      "const": "1.0"
+    },
+    "recordType": {
+      "const": "evidence_api_contract"
+    }
+  },
+  "$defs": {
+    "errorCode": {
+      "enum": [
+        "not_found",
+        "invalid_contract",
+        "unsupported_version",
+        "invalid_cursor",
+        "stale_snapshot",
+        "unavailable",
+        "integrity_failure",
+        "idempotency_conflict",
+        "size_limit_exceeded",
+        "retention_blocked",
+        "access_denied"
+      ]
+    },
+    "metadataErrorCode": {
+      "enum": [
+        "not_found",
+        "invalid_contract",
+        "unsupported_version",
+        "invalid_cursor",
+        "stale_snapshot",
+        "unavailable",
+        "idempotency_conflict",
+        "size_limit_exceeded",
+        "retention_blocked",
+        "access_denied"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "retryable",
+        "correlationId"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/errorCode"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "correlationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "metadataError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "retryable",
+        "correlationId"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/metadataErrorCode"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "correlationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "evidenceMetadata": {
+      "$ref": "https://brain-os.example/schemas/evidence-metadata-1.0.schema.json"
+    },
+    "ok": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "data"
+      ],
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "data": {}
+      }
+    },
+    "failed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "error"
+      ],
+      "properties": {
+        "status": {
+          "const": "error"
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      }
+    },
+    "metadataFailed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "error"
+      ],
+      "properties": {
+        "status": {
+          "const": "error"
+        },
+        "error": {
+          "$ref": "#/$defs/metadataError"
+        }
+      }
+    },
+    "getEvidenceResponse": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/evidenceMetadata"
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/metadataFailed"
+        }
+      ]
+    },
+    "listEvidenceResponse": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "records",
+                "nextCursor",
+                "snapshotRevision"
+              ],
+              "properties": {
+                "records": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/evidenceMetadata"
+                  }
+                },
+                "nextCursor": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/$defs/cursor"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "snapshotRevision": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/metadataFailed"
+        }
+      ]
+    },
+    "getEvidenceRevisionResponse": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "revision"
+              ],
+              "properties": {
+                "revision": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/metadataFailed"
+        }
+      ]
+    },
+    "privilegedResponse": {
+      "$ref": "#/$defs/failed"
+    },
+    "cursor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "description": "Opaque authenticated reference to a server-side snapshot manifest; not an authorization token."
+    },
+    "listEvidenceForTargetRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetRef"
+      ],
+      "properties": {
+        "targetRef": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "targetType",
+            "targetId"
+          ],
+          "properties": {
+            "targetType": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "cursor": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
