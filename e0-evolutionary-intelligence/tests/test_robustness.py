@@ -67,7 +67,10 @@ def test_robustness_matrix_covers_curve_noise_and_shift_scenarios():
             low, high = contrast["bootstrap_95_percentile_interval"]
             assert low <= contrast["mean_difference"] <= high
         assert scenario["promotion_decision"] == "not_evaluated; robustness stress test only"
-        assert set(scenario["utility_efficiency_contrasts"]) == {\n            "information_gain_minus_random", "information_gain_minus_round_robin",\n            "utility_information_gain_minus_random", "utility_information_gain_minus_round_robin",\n        }
+        assert set(scenario["utility_efficiency_contrasts"]) == {
+            "information_gain_minus_random", "information_gain_minus_round_robin",
+            "utility_information_gain_minus_random", "utility_information_gain_minus_round_robin",
+        }
     assert result["promotion_decision"].startswith("not_evaluated")
 
 
