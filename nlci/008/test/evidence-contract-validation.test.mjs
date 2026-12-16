@@ -417,8 +417,8 @@ test("every purge request is non-executable under a hold and cannot run cleanup 
   const queueEdge = manifest.payload.transitions.find(item => item.from === "available" && item.to === "purge_pending");
   const queued = validateEvidenceLifecycleTransition({
     manifest, resourceType: "payload", from: "available", to: "purge_pending",
-    evidence: held, payload: validPayload({ payloadState: "available" }),
-    expectedEvidenceRevision: "rev:9"
+    evidence: { ...held, lifecycleState: "active" }, payload: validPayload({ payloadState: "available" }),
+    expectedEvidenceRevision: "rev:9", expectedPayloadRevision: "payload-rev:1"
   });
   assert.equal(queued.valid, true, JSON.stringify(queued.errors));
   const invalid = structuredClone(manifest);
@@ -431,4 +431,26 @@ test("every purge request is non-executable under a hold and cannot run cleanup 
     evidence: held, payload: validPayload({ payloadState: "available" }), expectedEvidenceRevision: "rev:9"
   });
   assert.equal(invalidRequest.valid, false);
+});
+
+
+test("payload purge completion also rejects cross-record, cross-owner and stale payload snapshots", () => {
+  const evidence = validMetadata({
+    payloadMode: "required", payloadRef: "payload:001", lifecycleState: "pending_deletion",
+    revision: "rev:10", legalHold: { active: false }
+  });
+  const base = validPayload({ payloadState: "crypto_erased", payloadRevision: "payload-rev:10" });
+  const run = (payload, overrides = {}) => validateEvidenceLifecycleTransition({
+    manifest, resourceType: "payload", from: "crypto_erased", to: "purged",
+    evidence, payload, expectedEvidenceRevision: "rev:10",
+    expectedPayloadRevision: "payload-rev:10", ...overrides
+  });
+  assert.equal(run(base).valid, true);
+  for (const [field, value] of [
+    ["evidenceId", "evidence:other"],
+    ["ownerScopeId", "owner:other"],
+    ["payloadId", "payload:other"]
+  ]) assert.equal(run({ ...base, [field]: value }).valid, false, field + " mismatch must fail purge completion");
+  assert.equal(run(base, { expectedPayloadRevision: "payload-rev:9" }).valid, false);
+  assert.equal(run(base, { expectedEvidenceRevision: "rev:9" }).valid, false);
 });
