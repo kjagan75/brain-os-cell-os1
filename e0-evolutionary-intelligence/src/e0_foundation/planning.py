@@ -36,6 +36,43 @@ DEFAULT_LEARNING_TASKS = (
 )
 
 
+
+def _digamma(value: float) -> float:
+    """Digamma approximation for positive values using recurrence and asymptotics."""
+    if value <= 0.0:
+        raise ValueError("digamma input must be positive")
+    result = 0.0
+    while value < 8.0:
+        result -= 1.0 / value
+        value += 1.0
+    inverse = 1.0 / value
+    inverse2 = inverse * inverse
+    return result + math.log(value) - 0.5 * inverse - inverse2 * (
+        1.0 / 12.0 - inverse2 * (1.0 / 120.0 - inverse2 / 252.0)
+    )
+
+
+def _beta_bernoulli_information_gain(successes: int, failures: int) -> float:
+    """Mutual information between a Beta-distributed success rate and one Bernoulli result."""
+    if successes < 0 or failures < 0:
+        raise ValueError("successes and failures must be non-negative")
+    alpha = successes + 1.0
+    beta = failures + 1.0
+    total = alpha + beta
+    mean = alpha / total
+
+    def binary_entropy(probability: float) -> float:
+        if probability <= 0.0 or probability >= 1.0:
+            return 0.0
+        return -probability * math.log(probability) - (1.0 - probability) * math.log(1.0 - probability)
+
+    expected_conditional_entropy = -(
+        mean * (_digamma(alpha + 1.0) - _digamma(total + 1.0))
+        + (1.0 - mean) * (_digamma(beta + 1.0) - _digamma(total + 1.0))
+    )
+    return max(0.0, binary_entropy(mean) - expected_conditional_entropy)
+
+
 def _success_probability(task: LearningTask, practice_count: int) -> float:
     return min(task.ceiling, task.initial_success + task.learning_rate * math.sqrt(practice_count))
 
@@ -49,7 +86,7 @@ def run_task_selection_episode(
     """Train with one policy, then freeze selection and evaluate each task separately."""
     if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
         raise ValueError("seed must be a non-negative integer")
-    if policy not in {"random", "round_robin", "learning_progress", "posterior_progress"}:
+    if policy not in {"random", "round_robin", "learning_progress", "posterior_progress", "information_gain"}:
         raise ValueError("unknown task-selection policy")
     if training_steps < 1 or held_out_trials_per_task < 1 or warmup_per_task < 2:
         raise ValueError("training/held-out counts must be positive and warmup must be >= 2")
@@ -82,6 +119,12 @@ def run_task_selection_episode(
                 scores = {}
                 for task in tasks:
                     outcomes = histories[task.name]
+                    if policy == "information_gain":
+                        successes = sum(outcomes)
+                        scores[task.name] = _beta_bernoulli_information_gain(
+                            successes, len(outcomes) - successes
+                        )
+                        continue
                     recent = outcomes[-warmup_per_task:] if len(outcomes) >= 2 * warmup_per_task else []
                     previous = outcomes[-2 * warmup_per_task:-warmup_per_task] if recent else []
                     if recent:
@@ -270,7 +313,7 @@ def run_task_selection_robustness(seed_count: int = 32, training_steps: int = 72
             "feedback_noise": 0.05, "evaluation_shift": 0.08,
         },
     }
-    policies = ("random", "round_robin", "learning_progress", "posterior_progress")
+    policies = ("random", "round_robin", "learning_progress", "posterior_progress", "information_gain")
     report: dict[str, object] = {}
     for scenario_index, (scenario_name, config) in enumerate(scenarios.items()):
         scenario_runs: dict[str, list[dict[str, object]]] = {}
@@ -298,7 +341,7 @@ def run_task_selection_robustness(seed_count: int = 32, training_steps: int = 72
             for policy, runs in scenario_runs.items()
         }
         contrasts = {}
-        for candidate_index, candidate in enumerate(("learning_progress", "posterior_progress")):
+        for candidate_index, candidate in enumerate(("learning_progress", "posterior_progress", "information_gain")):
             for baseline_index, baseline in enumerate(("random", "round_robin")):
                 paired = [
                     float(adaptive["held_out_success_rate"]) - float(control["held_out_success_rate"])
