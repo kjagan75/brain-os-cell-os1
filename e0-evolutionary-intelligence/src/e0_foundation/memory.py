@@ -1,4 +1,4 @@
-"""Small append-only SQLite experience store."""
+"""SQLite memory for append-only experiences, learned facts, and durable agent state."""
 
 from __future__ import annotations
 
@@ -32,6 +32,27 @@ class ExperienceMemory:
                     metadata_json TEXT NOT NULL DEFAULT '{}'
                 )
             """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS learned_facts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    concept TEXT NOT NULL,
+                    value TEXT NOT NULL,
+                    evidence_source TEXT NOT NULL,
+                    confidence REAL NOT NULL CHECK(confidence >= 0 AND confidence <= 1),
+                    learned_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+                )
+            """)
+            db.execute("""
+                CREATE INDEX IF NOT EXISTS idx_learned_facts_concept
+                ON learned_facts(concept, id DESC)
+            """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS agent_state (
+                    state_key TEXT PRIMARY KEY,
+                    state_json TEXT NOT NULL,
+                    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+                )
+            """)
 
     def remember(
         self,
@@ -56,6 +77,60 @@ class ExperienceMemory:
                  json.dumps(metadata or {}, sort_keys=True)),
             )
             return int(cursor.lastrowid)
+
+    def remember_fact(
+        self, *, concept: str, value: str, evidence_source: str, confidence: float
+    ) -> int:
+        if not all(item.strip() for item in (concept, value, evidence_source)):
+            raise ValueError("concept, value, and evidence_source are required")
+        if not 0.0 <= confidence <= 1.0:
+            raise ValueError("confidence must be between 0 and 1")
+        with self._connect() as db:
+            cursor = db.execute(
+                """INSERT INTO learned_facts(concept, value, evidence_source, confidence)
+                   VALUES (?, ?, ?, ?)""",
+                (concept, value, evidence_source, confidence),
+            )
+            return int(cursor.lastrowid)
+
+    def learned_fact(self, concept: str, minimum_confidence: float = 0.8) -> dict[str, Any] | None:
+        if not 0.0 <= minimum_confidence <= 1.0:
+            raise ValueError("minimum_confidence must be between 0 and 1")
+        with self._connect() as db:
+            row = db.execute(
+                """SELECT * FROM learned_facts
+                   WHERE concept = ? AND confidence >= ?
+                   ORDER BY id DESC LIMIT 1""",
+                (concept, minimum_confidence),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def learned_concepts(self, minimum_confidence: float = 0.8) -> list[str]:
+        with self._connect() as db:
+            rows = db.execute(
+                """SELECT concept, MAX(id) AS latest_id FROM learned_facts
+                   WHERE confidence >= ? GROUP BY concept ORDER BY latest_id""",
+                (minimum_confidence,),
+            ).fetchall()
+        return [str(row["concept"]) for row in rows]
+
+    def save_state(self, state: dict[str, Any]) -> None:
+        with self._connect() as db:
+            db.execute(
+                """INSERT INTO agent_state(state_key, state_json)
+                   VALUES ('current', ?)
+                   ON CONFLICT(state_key) DO UPDATE SET
+                     state_json = excluded.state_json,
+                     updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')""",
+                (json.dumps(state, sort_keys=True),),
+            )
+
+    def load_state(self) -> dict[str, Any] | None:
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT state_json FROM agent_state WHERE state_key = 'current'"
+            ).fetchone()
+        return json.loads(row["state_json"]) if row else None
 
     def recent(self, limit: int = 20) -> list[dict[str, Any]]:
         if limit < 1:
