@@ -20,6 +20,15 @@ Independent-from-scratch Python prototype in `e0-evolutionary-intelligence/`, is
 - Added deterministic synthetic tests with two contrasting task families (one consistently successful, one consistently unsuccessful) plus warm-up/empty-holdout and invalid-parameter checks.
 - This is offline evaluation only. The autonomous fact-learning loop remains one synthetic task family; no strategy is changed based on these results.
 
+## Today's on-demand build — separated multi-family benchmark
+
+- Added `ControlledTaskEnvironment` with three deterministic synthetic families (symbol recall, relational inference and compositional planning), each with an explicit difficulty score and distinct training/held-out outcome sequences.
+- Added a strict held-out evaluator. It computes task-conditioned and pooled Beta(1,1) forecasts from training outcomes only, freezes those forecasts, and only then scores the held-out outcomes. Held-out labels cannot leak into forecasts.
+- Added per-family training counts, difficulty, fixed forecasts and Brier scores, plus aggregate held-out Brier comparison.
+- Integrated the benchmark into the normal CLI JSON output so a user run exposes the evidence.
+- Added regression tests for family/data validation, held-out leakage resistance, comparison against the pooled baseline, and CLI integration.
+- This remains a deterministic offline benchmark; the autonomous agent has not yet been shown to perform live reasoning across these three task families.
+
 ## Validation evidence
 
 ### Previous integrated forecasting increment
@@ -33,11 +42,17 @@ Independent-from-scratch Python prototype in `e0-evolutionary-intelligence/`, is
 - Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49875129477
 - The two new tests validate that task-conditioned estimates outperform a pooled baseline on contrasting synthetic task families and that warm-up/empty-holdout behaviour is explicit.
 
+### Current on-demand increment
+- Code and tests are committed to the E0 feature branch.
+- CI for the new increment has been triggered by the PR update; its result is pending at report authoring time. Do not treat the new benchmark as validated until the workflow completes successfully.
+- Expected suite size: 24 tests (20 previously validated plus 4 new benchmark/CLI tests).
+
 ## What is measured
 - Pre-action forecast probability for the synthetic fact-lookup task family.
 - Observed success/failure after the environment query.
 - Brier score, aggregate calibration gap, Beta posterior mean and Wilson interval.
 - A rolling-origin held-out comparison between task-conditioned and pooled Beta estimators across distinct recorded task contexts.
+- A separate fixed-forecast comparison on 24 training and 12 held-out synthetic trials across three task families; both forecasts are frozen using training data only.
 - Persistence of forecasts and outcomes across restarts.
 
 The comparison uses small synthetic deterministic histories. It is not evidence of robust calibration on real-world tasks, and the small sample size does not justify strategy promotion.
@@ -49,8 +64,12 @@ Implemented; prior features validated:
 - Pre-action forecasting updated from prior outcomes in one task family.
 - Separate task-conditioned calibration/competence reporting.
 
-Implemented and validated in this increment:
-- Chronological held-out comparison of task-conditioned and pooled estimators across multiple task contexts.
+Implemented and validated in the previous increment:
+- Chronological held-out comparison of task-conditioned and pooled estimators across multiple recorded task contexts.
+
+Implemented in this increment; CI validation pending:
+- Controlled three-family benchmark with explicit difficulty and strict separated held-out evaluation.
+- CLI exposure of multi-family benchmark metrics.
 
 Not yet demonstrated:
 - A live agent operating across multiple task families.
@@ -60,7 +79,7 @@ Not yet demonstrated:
 - Causal/world-model reasoning, open-ended exploration, transfer to unfamiliar environments, or AGI.
 
 ## Next engineering objective
-Build a controlled multi-family task environment with explicit task difficulty and repeated trials. Keep training and held-out trajectories separated; compare the current task-conditioned estimator with pooled and appropriately regularised alternatives. Do not let the estimates influence strategy selection until held-out evidence is adequate across every task family.
+After validating this benchmark, expand the trial generator to multiple independent deterministic seeds and difficulty regimes, then compare task-conditioned, pooled and hierarchical/shrunk estimators on held-out families. Do not let estimates influence strategy selection until held-out evidence is adequate across every task family.
 
 Research rationale: `docs/RESEARCH_BASIS.md`.
 
