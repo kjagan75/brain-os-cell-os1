@@ -24,7 +24,7 @@ def test_agent_learns_and_persists_experience(tmp_path):
     result = agent.learn_one_gap(ToyKnowledgeEnvironment(), "water_freezes_at")
 
     assert result.outcome == "learned:0_C"
-    assert result.knowledge_coverage_after > result.knowledge_coverage_before
+    assert result.knowledge_coverage_after == 1 / 3
     assert memory.count() == 1
     record = memory.recent()[0]
     assert record["evidence_source"] == "synthetic_environment"
@@ -72,13 +72,27 @@ def test_learning_and_internal_state_survive_agent_restart(tmp_path):
 
 
 def test_completed_environment_does_not_repeat_learning(tmp_path):
-    memory = ExperienceMemory(tmp_path / "memory.sqlite3")
+    database = tmp_path / "memory.sqlite3"
+    memory = ExperienceMemory(database)
     agent = EvolutionaryAgent(memory)
     environment = ToyKnowledgeEnvironment()
     agent.run_autonomous_cycle(environment)
 
-    restarted = EvolutionaryAgent(ExperienceMemory(tmp_path / "memory.sqlite3"))
+    restarted = EvolutionaryAgent(ExperienceMemory(database))
     assert restarted.run_autonomous_cycle(environment) == []
+
+
+def test_inventory_coverage_is_not_hard_coded_to_one_environment_size(tmp_path):
+    class TwoFactEnvironment:
+        def available_questions(self):
+            return ("first", "second")
+
+        def answer(self, question):
+            return {"first": "a", "second": "b"}.get(question)
+
+    agent = EvolutionaryAgent(ExperienceMemory(tmp_path / "two.sqlite3"))
+    result = agent.learn_one_gap(TwoFactEnvironment(), "first")
+    assert result.knowledge_coverage_after == 0.5
 
 
 def test_invalid_fact_confidence_is_rejected(tmp_path):
