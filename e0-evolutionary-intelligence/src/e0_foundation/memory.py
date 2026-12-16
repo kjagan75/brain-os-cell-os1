@@ -1,4 +1,4 @@
-"""SQLite memory for append-only experiences, learned facts, and durable agent state."""
+"""SQLite memory for append-only experiences, learned facts, predictions, and agent state."""
 
 from __future__ import annotations
 
@@ -53,6 +53,21 @@ class ExperienceMemory:
                     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
                 )
             """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS prediction_trials (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    observed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+                    context TEXT NOT NULL,
+                    predicted_success_probability REAL NOT NULL
+                        CHECK(predicted_success_probability >= 0
+                              AND predicted_success_probability <= 1),
+                    success INTEGER NOT NULL CHECK(success IN (0, 1))
+                )
+            """)
+            db.execute("""
+                CREATE INDEX IF NOT EXISTS idx_prediction_trials_context
+                ON prediction_trials(context, id)
+            """)
 
     def remember(
         self,
@@ -106,6 +121,8 @@ class ExperienceMemory:
         return dict(row) if row else None
 
     def learned_concepts(self, minimum_confidence: float = 0.8) -> list[str]:
+        if not 0.0 <= minimum_confidence <= 1.0:
+            raise ValueError("minimum_confidence must be between 0 and 1")
         with self._connect() as db:
             rows = db.execute(
                 """SELECT concept, MAX(id) AS latest_id FROM learned_facts
@@ -113,6 +130,37 @@ class ExperienceMemory:
                 (minimum_confidence,),
             ).fetchall()
         return [str(row["concept"]) for row in rows]
+
+    def remember_prediction(
+        self, *, context: str, predicted_success_probability: float, success: bool
+    ) -> int:
+        if not context.strip():
+            raise ValueError("context is required")
+        if not 0.0 <= predicted_success_probability <= 1.0:
+            raise ValueError("predicted_success_probability must be between 0 and 1")
+        if not isinstance(success, bool):
+            raise TypeError("success must be a bool")
+        with self._connect() as db:
+            cursor = db.execute(
+                """INSERT INTO prediction_trials
+                   (context, predicted_success_probability, success)
+                   VALUES (?, ?, ?)""",
+                (context, predicted_success_probability, int(success)),
+            )
+            return int(cursor.lastrowid)
+
+    def prediction_trials(self, context: str | None = None) -> list[dict[str, Any]]:
+        with self._connect() as db:
+            if context is None:
+                rows = db.execute(
+                    "SELECT * FROM prediction_trials ORDER BY id"
+                ).fetchall()
+            else:
+                rows = db.execute(
+                    "SELECT * FROM prediction_trials WHERE context = ? ORDER BY id",
+                    (context,),
+                ).fetchall()
+        return [dict(row) for row in rows]
 
     def save_state(self, state: dict[str, Any]) -> None:
         with self._connect() as db:
