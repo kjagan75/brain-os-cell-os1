@@ -44,8 +44,9 @@ Independent-from-scratch Python prototype in `e0-evolutionary-intelligence/`, is
 
 ### Current on-demand increment
 - Code and tests are committed to the E0 feature branch.
-- CI for the new increment has been triggered by the PR update; its result is pending at report authoring time. Do not treat the new benchmark as validated until the workflow completes successfully.
-- Expected suite size: 24 tests (20 previously validated plus 4 new benchmark/CLI tests).
+- E0 validation run #64 completed successfully on the latest feature-branch head: **24 tests passed**; deterministic demonstration, evidence summary and artifact upload all succeeded.
+- Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49881945104
+- Earlier code-specific run #60 also passed the same 24-test suite. The latest run additionally validates the final documentation commit.
 
 ## What is measured
 - Pre-action forecast probability for the synthetic fact-lookup task family.
@@ -67,7 +68,7 @@ Implemented; prior features validated:
 Implemented and validated in the previous increment:
 - Chronological held-out comparison of task-conditioned and pooled estimators across multiple recorded task contexts.
 
-Implemented in this increment; CI validation pending:
+Implemented and validated in this increment:
 - Controlled three-family benchmark with explicit difficulty and strict separated held-out evaluation.
 - CLI exposure of multi-family benchmark metrics.
 
