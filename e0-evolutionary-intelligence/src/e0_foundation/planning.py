@@ -49,7 +49,7 @@ def run_task_selection_episode(
     """Train with one policy, then freeze selection and evaluate each task separately."""
     if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
         raise ValueError("seed must be a non-negative integer")
-    if policy not in {"random", "round_robin", "learning_progress"}:
+    if policy not in {"random", "round_robin", "learning_progress", "posterior_progress"}:
         raise ValueError("unknown task-selection policy")
     if training_steps < 1 or held_out_trials_per_task < 1 or warmup_per_task < 2:
         raise ValueError("training/held-out counts must be positive and warmup must be >= 2")
@@ -91,6 +91,21 @@ def run_task_selection_episode(
                     uncertainty_bonus = exploration_weight * math.sqrt(
                         math.log(total + 1) / (len(outcomes) + 1)
                     )
+                    if policy == "posterior_progress":
+                        recent_successes = sum(recent) if len(outcomes) >= 2 * warmup_per_task else 0
+                        previous_successes = sum(previous) if len(outcomes) >= 2 * warmup_per_task else 0
+                        recent_n = len(recent) if len(outcomes) >= 2 * warmup_per_task else 0
+                        previous_n = len(previous) if len(outcomes) >= 2 * warmup_per_task else 0
+                        recent_mean = (recent_successes + 1) / (recent_n + 2)
+                        previous_mean = (previous_successes + 1) / (previous_n + 2)
+                        recent_var = (recent_successes + 1) * (recent_n - recent_successes + 1) / (
+                            (recent_n + 2) ** 2 * (recent_n + 3)
+                        )
+                        previous_var = (previous_successes + 1) * (previous_n - previous_successes + 1) / (
+                            (previous_n + 2) ** 2 * (previous_n + 3)
+                        )
+                        progress = recent_mean - previous_mean
+                        uncertainty_bonus = 0.5 * math.sqrt(recent_var + previous_var)
                     scores[task.name] = progress + uncertainty_bonus
                 best = max(scores.values())
                 tied = [name for name, score in scores.items()
@@ -255,7 +270,7 @@ def run_task_selection_robustness(seed_count: int = 32, training_steps: int = 72
             "feedback_noise": 0.05, "evaluation_shift": 0.08,
         },
     }
-    policies = ("random", "round_robin", "learning_progress")
+    policies = ("random", "round_robin", "learning_progress", "posterior_progress")
     report: dict[str, object] = {}
     for scenario_index, (scenario_name, config) in enumerate(scenarios.items()):
         scenario_runs: dict[str, list[dict[str, object]]] = {}
@@ -283,25 +298,28 @@ def run_task_selection_robustness(seed_count: int = 32, training_steps: int = 72
             for policy, runs in scenario_runs.items()
         }
         contrasts = {}
-        for baseline in ("random", "round_robin"):
-            paired = [
-                float(adaptive["held_out_success_rate"]) - float(control["held_out_success_rate"])
-                for adaptive, control in zip(
-                    scenario_runs["learning_progress"], scenario_runs[baseline]
+        for candidate_index, candidate in enumerate(("learning_progress", "posterior_progress")):
+            for baseline_index, baseline in enumerate(("random", "round_robin")):
+                paired = [
+                    float(adaptive["held_out_success_rate"]) - float(control["held_out_success_rate"])
+                    for adaptive, control in zip(
+                        scenario_runs[candidate], scenario_runs[baseline]
+                    )
+                ]
+                rng = random.Random(
+                    20261216 + scenario_index * 100 + candidate_index * 10 + baseline_index
                 )
-            ]
-            rng = random.Random(20261216 + scenario_index * 100 + (0 if baseline == "random" else 1))
-            boot = sorted(
-                sum(rng.choice(paired) for _ in paired) / len(paired)
-                for _ in range(10_000)
-            )
-            contrasts[f"learning_progress_minus_{baseline}"] = {
-                "paired_seed_count": seed_count,
-                "mean_difference": sum(paired) / len(paired),
-                "bootstrap_95_percentile_interval": [
-                    _percentile(boot, 0.025), _percentile(boot, 0.975)
-                ],
-            }
+                boot = sorted(
+                    sum(rng.choice(paired) for _ in paired) / len(paired)
+                    for _ in range(10_000)
+                )
+                contrasts[f"{candidate}_minus_{baseline}"] = {
+                    "paired_seed_count": seed_count,
+                    "mean_difference": sum(paired) / len(paired),
+                    "bootstrap_95_percentile_interval": [
+                        _percentile(boot, 0.025), _percentile(boot, 0.975)
+                    ],
+                }
         report[scenario_name] = {
             "training_steps_per_policy_seed": training_steps,
             "feedback_noise": config["feedback_noise"],
