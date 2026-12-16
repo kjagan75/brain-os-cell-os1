@@ -410,3 +410,41 @@ def test_repeated_seed_benchmark_reports_nominal_and_shifted_without_promotion(t
         assert regime["held_out_trials_per_seed"] == 96
         assert "shrunk_brier_score" in regime["mean_brier_scores"]
         assert regime["promotion_decision"] == "not_evaluated; synthetic benchmark only"
+
+
+
+def test_paired_seed_bootstrap_is_deterministic_and_reports_interval():
+    from e0_foundation.cli import _paired_seed_bootstrap
+
+    differences = [-0.04, -0.02, -0.01, 0.0, 0.01, -0.03]
+    first = _paired_seed_bootstrap(differences, seed=91, resamples=2000)
+    second = _paired_seed_bootstrap(differences, seed=91, resamples=2000)
+    assert first == second
+    assert first["paired_seed_count"] == 6
+    assert first["mean_difference"] == pytest.approx(sum(differences) / len(differences))
+    lower, upper = first["bootstrap_95_percentile_interval"]
+    assert lower <= first["mean_difference"] <= upper
+    assert first["resamples"] == 2000
+    assert "paired_seed_percentile_bootstrap" in first["method"]
+    with pytest.raises(ValueError):
+        _paired_seed_bootstrap([0.1], seed=1)
+    with pytest.raises(ValueError):
+        _paired_seed_bootstrap([0.1, 0.2], seed=1, resamples=10)
+
+
+def test_repeated_seed_benchmark_reports_paired_uncertainty_without_promotion(tmp_path):
+    from e0_foundation.cli import run_repeated_seed_benchmark
+
+    agent = EvolutionaryAgent(ExperienceMemory(tmp_path / "paired-study.sqlite3"))
+    result = run_repeated_seed_benchmark(agent, seed_count=4)
+    for regime in result.values():
+        comparisons = regime["paired_seed_uncertainty"]
+        assert set(comparisons) == {
+            "task_conditioned_minus_pooled",
+            "shrunk_minus_pooled",
+            "task_conditioned_minus_shrunk",
+        }
+        for item in comparisons.values():
+            assert item["paired_seed_count"] == 4
+            assert len(item["bootstrap_95_percentile_interval"]) == 2
+        assert regime["promotion_decision"] == "not_evaluated; synthetic benchmark only"
