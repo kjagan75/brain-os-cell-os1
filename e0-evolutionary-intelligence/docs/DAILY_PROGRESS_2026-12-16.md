@@ -5,7 +5,7 @@ Independent-from-scratch Python prototype in `e0-evolutionary-intelligence/`, is
 
 ## Completed
 - Added durable SQLite storage for learned facts, internal agent state and prediction trials.
-- Added autonomous gap discovery from a finite environment concept inventory; callers no longer need to provide a goal list.
+- Added autonomous gap discovery from a finite environment concept inventory; callers no longer need to provide the goal list.
 - Added bounded multi-step learning cycles and restart/recovery.
 - Replaced hard-coded knowledge-coverage increments with a denominator derived from the environment inventory.
 - Added regression coverage for autonomous discovery, persistence, duplicate avoidance, failed lookups, and variable inventory sizes.
@@ -20,10 +20,12 @@ Independent-from-scratch Python prototype in `e0-evolutionary-intelligence/`, is
 - Test, deterministic demonstration and evidence-artifact steps all passed.
 - Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49865955312
 
-### Current metacognitive increment
-- New module, SQLite prediction-trial schema, and calibration tests have been committed.
-- **Validation is pending** for these newest commits; do not infer success from run #16, which predates this increment.
-- The next report will record the new run result and any fixes.
+### Metacognitive increment
+- Initial validation run #26: 13 tests passed, one failed due to exact floating-point equality in the expected Brier score (computed 0.22499999999999998 vs expected 0.225).
+- This was a test precision issue, not a metric implementation defect. Updated the assertion to use pytest's approximate numeric comparison.
+- Fix committed: `b94ad0933fe58c5401054af2e255b9d118ebdf51`.
+- **The fixed head has not yet produced a completed validation run.** Do not claim the metacognitive increment is green until that run passes.
+- Failed-run evidence: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49866423179
 
 ## What the new monitor measures
 - Brier score: mean squared probability error for binary outcomes.
