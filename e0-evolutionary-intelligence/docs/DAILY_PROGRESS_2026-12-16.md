@@ -133,3 +133,16 @@ PR #265 remains draft and unmerged. No changes to `main`, no automatic merge, no
 - Added deterministic and validation tests for the bootstrap routine and benchmark integration.
 - The interval describes variation across this synthetic seed generator only. It does not account for uncertainty about the stipulated data-generating probabilities, model misspecification, or real-world task distributions. With only 12 seeds, intervals are exploratory; they are not a promotion gate.
 - No estimator or strategy is selected or promoted. The next step is to inspect the actual intervals and decide whether a separately preregistered strategy experiment is justified.
+
+
+
+### Paired-seed uncertainty results and validation
+
+- E0 validation run #76 completed successfully on commit `1bacff3598664374f57c54968773e9cc3631b3a9`: **29 tests passed** on Python 3.12; the deterministic CLI demo and evidence artifact upload also succeeded.
+- Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49900310551
+- Evidence artifact: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49900310551/artifacts/17047181305
+- Paired differences are defined as first estimator's Brier score minus second estimator's score; negative favours the first estimator.
+- Nominal regime (12 paired seeds): task-conditioned minus pooled mean -0.02949, 95% bootstrap interval [-0.03939, -0.01905]; shrunk minus pooled -0.02861, interval [-0.03804, -0.01901]; task-conditioned minus shrunk -0.000876, interval [-0.001815, -0.000042].
+- Shifted regime (12 paired seeds): task-conditioned minus pooled mean -0.02621, interval [-0.03911, -0.01125]; shrunk minus pooled -0.02560, interval [-0.03739, -0.01169]; task-conditioned minus shrunk -0.000609, interval [-0.001638, 0.000462].
+- Interpretation: both family-aware estimators outperform the pooled estimator within this particular synthetic generator; task-conditioned and shrinkage are practically close, with the shifted-regime interval for their difference crossing zero. The nominal interval is very narrow and based on only 12 seeds; do not treat it as robust evidence of general superiority.
+- No estimator is promoted. The evidence supports moving to a preregistered experiment that tests whether task selection / learning-progress predictions improve held-out outcomes, while retaining fixed baselines and strict safety gates. It does not justify turning the estimator directly into a live policy.
