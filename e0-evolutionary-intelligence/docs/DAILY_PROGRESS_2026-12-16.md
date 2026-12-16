@@ -21,10 +21,11 @@ Independent-from-scratch Python prototype in `e0-evolutionary-intelligence/`, is
 - 14 tests passed; deterministic demonstration and evidence-artifact steps all completed successfully.
 - Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49866588660
 
-### Current task-conditioned forecasting increment
-- Agent integration, monitor update and four new regression tests are committed.
-- **Validation is pending** for this newest increment. Do not infer success from run #29, which predates the agent integration.
-- The previous CI failure was a strict floating-point equality assertion; it was corrected with approximate comparison before run #29 passed.
+### Task-conditioned forecasting increment
+- E0 validation run #41 completed successfully on Python 3.12.
+- **18 tests passed**; deterministic demonstration and evidence-artifact upload also succeeded.
+- Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49866946815
+- The test suite verifies that forecasts begin at 0.5 under a Beta(1,1) prior, update after observed successes/failures, remain task-context-specific, and persist across agent restarts.
 
 ## What is now measured
 - Pre-action forecast probability for the synthetic fact-lookup task family.
@@ -35,7 +36,7 @@ Independent-from-scratch Python prototype in `e0-evolutionary-intelligence/`, is
 This is a very small, single-task-family Beta-Bernoulli baseline. It is not a semantic competence model, learning-progress predictor, or general self-awareness mechanism. With few trials its uncertainty remains large.
 
 ## Demonstrated vs not demonstrated
-Implemented:
+Implemented and validated:
 - Autonomous gap discovery in a finite synthetic environment.
 - SQLite persistence of facts, experiences, state and prediction trials.
 - Pre-action forecasting updated from prior outcomes in one task family.
@@ -48,7 +49,7 @@ Not yet demonstrated:
 - Causal/world-model reasoning, open-ended exploration, transfer to unfamiliar environments, or AGI.
 
 ## Next engineering objective
-After current-head validation, introduce multiple controlled task families with different difficulty and outcome patterns. Compare simple Beta-Bernoulli estimates with a task-conditioned model using held-out trials. Only then let measured learning progress influence goal/strategy selection.
+Introduce multiple controlled task families with different difficulty and outcome patterns. Compare simple Beta-Bernoulli estimates with a task-conditioned model using held-out trials. Only then let measured learning progress influence goal/strategy selection.
 
 Research rationale: `docs/RESEARCH_BASIS.md`.
 
