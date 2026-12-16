@@ -4,6 +4,7 @@ from e0_foundation.agent import EvolutionaryAgent, ToyKnowledgeEnvironment
 from e0_foundation.core import DriveModel, InternalState
 from e0_foundation.memory import ExperienceMemory
 from e0_foundation.metacognition import MetacognitiveMonitor
+from e0_foundation.tasks import ControlledTaskEnvironment, TaskFamily
 
 
 def test_drive_model_prioritises_learning_when_knowledge_is_missing():
@@ -263,3 +264,83 @@ def test_task_conditioned_comparison_requires_warmup_and_handles_empty_holdout(t
     assert comparison["pooled_brier_score"] is None
     with pytest.raises(ValueError):
         monitor.compare_task_conditioned_with_pooled(minimum_prior_trials=0)
+
+
+def test_controlled_task_environment_separates_training_and_heldout_families():
+    environment = ControlledTaskEnvironment()
+    training = environment.training_data()
+    held_out = environment.held_out_data()
+
+    assert set(training) == set(held_out)
+    assert set(environment.difficulty_by_family()) == set(training)
+    assert len(training) == 3
+    assert all(training[name] and held_out[name] for name in training)
+    assert environment.difficulty_by_family()["compositional_planning"] > (
+        environment.difficulty_by_family()["symbol_recall"]
+    )
+
+
+def test_separated_holdout_uses_training_only_and_beats_pooled_baseline(tmp_path):
+    environment = ControlledTaskEnvironment()
+    monitor = MetacognitiveMonitor(ExperienceMemory(tmp_path / "separated-holdout.sqlite3"))
+
+    result = monitor.evaluate_separated_holdout(
+        training_by_context=environment.training_data(),
+        held_out_by_context=environment.held_out_data(),
+        difficulty_by_context=environment.difficulty_by_family(),
+    )
+
+    assert result["training_trials"] == 24
+    assert result["held_out_trials"] == 12
+    assert result["task_conditioned_brier_score"] < result["pooled_brier_score"]
+    assert result["task_conditioned_brier_improvement"] > 0
+    assert result["evaluation"].startswith("fixed_forecasts_from_training_only")
+    assert result["per_context"]["symbol_recall"]["difficulty"] == 0.2
+    assert result["per_context"]["relational_inference"]["training_trials"] == 8
+
+    # Changing held-out labels cannot change the forecasts: no test-label leakage.
+    changed_holdout = {
+        name: tuple(not value for value in outcomes)
+        for name, outcomes in environment.held_out_data().items()
+    }
+    changed = monitor.evaluate_separated_holdout(
+        training_by_context=environment.training_data(),
+        held_out_by_context=changed_holdout,
+        difficulty_by_context=environment.difficulty_by_family(),
+    )
+    for name in result["per_context"]:
+        assert changed["per_context"][name]["task_conditioned_forecast"] == (
+            result["per_context"][name]["task_conditioned_forecast"]
+        )
+        assert changed["per_context"][name]["pooled_forecast"] == (
+            result["per_context"][name]["pooled_forecast"]
+        )
+
+
+def test_task_family_and_holdout_validation_fail_closed(tmp_path):
+    with pytest.raises(ValueError):
+        TaskFamily(
+            name="",
+            difficulty=0.2,
+            training_outcomes=(True,),
+            held_out_outcomes=(False,),
+        )
+    with pytest.raises(ValueError):
+        TaskFamily(
+            name="bad",
+            difficulty=1.1,
+            training_outcomes=(True,),
+            held_out_outcomes=(False,),
+        )
+    monitor = MetacognitiveMonitor(ExperienceMemory(tmp_path / "holdout-invalid.sqlite3"))
+    with pytest.raises(ValueError):
+        monitor.evaluate_separated_holdout(
+            training_by_context={"seen": (True,)},
+            held_out_by_context={"unseen": (False,)},
+        )
+    with pytest.raises(ValueError):
+        monitor.evaluate_separated_holdout(
+            training_by_context={"seen": (True,)},
+            held_out_by_context={"seen": (False,)},
+            difficulty_by_context={"seen": 1.5},
+        )
