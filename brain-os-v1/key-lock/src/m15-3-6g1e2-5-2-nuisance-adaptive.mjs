@@ -343,3 +343,95 @@ export function runAdaptiveDirichletAbsorptionAblation(frozenReport){
 }
 
 export function scoreAdaptiveDirichletDiagnosticStream(seq,ctx,variantId='current',onset=null){const variant=ABL02_VARIANTS.find(x=>x.id===variantId);if(!variant)throw Error('unknown ABL-02 variant: '+variantId);return adaptiveDirichletDiagnosticScores(seq,ctx,variant,onset);}
+
+const ABL021_CANDIDATES=Object.freeze([
+ {id:'trajectory-max-q90',q:.90,kind:'max'},
+ {id:'trajectory-max-q95',q:.95,kind:'max'},
+ {id:'trajectory-max-q975',q:.975,kind:'max'},
+ {id:'pooled-observation-q99',q:.99,kind:'observation'},
+ {id:'pooled-observation-q995',q:.995,kind:'observation'},
+ {id:'pooled-observation-q999',q:.999,kind:'observation'}
+]);
+const ABL021_NUISANCE=['clean','autocorrelation','missingness','sensorNoise','classShift','drift'];
+function abl021Describe(values){
+ const s=[...values].sort((a,b)=>a-b);
+ return{count:s.length,min:s[0],q50:quantile(s,.5),q90:quantile(s,.9),q95:quantile(s,.95),q99:quantile(s,.99),max:s[s.length-1],uniqueSupport:[...new Set(s)]};
+}
+function abl021Auc(positive,negative){
+ let wins=0,ties=0;
+ for(const p of positive)for(const n of negative){if(p>n)wins++;else if(p===n)ties++;}
+ return(wins+.5*ties)/(positive.length*negative.length);
+}
+function abl021BootstrapThreshold(clusters,q,seed,pooled=false){
+ const r=rng(seed),values=[];
+ for(let b=0;b<1000;b++){
+  const draw=[];
+  for(let i=0;i<clusters.length;i++)draw.push(...(pooled?clusters[Math.floor(r()*clusters.length)]:[clusters[Math.floor(r()*clusters.length)]]));
+  values.push(quantile(draw,q));
+ }
+ return{lower95:quantile(values,.025),median:quantile(values,.5),upper95:quantile(values,.975),replicates:1000,unit:'resampled calibration seed clusters'};
+}
+export function runScoreCeilingCalibrationIdentifiability(frozenReport){
+ if(frozenReport?.schema!==DESIGN.schema)throw Error('ABL-02.1 requires the frozen 2.5.2F report');
+ if(frozenReport.design?.reservedFinalTestSeedsAccessed!==false)throw Error('reserved final-test seed invariant');
+ if(frozenReport.design?.calibrationSeeds?.join(',')!==DESIGN.calibrationSeeds.join(','))throw Error('calibration seed partition mismatch');
+ if(frozenReport.design?.confirmationSeeds?.join(',')!==DESIGN.confirmationSeeds.join(','))throw Error('confirmation seed partition mismatch');
+ if(frozenReport.design?.blindSeeds?.join(',')!==DESIGN.blindSeeds.join(','))throw Error('blind seed partition mismatch');
+ const calibration=[],thresholdSupport=[],stationary=[],events=[],separation=[],thresholds={};
+ for(const context of DESIGN.contexts){
+  const maxClusters=[],scoreClusters=[];
+  for(const seed of DESIGN.calibrationSeeds){
+   const scores=[];let seedMax=0;
+   for(const nuisance of ABL021_NUISANCE){
+    const stream=scoreObservationStream(sample(seed,context,'stationary',nuisance),'adaptive-dirichlet',context);
+    scores.push(...stream);seedMax=Math.max(seedMax,max(stream));
+   }
+   maxClusters.push(seedMax);scoreClusters.push(scores);
+  }
+  const pooled=scoreClusters.flat();
+  const frozen=frozenReport.calibration.find(x=>x.context===context&&x.method==='adaptive-dirichlet');
+  if(!frozen||Math.abs(frozen.threshold-quantile(maxClusters,.95))>1e-12)throw Error('ABL-02.1 cannot reproduce frozen q95 trajectory-maximum threshold for '+context);
+  const candidates=ABL021_CANDIDATES.map((c,i)=>{
+   const threshold=c.kind==='max'?quantile(maxClusters,c.q):quantile(pooled,c.q);
+   const stability=abl021BootstrapThreshold(c.kind==='max'?maxClusters:scoreClusters,c.q,99101+i,c.kind==='observation');
+   return{id:c.id,quantile:c.q,kind:c.kind,threshold,thresholdStability95:stability,calibrationSeedClusters:128,calibrationObservations:pooled.length};
+  });
+  thresholds[context]=candidates;
+  thresholdSupport.push({context,scoreDistribution:abl021Describe(pooled),trajectoryMaximumDistribution:abl021Describe(maxClusters),scoreCeilingObserved:max(pooled),frozenQ95Threshold:frozen.threshold,candidateThresholds:candidates});
+  calibration.push({context,method:'adaptive-dirichlet',frozenQ95Threshold:frozen.threshold,candidates});
+ }
+ for(const context of DESIGN.contexts)for(const candidate of ABL021_CANDIDATES){
+  const threshold=thresholds[context].find(x=>x.id===candidate.id).threshold;
+  for(const nuisance of ABL021_NUISANCE){
+   const stationaryOutcomes=DESIGN.confirmationSeeds.map(seed=>findAlarms(scoreObservationStream(sample(seed,context,'stationary',nuisance),'adaptive-dirichlet',context),threshold).length?1:0);
+   const falseAlarm=bootstrap(stationaryOutcomes);
+   stationary.push({context,candidate:candidate.id,nuisance,trajectories:64,falseAlarm,gatePass:falseAlarm.upper95<=.05});
+   for(const regime of DESIGN.regimes){
+    const onset=regime==='delayed-state'?DESIGN.delayedOnset:DESIGN.onset,eps=episodes(regime);
+    const outcomes=DESIGN.confirmationSeeds.map(seed=>{
+     const scores=scoreObservationStream(sample(seed,context,regime,nuisance),'adaptive-dirichlet',context),alarms=findAlarms(scores,threshold);
+     const hits=eps.map(([a,b])=>alarms.some(x=>x>=a&&x<b)?1:0),delays=restrictedEpisodeDelays(alarms,eps);
+     return{recall:abl01Mean(hits),delay:abl01Mean(delays),pre:alarms.some(x=>x<onset)?1:0};
+    });
+    const recall=bootstrap(outcomes.map(x=>x.recall)),delay=bootstrap(outcomes.map(x=>x.delay)),pre=preOnsetSummary(outcomes.map(x=>x.pre));
+    const gate={recallPass:recall.lower95>=RECALL_FLOORS[regime],delayPass:delay.upper95<=60,preOnsetPass:pre.upper95<=.05};
+    gate.allPass=gate.recallPass&&gate.delayPass&&gate.preOnsetPass;
+    events.push({context,candidate:candidate.id,nuisance,regime,trajectories:64,recall,restrictedMeanDelay:delay,preOnsetFalseAlarm:pre,gate});
+   }
+  }
+ }
+ for(const context of DESIGN.contexts)for(const nuisance of ABL021_NUISANCE)for(const regime of DESIGN.regimes){
+  const onset=regime==='delayed-state'?DESIGN.delayedOnset:DESIGN.onset,normal=[],pre=[],post=[],postMean=[];
+  for(const seed of DESIGN.confirmationSeeds){
+   const n=scoreObservationStream(sample(seed,context,'stationary',nuisance),'adaptive-dirichlet',context);
+   const e=scoreObservationStream(sample(seed,context,regime,nuisance),'adaptive-dirichlet',context);
+   normal.push(max(n));pre.push(max(e.slice(0,onset)));post.push(max(e.slice(onset)));postMean.push(abl01Mean(e.slice(onset)));
+  }
+  separation.push({context,nuisance,regime,trajectories:64,stationaryMaximum:abl021Describe(normal),eventPreOnsetMaximum:abl021Describe(pre),eventPostOnsetMaximum:abl021Describe(post),eventPostOnsetMean:abl021Describe(postMean),aucPostMaximumVsStationaryMaximum:abl021Auc(post,normal),aucPreMaximumVsStationaryMaximum:abl021Auc(pre,normal)});
+ }
+ const candidateSummary=ABL021_CANDIDATES.map(c=>{
+  const st=stationary.filter(x=>x.candidate===c.id),ev=events.filter(x=>x.candidate===c.id);
+  return{candidate:c.id,stationaryFalseAlarmFailures:st.filter(x=>!x.gatePass).length,stationaryStrata:st.length,recallFailures:ev.filter(x=>!x.gate.recallPass).length,delayFailures:ev.filter(x=>!x.gate.delayPass).length,preOnsetFailures:ev.filter(x=>!x.gate.preOnsetPass).length,eventStrata:ev.length,allStrataPass:st.every(x=>x.gatePass)&&ev.every(x=>x.gate.allPass)};
+ });
+ return{schema:'m15.3.6g1e2-5-6-abl021-v1',milestone:'M15.3.6G.1E.2.5.6',experiment:'score ceiling and calibration identifiability',sourceReportSchema:frozenReport.schema,method:'adaptive-dirichlet',calibrationSeeds:128,confirmationSeeds:64,blindSeedsAccessed:false,reservedFinalTestSeedsAccessed:false,calibrationAndConfirmationDisjoint:true,blindAndOtherPartitionsDisjoint:true,thresholdsChanged:false,scoreFunctionChanged:false,productionDetectorChanged:false,candidateSelectionPerformed:false,promotionAuthorized:false,acceptancePolicy:{stationaryFalseAlarmUpper95Max:.05,preOnsetFalseAlarmUpper95Max:.05,restrictedMeanDelayUpper95Max:60,recallFloors:RECALL_FLOORS,allContextAllStratum:true},candidateDefinitions:ABL021_CANDIDATES,calibration,thresholdSupport,stationary,events,separation,candidateSummary,conclusion:{frozenThresholdReproduced:true,scoreCeilingIdentifiability:'pending-evidence-review',thresholdSelection:'No candidate selected; candidates are predeclared diagnostics only.',causalClaim:'Not established until confirmation evidence is inspected.',detectorPromotionAuthorized:false},limitations:['Synthetic categorical streams only; no real-world claim.','Candidate thresholds are fitted only on 128 calibration seed clusters and frozen before confirmation.','Confirmation data are evaluation only and are not used to select or refit a candidate.','Blind and reserved final-test partitions remain untouched.','Observation-quantile bootstrap retains all nuisance observations within resampled seed clusters.','Bootstrap intervals are marginal, not simultaneous across strata.','No candidate threshold is proposed for production.']};
+}
