@@ -2,6 +2,7 @@ import pytest
 
 from e0_foundation.agent import EvolutionaryAgent, ToyKnowledgeEnvironment
 from e0_foundation.core import DriveModel, InternalState
+from e0_foundation.cli import run_demo
 from e0_foundation.memory import ExperienceMemory
 from e0_foundation.metacognition import MetacognitiveMonitor
 from e0_foundation.tasks import ControlledTaskEnvironment, TaskFamily
@@ -344,3 +345,13 @@ def test_task_family_and_holdout_validation_fail_closed(tmp_path):
             held_out_by_context={"seen": (False,)},
             difficulty_by_context={"seen": 1.5},
         )
+
+
+def test_cli_demo_includes_multi_family_heldout_evidence(tmp_path):
+    result = run_demo(tmp_path / "demo.sqlite3", max_steps=10)
+
+    benchmark = result["task_family_benchmark"]
+    assert benchmark["training_trials"] == 24
+    assert benchmark["held_out_trials"] == 12
+    assert benchmark["task_conditioned_brier_score"] < benchmark["pooled_brier_score"]
+    assert len(benchmark["per_context"]) == 3
