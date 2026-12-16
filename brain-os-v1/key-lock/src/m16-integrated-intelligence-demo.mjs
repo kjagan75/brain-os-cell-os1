@@ -5,6 +5,7 @@ import { makeM13Cases } from './m13-real-environment-learning.mjs';
 import { runM15PlannerExperiment } from './m15-planner-experiment.mjs';
 import { createM15ActionSelector } from './m15-multistep-planner.mjs';
 import { buildM16ReasoningInput } from './m16-integrated-intelligence.mjs';
+import { buildM16WorldModel } from './m16-world-model-demo.mjs';
 
 const root = resolve(process.env.BRAIN_OS_M16_DIR ?? '.');
 mkdirSync(root, { recursive: true });
@@ -17,7 +18,10 @@ const experiment = runM15PlannerExperiment({
   actionSelectorFactory: createM15ActionSelector,
   milestone: 'M16.1 — integrated learning, reasoning and planning prototype'
 });
-const reasoning = runReasoning(buildM16ReasoningInput(experiment.learnedMechanismEvidence));
+const worldModel = buildM16WorldModel(resolve(root, 'm16-treatment.sqlite'), experiment.learnedMechanismEvidence);
+const reasoningInput = buildM16ReasoningInput(experiment.learnedMechanismEvidence);
+reasoningInput.facts.push(...worldModel.facts);
+const reasoning = runReasoning(reasoningInput);
 const report = {
   milestone: 'M16.1 — integrated intelligence prototype',
   pipeline: ['observe', 'learn', 'remember', 'predict', 'reason', 'plan', 'act', 'evaluate'],
@@ -25,6 +29,7 @@ const report = {
     'M13 environment learning', 'M14 exploration', 'M15 predictive planning',
     'RE v1 symbolic inference', 'SQLite persistence'],
   experiment,
+  worldModel,
   reasoning: {
     status: reasoning.status, derivedFacts: reasoning.derivedFacts,
     proofTrace: reasoning.proofTrace, contradictions: reasoning.contradictions,
@@ -35,7 +40,9 @@ const report = {
     identicalSeedsAcrossArms: experiment.design.identicalSeedsAcrossArms,
     validationModelFrozen: experiment.design.validationModelFrozen,
     proofTracePresent: reasoning.proofTrace.length > 0,
-    inferredConclusion: reasoning.derivedFacts.some(fact => fact.predicate === 'planner_requires_replanning')
+    inferredConclusion: reasoning.derivedFacts.some(fact => fact.predicate === 'planner_requires_replanning'),
+    worldModelAssertionsPresent: worldModel.assertions.length > 0 && worldModel.facts.length > 0,
+    worldModelEventPresent: worldModel.events.length === 1
   },
   qualification: 'Controlled simulator-grounded integration experiment. It demonstrates a learned transition feeding explicit symbolic inference and paired held-out planning comparison. It does not establish open-domain reasoning, arbitrary transfer, causal discovery or AGI.'
 };
