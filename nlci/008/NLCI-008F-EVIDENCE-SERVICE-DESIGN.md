@@ -1609,3 +1609,17 @@ Added positive cases for held and unheld coordinated queue operations, pending/s
 ### 31.4 Limits
 
 This is contract-level validation only. It does not prove a running SQLite transaction, audit/outbox atomicity, worker non-execution, release denial at runtime, authorization, race safety, key destruction or physical deletion. PR #246 remains draft/unmerged; no NLCI-008G implementation is authorized.
+
+
+### 31.5 F.15 CI result
+
+The F.15 code, manifest and test commit passed workflow run `49725811072`:
+- Evidence contract validation: Node.js 22, 24 and 26 all passed.
+- NLCI-001..006 unchanged regression: passed in the same F workflow matrix.
+
+Related compatibility workflows on the same corrective revision also passed:
+- NLCI-008E knowledge adapter: Node.js 22, 24 and 26 (run `49725810877`).
+- NLCI-008B shared contracts: Node.js 22, 24 and 26 (run `49725810848`).
+- NLCI-008D observation contract: Node.js 22, 24 and 26 (run `49725811019`).
+
+BRAIN-OS CI run `49725810928` was still executing at the time this record was written. No BRAIN-OS files were changed by F.15. Passing contract CI does not establish runtime transaction atomicity, authorization, worker isolation, release denial, cryptographic deletion or operational security.
