@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .agent import EvolutionaryAgent, ToyKnowledgeEnvironment
 from .memory import ExperienceMemory
+from .tasks import ControlledTaskEnvironment
 
 
 def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) -> dict[str, object]:
@@ -15,10 +16,17 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
     agent = EvolutionaryAgent(memory)
     environment = ToyKnowledgeEnvironment()
     steps = agent.run_autonomous_cycle(environment, max_steps=max_steps)
+    task_environment = ControlledTaskEnvironment()
+    task_benchmark = agent.metacognition.evaluate_separated_holdout(
+        training_by_context=task_environment.training_data(),
+        held_out_by_context=task_environment.held_out_data(),
+        difficulty_by_context=task_environment.difficulty_by_family(),
+    )
     return {
         "prototype": "BRAIN-OS E0",
         "claim_scope": "bounded autonomous gap-discovery demonstration in a synthetic environment",
         "new_learning_steps": [step.__dict__ for step in steps],
+        "task_family_benchmark": task_benchmark,
         "status": agent.status(),
     }
 
