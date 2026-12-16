@@ -41,7 +41,7 @@ Design implication:
 - Strategy selection should use evidence about prior outcomes.
 - The system should measure whether its learning method improved, not merely whether it completed a toy task.
 
-E0 status: autonomous selection from a finite synthetic concept inventory is implemented. Intrinsic capability assessment and adaptive learning-strategy selection are not yet implemented.
+E0 status: autonomous selection from a finite synthetic concept inventory is implemented. A first task-conditioned forecast now uses prior outcomes, but intrinsic capability discovery and adaptive strategy selection are not yet implemented.
 
 ## 4. Predicting learning progress and competence
 
@@ -53,7 +53,7 @@ Design implication:
 - Those estimates should be evaluated against observed outcomes rather than treated as ground truth.
 - Goal selection should eventually consider expected learning progress, task difficulty and uncertainty.
 
-E0 status: the current increment records predicted binary success probabilities and outcomes, then reports calibration metrics. It does not yet predict learning progress or generalize competence across related tasks.
+E0 status: before each synthetic fact lookup, the agent forecasts success from previous outcomes in that task family. The outcome is persisted and used for the next forecast. This is a simple Beta-Bernoulli baseline, not a learned semantic competence model and not a learning-progress predictor.
 
 ## 5. Competence awareness in unfamiliar environments
 
@@ -68,7 +68,7 @@ E0 status: reserved as a design direction; no MUSE implementation is copied.
 
 ## Engineering decision: first calibration monitor
 
-The first monitor stores each predicted probability of success alongside the eventual binary outcome. It reports:
+The monitor stores each predicted probability of success alongside the eventual binary outcome. It reports:
 - Brier score: mean squared probability error, a proper scoring rule for binary outcomes.
 - Absolute calibration gap: difference between mean predicted probability and observed success rate.
 - Beta(1,1) posterior mean: a smoothed descriptive estimate of the overall success rate.
@@ -76,10 +76,12 @@ The first monitor stores each predicted probability of success alongside the eve
 
 These metrics answer different questions. Brier score combines calibration and resolution; the aggregate calibration gap alone can hide overconfidence in some task groups and underconfidence in others. The Wilson interval is a frequentist interval, not a Bayesian credible interval. The Beta posterior mean is not a substitute for task-conditioned calibration.
 
+The agent now uses the posterior mean from prior outcomes in the same task context as its pre-action success forecast. This removes the previous arbitrary fixed competence increment. The task-conditioned estimate is reported separately from the generic internal-state competence field. With only a few synthetic trials, the estimate is highly uncertain and must not drive broad claims.
+
 Engineering guardrails:
-- No competence increase is inferred merely from a self-reported confidence score.
-- Empty evidence produces undefined metrics, not fabricated zeros.
-- Prediction records are append-only and survive restarts.
+- Forecasts are computed before the environment is queried.
+- Outcomes are appended to SQLite and survive process restarts.
+- Empty evidence uses the Beta prior for a forecast but reports evaluation metrics as undefined until an outcome exists.
 - Do not promote strategies from a small aggregate score; later work must use task/regime partitions, repeated trials and held-out evaluation.
 
 ## Engineering sequence
@@ -90,4 +92,4 @@ Engineering guardrails:
 4. Metacognitive planning and strategy selection.
 5. Controlled candidate strategy evolution with held-out evaluation.
 
-The first synthetic environment is deliberately finite and deterministic. It proves only that the code can discover a missing concept from an exposed inventory, query a bounded environment, store evidence, and resume after restart. The new calibration monitor is a separate measurement primitive; it is not yet wired into the autonomous agent's goal policy. None of this proves open-ended curiosity, broad knowledge acquisition, general reasoning, or AGI.
+The first synthetic environment is deliberately finite and deterministic. It proves only that the code can discover a missing concept from an exposed inventory, query a bounded environment, store evidence, and resume after restart. The forecast mechanism is only a single task-family baseline. It does not prove open-ended curiosity, broad knowledge acquisition, general reasoning, or AGI.
