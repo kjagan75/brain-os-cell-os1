@@ -57,7 +57,8 @@
         "preconditions": [
           "authorized_request",
           "mandatory_audit_transaction_commits",
-          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work",
+          "required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox"
         ],
         "sideEffects": [
           "deny_payload_release",
@@ -102,7 +103,8 @@
         "preconditions": [
           "authorized_request",
           "mandatory_audit_transaction_commits",
-          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work",
+          "required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox"
         ],
         "sideEffects": [
           "deny_payload_release",
@@ -133,7 +135,8 @@
         "preconditions": [
           "authorized_request",
           "mandatory_audit_transaction_commits",
-          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work",
+          "required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox"
         ],
         "sideEffects": [
           "deny_payload_release",
@@ -149,7 +152,8 @@
         "preconditions": [
           "authorized_or_system_cleanup",
           "mandatory_audit_transaction_commits",
-          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work",
+          "required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox"
         ],
         "sideEffects": [
           "deny_payload_release",
@@ -257,7 +261,8 @@
         "preconditions": [
           "authorized_cleanup_or_deletion",
           "mandatory_audit_transaction_commits",
-          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work",
+          "required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox"
         ],
         "sideEffects": [
           "deny_payload_release",
@@ -304,7 +309,8 @@
         "preconditions": [
           "authorized_cleanup_or_deletion",
           "mandatory_audit_transaction_commits",
-          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work",
+          "required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox"
         ],
         "sideEffects": [
           "deny_payload_release",
@@ -350,7 +356,8 @@
         "preconditions": [
           "authorized_cleanup_or_deletion",
           "mandatory_audit_transaction_commits",
-          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work",
+          "required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox"
         ],
         "sideEffects": [
           "deny_payload_release",
@@ -366,7 +373,8 @@
         "preconditions": [
           "authorized_deletion_or_retention_expiry",
           "mandatory_audit_transaction_commits",
-          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work",
+          "required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox"
         ],
         "sideEffects": [
           "deny_payload_release",
@@ -382,7 +390,8 @@
         "preconditions": [
           "cleanup_authorized",
           "mandatory_audit_transaction_commits",
-          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work",
+          "required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox"
         ],
         "sideEffects": [
           "deny_payload_release",
@@ -474,7 +483,8 @@
         "preconditions": [
           "authorized_deletion_or_retention_expiry",
           "mandatory_audit_transaction_commits",
-          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work"
+          "deletion_request_is_non_executable_while_legal_hold_active_and_worker_must_recheck_hold_before_destructive_work",
+          "required_evidence_and_payload_queue_transitions_commit_atomically_with_audit_and_outbox"
         ],
         "sideEffects": [
           "deny_payload_release",
@@ -499,7 +509,9 @@
     "restricted_evidence_with_required_payload_requires_payload_restricted_or_purge_state",
     "deletion_requests_may_be_queued_during_active_hold_but_no_destructive_work_may_start",
     "purge_pending_is_non_executable_until_fresh_transactional_hold_recheck_confirms_inactive",
-    "every_transition_into_pending_deletion_or_purge_pending_uses_canonical_non_executable_hold_gate"
+    "every_transition_into_pending_deletion_or_purge_pending_uses_canonical_non_executable_hold_gate",
+    "required_payload_deletion_queueing_is_one_atomic_evidence_and_payload_transition_with_mandatory_audit_and_outbox",
+    "every_queue_transition_denies_payload_release_and_has_only_the_two_canonical_non_executable_queue_side_effects"
   ],
   "manifestVersion": "1.0"
 }
