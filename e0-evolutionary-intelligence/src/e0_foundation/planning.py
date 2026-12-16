@@ -201,6 +201,15 @@ def run_task_selection_benchmark(seed_count: int = 24, training_steps: int = 60)
     }
 
 
+
+def _percentile(sorted_values: list[float], probability: float) -> float:
+    position = (len(sorted_values) - 1) * probability
+    low = int(position)
+    high = min(low + 1, len(sorted_values) - 1)
+    fraction = position - low
+    return sorted_values[low] * (1.0 - fraction) + sorted_values[high] * fraction
+
+
 def run_task_selection_robustness(seed_count: int = 32, training_steps: int = 72) -> dict[str, object]:
     """Predeclared stress matrix for task selection under curve, noise and shift changes."""
     if seed_count < 2:
