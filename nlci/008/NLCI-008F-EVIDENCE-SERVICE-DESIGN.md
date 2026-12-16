@@ -1664,7 +1664,7 @@ Reviewed the F.15 branch artifacts on PR #246:
 
 ### 32.4 Validation and compatibility
 
-F.15 workflow `49725918444` passed on Node.js 22, 24 and 26. The schema/contract test step and unchanged NLCI-001..006 regression passed in all three jobs. Related NLCI-008B, 008D and 008E workflows also passed on the same corrective revision. BRAIN-OS CI run `49725810928` subsequently completed successfully; F.15 made no BRAIN-OS source changes.
+F.15 workflow `49725918444` passed on Node.js 22, 24 and 26. The schema/contract test step and unchanged NLCI-001..006 regression passed in all three jobs. Related NLCI-008B, 008D and 008E workflows also passed on the same corrective revision. BRAIN-OS CI run `49725810928` ended with its two active validation jobs cancelled (the other three checks were skipped); it is not a passing BRAIN-OS CI result. F.15 made no BRAIN-OS source changes.
 
 ### 32.5 Residual implementation boundary — not a design blocker
 
