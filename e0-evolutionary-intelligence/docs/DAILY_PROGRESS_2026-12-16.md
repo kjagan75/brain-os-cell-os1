@@ -146,3 +146,12 @@ PR #265 remains draft and unmerged. No changes to `main`, no automatic merge, no
 - Shifted regime (12 paired seeds): task-conditioned minus pooled mean -0.02621, interval [-0.03911, -0.01125]; shrunk minus pooled -0.02560, interval [-0.03739, -0.01169]; task-conditioned minus shrunk -0.000609, interval [-0.001638, 0.000462].
 - Interpretation: both family-aware estimators outperform the pooled estimator within this particular synthetic generator; task-conditioned and shrinkage are practically close, with the shifted-regime interval for their difference crossing zero. The nominal interval is very narrow and based on only 12 seeds; do not treat it as robust evidence of general superiority.
 - No estimator is promoted. The evidence supports moving to a preregistered experiment that tests whether task selection / learning-progress predictions improve held-out outcomes, while retaining fixed baselines and strict safety gates. It does not justify turning the estimator directly into a live policy.
+
+
+## On-demand increment — controlled task selection and learning progress
+
+- Added `planning.py` with three fixed controls: uniform random, round-robin, and a learning-progress heuristic (difference between recent and preceding outcome windows plus a bounded exploration bonus).
+- The simulator provides three stipulated practice-dependent learning curves. Each policy gets the same 60-step training budget; the policy is frozen before separate held-out trials are generated for each task family.
+- Added paired-seed bootstrap comparisons against both controls, per-task practice counts, held-out outcomes, deterministic seeds, and input validation.
+- Integrated the benchmark into the CLI and added unit/integration tests. This remains an offline simulator; it does not train the live agent or demonstrate transfer.
+- No policy is promoted. The next step is inspect actual benchmark intervals, then test robustness across different learning-curve shapes and regimes before considering any live integration.
