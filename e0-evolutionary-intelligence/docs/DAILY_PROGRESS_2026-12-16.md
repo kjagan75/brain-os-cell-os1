@@ -8,47 +8,47 @@ Independent-from-scratch Python prototype in `e0-evolutionary-intelligence/`, is
 - Added autonomous gap discovery from a finite environment concept inventory; callers no longer need to provide the goal list.
 - Added bounded multi-step learning cycles and restart/recovery.
 - Replaced hard-coded knowledge-coverage increments with a denominator derived from the environment inventory.
-- Added regression coverage for autonomous discovery, persistence, duplicate avoidance, failed lookups, and variable inventory sizes.
-- Added a standalone metacognitive monitor that records predicted binary success probabilities and compares them with observed outcomes.
-- Added Brier score, aggregate calibration gap, Beta(1,1) posterior mean and Wilson 95% interval calculations.
-- Updated research basis and README with explicit implementation boundaries and evidence-based design rationale.
+- Added a standalone metacognitive monitor with Brier score, aggregate calibration gap, Beta(1,1) posterior mean and Wilson 95% interval.
+- Connected pre-action success forecasts to autonomous fact-learning actions. The forecast uses only prior outcomes in the same task context; the current outcome is stored for the next forecast.
+- Removed the hand-coded fixed competence increment. Task-conditioned competence evidence is reported separately from generic internal state.
+- Added tests for forecast adaptation after success/failure, restart persistence and isolation between task contexts.
+- Updated README and research documentation with explicit boundaries and rationale.
 
 ## Validation evidence
 
 ### Previous increment
-- E0 PR validation run #16 completed successfully.
-- Test, deterministic demonstration and evidence-artifact steps all passed.
-- Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49865955312
-
-### Metacognitive increment
-- Initial validation run #26: 13 tests passed, one failed due to exact floating-point equality in the expected Brier score (computed 0.22499999999999998 vs expected 0.225).
-- Corrected the test to use approximate numeric comparison.
-- Fixed increment validation run #29 completed successfully: tests, deterministic demonstration and evidence artifact all passed.
+- Metacognitive monitor and persistence passed E0 validation run #29.
+- 14 tests passed; deterministic demonstration and evidence-artifact steps all completed successfully.
 - Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/49866588660
-- Fix commit: `b94ad0933fe58c5401054af2e255b9d118ebdf51`.
 
-## What the new monitor measures
-- Brier score: mean squared probability error for binary outcomes.
-- Aggregate calibration gap: absolute difference between mean predicted success probability and observed success rate.
-- Beta(1,1) posterior mean: smoothed overall success-rate estimate.
-- Wilson interval: frequentist uncertainty interval around the observed binary success rate.
+### Current task-conditioned forecasting increment
+- Agent integration, monitor update and four new regression tests are committed.
+- **Validation is pending** for this newest increment. Do not infer success from run #29, which predates the agent integration.
+- The previous CI failure was a strict floating-point equality assertion; it was corrected with approximate comparison before run #29 passed.
 
-These statistics are not interchangeable. Aggregate calibration can hide task-specific overconfidence/underconfidence; the current monitor does not yet model task-conditioned competence or learning progress.
+## What is now measured
+- Pre-action forecast probability for the synthetic fact-lookup task family.
+- Observed success/failure after the environment query.
+- Brier score, aggregate calibration gap, Beta posterior mean and Wilson interval.
+- Persistence of forecasts and outcomes across restarts.
+
+This is a very small, single-task-family Beta-Bernoulli baseline. It is not a semantic competence model, learning-progress predictor, or general self-awareness mechanism. With few trials its uncertainty remains large.
 
 ## Demonstrated vs not demonstrated
-Implemented and validated:
+Implemented:
 - Autonomous gap discovery in a finite synthetic environment.
 - SQLite persistence of facts, experiences, state and prediction trials.
-- Standalone prediction calibration measurement.
+- Pre-action forecasting updated from prior outcomes in one task family.
+- Separate task-conditioned calibration/competence reporting.
 
 Not yet demonstrated:
-- The autonomous agent making forecasts before actions and learning from forecast errors.
-- Task-conditioned competence estimates.
-- Adaptive strategy selection based on measured learning progress.
+- Generalisation of competence estimates to new task families.
+- Prediction of learning progress or information gain.
+- Adaptive strategy selection based on measured competence.
 - Causal/world-model reasoning, open-ended exploration, transfer to unfamiliar environments, or AGI.
 
 ## Next engineering objective
-Connect pre-action predictions to actual autonomous tasks, preserve outcome evidence, and estimate competence by task family with uncertainty. Then evaluate strategy choices on repeated, held-out trials before any strategy promotion.
+After current-head validation, introduce multiple controlled task families with different difficulty and outcome patterns. Compare simple Beta-Bernoulli estimates with a task-conditioned model using held-out trials. Only then let measured learning progress influence goal/strategy selection.
 
 Research rationale: `docs/RESEARCH_BASIS.md`.
 
@@ -62,7 +62,7 @@ python -m e0_foundation --db /tmp/e0-test.sqlite3 --steps 10
 python -m e0_foundation --db /tmp/e0-test.sqlite3 --steps 10
 ```
 
-For the new monitor, tests use a separate temporary SQLite database and verify that predictions/outcomes survive a restart and that calibration statistics match a known four-trial example.
+The test suite also checks that the first successful task forecast begins at 0.5, subsequent forecasts update from previous evidence, a failed task reduces the next forecast, and this evidence survives an agent restart.
 
 ## Governance
 PR #265 remains draft and unmerged. No changes to `main`, no automatic merge, no external spending or credentials, no arbitrary command execution, and no self-modifying deployment.
