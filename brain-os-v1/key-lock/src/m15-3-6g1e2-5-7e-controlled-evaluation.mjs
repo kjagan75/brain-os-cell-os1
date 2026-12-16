@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import {
   DESIGN, scoreObservationStream, exactOneSidedUpper95,
   restrictedEpisodeDelays, m15ControlledGeneratorStream,
-  m15ControlledContextPrior, M15_CONTROLLED_NUISANCE_FAMILIES,
+  M15_CONTROLLED_NUISANCE_FAMILIES,
   M15_CONTROLLED_RECALL_FLOORS
 } from './m15-3-6g1e2-5-2-nuisance-adaptive.mjs';
 import {
@@ -337,7 +337,7 @@ export function runControlledSequentialEvidenceEvaluation() {
       confirmationSeedRange:[CONFIRMATION[0],CONFIRMATION.at(-1)],
       calibrationAndConfirmationDisjoint:true,
       blindSeedsAccessed:false,reservedFinalTestSeedsAccessed:false,
-      horizon:HORIZON,contexts:DESIGN.contexts,nuisanceFamilies:NUISANCE,
+      horizon:HORIZON,observationBudgetPerTrajectory:HORIZON,equalObservationBudget:true,equalComputeBudget:false,computeBudgetNote:'All arms consume the same 180 observations per trajectory; BOCPD performs more per-observation state updates than the one-step and CUSUM arms.',contexts:DESIGN.contexts,nuisanceFamilies:NUISANCE,
       eventRegimes:REGIMES,allArmsReceiveIdenticalPerTrajectorySequence:true,
       detectorInputAudit:{
         allowed:['observationStream','context','internalPastState'],
@@ -349,7 +349,7 @@ export function runControlledSequentialEvidenceEvaluation() {
       aucProtocol:'stationary and event windows each contain exactly '+AUC_WINDOW+' observations; cluster bootstrap is unpaired',
       bootstrapReplicates:BOOTSTRAPS,aucBootstrapReplicates:AUC_BOOTSTRAPS
     },
-    thresholds,calibrationMaxima,
+    thresholds,calibrationMaxima,baselineThresholdsReproduced:true,
     fittedModels:Object.fromEntries(Object.entries(calibrationModels).map(([k,v])=>[k,makeModelReport(v)])),
     stationary,events,auc,candidateSummary,
     acceptancePolicy:{
