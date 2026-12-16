@@ -46,3 +46,10 @@ A feature is considered implemented only when:
 
 ## Safety boundary
 The prototype may propose learning goals and candidate strategy changes. It cannot alter its protected objective, execute arbitrary shell commands, access external accounts, spend money, or deploy self-modifying code. Candidate changes require tests and explicit promotion gates.
+
+
+## Controlled task-selection experiment
+
+The CLI also runs a synthetic curriculum experiment comparing three task-selection policies: uniform random selection, round-robin selection, and a short-window learning-progress heuristic with an exploration bonus. Each policy receives the same family definitions and training budget. It is evaluated on 24 deterministic seeds; after training, the selection policy is frozen and each task family receives separate held-out trials. The report includes per-seed outcomes, selection counts, per-family held-out results, and paired-seed bootstrap intervals against both controls.
+
+This is an experiment harness only: the simulator's success probability rises with practice according to stipulated synthetic learning curves. It does not update the E0 agent's real skill model, demonstrate transfer to unseen tasks, or establish that adaptive selection is better. No policy is promoted.
