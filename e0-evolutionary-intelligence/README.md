@@ -62,3 +62,6 @@ The stress matrix is synthetic and diagnostic. No policy is promoted from these 
 
 
 The stress matrix also compares an experimental Bayesian-smoothed progress candidate. It estimates progress as the difference between Beta(1,1)-smoothed recent and preceding outcome windows, with an uncertainty bonus. This is a candidate for comparison only; it is not connected to the live agent and will be judged against the same random and round-robin controls.
+
+
+The robustness matrix now includes a Beta-Bernoulli expected-information-gain policy. For each task, it estimates the mutual information between the unknown task success probability and one additional binary observation, then selects the task with the greatest expected information gain. This is an uncertainty-reduction policy, not a learning-progress predictor. It remains experimental and must beat fixed controls across held-out scenarios before any live integration is considered.
