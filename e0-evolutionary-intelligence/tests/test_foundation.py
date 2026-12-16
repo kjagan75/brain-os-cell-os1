@@ -29,6 +29,7 @@ def test_agent_learns_and_persists_experience(tmp_path):
     record = memory.recent()[0]
     assert record["evidence_source"] == "synthetic_environment"
     assert record["confidence"] == 1.0
+    assert memory.learned_fact("water_freezes_at")["value"] == "0_C"
 
 
 def test_failed_lookup_is_remembered_without_fabricating_knowledge(tmp_path):
@@ -40,3 +41,53 @@ def test_failed_lookup_is_remembered_without_fabricating_knowledge(tmp_path):
     assert result.knowledge_coverage_after == 0.0
     assert memory.count() == 1
     assert memory.recent()[0]["confidence"] == 0.0
+    assert memory.learned_fact("unknown_fact") is None
+
+
+def test_agent_discovers_and_learns_multiple_gaps_without_supplied_goal_list(tmp_path):
+    memory = ExperienceMemory(tmp_path / "memory.sqlite3")
+    agent = EvolutionaryAgent(memory)
+    environment = ToyKnowledgeEnvironment()
+
+    results = agent.run_autonomous_cycle(environment)
+
+    assert len(results) == 3
+    assert all(result.outcome.startswith("learned:") for result in results)
+    assert agent.status()["internal_state"]["knowledge_coverage"] == 1.0
+    assert len(agent.status()["learned_concepts"]) == 3
+
+
+def test_learning_and_internal_state_survive_agent_restart(tmp_path):
+    database = tmp_path / "persistent.sqlite3"
+    first_memory = ExperienceMemory(database)
+    first_agent = EvolutionaryAgent(first_memory)
+    first_agent.run_autonomous_cycle(ToyKnowledgeEnvironment(), max_steps=1)
+    first_state = first_agent.status()["internal_state"]
+
+    second_agent = EvolutionaryAgent(ExperienceMemory(database))
+    assert second_agent.status()["internal_state"] == first_state
+    remaining = second_agent.run_autonomous_cycle(ToyKnowledgeEnvironment())
+    assert len(remaining) == 2
+    assert second_agent.status()["internal_state"]["knowledge_coverage"] == 1.0
+
+
+def test_completed_environment_does_not_repeat_learning(tmp_path):
+    memory = ExperienceMemory(tmp_path / "memory.sqlite3")
+    agent = EvolutionaryAgent(memory)
+    environment = ToyKnowledgeEnvironment()
+    agent.run_autonomous_cycle(environment)
+
+    restarted = EvolutionaryAgent(ExperienceMemory(tmp_path / "memory.sqlite3"))
+    assert restarted.run_autonomous_cycle(environment) == []
+
+
+def test_invalid_fact_confidence_is_rejected(tmp_path):
+    memory = ExperienceMemory(tmp_path / "memory.sqlite3")
+    try:
+        memory.remember_fact(
+            concept="x", value="y", evidence_source="test", confidence=1.5
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid confidence should be rejected")
