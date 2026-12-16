@@ -93,3 +93,12 @@ Engineering guardrails:
 5. Controlled candidate strategy evolution with held-out evaluation.
 
 The first synthetic environment is deliberately finite and deterministic. It proves only that the code can discover a missing concept from an exposed inventory, query a bounded environment, store evidence, and resume after restart. The forecast mechanism is only a single task-family baseline. It does not prove open-ended curiosity, broad knowledge acquisition, general reasoning, or AGI.
+
+
+## 6. Controlled task selection and learning progress
+
+The next implementation step is a deliberately bounded experiment inspired by the distinction between competence estimates and learning-progress-based goal selection in MAGELLAN (Gaven et al., ICML 2025, https://proceedings.mlr.press/v267/gaven25a.html) and the broader intrinsic-motivation survey (Aubret et al., Entropy 2023, https://doi.org/10.3390/e25020327).
+
+E0 now contains an offline synthetic curriculum simulator with three stipulated learning curves. It compares uniform random selection, round-robin selection, and a short-window empirical learning-progress heuristic with an exploration bonus. Each policy gets an equal training budget; then the policy is frozen and evaluated on held-out outcomes for each family. Paired-seed bootstrap intervals compare adaptive selection with both controls.
+
+This experiment is intentionally not wired into the live autonomous agent. The simulator has a hand-specified practice-dependent success probability, no real representation learning, no causal model, and no transfer to unseen tasks. A positive result would only justify a more realistic experiment; it would not validate a general learning policy. No promotion is permitted.
