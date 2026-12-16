@@ -82,9 +82,9 @@ def run_task_selection_episode(
                 scores = {}
                 for task in tasks:
                     outcomes = histories[task.name]
-                    if len(outcomes) >= 2 * warmup_per_task:
-                        recent = outcomes[-warmup_per_task:]
-                        previous = outcomes[-2 * warmup_per_task:-warmup_per_task]
+                    recent = outcomes[-warmup_per_task:] if len(outcomes) >= 2 * warmup_per_task else []
+                    previous = outcomes[-2 * warmup_per_task:-warmup_per_task] if recent else []
+                    if recent:
                         progress = (sum(recent) / len(recent)) - (sum(previous) / len(previous))
                     else:
                         progress = 0.0
