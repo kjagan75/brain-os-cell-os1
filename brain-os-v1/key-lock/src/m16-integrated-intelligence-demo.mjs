@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { runReasoning } from '../../reasoning/reasoning-engine.mjs';
+import { runReasoning } from '../../../brain-os/reasoning/reasoning-engine.mjs';
 import { makeM13Cases } from './m13-real-environment-learning.mjs';
 import { runM15PlannerExperiment } from './m15-planner-experiment.mjs';
 import { createM15ActionSelector } from './m15-multistep-planner.mjs';
