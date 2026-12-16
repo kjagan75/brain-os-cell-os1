@@ -117,7 +117,7 @@ jobs:
   key-lock-mvp:
     name: Integrated Key-Lock MVP validation
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -207,6 +207,17 @@ jobs:
         with:
           name: m15-2-1-coverage-efficiency-report
           path: m15-2-1-coverage-efficiency-report.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Run M16 integrated intelligence prototype
+        env:
+          BRAIN_OS_M16_DIR: ${{ runner.temp }}/brain-os-m16
+        run: mkdir -p "$BRAIN_OS_M16_DIR" && npm --prefix brain-os-v1/key-lock run demo:m16 > m16-integrated-intelligence-report.json
+      - name: Retain M16 integrated intelligence report
+        uses: actions/upload-artifact@v4
+        with:
+          name: m16-integrated-intelligence-report
+          path: m16-integrated-intelligence-report.json
           if-no-files-found: error
           retention-days: 90
       - name: Run held-out Key-Lock benchmark
