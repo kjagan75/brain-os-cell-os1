@@ -45,7 +45,7 @@ This is symbolic classification using supplied rules and co-occurrence counting 
 | Increment | Scope | Promotion gate |
 |---|---|---|
 | E3.2 | Temporal/ordered episode representation and event sequence patterns | Implemented; held-out sequence recognition tested with training-only fitting and explicit abstention on ties |
-| E3.3 | Repeated-pattern discovery from accumulated episodes | Minimum support, noise and false-discovery controls |
+| E3.3 | Repeated-pattern discovery from accumulated episodes | Implemented baseline; episode-level support and held-out false-discovery/recall metrics tested |
 | E3.4 | Candidate cause/effect learning | Interventions or controlled contrasts; correlation alone is insufficient |
 | E3.5 | Versioned internal world model | Provenance, contradiction handling and update/revision tests |
 | E3.6 | Outcome prediction and prediction-error updates | Chronological held-out calibration and distribution-shift tests |
@@ -88,3 +88,16 @@ The model learns transition frequencies in a stipulated symbolic event vocabular
 - Unknown-prefix abstention and tie handling.
 - Held-out labels cannot influence training forecasts.
 - CLI reports accuracy and coverage separately.
+
+
+## E3.3 — Repeated sequence pattern discovery
+
+**Implemented in this increment**
+- Added contiguous symbolic n-gram mining for configurable pattern lengths and minimum support.
+- Support is counted per episode, so repeated occurrences within one episode do not inflate recurrence evidence.
+- Added a held-out evaluation that compares patterns mined from training episodes against independently recurring patterns in held-out episodes.
+- Reports true-positive, false-positive and missed patterns, precision, recall and F1.
+- The CLI emits a separate held-out pattern-evaluation result.
+
+**Evidence boundary**
+This discovers recurring symbolic sequences in a small predefined vocabulary. It does not infer meaning, causal mechanisms, or generalisable abstractions. The synthetic held-out set deliberately repeats the same motifs, so perfect metrics validate implementation and split separation, not open-world learning.
