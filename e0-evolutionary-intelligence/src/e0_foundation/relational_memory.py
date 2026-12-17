@@ -64,14 +64,21 @@ class RelationalMemory:
 
     def add_fact(self, fact: KnowledgeFact) -> None:
         """Append one asserted fact; duplicate evidence IDs fail without overwriting."""
-        if not isinstance(fact, KnowledgeFact):
-            raise TypeError("fact must be a KnowledgeFact")
+        self.add_facts((fact,))
+
+    def add_facts(self, facts: tuple[KnowledgeFact, ...] | list[KnowledgeFact]) -> None:
+        """Append a batch atomically, using one SQLite transaction."""
+        if not isinstance(facts, (tuple, list)):
+            raise TypeError("facts must be a tuple or list of KnowledgeFact values")
+        if any(not isinstance(fact, KnowledgeFact) for fact in facts):
+            raise TypeError("facts must contain KnowledgeFact values")
         with self._connect() as db:
-            db.execute(
+            db.executemany(
                 """INSERT INTO asserted_facts
                    (evidence_id, subject, relation, object, confidence)
                    VALUES (?, ?, ?, ?, ?)""",
-                (fact.evidence_id, fact.subject, fact.relation, fact.object, fact.confidence),
+                [(fact.evidence_id, fact.subject, fact.relation, fact.object, fact.confidence)
+                 for fact in facts],
             )
 
     def asserted_facts(self) -> tuple[KnowledgeFact, ...]:
