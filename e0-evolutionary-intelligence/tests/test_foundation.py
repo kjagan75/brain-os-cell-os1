@@ -364,6 +364,12 @@ def test_cli_demo_includes_multi_family_heldout_evidence(tmp_path):
     assert result["task_selection_benchmark"]["promotion_decision"] == (
         "not_evaluated; synthetic task-selection experiment only"
     )
+    developmental = result["developmental_learning"]
+    assert developmental["new_episodes"] == 3
+    assert developmental["total_episodes"] == 3
+    assert developmental["observations"] == 6
+    assert len(developmental["associations"]) == 2
+    assert "not causal learning" in developmental["claim_scope"]
 
 
 
