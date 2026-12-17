@@ -1,0 +1,132 @@
+from __future__ import annotations
+
+import pytest
+
+from e0_foundation.temporal import (
+    SequencePatternModel,
+    TemporalEvent,
+    TemporalSequenceMemory,
+    evaluate_next_event_predictions,
+)
+
+
+def events(episode_id, categories):
+    return [
+        TemporalEvent(episode_id, index, category, "synthetic_event")
+        for index, category in enumerate(categories)
+    ]
+
+
+def test_temporal_sequence_memory_preserves_order_and_transitions(tmp_path):
+    memory = TemporalSequenceMemory(tmp_path / "temporal.sqlite3")
+    assert memory.record_sequence(events("e1", ["cold", "ice", "melt"]))
+    assert [row["category"] for row in memory.events("e1")] == ["cold", "ice", "melt"]
+    prediction = memory.predict_next("cold")
+    assert prediction.predicted_category == "ice"
+    assert prediction.support == 1
+    assert prediction.confidence == 1.0
+
+
+def test_temporal_sequence_exact_replay_is_idempotent_and_changed_replay_fails(tmp_path):
+    memory = TemporalSequenceMemory(tmp_path / "replay.sqlite3")
+    assert memory.record_sequence(events("e1", ["a", "b", "c"]))
+    assert not memory.record_sequence(events("e1", ["a", "b", "c"]))
+    with pytest.raises(ValueError):
+        memory.record_sequence(events("e1", ["a", "c", "b"]))
+    assert memory.episode_count() == 1
+
+
+def test_temporal_sequence_memory_survives_restart(tmp_path):
+    database = tmp_path / "restart.sqlite3"
+    TemporalSequenceMemory(database).record_sequence(events("e1", ["a", "b", "c"]))
+    restarted = TemporalSequenceMemory(database)
+    assert [row["category"] for row in restarted.events("e1")] == ["a", "b", "c"]
+    assert restarted.predict_next("b").predicted_category == "c"
+
+
+def test_transition_ties_cause_abstention_not_arbitrary_choice(tmp_path):
+    memory = TemporalSequenceMemory(tmp_path / "ties.sqlite3")
+    memory.record_sequence(events("e1", ["start", "left"]))
+    memory.record_sequence(events("e2", ["start", "right"]))
+    prediction = memory.predict_next("start")
+    assert prediction.predicted_category is None
+    assert prediction.tied_candidates == ("left", "right")
+    assert prediction.confidence == 0.5
+
+
+def test_sequence_model_fits_training_only_and_evaluates_heldout():
+    training = [
+        ("cold", "ice", "melt"),
+        ("cold", "ice", "melt"),
+        ("hot", "vapour", "condense"),
+    ]
+    held_out = [
+        ("cold", "ice", "melt"),
+        ("hot", "vapour", "condense"),
+    ]
+    result = evaluate_next_event_predictions(training, held_out)
+    assert result.training_sequences == 3
+    assert result.held_out_sequences == 2
+    assert result.scored_transitions == 4
+    assert result.covered_transitions == 4
+    assert result.correct_predictions == 4
+    assert result.accuracy_when_covered == 1.0
+    assert result.coverage == 1.0
+
+
+def test_heldout_labels_do_not_change_fitted_predictions():
+    training = [("a", "b", "c"), ("a", "b", "c"), ("x", "y")]
+    first = evaluate_next_event_predictions(training, [("a", "b", "c")])
+    changed = evaluate_next_event_predictions(training, [("a", "q", "r")])
+    first_predictions = [
+        item["predicted_next_category"] for item in first.predictions
+    ]
+    changed_predictions = [
+        item["predicted_next_category"] for item in changed.predictions
+    ]
+    assert first_predictions == changed_predictions
+
+
+def test_unknown_prefix_abstains_and_coverage_is_reported():
+    result = evaluate_next_event_predictions(
+        [("a", "b"), ("a", "b")],
+        [("unknown", "z")],
+    )
+    assert result.covered_transitions == 0
+    assert result.coverage == 0.0
+    assert result.accuracy_when_covered is None
+    assert result.predictions[0]["abstained"] is True
+
+
+def test_sequence_event_validation_rejects_bad_positions_and_confidence():
+    with pytest.raises(ValueError):
+        TemporalEvent("e1", -1, "cold", "sensor")
+    with pytest.raises(ValueError):
+        TemporalEvent("e1", 0, "cold", "sensor", float("nan"))
+    with pytest.raises(ValueError):
+        TemporalEvent("e1", 0, "", "sensor")
+
+
+def test_sequence_record_requires_contiguous_positions_and_single_episode(tmp_path):
+    memory = TemporalSequenceMemory(tmp_path / "invalid.sqlite3")
+    with pytest.raises(ValueError):
+        memory.record_sequence([
+            TemporalEvent("e1", 0, "a", "sensor"),
+            TemporalEvent("e1", 2, "b", "sensor"),
+        ])
+    with pytest.raises(ValueError):
+        memory.record_sequence([
+            TemporalEvent("e1", 0, "a", "sensor"),
+            TemporalEvent("e2", 1, "b", "sensor"),
+        ])
+    assert memory.episode_count() == 0
+
+
+def test_sequence_model_rejects_empty_training_or_heldout_and_bad_categories():
+    with pytest.raises(ValueError):
+        evaluate_next_event_predictions([], [("a", "b")])
+    with pytest.raises(ValueError):
+        evaluate_next_event_predictions([("a", "b")], [])
+    model = SequencePatternModel()
+    with pytest.raises(ValueError):
+        model.fit([("a", "")])
