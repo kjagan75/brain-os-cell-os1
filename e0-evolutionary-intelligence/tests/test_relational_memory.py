@@ -119,3 +119,17 @@ def test_batch_insert_rejects_non_fact_values(tmp_path):
     with pytest.raises(TypeError):
         store.add_facts([KnowledgeFact("A", "r", "B", "valid"), "invalid"])
     assert store.asserted_facts() == ()
+
+
+def test_competing_valid_paths_preserve_all_conclusions(tmp_path):
+    store = RelationalMemory(tmp_path / "competing-paths.sqlite3")
+    store.add_facts([
+        KnowledgeFact("A", "link", "B", "ab", 0.9),
+        KnowledgeFact("B", "link", "C", "bc", 0.8),
+        KnowledgeFact("B", "link", "D", "bd", 0.7),
+    ])
+    derived = store.derive(input_relation="link", output_relation="two_hop")
+    assert {(fact.subject, fact.object) for fact in derived} == {
+        ("A", "C"), ("A", "D")
+    }
+    assert len(store.derived_facts()) == 2
