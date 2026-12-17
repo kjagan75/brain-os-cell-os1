@@ -147,7 +147,6 @@ def _select_threshold(rows):
 def run_e3_8_19_experiment(*, seeds_per_regime: int = 400) -> dict:
     if isinstance(seeds_per_regime, bool) or not isinstance(seeds_per_regime, int) or seeds_per_regime < 100:
         raise ValueError("seeds_per_regime must be an integer >= 100")
-    train = _dataset(seeds=seeds_per_regime, seed_offset=819_000_000)
     calibration = _dataset(seeds=seeds_per_regime, seed_offset=829_000_000)
     validation = _dataset(seeds=seeds_per_regime, seed_offset=929_000_000)
     calibration_rows = _rows(calibration)
@@ -197,10 +196,9 @@ def run_e3_8_19_experiment(*, seeds_per_regime: int = 400) -> dict:
         },
         "seeds_per_regime": seeds_per_regime,
         "sequence_length": SEQUENCE_LENGTH,
-        "training_sequences": len(train),
         "calibration_sequences": len(calibration),
         "validation_sequences": len(validation),
-        "seed_namespaces": {"training": 819000000, "calibration": 829000000, "validation": 929000000},
+        "seed_namespaces": {"calibration": 829000000, "validation": 929000000},
         "model_input": "ordered three-probe boolean patterns only; no regime or truth labels at inference",
         "predeclared_gates": {"common_mode_event_sensitivity": ">= 0.70",
                               "nonshock_sequence_false_alarm_rate": "<= 0.10",
