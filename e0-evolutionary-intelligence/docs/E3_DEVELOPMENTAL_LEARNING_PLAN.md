@@ -136,3 +136,24 @@ This is a symbolic observed-fact store with a simple context assembled from othe
 Implemented as an isolated predictive module and CLI example. The contract stores trial/context/horizon, pre-outcome probability, evidence counts and model version. Outcomes can only resolve existing forecasts; unresolved outcomes are not failures; replay is idempotent and conflicts are rejected. A context/horizon Beta-Bernoulli baseline updates only after outcome observation. Signed and squared errors are retained. Evaluation reports Brier score, log loss, signed/absolute error and a coarse ten-bin calibration gap, and uses chronological prequential held-out scoring with a pooled baseline and per-context metrics. SQLite preserves forecasts and updates across restarts. Binary synthetic baseline only; no action policy promotion or semantic/causal claim.
 
 Acceptance evidence is pending GitHub Actions validation on the updated branch head.
+
+
+## E3.6.9–E3.6.13 — robustness closure work
+
+The predictive robustness experiment now evaluates 30 independent synthetic
+seeds in two regimes: stable context rates and abrupt reversal of the two
+context rates after training. It compares context-conditioned prequential
+forecasts with a pooled baseline and reports paired-seed uncertainty,
+Brier/log-loss and calibration diagnostics. The CLI includes this report.
+
+Additional regression tests cover both signed prediction-error directions,
+idempotent outcome replay after subsequent model updates, current-version
+reporting, malformed prior parameters, deterministic repeated-seed output,
+and invalid experiment settings.
+
+**Status:** implementation committed; CI validation and independent review
+pending. Do not promote the predictor into action selection from these
+synthetic results. E3.6.13 closes only after review confirms leakage safety,
+transaction/replay correctness, and honest reporting of distribution-shift
+degradation. Then proceed to E3.7 bounded planning as a separate gated
+increment.
