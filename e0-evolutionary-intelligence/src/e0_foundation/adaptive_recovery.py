@@ -245,7 +245,7 @@ def assess_recovery_retry(
 
 
 def run_sequential_shift_experiment(
-    *, seed_count: int = 100, stream_length: int = 160, base_seed: int = 37200,
+    *, seed_count: int = 1000, stream_length: int = 160, base_seed: int = 37200,
 ) -> dict[str, object]:
     """Estimate false alarms and detection delay on fixed synthetic regimes."""
     if isinstance(seed_count, bool) or not isinstance(seed_count, int) or seed_count < 2:
