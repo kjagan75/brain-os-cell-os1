@@ -304,3 +304,146 @@ def evaluate_next_event_predictions(
         predictions=tuple(predictions),
         claim_scope="first-order transition-frequency prediction; training-only fit; not causal understanding",
     )
+
+
+@dataclass(frozen=True)
+class FrequentPattern:
+    categories: tuple[str, ...]
+    episode_support: int
+    episode_count: int
+    support_fraction: float
+
+
+@dataclass(frozen=True)
+class PatternEvaluation:
+    training_sequences: int
+    held_out_sequences: int
+    discovered_patterns: tuple[FrequentPattern, ...]
+    held_out_frequent_pattern_count: int
+    true_positive_patterns: int
+    false_positive_patterns: int
+    missed_patterns: int
+    precision: float | None
+    recall: float | None
+    f1: float | None
+    claim_scope: str
+
+
+class FrequentSequenceMiner:
+    """Mine contiguous n-grams, counting each pattern at most once per episode."""
+
+    def __init__(
+        self, *, min_support: int = 2, min_length: int = 2, max_length: int = 3
+    ) -> None:
+        for name, value, minimum in (
+            ("min_support", min_support, 1),
+            ("min_length", min_length, 2),
+            ("max_length", max_length, 2),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+                raise ValueError(f"{name} must be an integer >= {minimum}")
+        if max_length < min_length:
+            raise ValueError("max_length must be >= min_length")
+        self.min_support = min_support
+        self.min_length = min_length
+        self.max_length = max_length
+        self._episode_count = 0
+        self._counts: dict[tuple[str, ...], int] = {}
+
+    def fit(self, sequences: Iterable[Sequence[str]]) -> None:
+        counts: dict[tuple[str, ...], int] = {}
+        episode_count = 0
+        for sequence in sequences:
+            values = tuple(sequence)
+            if any(not isinstance(value, str) or not value.strip() for value in values):
+                raise ValueError("sequence categories must be non-empty strings")
+            episode_count += 1
+            patterns_in_episode: set[tuple[str, ...]] = set()
+            for length in range(self.min_length, min(self.max_length, len(values)) + 1):
+                for start in range(len(values) - length + 1):
+                    patterns_in_episode.add(values[start:start + length])
+            for pattern in patterns_in_episode:
+                counts[pattern] = counts.get(pattern, 0) + 1
+        self._episode_count = episode_count
+        self._counts = counts
+
+    @property
+    def patterns(self) -> tuple[FrequentPattern, ...]:
+        discovered = [
+            FrequentPattern(
+                categories=pattern,
+                episode_support=count,
+                episode_count=self._episode_count,
+                support_fraction=count / self._episode_count if self._episode_count else 0.0,
+            )
+            for pattern, count in self._counts.items()
+            if count >= self.min_support
+        ]
+        return tuple(sorted(
+            discovered,
+            key=lambda item: (-item.episode_support, len(item.categories), item.categories),
+        ))
+
+
+def evaluate_frequent_patterns(
+    training_sequences: Iterable[Sequence[str]],
+    held_out_sequences: Iterable[Sequence[str]],
+    *,
+    min_support: int = 2,
+    min_length: int = 2,
+    max_length: int = 3,
+) -> PatternEvaluation:
+    """Evaluate patterns mined from training episodes against held-out recurrence."""
+    training = [tuple(sequence) for sequence in training_sequences]
+    held_out = [tuple(sequence) for sequence in held_out_sequences]
+    if not training or not held_out:
+        raise ValueError("training and held-out sequences must both be non-empty")
+
+    miner = FrequentSequenceMiner(
+        min_support=min_support, min_length=min_length, max_length=max_length
+    )
+    miner.fit(training)
+    discovered = {item.categories for item in miner.patterns}
+
+    held_counts: dict[tuple[str, ...], int] = {}
+    for sequence in held_out:
+        if any(not isinstance(value, str) or not value.strip() for value in sequence):
+            raise ValueError("held-out categories must be non-empty strings")
+        patterns_in_episode: set[tuple[str, ...]] = set()
+        for length in range(min_length, min(max_length, len(sequence)) + 1):
+            for start in range(len(sequence) - length + 1):
+                patterns_in_episode.add(sequence[start:start + length])
+        for pattern in patterns_in_episode:
+            held_counts[pattern] = held_counts.get(pattern, 0) + 1
+
+    held_frequent = {
+        pattern for pattern, count in held_counts.items() if count >= min_support
+    }
+    true_positive = len(discovered & held_frequent)
+    false_positive = len(discovered - held_frequent)
+    missed = len(held_frequent - discovered)
+    precision = (
+        true_positive / (true_positive + false_positive)
+        if true_positive + false_positive else None
+    )
+    recall = (
+        true_positive / (true_positive + missed)
+        if true_positive + missed else None
+    )
+    f1 = (
+        2 * precision * recall / (precision + recall)
+        if precision is not None and recall is not None and precision + recall else None
+    )
+    return PatternEvaluation(
+        training_sequences=len(training),
+        held_out_sequences=len(held_out),
+        discovered_patterns=tuple(miner.patterns),
+        held_out_frequent_pattern_count=len(held_frequent),
+        true_positive_patterns=true_positive,
+        false_positive_patterns=false_positive,
+        missed_patterns=missed,
+        precision=precision,
+        recall=recall,
+        f1=f1,
+        claim_scope="contiguous symbolic n-gram recurrence; train-only mining; not semantic or causal pattern understanding",
+    )
