@@ -135,7 +135,7 @@ This is a symbolic observed-fact store with a simple context assembled from othe
 
 Implemented as an isolated predictive module and CLI example. The contract stores trial/context/horizon, pre-outcome probability, evidence counts and model version. Outcomes can only resolve existing forecasts; unresolved outcomes are not failures; replay is idempotent and conflicts are rejected. A context/horizon Beta-Bernoulli baseline updates only after outcome observation. Signed and squared errors are retained. Evaluation reports Brier score, log loss, signed/absolute error and a coarse ten-bin calibration gap, and uses chronological prequential held-out scoring with a pooled baseline and per-context metrics. SQLite preserves forecasts and updates across restarts. Binary synthetic baseline only; no action policy promotion or semantic/causal claim.
 
-Acceptance evidence is pending GitHub Actions validation on the updated branch head.
+Acceptance evidence: E0 push and pull-request validation passed at commit `cb3b325732c3cde2dc3f6d76974a50f34dd5223e` (137 tests each); deterministic CLI demonstration and evidence upload passed.
 
 
 ## E3.6.9–E3.6.13 — robustness closure work
@@ -151,9 +151,10 @@ idempotent outcome replay after subsequent model updates, current-version
 reporting, malformed prior parameters, deterministic repeated-seed output,
 and invalid experiment settings.
 
-**Status:** implementation committed; CI validation and independent review
-pending. Do not promote the predictor into action selection from these
-synthetic results. E3.6.13 closes only after review confirms leakage safety,
-transaction/replay correctness, and honest reporting of distribution-shift
-degradation. Then proceed to E3.7 bounded planning as a separate gated
-increment.
+**Status:** implementation validated at commit `cb3b325732c3cde2dc3f6d76974a50f34dd5223e`; E0 push and pull-request validation passed (137 tests each), and deterministic CLI demonstration plus evidence upload passed. A second-pass code audit found no remaining E3.6 correctness or leakage defect in the reviewed paths. This is an internal technical review, not external human approval.
+
+Recorded 30-seed results (6,000 held-out predictions per regime):
+- Stable rates: context-model Brier 0.1575 vs pooled baseline 0.2500; paired improvement +0.0925, 95% seed-bootstrap interval [0.0878, 0.0970]; mean calibration gap 0.0312.
+- Reversed rates: context-model Brier 0.4021 vs pooled baseline 0.2502; paired improvement -0.1519, 95% seed-bootstrap interval [-0.1572, -0.1469]; mean calibration gap 0.4870.
+
+The distribution-shift failure is a retained limitation: the current context estimator is not robust to abrupt reversal. Do not promote it into action selection. E3.6 is ready to hand off to E3.7 as a separately gated bounded-planning increment.
