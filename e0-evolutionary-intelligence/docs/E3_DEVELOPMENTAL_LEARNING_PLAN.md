@@ -259,3 +259,25 @@ validated against a physical world.
 E3.7 still requires a repeated-seed held-out integrated policy comparison with
 fixed, random-safe and no-op baselines, paired-seed uncertainty, and independent
 review. No action executor, real-world promotion or merge.
+
+
+## E3.7.6 — Integrated held-out policy evaluation
+
+Added a repeated-seed synthetic evaluation comparing the integrated adaptive
+policy with a fixed dependency-aware sequence, a random-safe route and no-op.
+Each seed uses a monitoring stream for shift assessment, separately generated
+fallback training outcomes, and independent held-out action outcomes revealed
+only after route selection. Stable, abrupt-shift and gradual-drift regimes are
+reported separately. The report includes route counts, detection/false-alarm
+metrics, mean realised utility, and paired-seed percentile-bootstrap intervals
+for integrated-policy utility differences against each baseline.
+
+The utility evaluator is explicitly additive over supplied action outcomes; it
+does not yet simulate stochastic action execution, partial plan failure,
+correlated effects or recovery from a mid-sequence failure. Bootstrap intervals
+quantify seed variability for this simulator, not external validity.
+
+**Status:** implementation and regression tests added; CI validation pending.
+Final E3.7 completion still requires full E0 and BRAIN-OS CI on the same head,
+independent review of the integrated contract/statistics, and correction of any
+findings. No action executor, real-world promotion or merge.
