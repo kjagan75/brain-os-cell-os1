@@ -19,6 +19,7 @@ DRIFT_END_RATES = (0.42, 0.46, 0.39)
 MIN_SENSITIVITY = 0.70
 MAX_SEQUENCE_FAR = 0.10
 MAX_LATENCY = 1.5
+MAX_DRIFT_SEQUENCE_FAR = 0.10
 
 
 def _sigmoid(value: float) -> float:
@@ -171,8 +172,10 @@ def _select_threshold(rows):
         far = overall["nonshock_sequence_false_alarm_rate"] or 0.0
         latency = common["mean_detection_latency_ticks"]
         off_event_far = overall["off_event_alarm_rate"] or 0.0
+        drift_far = by_regime["gradual_drift"]["nonshock_sequence_false_alarm_rate"] or 0.0
         if (sensitivity >= MIN_SENSITIVITY and far <= MAX_SEQUENCE_FAR
-                and off_event_far <= MAX_SEQUENCE_FAR):
+                and off_event_far <= MAX_SEQUENCE_FAR
+                and drift_far <= MAX_DRIFT_SEQUENCE_FAR):
             latency_cost = latency if latency is not None else math.inf
             # Calibration-only selection: sensitivity/FAR are hard constraints;
             # among feasible choices prefer lower latency, then fewer false alarms.
@@ -216,6 +219,9 @@ def run_e3_8_19_experiment(*, seeds_per_regime: int = 400) -> dict:
                 (overall["nonshock_sequence_false_alarm_rate"] or 0.0) <= MAX_SEQUENCE_FAR,
             "off_event_alarm_rate_at_most_10_percent":
                 (overall["off_event_alarm_rate"] or 0.0) <= MAX_SEQUENCE_FAR,
+            "gradual_drift_sequence_false_alarm_rate_at_most_10_percent":
+                (by_regime["gradual_drift"]["nonshock_sequence_false_alarm_rate"] or 0.0)
+                <= MAX_DRIFT_SEQUENCE_FAR,
             "mean_detection_latency_at_most_1_5_ticks":
                 common["mean_detection_latency_ticks"] is not None
                 and common["mean_detection_latency_ticks"] <= MAX_LATENCY,
@@ -249,6 +255,7 @@ def run_e3_8_19_experiment(*, seeds_per_regime: int = 400) -> dict:
         "predeclared_gates": {"common_mode_event_sensitivity": ">= 0.70",
                               "nonshock_sequence_false_alarm_rate": "<= 0.10",
                               "off_event_alarm_rate_on_shock_sequences": "<= 0.10",
+                              "gradual_drift_sequence_false_alarm_rate": "<= 0.10",
                               "mean_detection_latency_ticks": "<= 1.5"},
         "results": results,
         "accepted_approaches": accepted,
