@@ -88,7 +88,7 @@ def learn_multi_action_schemas(
             key, room, item = f"key-{index}", f"room-{index}", f"item-{index}"
             state = frozenset({
                 RelFact("has_key", (key,)), RelFact("door_locked", (room,)),
-                RelFact("inside", (room,)), RelFact("item_at", (item, room)),
+                RelFact("outside", (room,)), RelFact("item_at", (item, room)),
             })
             # A legal composition must unlock, enter, then collect. Validate
             # effects and preconditions by direct schema application.
@@ -129,21 +129,20 @@ def discover_relations(
     episode_list = [frozenset(ep) for ep in episodes]
     if min_support < 2 or not 0 < min_stability <= 1:
         raise ValueError("invalid discovery thresholds")
-    pair_counts: Counter = Counter()
-    predicate_counts: Counter = Counter()
+    attribute_support: Counter = Counter()
     for facts in episode_list:
         by_object: dict[str, set[str]] = defaultdict(set)
         for fact in facts:
             if len(fact.arguments) == 1:
                 by_object[fact.arguments[0]].add(fact.predicate)
+        shared_in_episode = set()
         for left, right in combinations(sorted(by_object), 2):
-            shared = by_object[left] & by_object[right]
-            for attribute in shared:
-                pair_counts[(attribute, left, right)] += 1
-                predicate_counts[attribute] += 1
+            shared_in_episode.update(by_object[left] & by_object[right])
+        for attribute in shared_in_episode:
+            attribute_support[attribute] += 1
     candidates = []
     total = max(1, len(episode_list))
-    for (attribute, left, right), support in sorted(pair_counts.items()):
+    for attribute, support in sorted(attribute_support.items()):
         stability = support / total
         promoted = support >= min_support and stability >= min_stability
         candidates.append(RelationCandidate(
@@ -268,7 +267,7 @@ def multi_action_training_data() -> tuple[ActionSchemaEvidence, ...]:
         s3 = (s2 - {RelFact("item_at", (item, room))}) | {RelFact("has_item", (item,))}
         data.extend([
             ActionSchemaEvidence("unlock", (key, room), s0, frozenset(s1), f"ep{i}"),
-            ActionSchemaEvidence("enter", (room,), frozenset(s1 | {RelFact("outside", (room,))}),
+            ActionSchemaEvidence("enter", (room,), frozenset(s1),
                                  frozenset(s2), f"ep{i}"),
             ActionSchemaEvidence("collect", (item, room), frozenset(s2), frozenset(s3), f"ep{i}"),
         ])
