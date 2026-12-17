@@ -111,3 +111,31 @@ def test_composition_rejects_duplicate_evidence_identifiers():
 def test_composition_rejects_invalid_rule_parameters(kwargs):
     with pytest.raises(ValueError):
         compose_relation((KnowledgeFact("A", "r", "B", "id"),), **kwargs)
+
+
+def test_equal_confidence_proofs_choose_stable_evidence_order():
+    facts = (
+        KnowledgeFact("A", "r", "B", "z-first", 0.7),
+        KnowledgeFact("B", "r", "C", "z-second", 0.7),
+        KnowledgeFact("A", "r", "B", "a-first", 0.7),
+        KnowledgeFact("B", "r", "C", "a-second", 0.7),
+    )
+    forward = compose_relation(facts, input_relation="r", output_relation="rr")
+    reverse = compose_relation(tuple(reversed(facts)), input_relation="r", output_relation="rr")
+    assert forward == reverse
+    assert forward[0].evidence_ids == ("a-first", "a-second")
+
+
+def test_composition_rejects_non_fact_values_cleanly():
+    with pytest.raises(TypeError, match="KnowledgeFact"):
+        compose_relation(("not-a-fact",), input_relation="r", output_relation="rr")
+
+
+def test_composition_rejects_non_numeric_confidence_threshold():
+    with pytest.raises(ValueError, match="min_confidence"):
+        compose_relation(
+            (KnowledgeFact("A", "r", "B", "id"),),
+            input_relation="r",
+            output_relation="rr",
+            min_confidence="high",
+        )
