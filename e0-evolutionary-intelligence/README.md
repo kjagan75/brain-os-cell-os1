@@ -17,7 +17,7 @@ An independent-from-scratch Python research prototype. This project lives in its
 - A fixed-forecast held-out evaluator that derives all forecasts exclusively from training outcomes; changing held-out labels cannot change the forecasts.
 - A three-estimator comparison: task-conditioned Beta, pooled Beta, and a fixed-strength partial-pooling/shrinkage baseline.
 - Repeated synthetic evaluation across 12 independent seeds in nominal and shifted regimes, retaining per-seed metrics without automatic strategy promotion.
-- CLI output containing the three-family benchmark report, including sample counts, per-family forecasts and Brier scores.
+- CLI output containing the three-family benchmark report, including sample counts, per-family forecasts and Brier scores.\n- A separate, auditable two-edge relational-composition primitive that derives a relation from two matching stored facts and preserves premise evidence identifiers; it is not yet connected to the live agent.
 
 The live autonomous fact-learning loop is still limited to one synthetic fact-lookup task family. The three-family benchmark is a controlled offline evaluation, not a live general-purpose agent learning across those families. It does not yet generalise to unseen task families or change strategy selection. This remains a small closed-world demonstration, not open-ended curiosity, general reasoning, or an AGI claim.
 
@@ -70,3 +70,11 @@ The robustness matrix now includes a Beta-Bernoulli expected-information-gain po
 ## Utility- and cost-aware exploration
 
 The next experiment adds a utility-weighted expected-information-gain candidate. Each task declares a positive utility weight and action cost; the selector ranks expected information gain multiplied by utility and divided by action cost. The benchmark adds a value/cost trade-off scenario and reports both raw held-out success and utility per training cost. This remains a synthetic decision-theory experiment, not a live drive system.
+
+
+## Relational reasoning primitive (experimental)
+
+A separate module, `e0_foundation.reasoning`, implements a bounded symbolic composition:
+`A --r--> B` plus `B --r--> C` can derive `A --r2--> C`. The caller supplies both relation names and the composition rule. Each derived fact retains the two premise evidence identifiers. The derived confidence is the minimum premise confidence, a conservative bottleneck heuristic rather than a calibrated probability.
+
+This primitive is deliberately not wired into the autonomous agent or SQLite fact store yet. It demonstrates a tested inference operation and a minimal structural-transfer check across renamed entity labels; it does not learn rules, understand relation semantics, resolve contradictions, or establish general reasoning. See `docs/RELATIONAL_REASONING_PRIMITIVE_2026-12-17.md` for the contract and next validation gates.
