@@ -33,8 +33,9 @@ def _operator(example_id: str, action: str, agent_id: str, door_id: str):
 
 def _apply(state: set[StateFact], effects: tuple[StateFact, ...]):
     for effect in effects:
-        state.difference_update(fact for fact in state
-                                if fact.entity_id == effect.entity_id and fact.relation == effect.relation)
+        obsolete = {fact for fact in state
+                    if fact.entity_id == effect.entity_id and fact.relation == effect.relation}
+        state.difference_update(obsolete)
         state.add(effect)
 
 
