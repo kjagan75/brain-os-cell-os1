@@ -154,24 +154,10 @@ def run_e4_validation() -> dict:
     meta_result = run_meta_learning_experiment()
     e42_pass = meta_result["passed"]
 
-    # E4.3: retain exact learned rules from early worlds while learning later
-    # worlds; verify stored snapshots are unchanged and remain callable.
-    retained = {}
-    snapshots = {}
-    for world in worlds:
-        learned = {r.action: learn_rule(r.action, world.demonstrations)
-                   for r in world.rules}
-        retained[world.world_id] = learned
-        snapshots[world.world_id] = tuple(sorted(
-            (k, tuple(sorted(v.preconditions)), tuple(sorted(v.add_effects)),
-             tuple(sorted(v.delete_effects))) for k, v in learned.items()
-        ))
-    retention_pass = all(
-        snapshots[key] == tuple(sorted(
-            (k, tuple(sorted(v.preconditions)), tuple(sorted(v.add_effects)),
-             tuple(sorted(v.delete_effects))) for k, v in retained[key].items()
-        )) for key in retained
-    )
+    # E4.3: bounded SQLite model retention, restart and overflow validation.
+    from .e4_3_retention import run_retention_experiment
+    retention_result = run_retention_experiment()
+    retention_pass = retention_result["passed"]
 
     # E4.4: contradictory effects and inadequate evidence must cause abstention.
     sample = worlds[0].demonstrations
@@ -207,7 +193,7 @@ def run_e4_validation() -> dict:
             "status": "passed_scoped" if e42_pass else "not_demonstrated",
         },
         "E4_3_retention_transfer": {
-            "world_models_retained": len(retained), "snapshots_unchanged": retention_pass,
+            **retention_result,
             "passed": retention_pass,
         },
         "E4_4_adversarial_failure": {
