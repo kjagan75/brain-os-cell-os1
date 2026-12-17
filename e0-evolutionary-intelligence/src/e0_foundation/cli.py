@@ -10,7 +10,10 @@ from pathlib import Path
 from .agent import EvolutionaryAgent, ToyKnowledgeEnvironment
 from dataclasses import asdict
 from .development import DevelopmentalLearner, DevelopmentalMemory, Observation, ObservationClassifier
-from .temporal import TemporalEvent, TemporalSequenceMemory, evaluate_next_event_predictions
+from .temporal import (
+    TemporalEvent, TemporalSequenceMemory, evaluate_frequent_patterns,
+    evaluate_next_event_predictions,
+)
 from .memory import ExperienceMemory
 from .planning import run_task_selection_benchmark, run_task_selection_robustness
 from .relational_evaluation import evaluate_held_out_graphs
@@ -184,6 +187,18 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
             ("warm", "liquid", "evaporate"),
         ),
     )
+    held_out_pattern_sequences = (
+        ("cold", "ice", "melt"),
+        ("cold", "ice", "melt"),
+        ("hot", "vapour", "condense"),
+        ("hot", "vapour", "condense"),
+        ("warm", "liquid", "evaporate"),
+        ("warm", "liquid", "evaporate"),
+    )
+    pattern_evaluation = evaluate_frequent_patterns(
+        training_sequences, held_out_pattern_sequences,
+        min_support=2, min_length=2, max_length=3,
+    )
     return {
         "prototype": "BRAIN-OS E0",
         "claim_scope": "bounded autonomous gap-discovery demonstration in a synthetic environment",
@@ -204,6 +219,7 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
             "new_training_episodes": temporal_new_episodes,
             "total_persisted_training_episodes": temporal_memory.episode_count(),
             "training_only_evaluation": asdict(temporal_evaluation),
+            "held_out_pattern_evaluation": asdict(pattern_evaluation),
         },
         "status": agent.status(),
     }
