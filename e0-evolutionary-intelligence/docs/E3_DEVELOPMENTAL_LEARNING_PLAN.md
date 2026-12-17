@@ -220,7 +220,7 @@ stable, abrupt-drop and gradual-drop regimes. Tests cover directional alarms,
 insufficient evidence, no-alarm behavior, malformed inputs, fallback evidence
 and safety gates, cooldown/retry rules and deterministic evaluation.
 
-**Status:** implementation validated at code head `e4ffb1ce50239a2812ede9b18398f9512ddbf238`. E0 push #337 and PR #338 each passed **170 tests** and the deterministic CLI demonstration. The 1,000-seed CUSUM experiment observed 2/1,000 stable alarms (0.2%), 1,000/1,000 abrupt-shift detections (mean delay 32.682 observations), and 1,000/1,000 gradual-drift detections. See `docs/E3.7.2_ADAPTIVE_RECOVERY.md` for protocol and limits. BRAIN-OS CI is still being checked on this head. The detector threshold is not universally calibrated; the baseline is caller-supplied; fallback safety declarations remain simulator assertions; recovery memory is not yet durable; and the planner still does not roll forward world-model state or encode action dependencies. All work remains simulation-only and unpromoted.
+**Status:** implementation validated at code head `e4ffb1ce50239a2812ede9b18398f9512ddbf238`. E0 push #337 and PR #338 each passed **170 tests** and the deterministic CLI demonstration. The 1,000-seed CUSUM experiment observed 2/1,000 stable alarms (0.2%), 1,000/1,000 abrupt-shift detections (mean delay 32.682 observations), and 1,000/1,000 gradual-drift detections. See `docs/E3.7.2_ADAPTIVE_RECOVERY.md` for protocol and limits. BRAIN-OS CI #2372 passed on the later integrated code head `ba2390af1d4adb9bccea524b3240601d2e3833d7`. The detector threshold is not universally calibrated; the baseline is caller-supplied; fallback safety declarations remain simulator assertions; recovery memory is not yet durable; and the planner still does not roll forward world-model state or encode action dependencies. All work remains simulation-only and unpromoted.
 
 
 ### E3.7 remaining consolidated completion gate
@@ -277,7 +277,18 @@ does not yet simulate stochastic action execution, partial plan failure,
 correlated effects or recovery from a mid-sequence failure. Bootstrap intervals
 quantify seed variability for this simulator, not external validity.
 
-**Status:** implementation and regression tests added; CI validation pending.
-Final E3.7 completion still requires full E0 and BRAIN-OS CI on the same head,
-independent review of the integrated contract/statistics, and correction of any
-findings. No action executor, real-world promotion or merge.
+**Status:** implementation and regression tests validated at code head `ba2390af1d4adb9bccea524b3240601d2e3833d7`. E0 push #387 and PR #388 each passed **181 tests** and the deterministic CLI demonstration; BRAIN-OS CI #2372 passed both active jobs (three conditional governance jobs skipped). An internal second-pass review is recorded in `docs/E3.7.2_ADAPTIVE_RECOVERY.md`. The integrated policy matched fixed planning in stable conditions and exceeded it after abrupt shift, but remained statistically below fixed planning in gradual drift (paired difference -0.067; 95% bootstrap interval [-0.094, -0.041]). E3.7 is therefore implementation-validated but not promoted or considered fully closed. No action executor, real-world promotion or merge.
+
+
+### E3.7 consolidated closure decision
+
+**Implementation and CI:** passed on the isolated E0 feature branch.  
+**Research/promotion gate:** remains open. The integrated adaptive policy still
+underperforms fixed planning in the gradual-drift simulator, and the simulator
+does not model stochastic action execution, partial sequence failure, correlated
+risks or learned world-model dynamics. The detector's false-alarm estimate is
+specific to the tested finite-horizon Bernoulli generator. An external review
+and broader held-out task families are still required.
+
+PR #265 remains draft/unmerged. The main branch and protected BrainOS/NLCI
+implementation remain unchanged. No live action authority is enabled.
