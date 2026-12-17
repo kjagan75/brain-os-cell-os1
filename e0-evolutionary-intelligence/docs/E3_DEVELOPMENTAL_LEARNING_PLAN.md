@@ -66,3 +66,25 @@ This is symbolic classification using supplied rules and co-occurrence counting 
 ## Next implementation target
 
 E3.2 should add ordered event sequences to episodes and a simple, explicit pattern-counting baseline. It must compare observed sequence prefixes with held-out next-event outcomes, preserve timestamps/order, and avoid using held-out future events during learning.
+
+
+## E3.2 — Ordered event sequences and next-event pattern baseline
+
+**Implemented in the follow-on increment**
+- Added typed temporal events with episode ID, contiguous position, category, source and confidence.
+- Added SQLite persistence for ordered episodes, events and adjacent-category transition counts.
+- Exact replay is idempotent; changed replay under the same episode ID is rejected.
+- Transition ties produce an abstention rather than arbitrary selection.
+- Added a first-order transition-frequency model and a global-majority baseline.
+- Evaluation fits on training sequences only, then scores held-out transitions; changing held-out labels cannot change fitted predictions.
+- CLI demonstration persists six synthetic training episodes and separately evaluates three held-out sequences.
+
+**Interpretation boundary**
+The model learns transition frequencies in a stipulated symbolic event vocabulary. It does not learn event semantics, time duration, causal relations or general sequence structure. The synthetic held-out examples are a narrow proof of implementation and leakage separation, not evidence of real-world transfer.
+
+**Acceptance evidence**
+- Contiguous position and single-episode validation.
+- Restart persistence, idempotent replay and changed-replay rejection.
+- Unknown-prefix abstention and tie handling.
+- Held-out labels cannot influence training forecasts.
+- CLI reports accuracy and coverage separately.
