@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import pytest
 
+from e0_foundation.predictive import Forecast
 from e0_foundation.bounded_planner import (
     CandidateAction,
+    candidate_from_forecast,
     plan_bounded_action,
     run_bounded_planning_demo,
     wilson_interval,
@@ -19,6 +21,22 @@ def action(action_id="a", **overrides):
     )
     values.update(overrides)
     return CandidateAction(**values)
+
+
+def test_candidate_factory_preserves_e36_forecast_provenance_and_evidence():
+    forecast = Forecast("trial-1", "context-a", "short", 0.8, 16, 4, 3, 20)
+    candidate = candidate_from_forecast(
+        "action-1", forecast, expected_benefit=5, cost=1, risk=0.05
+    )
+    assert candidate.context == forecast.context
+    assert candidate.horizon == forecast.horizon
+    assert candidate.predicted_success_probability == forecast.probability
+    assert candidate.evidence_count == forecast.evidence_count
+    prior_only = Forecast("trial-2", "new-context", "short", 0.5, 0, 0, 0, 0)
+    no_evidence = candidate_from_forecast(
+        "action-2", prior_only, expected_benefit=10, cost=0, risk=0
+    )
+    assert plan_bounded_action([no_evidence], budget=1).status == "abstain"
 
 
 def test_wilson_interval_is_bounded_and_tightens_with_evidence():
