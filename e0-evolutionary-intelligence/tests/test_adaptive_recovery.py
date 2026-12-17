@@ -144,7 +144,7 @@ def test_dependency_aware_planner_builds_valid_state_transition_chain():
     from e0_foundation.adaptive_recovery import plan_state_transition_sequence
 
     actions = [
-        _transition("prepare", pre={"tools_missing"}, add={"tools_ready"}),
+        _transition("prepare", pre={"tools_missing"}, add={"tools_ready"}, remove={"tools_missing"}),
         _transition("inspect", pre={"tools_ready"}, add={"inspected"}, depends=("prepare",)),
         _transition("repair", pre={"inspected"}, add={"safe"}, remove={"fault"},
                     depends=("inspect",), benefit=8.0),
