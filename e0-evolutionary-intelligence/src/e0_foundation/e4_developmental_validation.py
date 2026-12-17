@@ -109,7 +109,7 @@ def generate_world(seed: int, *, feature_count: int = 8,
             demonstrations.append(Transition(rule.action, before, after))
         for _ in range(12):
             state = set(rule.preconditions)
-            state.update(x for x in distractors if rng.random() < 0.5)
+            state.update(x for x in variable_features if rng.random() < 0.5)
             heldout.append(frozenset(state))
     return GeneratedWorld(f"world-{seed}", features, tuple(rules),
                           tuple(demonstrations), tuple(heldout))
@@ -149,7 +149,7 @@ def run_e4_validation() -> dict:
                    and x["correct"] == x["total"] for x in world_results)
 
     # E4.2: measure evidence requirements honestly. This first learner uses a
-    # fixed eight demonstrations/action. It has no demonstrated meta-learner
+    # fixed fourteen demonstrations/action. It has no demonstrated meta-learner
     # that reduces evidence across generations, so this gate must remain open.
     evidence_per_generation = [
         sum(t.action == rule.action for t in world.demonstrations)
@@ -184,12 +184,12 @@ def run_e4_validation() -> dict:
     rows = [x for x in sample if x.action == action]
     insufficient_abstains = learn_rule(action, tuple(rows[:2]), min_support=4) is None
     first = rows[0]
-    contradictory_after = frozenset(
-        (first.after - first.add_effects if hasattr(first, "add_effects") else first.before)
-    )
-    # Explicitly inject a second, incompatible transition for the same action.
-    flipped = Transition(action, first.before,
-                         frozenset(first.before ^ first.after))
+    # Explicitly inject a transition that deletes a literal otherwise learned
+    # as an add effect for the same action.
+    add_literal = next(iter(worlds[0].rules[0].add_effects))
+    conflicting_before = first.before | {add_literal}
+    conflicting_after = conflicting_before - {add_literal}
+    flipped = Transition(action, conflicting_before, conflicting_after)
     contradictory_abstains = learn_rule(action, tuple(rows + [flipped])) is None
     e44_pass = insufficient_abstains and contradictory_abstains
 
