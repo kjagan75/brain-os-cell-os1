@@ -72,8 +72,10 @@ def validate_plan(actions: Iterable[Action], plan: tuple[str, ...]) -> dict[str,
         if action.action_id in by_id:
             raise ValueError("action IDs must be unique")
         by_id[action.action_id] = action
-    if not plan or len(plan) != len(set(plan)):
-        raise ValueError("plan must contain unique action IDs")
+    if (not isinstance(plan, tuple) or not plan
+            or any(not isinstance(action_id, str) or not action_id.strip() for action_id in plan)
+            or len(plan) != len(set(plan))):
+        raise ValueError("plan must contain unique non-empty action IDs")
     if any(action_id not in by_id for action_id in plan):
         raise ValueError("plan references an unknown action")
     # Check graph validity before plan order so cycles receive an explicit rejection.
