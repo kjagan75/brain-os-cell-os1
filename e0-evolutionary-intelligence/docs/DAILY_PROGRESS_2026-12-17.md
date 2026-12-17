@@ -99,3 +99,21 @@ This shows that the explicitly supplied two-edge rule derives the intended relat
 - No estimator, task-selection policy or relational reasoning capability has been promoted into live autonomous goal execution.
 - PR #265 remains draft and unmerged. No changes to `main` or existing BRAIN-OS/NLCI implementation code.
 - Next: broaden the graph evaluation with competing paths, ambiguous/contradictory observations, noisy premises and calibration of evidence confidence. Only then consider whether any relational reasoning integration is justified.
+
+
+## Final follow-on check — competing paths and atomic batches
+
+- Added `RelationalMemory.add_facts()` to insert a group of asserted facts in one SQLite transaction. If any evidence ID conflicts, the entire batch rolls back.
+- The held-out evaluator now uses batch insertion to avoid repeated transaction overhead.
+- Added regression tests for atomic rollback and preservation of multiple valid conclusions when a relation graph branches to competing endpoints.
+- The engine deliberately retains both valid endpoints. It does not choose one without a separate, evidence-based disambiguation rule.
+
+Latest head for this follow-on check: `a8c80ef58c9dcbc5ed5fe856cd19e13657c4ce20`.
+
+- E0 push run #175: **86 tests passed**; CLI demo and evidence artifact succeeded.
+  https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50005801005
+- E0 pull-request run: **86 tests passed**; CLI demo and evidence artifact succeeded.
+  https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50005809776
+- Artifact: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50005809776/artifacts/17093835862
+
+PR #265 remains draft and unmerged. No changes were made to `main` or existing BRAIN-OS/NLCI implementation code.
