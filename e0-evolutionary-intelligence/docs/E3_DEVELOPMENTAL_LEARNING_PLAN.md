@@ -220,8 +220,16 @@ stable, abrupt-drop and gradual-drop regimes. Tests cover directional alarms,
 insufficient evidence, no-alarm behavior, malformed inputs, fallback evidence
 and safety gates, cooldown/retry rules and deterministic evaluation.
 
-**Status:** implementation added; CI validation pending. The detector threshold
-is not universally calibrated; the baseline is caller-supplied; fallback safety
-declarations remain simulator assertions; recovery memory is not yet durable;
-and the planner still does not roll forward world-model state or encode action
-dependencies. All work remains simulation-only and unpromoted.
+**Status:** implementation validated at code head `e4ffb1ce50239a2812ede9b18398f9512ddbf238`. E0 push #337 and PR #338 each passed **170 tests** and the deterministic CLI demonstration. The 1,000-seed CUSUM experiment observed 2/1,000 stable alarms (0.2%), 1,000/1,000 abrupt-shift detections (mean delay 32.682 observations), and 1,000/1,000 gradual-drift detections. See `docs/E3.7.2_ADAPTIVE_RECOVERY.md` for protocol and limits. BRAIN-OS CI is still being checked on this head. The detector threshold is not universally calibrated; the baseline is caller-supplied; fallback safety declarations remain simulator assertions; recovery memory is not yet durable; and the planner still does not roll forward world-model state or encode action dependencies. All work remains simulation-only and unpromoted.
+
+
+### E3.7 remaining consolidated completion gate
+
+The remaining work is grouped rather than requiring per-substep approval:
+1. Extend sequence planning with explicit preconditions, effects and dependency-aware simulated state transitions; reject invalid or cyclic dependencies and prove bounded search.
+2. Persist recovery observations and cooldown state in the isolated E0 SQLite store, with restart/replay tests and context-sensitive recovery.
+3. Integrate sequential shift assessment, learned fallback, dependency-aware planning and recovery into one simulation loop without enabling execution.
+4. Run repeated-seed held-out comparisons against fixed, random-safe and no-op baselines in stable, abrupt-shift, gradual-drift and recovery scenarios; report paired-seed uncertainty and false alarms.
+5. Perform an independent contract/security/statistical review, correct findings and rerun E0 plus BRAIN-OS CI.
+
+**Completion rule:** E3.7 is not complete until all five gates pass. No action executor, real-world promotion or merge is authorised by this plan.
