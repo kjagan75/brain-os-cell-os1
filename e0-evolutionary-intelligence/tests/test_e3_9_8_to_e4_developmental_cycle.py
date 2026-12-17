@@ -4,7 +4,7 @@ from e0_foundation.e3_9_6_relational_action_learning import RelFact
 from e0_foundation.e3_9_8_to_e4_developmental_cycle import (
     AdaptiveLearningPolicy, BeliefState, DevelopmentalAgent,
     discover_relations, learn_multi_action_schemas, multi_action_training_data,
-    run_developmental_evaluation,
+    run_developmental_evaluation, run_integrated_cycle_smoke,
 )
 
 
@@ -87,3 +87,15 @@ def test_policy_rejects_out_of_range_feedback():
     with pytest.raises(ValueError):
         policy.update(success_rate=1.2, prediction_error=0,
                       retention_rate=1, sample_efficiency=0.5)
+
+
+
+def test_e4_runtime_wires_prediction_belief_planning_memory_revision_and_adaptation():
+    result = run_integrated_cycle_smoke()
+    assert result["first_step_abstained_without_prior_forecast_evidence"]
+    assert result["second_step_used_forecast_and_planner"]
+    assert result["belief_gate_confirmed"]
+    assert result["prequential_prediction_updated"]
+    assert result["episodic_memory_persisted"]
+    assert result["relational_model_revision_provenance"]
+    assert result["learning_policy_updated"]
