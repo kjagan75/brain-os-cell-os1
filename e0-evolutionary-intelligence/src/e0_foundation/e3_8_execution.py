@@ -32,8 +32,13 @@ class Action:
             raise ValueError("failure_domain must be non-empty")
         if not isinstance(self.requires, frozenset) or not isinstance(self.success_effects, frozenset) or not isinstance(self.partial_effects, frozenset):
             raise ValueError("requires and effects must be frozensets")
-        if not isinstance(self.depends_on, tuple) or len(self.depends_on) != len(set(self.depends_on)):
-            raise ValueError("depends_on must be a tuple of unique action IDs")
+        for facts in (self.requires, self.success_effects, self.partial_effects):
+            if any(not isinstance(fact, str) or not fact.strip() for fact in facts):
+                raise ValueError("state facts must be non-empty strings")
+        if (not isinstance(self.depends_on, tuple)
+                or any(not isinstance(dep, str) or not dep.strip() for dep in self.depends_on)
+                or len(self.depends_on) != len(set(self.depends_on))):
+            raise ValueError("depends_on must be a tuple of unique non-empty action IDs")
         probabilities = (self.success_probability, self.partial_probability, self.failure_probability, self.shock_failure_probability)
         if any(isinstance(p, bool) or not isinstance(p, (int, float)) or not math.isfinite(p) or p < 0 or p > 1 for p in probabilities):
             raise ValueError("probabilities must be finite values in [0, 1]")
@@ -103,6 +108,7 @@ def execute_episode(
     initial_state: frozenset[str],
     shock_probability: float,
     seed: int,
+    shock_domain: str | None = None,
 ) -> EpisodeResult:
     if not isinstance(initial_state, frozenset) or any(not isinstance(x, str) or not x.strip() for x in initial_state):
         raise ValueError("initial_state must be a frozenset of non-empty facts")
@@ -110,6 +116,8 @@ def execute_episode(
         raise ValueError("shock_probability must be in [0, 1]")
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ValueError("seed must be an integer")
+    if shock_domain is not None and (not isinstance(shock_domain, str) or not shock_domain.strip()):
+        raise ValueError("shock_domain must be None or a non-empty string")
     by_id = validate_plan(actions, plan)
     rng = random.Random(seed)
     shock = rng.random() < shock_probability
@@ -126,7 +134,7 @@ def execute_episode(
             records.append(ActionExecution(action_id, "blocked", (), before, before, "precondition_not_met"))
             break
         draw = rng.random()
-        if shock and rng.random() < action.shock_failure_probability:
+        if shock and (shock_domain is None or action.failure_domain == shock_domain) and rng.random() < action.shock_failure_probability:
             outcome = "failure"
         elif draw < action.success_probability:
             outcome = "success"
@@ -181,6 +189,7 @@ def run_correlated_partial_execution_experiment(*, seed_count: int = 500, shock_
                 actions, plan, initial_state=frozenset({"ready"}),
                 shock_probability=shock_probability if correlated else 0.0,
                 seed=20261230 + seed,
+                shock_domain="shared_power",
             )
             all_records.append(episode)
             completed += int(episode.completed)
