@@ -264,3 +264,14 @@ def test_recovery_memory_upsert_extends_cooldown_and_validates_inputs(tmp_path):
     assert store.get("plan-y", "context").cooldown_until_episode == 15
     with pytest.raises(ValueError):
         store.get("", "context")
+
+
+def test_recovery_persistence_demo_is_deterministic_and_not_promoted():
+    from e0_foundation.adaptive_recovery import run_recovery_persistence_demo
+
+    first = run_recovery_persistence_demo()
+    assert first == run_recovery_persistence_demo()
+    assert first["reloaded"]["cooldown_until_episode"] == 7
+    assert first["retry_during_cooldown"]["retry_allowed"] is False
+    assert first["retry_after_cooldown"]["retry_allowed"] is True
+    assert first["promotion_decision"].startswith("not promoted")
