@@ -24,6 +24,7 @@ from .adaptive_recovery import run_sequential_shift_experiment, run_state_transi
 from .memory import ExperienceMemory
 from .planning import run_task_selection_benchmark, run_task_selection_robustness
 from .relational_evaluation import evaluate_held_out_graphs
+from .e3_8_transfer import run_compositional_transfer_experiment
 from .tasks import ControlledTaskEnvironment
 
 
@@ -276,6 +277,7 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
         "recovery_persistence": run_recovery_persistence_demo(),
         "integrated_adaptive_planning": run_integrated_adaptive_planning_demo(),
         "integrated_policy_evaluation": run_integrated_policy_evaluation(),
+        "e3_8_compositional_transfer": run_compositional_transfer_experiment(),
         "controlled_cause_effect_learning": intervention_study_report(
             seed=314159, pair_count=100
         ),
