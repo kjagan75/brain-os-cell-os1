@@ -634,3 +634,56 @@ def run_recovery_persistence_demo() -> dict[str, object]:
             "claim_scope": "temporary local SQLite database only; no live action execution",
             "promotion_decision": "not promoted; simulation-only recovery",
         }
+
+
+def run_integrated_adaptive_planning_demo() -> dict[str, object]:
+    """Exercise detector -> planner/fallback -> recovery in two synthetic regimes."""
+    from .bounded_planner import CandidateAction
+
+    stable_stream = [True, True, True, False] * 25
+    shifted_stream = ([True, True, True, False] * 10
+                      + [True] * 18 + [False] * 32)
+    scenarios = {}
+    for name, stream in (("stable", stable_stream), ("shifted", shifted_stream)):
+        shift = detect_sequential_rate_shift(
+            stream, baseline_probability=0.75,
+            minimum_observations=20, delta=0.15, threshold=8.0,
+        )
+        if shift.status == "detected":
+            fallback = choose_learned_safe_fallback(
+                [
+                    FallbackEvidence("inspect_only", 85, 15, 0.2, 0.01, 1.5),
+                    FallbackEvidence("isolate", 90, 10, 0.4, 0.005, 1.0),
+                ],
+                remaining_budget=1.0, maximum_harm_probability=0.02,
+                minimum_trials=20,
+            )
+            route = {"mode": "learned_safe_fallback", "decision": asdict(fallback)}
+        else:
+            plan = run_state_transition_demo()
+            route = {"mode": "dependency_aware_plan", "decision": plan["decision"]}
+        recovery = update_recovery_memory(
+            "repair-sequence", "sensor=stale",
+            current_episode=4, cooldown_episodes=3,
+        )
+        retry = assess_recovery_retry(
+            recovery, candidate_plan_id="repair-sequence",
+            candidate_context="sensor=stale", current_episode=6,
+        )
+        scenarios[name] = {
+            "shift_assessment": asdict(shift),
+            "selected_route": route,
+            "recovery_guard": {
+                "memory": asdict(recovery),
+                "retry": asdict(retry),
+            },
+        }
+    return {
+        "protocol": "E3.7 integrated synthetic adaptation-planning-recovery loop",
+        "scenarios": scenarios,
+        "claim_scope": (
+            "Synthetic observations, declared fallback evidence and supplied "
+            "symbolic transitions only. No action execution or real-world guarantee."
+        ),
+        "promotion_decision": "not promoted; simulation-only integrated prototype",
+    }
