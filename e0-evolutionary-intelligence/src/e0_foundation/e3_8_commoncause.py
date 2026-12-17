@@ -18,15 +18,19 @@ class BayesianCommonCauseDetector:
         self, *, prior_shock: float = .20,
         probe_a_failure_normal: float = .08,
         probe_b_failure_normal: float = .10,
+        probe_c_failure_normal: float = .07,
         probe_a_failure_shock: float = .72,
         probe_b_failure_shock: float = .78,
+        probe_c_failure_shock: float = .75,
         threshold: float = .65,
     ):
         values = (
             ("prior_shock", prior_shock), ("probe_a_failure_normal", probe_a_failure_normal),
             ("probe_b_failure_normal", probe_b_failure_normal),
+            ("probe_c_failure_normal", probe_c_failure_normal),
             ("probe_a_failure_shock", probe_a_failure_shock),
             ("probe_b_failure_shock", probe_b_failure_shock),
+            ("probe_c_failure_shock", probe_c_failure_shock),
             ("threshold", threshold),
         )
         for name, value in values:
@@ -35,13 +39,13 @@ class BayesianCommonCauseDetector:
         if threshold <= .5:
             raise ValueError("threshold must be greater than 0.5")
         self.prior_shock = float(prior_shock)
-        self.normal = (float(probe_a_failure_normal), float(probe_b_failure_normal))
-        self.shock = (float(probe_a_failure_shock), float(probe_b_failure_shock))
+        self.normal = (float(probe_a_failure_normal), float(probe_b_failure_normal), float(probe_c_failure_normal))
+        self.shock = (float(probe_a_failure_shock), float(probe_b_failure_shock), float(probe_c_failure_shock))
         self.threshold = float(threshold)
 
     def infer(self, failures: tuple[bool, bool]) -> CommonCauseBelief:
-        if not isinstance(failures, tuple) or len(failures) != 2 or any(not isinstance(x, bool) for x in failures):
-            raise ValueError("failures must be a pair of booleans")
+        if not isinstance(failures, tuple) or len(failures) != 3 or any(not isinstance(x, bool) for x in failures):
+            raise ValueError("failures must be a tuple of three booleans")
         likelihood_shock = 1.0
         likelihood_normal = 1.0
         for observed, p_shock, p_normal in zip(failures, self.shock, self.normal):
@@ -81,9 +85,9 @@ def run_common_cause_inference_experiment(*, seed_count: int = 5000):
         records = []
         for _ in range(seed_count):
             shock = regime == "mixed_common_mode" and rng.random() < detector.prior_shock
-            failures = (
-                rng.random() < (detector.shock[0] if shock else detector.normal[0]),
-                rng.random() < (detector.shock[1] if shock else detector.normal[1]),
+            failures = tuple(
+                rng.random() < (detector.shock[i] if shock else detector.normal[i])
+                for i in range(3)
             )
             belief = detector.infer(failures)
             records.append((shock, belief.detected, belief.probability_shock))
@@ -94,6 +98,7 @@ def run_common_cause_inference_experiment(*, seed_count: int = 5000):
         "prior_shock_probability": detector.prior_shock,
         "normal_probe_failure_probabilities": list(detector.normal),
         "shock_probe_failure_probabilities": list(detector.shock),
+        "diagnostic_probe_count": 3,
         "detection_threshold": detector.threshold,
         "conditional_independence_assumption": "two diagnostic probes are independent given latent episode state",
         "results": results,
