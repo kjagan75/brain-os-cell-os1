@@ -27,6 +27,7 @@ def test_experiment_uses_disjoint_calibration_validation_namespaces_and_all_thre
     assert len(set(result["seed_namespaces"].values())) == 2
     assert set(result["results"]) == set(APPROACHES)
     assert result["validation_sequences"] == 300
+    assert result["predeclared_gates"]["gradual_drift_sequence_false_alarm_rate"] == "<= 0.10"
 
 
 @pytest.mark.parametrize("value", [True, 99, 0])
