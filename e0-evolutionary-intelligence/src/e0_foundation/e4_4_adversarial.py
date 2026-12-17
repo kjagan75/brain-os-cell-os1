@@ -1,6 +1,8 @@
 """E4.4 adversarial evidence and calibrated abstention evaluation."""
 from __future__ import annotations
 
+from functools import lru_cache
+
 from .e4_meta_learning import (
     RuleHypothesis, _identify, _states, _transition, hypothesis_space,
 )
@@ -31,6 +33,7 @@ def _no_hypothesis_fits_shifted_rule(preconditions: frozenset[int],
     return True
 
 
+@lru_cache(maxsize=1)
 def run_adversarial_experiment() -> dict:
     from .e4_developmental_validation import generate_world, learn_rule
 
