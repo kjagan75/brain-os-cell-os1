@@ -18,7 +18,7 @@ def run():
     initial_errors = 0
     for index in range(40):
         result = engine.observe(make_evidence(index, "shifted-context"))
-        initial_errors += result.classification == "candidate_change"
+        initial_errors += result.classification in {"candidate_change", "model_revised"}
     later_confirmed = 0
     for index in range(100, 200):
         evidence = make_evidence(index, "shifted-context")
