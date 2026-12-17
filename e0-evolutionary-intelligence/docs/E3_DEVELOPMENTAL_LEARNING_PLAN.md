@@ -596,3 +596,52 @@ These negative results are retained; E3.8 is not promoted.
 The fixed-repair comparator is not a byte-for-byte rerun of E3.7's full planner.
 A matched E3.7-vs-E3.8 comparison, latent common-cause inference, separate
 calibration/final held-out seed partitions and independent review remain open.
+
+
+### E3.8.8 — Bayesian latent common-cause inference and shock-aware recovery
+
+The integrated evaluation exposed a failure mode: marginal action outcome learning
+underperformed fixed repair during shared common-mode shocks. Added a Bayesian
+detector that infers an episode-level latent shock from three diagnostic probes,
+then added a shock-aware adaptive policy that can abstain with no-op when the
+posterior exceeds threshold. The detector uses known prior/likelihood inputs and
+conditional independence; it does not learn a causal graph.
+
+Validated code head preceding the standalone CLI/documentation updates:
+- E0 validation #50085257898: **235 tests passed in 34.87 seconds**; deterministic
+  CLI demonstration and evidence artifact passed.
+- 120 independent seeds × 120 episodes per regime.
+- Common-mode detector: 85.2% sensitivity, 98.2% specificity and 92.0% precision
+  in the stipulated mixed-shock regime; false alarms in no-shock regimes were
+  about 1.8–2.0%.
+- Shock-aware policy vs fixed repair: stable -0.147 [-0.180, -0.112];
+  abrupt +0.886 [+0.836, +0.936]; gradual +0.634 [+0.585, +0.682];
+  common-mode +0.053 [+0.019, +0.086]; unseen context +1.201 [+1.151, +1.251].
+- In common-mode conditions, shock-aware utility was 1.430 vs original adaptive
+  1.196 and fixed repair 1.377.
+
+This reduces the common-mode weakness, but introduces a stable-regime penalty
+from false alarms and is not universally better than the original adaptive
+policy. The detector relies on known likelihoods and independent probes. The
+standalone 5,000-episode calibration report is now exposed by the CLI and will
+be validated on the latest head.
+
+### E3.8 current closure assessment
+
+Implemented increments cover transfer over supplied role schemas, stochastic
+outcome learning, partial effects/dependencies, common-mode simulation,
+contextual failure recovery, noisy belief gating, a multi-policy integrated
+evaluation, and Bayesian common-cause inference.
+
+Still not closed:
+1. Learn sensor reliability and cross-family predicate/operator alignment from
+   evidence rather than supplied likelihoods/ontology.
+2. Handle correlated/adversarial observations and unknown latent causes.
+3. Run a matched E3.7 full-planner vs E3.8 policy comparison on separate
+   calibration and untouched final-test seeds.
+4. Evaluate multiple independently generated grammar families, not just
+   role-bound operators with known semantics.
+5. Complete independent architecture/statistical/leakage/safety review.
+
+The negative integrated results and the shock-aware policy's stable-regime cost
+remain part of the evidence. No promotion or live authority.
