@@ -233,3 +233,29 @@ The remaining work is grouped rather than requiring per-substep approval:
 5. Perform an independent contract/security/statistical review, correct findings and rerun E0 plus BRAIN-OS CI.
 
 **Completion rule:** E3.7 is not complete until all five gates pass. No action executor, real-world promotion or merge is authorised by this plan.
+
+
+## E3.7.3–E3.7.5 — Dependency-aware planning, durable recovery and integration
+
+Added a bounded symbolic state-transition planner. Candidate actions declare
+preconditions, add/remove effects and explicit dependencies. The search checks
+missing/self/cyclic dependency references, requires dependencies to complete
+before use, applies effects to a simulated state, and enforces the existing
+candidate-count, step, evidence, reversibility, budget and cumulative-risk
+limits. It ranks valid sequences by discounted conservative utility.
+
+Added an isolated SQLite recovery-memory store. Failed plan/context records
+persist across store instances, writes are transactional/upserted, and exact
+replays are blocked until cooldown expiry. Added a deterministic CLI example
+for state transitions and recovery persistence.
+
+Added an integrated synthetic loop that routes stable observations to the
+dependency-aware planner and detected shifts to an outcome-based safe fallback,
+then applies a recovery cooldown guard. This is a contract demonstration only;
+state transitions and safety declarations are supplied, not learned or
+validated against a physical world.
+
+**Status:** implementation and regression tests added; CI validation pending.
+E3.7 still requires a repeated-seed held-out integrated policy comparison with
+fixed, random-safe and no-op baselines, paired-seed uncertainty, and independent
+review. No action executor, real-world promotion or merge.
