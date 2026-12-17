@@ -16,13 +16,25 @@ def _case(seed: int, mode: str):
     }[mode]
     for index in range(count):
         anchor = f"{mode}-{seed}-{index}"
-        source = (OntologyFact(anchor, "fluid", "phase", "liquid"),)
+        source = (
+            OntologyFact(anchor, "fluid", "phase", "liquid"),
+            OntologyFact(anchor, "fluid", "temperature", "hot"),
+        )
         if mode == "contradictory" and index == 3:
-            target = (OntologyFact(anchor, "substance", "phase_alt", "liquid"),)
+            target = (
+                OntologyFact(anchor, "substance", "phase_alt", "liquid"),
+                OntologyFact(anchor, "substance", "thermal_state", "hot"),
+            )
         elif mode == "value_corruption" and index == 2:
-            target = (OntologyFact(anchor, "substance", "phase_state", "solid"),)
+            target = (
+                OntologyFact(anchor, "substance", "phase_state", "solid"),
+                OntologyFact(anchor, "substance", "thermal_state", "hot"),
+            )
         else:
-            target = (OntologyFact(anchor, "substance", "phase_state", "liquid"),)
+            target = (
+                OntologyFact(anchor, "substance", "phase_state", "liquid"),
+                OntologyFact(anchor, "substance", "thermal_state", "hot"),
+            )
         aligner.fit_ontology_bridge(f"{mode}-bridge-{seed}-{index}", source, target)
 
     # Operator evidence is intentionally attempted only after all ontology
