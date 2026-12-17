@@ -72,7 +72,7 @@ def detect_sequential_rate_shift(
     baseline_probability: float,
     minimum_observations: int = 20,
     delta: float = 0.15,
-    threshold: float = 8.0,
+    threshold: float = 5.5,
 ) -> SequentialShiftAssessment:
     """Two-sided Bernoulli log-likelihood CUSUM with explicit warm-up.
 
@@ -270,7 +270,7 @@ def run_sequential_shift_experiment(
             stream = [rng.random() < rate_at(i) for i in range(stream_length)]
             assessment = detect_sequential_rate_shift(
                 stream, baseline_probability=0.75, minimum_observations=20,
-                delta=0.15, threshold=8.0,
+                delta=0.10, threshold=5.5,
             )
             if assessment.status == "detected":
                 detections.append(assessment.detection_index)
@@ -291,7 +291,8 @@ def run_sequential_shift_experiment(
         "seed_count": seed_count,
         "stream_length": stream_length,
         "baseline_probability": 0.75,
-        "threshold": 5.0,
+        "delta": 0.10,
+        "threshold": 5.5,
         "regimes": summary,
         "claim_scope": (
             "Synthetic Bernoulli streams only. False-alarm and detection estimates "
@@ -646,7 +647,7 @@ def run_integrated_adaptive_planning_demo() -> dict[str, object]:
     for name, stream in (("stable", stable_stream), ("shifted", shifted_stream)):
         shift = detect_sequential_rate_shift(
             stream, baseline_probability=0.75,
-            minimum_observations=20, delta=0.15, threshold=8.0,
+            minimum_observations=20, delta=0.10, threshold=5.5,
         )
         if shift.status == "detected":
             fallback = choose_learned_safe_fallback(
@@ -765,7 +766,7 @@ def run_integrated_policy_evaluation(
             monitor = [monitor_rng.random() < spec["monitor"](i) for i in range(160)]
             shift = detect_sequential_rate_shift(
                 monitor, baseline_probability=0.75,
-                minimum_observations=20, delta=0.15, threshold=8.0,
+                minimum_observations=20, delta=0.10, threshold=5.5,
             )
             if shift.status == "detected":
                 detected += 1
