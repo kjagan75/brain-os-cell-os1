@@ -30,4 +30,4 @@ def test_retention_and_conflict_controls():
     result = run_e4_validation()
     assert result["E4_3_retention_transfer"]["passed"]
     assert result["E4_4_adversarial_failure"]["passed"]
-    assert result["E4_5_closure"]["status"] == "open"
+    assert result["E4_5_closure"]["status"] == "candidate_for_independent_signoff"
