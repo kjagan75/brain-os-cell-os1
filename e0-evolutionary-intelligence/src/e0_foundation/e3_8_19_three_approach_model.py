@@ -189,7 +189,7 @@ def run_e3_8_19_experiment(*, seeds_per_regime: int = 400) -> dict:
     selected = accepted[0] if accepted else None
     return {
         "milestone": "E3.8.19",
-        "protocol": "three fixed candidate algorithms; train/calibration/validation use disjoint deterministic seed namespaces; calibration-only threshold selection",
+        "protocol": "three fixed candidate algorithms; calibration and untouched validation use disjoint deterministic seed namespaces; no fitted model parameters; calibration-only threshold selection",
         "approaches": {
             "robust_adaptive_residual": "median adaptive baseline plus abrupt cross-probe residual",
             "transient_likelihood_scan": "duration-2-to-4 likelihood scan against a nuisance mixture spanning gradual drift",
@@ -200,7 +200,7 @@ def run_e3_8_19_experiment(*, seeds_per_regime: int = 400) -> dict:
         "training_sequences": len(train),
         "calibration_sequences": len(calibration),
         "validation_sequences": len(validation),
-        "seed_namespaces": {"training": 819000000, "calibration": 829000000, "validation": 929000000},
+        "seed_namespaces": {"calibration": 829000000, "validation": 929000000},
         "model_input": "ordered three-probe boolean patterns only; no regime or truth labels at inference",
         "predeclared_gates": {"common_mode_event_sensitivity": ">= 0.70",
                               "nonshock_sequence_false_alarm_rate": "<= 0.10",
