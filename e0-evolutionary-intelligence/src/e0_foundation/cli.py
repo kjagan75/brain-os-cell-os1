@@ -15,6 +15,7 @@ from .temporal import (
     TemporalEvent, TemporalSequenceMemory, evaluate_frequent_patterns,
     evaluate_next_event_predictions,
 )
+from .world_model import WorldModelMemory
 from .memory import ExperienceMemory
 from .planning import run_task_selection_benchmark, run_task_selection_robustness
 from .relational_evaluation import evaluate_held_out_graphs
@@ -158,6 +159,18 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
         asdict(item) for item in developmental_memory.associations()
     ]
 
+    world_model = WorldModelMemory(database)
+    world_model_new_episodes = sum(
+        world_model.ingest_episode(episode) for episode in developmental_episodes
+    )
+    world_model_evidence = {
+        "summary": world_model.summary(),
+        "water_state_without_context": asdict(world_model.belief("water", "state")),
+        "water_state_below_freezing": asdict(world_model.belief(
+            "water", "state", context={"temperature": "below_freezing"}
+        )),
+    }
+
     # E3.2: ordered synthetic event sequences. Held-out sequences are scored
     # separately and are never inserted into the training memory.
     temporal_memory = TemporalSequenceMemory(database)
@@ -215,6 +228,11 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
             "observations": len(developmental_memory.observations()),
             "associations": developmental_associations,
             "claim_scope": "explicit feature classification and episode co-occurrence; not causal learning",
+        },
+        "world_model": {
+            "new_episodes": world_model_new_episodes,
+            **world_model_evidence,
+            "claim_scope": "versioned observed facts with context and provenance; no causal or inferred facts",
         },
         "temporal_learning": {
             "new_training_episodes": temporal_new_episodes,
