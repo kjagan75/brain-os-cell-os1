@@ -4,7 +4,7 @@ from pathlib import Path
 
 from e0_foundation.e3_9_8_to_e4_developmental_cycle import (
     discover_relations, learn_multi_action_schemas, multi_action_training_data,
-    run_developmental_evaluation,
+    run_developmental_evaluation, run_integrated_cycle_smoke,
 )
 
 
@@ -21,6 +21,7 @@ def run():
         })
     relations = discover_relations(episodes, min_support=4, min_stability=0.8)
     developmental = run_developmental_evaluation()
+    runtime = run_integrated_cycle_smoke()
     gates = {
         "multiple_action_schemas_learned": {"unlock", "enter", "collect"} <= set(multi.models),
         "novel_action_compositions_solved": multi.heldout_compositions_solved == 24,
@@ -31,6 +32,15 @@ def run():
         "guidance_reduced": developmental["guidance_reduction"] > 0,
         "experiences_reduced": developmental["experience_reduction"] > 0,
         "retention_preserved": developmental["retention_rate"] == 1.0,
+        "E4_runtime_integrates_existing_milestones": all(
+            runtime[key] for key in (
+                "first_step_abstained_without_prior_forecast_evidence",
+                "second_step_used_forecast_and_planner",
+                "belief_gate_confirmed", "prequential_prediction_updated",
+                "episodic_memory_persisted", "relational_model_revision_provenance",
+                "learning_policy_updated",
+            )
+        ),
     }
     return {
         "milestone": "E3.9.8-E3.9.11-E3.10-E4",
@@ -63,6 +73,7 @@ def run():
             "loop": ["observe", "learn", "remember", "predict", "reason",
                      "plan", "act", "evaluate", "adapt", "evolve"],
             "generations": developmental["adaptive_generation"]["per_family"],
+            "runtime_integration": runtime,
         },
         "guidance_reduction": developmental["guidance_reduction"],
         "experience_reduction": developmental["experience_reduction"],
