@@ -172,10 +172,15 @@ budget/risk/evidence gates, rejects irreversible or non-simulation candidates,
 and abstains on an explicit distribution-shift flag. No action executor exists.
 
 The deterministic CLI covers nominal selection, distribution shift, sparse
-evidence, unsafe candidates and budget overruns. Tests cover interval behavior,
-stable tie-breaking, safety gates, invalid inputs and fail-closed abstention.
+evidence, unsafe candidates and budget overruns. A repeated-seed held-out
+experiment compares the conservative planner against optimistic-safe,
+random-safe and no-op controls in stable and shifted regimes. Choices are frozen
+before held-out outcomes are generated; the shifted regime uses an oracle flag
+and therefore tests abstention rather than shift detection. Tests cover interval
+behavior, stable tie-breaking, direct E3.6 forecast hand-off, safety gates,
+invalid inputs and fail-closed abstention.
 
-**Status:** implementation complete; push and PR E0 validation passed (150 tests each, including deterministic CLI demonstration and evidence upload). The wider BRAIN-OS CI run is still in progress at the time of this update. The Wilson interval is
+**Status:** the initial one-step planner and forecast adapter passed push and PR E0 validation (150 tests each). A further repeated-seed baseline experiment has now been added; validation of that expanded head is pending. The wider BRAIN-OS CI for the preceding head was still in progress at the last check. The Wilson interval is
 only an uncertainty proxy, shift detection is supplied externally, and all
 benefit/cost/risk inputs are simulator-defined. No causal, real-world transfer
 or AGI claim is made. E3.7 is not promoted to live action selection.
