@@ -10,6 +10,7 @@ from pathlib import Path
 from .agent import EvolutionaryAgent, ToyKnowledgeEnvironment
 from .memory import ExperienceMemory
 from .planning import run_task_selection_benchmark, run_task_selection_robustness
+from .relational_evaluation import evaluate_held_out_graphs
 from .tasks import ControlledTaskEnvironment
 
 
@@ -120,6 +121,7 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
         "repeated_seed_benchmark": repeated_benchmark,
         "task_selection_benchmark": task_selection_benchmark,
         "task_selection_robustness": task_selection_robustness,
+        "relational_graph_evaluation": evaluate_held_out_graphs(),
         "status": agent.status(),
     }
 
