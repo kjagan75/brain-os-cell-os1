@@ -29,6 +29,7 @@ from .e3_8_robustness import run_stochastic_outcome_adaptation
 from .e3_8_execution import run_correlated_partial_execution_experiment
 from .e3_8_failure import run_contextual_failure_recovery_experiment
 from .e3_8_multirelation import run_multi_relation_compositional_transfer
+from .e3_8_observation import run_noisy_partial_observation_experiment
 from .tasks import ControlledTaskEnvironment
 
 
@@ -286,6 +287,7 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
         "e3_8_partial_correlated_execution": run_correlated_partial_execution_experiment(),
         "e3_8_contextual_failure_recovery": run_contextual_failure_recovery_experiment(),
         "e3_8_multi_relation_transfer": run_multi_relation_compositional_transfer(),
+        "e3_8_noisy_partial_observation": run_noisy_partial_observation_experiment(),
         "controlled_cause_effect_learning": intervention_study_report(
             seed=314159, pair_count=100
         ),
