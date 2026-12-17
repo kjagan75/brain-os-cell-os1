@@ -67,3 +67,25 @@ def test_current_heldout_outcome_cannot_change_its_forecast():
 def test_invalid_evaluation_inputs():
     with pytest.raises(ValueError): evaluate_prequential([], [("a","s",True)])
     with pytest.raises(ValueError): evaluate_prequential([("a","s",1)], [("a","s",True)])
+
+
+
+def test_signed_error_both_directions_and_replay_reports_current_version(tmp_path):
+    m = PredictiveMemory(tmp_path / "p.db")
+    first = m.forecast(PredictionRequest("first", "a", "short"))
+    under = m.observe("first", True)
+    assert under.prediction_error == pytest.approx(1.0 - first.probability)
+    second = m.forecast(PredictionRequest("second", "a", "short"))
+    over = m.observe("second", False)
+    assert over.prediction_error == pytest.approx(0.0 - second.probability)
+    third = m.forecast(PredictionRequest("third", "a", "short"))
+    replay = m.observe("first", True)
+    assert replay.model_version_after == m.state("a", "short")["version"] == 2
+    assert third.model_version == 2
+
+
+def test_evaluator_rejects_non_numeric_prior_parameters():
+    with pytest.raises(ValueError):
+        evaluate_prequential([("a", "s", True)], [("a", "s", False)], alpha_prior="1")
+    with pytest.raises(ValueError):
+        evaluate_prequential([("a", "s", True)], [("a", "s", False)], beta_prior=True)
