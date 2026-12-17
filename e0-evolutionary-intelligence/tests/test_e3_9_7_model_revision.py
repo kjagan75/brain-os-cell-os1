@@ -10,7 +10,9 @@ def evidence(index, *, context="changed-regime", extra=True, evidence_id=None):
     item, source, target = f"object-{index}", f"from-{index}", f"to-{index}"
     before = frozenset({RelFact("at", (item, source)), RelFact("edge", (source, target))})
     after = {RelFact("at", (item, target)), RelFact("edge", (source, target))}
-    if extra:
+    if extra == "alternate":
+        after.add(RelFact("inspected", (item, target)))
+    elif extra:
         after.add(RelFact("visited", (item, target)))
     return TransitionEvidence(evidence_id or f"evidence-{index}", context, "move",
                               (item, source, target), before, frozenset(after))
@@ -48,7 +50,7 @@ def test_duplicate_evidence_cannot_inflate_support():
 def test_contradictory_residuals_quarantine_context():
     engine = setup_engine(min_support=3)
     engine.observe(evidence(1, extra=True))
-    result = engine.observe(evidence(2, extra=False))
+    result = engine.observe(evidence(2, extra="alternate"))
     assert result.classification == "contradictory_evidence"
     for i in range(3, 8): result = engine.observe(evidence(i, extra=True))
     assert result.classification == "contradictory_evidence"
