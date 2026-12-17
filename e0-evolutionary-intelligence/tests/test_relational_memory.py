@@ -101,3 +101,21 @@ def test_invalid_fact_and_threshold_fail_closed(tmp_path):
         store.add_fact("not a fact")
     with pytest.raises(ValueError):
         store.derive(input_relation="r", output_relation="r2", min_confidence=float("nan"))
+
+
+def test_batch_insert_is_atomic_when_one_evidence_id_conflicts(tmp_path):
+    store = RelationalMemory(tmp_path / "batch.sqlite3")
+    store.add_fact(KnowledgeFact("A", "r", "B", "existing"))
+    with pytest.raises(sqlite3.IntegrityError):
+        store.add_facts([
+            KnowledgeFact("B", "r", "C", "new"),
+            KnowledgeFact("X", "r", "Y", "existing"),
+        ])
+    assert {fact.evidence_id for fact in store.asserted_facts()} == {"existing"}
+
+
+def test_batch_insert_rejects_non_fact_values(tmp_path):
+    store = RelationalMemory(tmp_path / "batch-invalid.sqlite3")
+    with pytest.raises(TypeError):
+        store.add_facts([KnowledgeFact("A", "r", "B", "valid"), "invalid"])
+    assert store.asserted_facts() == ()
