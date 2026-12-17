@@ -101,7 +101,10 @@ def _regime_event_stats(rows, threshold):
 def run_e3_8_18_event_experiment(*, seeds_per_regime: int = 400) -> dict:
     if isinstance(seeds_per_regime, bool) or not isinstance(seeds_per_regime, int) or seeds_per_regime < 20:
         raise ValueError("seeds_per_regime must be an integer >= 20")
-    train = _dataset(seeds=seeds_per_regime, seed_offset=818_000_000)
+    # Small smoke-test requests may contain no rare shock event. Keep a minimum
+    # training sample so both HMM states are represented deterministically.
+    training_seeds = max(seeds_per_regime, 100)
+    train = _dataset(seeds=training_seeds, seed_offset=818_000_000)
     calibration = _dataset(seeds=seeds_per_regime, seed_offset=828_000_000)
     validation = _dataset(seeds=seeds_per_regime, seed_offset=928_000_000)
     temporal = TemporalBayesFilter().fit(
@@ -154,6 +157,7 @@ def run_e3_8_18_event_experiment(*, seeds_per_regime: int = 400) -> dict:
         "milestone": "E3.8.18",
         "protocol": "supervised temporal filter; train/calibration/validation use disjoint deterministic seed namespaces",
         "seeds_per_regime": seeds_per_regime,
+        "training_seeds_per_regime": training_seeds,
         "sequence_length": SEQUENCE_LENGTH,
         "training_sequences": len(train),
         "calibration_sequences": len(calibration),
