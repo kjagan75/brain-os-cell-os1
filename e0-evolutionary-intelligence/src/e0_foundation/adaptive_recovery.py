@@ -755,7 +755,7 @@ def run_integrated_policy_evaluation(
             add_effects=frozenset({"tools_ready"}),
         ),
         TransitionAction(
-            __import__("e0_foundation.bounded_planner", fromlist=["CandidateAction"]).CandidateAction(
+            CandidateAction(
                 "inspect", "synthetic", "short", 0.85, 100, 2.0, 0.3, 0.01
             ),
             preconditions=frozenset({"tools_ready"}),
@@ -763,7 +763,7 @@ def run_integrated_policy_evaluation(
             depends_on=("prepare",),
         ),
         TransitionAction(
-            __import__("e0_foundation.bounded_planner", fromlist=["CandidateAction"]).CandidateAction(
+            CandidateAction(
                 "repair", "synthetic", "short", 0.80, 100, 7.0, 2.0, 0.05
             ),
             preconditions=frozenset({"inspected"}),
