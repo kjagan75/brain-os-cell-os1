@@ -16,6 +16,7 @@ from .temporal import (
     evaluate_next_event_predictions,
 )
 from .world_model import WorldModelMemory
+from .predictive import PredictiveMemory, PredictionRequest, evaluate_prequential
 from .memory import ExperienceMemory
 from .planning import run_task_selection_benchmark, run_task_selection_robustness
 from .relational_evaluation import evaluate_held_out_graphs
@@ -213,6 +214,22 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
         training_sequences, held_out_pattern_sequences,
         min_support=2, min_length=2, max_length=3,
     )
+    # E3.6: issue each forecast before revealing the synthetic outcome.
+    predictive_memory = PredictiveMemory(database)
+    predictive_start = predictive_memory.summary()["trials"]
+    predictive_examples = (("success_context", True), ("success_context", True),
+                           ("failure_context", False), ("failure_context", False))
+    predictive_trials = []
+    for offset, (context, actual) in enumerate(predictive_examples):
+        trial_id = f"e3.6-demo-{predictive_start + offset + 1:06d}"
+        forecast = predictive_memory.forecast(PredictionRequest(trial_id, context, "short"))
+        outcome = predictive_memory.observe(trial_id, actual)
+        predictive_trials.append({"forecast": asdict(forecast), "outcome": asdict(outcome)})
+    predictive_evaluation = evaluate_prequential(
+        [("success_context", True, True), ("success_context", True, True),
+         ("failure_context", True, False), ("failure_context", True, False)],
+        [("success_context", True, True), ("failure_context", True, False)],
+    )
     return {
         "prototype": "BRAIN-OS E0",
         "claim_scope": "bounded autonomous gap-discovery demonstration in a synthetic environment",
@@ -239,6 +256,12 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
             "total_persisted_training_episodes": temporal_memory.episode_count(),
             "training_only_evaluation": asdict(temporal_evaluation),
             "held_out_pattern_evaluation": asdict(pattern_evaluation),
+        },
+        "predictive_learning": {
+            "new_trials": predictive_trials,
+            "summary": predictive_memory.summary(),
+            "held_out_evaluation": asdict(predictive_evaluation),
+            "claim_scope": "context/horizon-conditioned binary prediction with prequential scoring; not semantic prediction",
         },
         "controlled_cause_effect_learning": intervention_study_report(
             seed=314159, pair_count=100
