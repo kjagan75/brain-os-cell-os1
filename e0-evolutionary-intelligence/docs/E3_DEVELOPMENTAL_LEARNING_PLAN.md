@@ -292,3 +292,25 @@ and broader held-out task families are still required.
 
 PR #265 remains draft/unmerged. The main branch and protected BrainOS/NLCI
 implementation remain unchanged. No live action authority is enabled.
+
+
+## E3.8 — Role-based abstraction and compositional transfer
+
+Implemented an isolated symbolic abstraction learner. Demonstrations bind concrete
+entity identifiers to explicit semantic roles and entity types. The learner replaces
+identifiers with role/type variables while retaining action, precondition and effect
+structure. It compares this schema learner against exact-instance memorisation and
+evaluates a two-action composition on held-out entity IDs.
+
+The model abstains on unsupported schemas, unknown actions and type mismatches, and
+reports ambiguity when conflicting effects have tied support. The deterministic
+CLI reports the repeated-seed held-out experiment. Tests cover transfer, memorisation
+control, ambiguity, abstention, malformed bindings and deterministic output.
+
+**Evidence pending:** the implementation and CLI integration are committed on the
+isolated E0 branch; E0 push/PR validation and BRAIN-OS CI must pass before this
+increment can be called implementation-validated. The simulator supplies the
+primitive transitions and ontology. The result can demonstrate role-based variable
+renaming and composition of known operators only; it cannot establish semantic
+understanding, causal discovery, broad transfer or AGI. No promotion or live action
+authority is enabled.
