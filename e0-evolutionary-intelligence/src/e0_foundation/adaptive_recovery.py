@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import math
 import random
+import sqlite3
+from pathlib import Path
 from typing import Iterable
 
 from .bounded_planner import wilson_interval
@@ -511,3 +513,91 @@ def run_state_transition_demo() -> dict[str, object]:
         ),
         "promotion_decision": "not promoted; simulation-only planner",
     }
+
+
+class RecoveryMemoryStore:
+    """Durable SQLite store for failed-plan cooldown records in the E0 sandbox."""
+
+    def __init__(self, database: str | Path):
+        if not isinstance(database, (str, Path)) or not str(database).strip():
+            raise ValueError("database path is required")
+        self.database = str(database)
+        with sqlite3.connect(self.database, timeout=10.0) as connection:
+            connection.execute("PRAGMA journal_mode=WAL")
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS e37_recovery_memory (
+                    failed_plan_id TEXT NOT NULL,
+                    failure_context TEXT NOT NULL,
+                    cooldown_until_episode INTEGER NOT NULL CHECK(cooldown_until_episode >= 0),
+                    PRIMARY KEY (failed_plan_id, failure_context)
+                )
+                """
+            )
+
+    def record_failure(
+        self,
+        failed_plan_id: str,
+        failure_context: str,
+        *,
+        current_episode: int,
+        cooldown_episodes: int,
+    ) -> RecoveryMemory:
+        memory = update_recovery_memory(
+            failed_plan_id, failure_context,
+            current_episode=current_episode,
+            cooldown_episodes=cooldown_episodes,
+        )
+        with sqlite3.connect(self.database, timeout=10.0) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                """
+                INSERT INTO e37_recovery_memory
+                    (failed_plan_id, failure_context, cooldown_until_episode)
+                VALUES (?, ?, ?)
+                ON CONFLICT(failed_plan_id, failure_context)
+                DO UPDATE SET cooldown_until_episode = excluded.cooldown_until_episode
+                """,
+                (memory.failed_plan_id, memory.failure_context,
+                 memory.cooldown_until_episode),
+            )
+        return memory
+
+    def get(self, failed_plan_id: str, failure_context: str) -> RecoveryMemory | None:
+        if not isinstance(failed_plan_id, str) or not failed_plan_id.strip():
+            raise ValueError("failed_plan_id is required")
+        if not isinstance(failure_context, str) or not failure_context.strip():
+            raise ValueError("failure_context is required")
+        with sqlite3.connect(self.database, timeout=10.0) as connection:
+            row = connection.execute(
+                """
+                SELECT failed_plan_id, failure_context, cooldown_until_episode
+                FROM e37_recovery_memory
+                WHERE failed_plan_id = ? AND failure_context = ?
+                """,
+                (failed_plan_id, failure_context),
+            ).fetchone()
+        if row is None:
+            return None
+        return RecoveryMemory(
+            row[0], row[1], int(row[2]), True,
+            "loaded durable failed-plan cooldown record",
+        )
+
+    def assess_retry(
+        self,
+        *,
+        candidate_plan_id: str,
+        candidate_context: str,
+        current_episode: int,
+    ) -> RecoveryDecision:
+        memory = self.get(candidate_plan_id, candidate_context)
+        if memory is None:
+            return RecoveryDecision(
+                "no_matching_failure", True,
+                "no exact failed plan/context record exists in recovery memory",
+            )
+        return assess_recovery_retry(
+            memory, candidate_plan_id=candidate_plan_id,
+            candidate_context=candidate_context, current_episode=current_episode,
+        )
