@@ -712,9 +712,9 @@ def run_integrated_policy_evaluation(
 ) -> dict[str, object]:
     """Compare integrated adaptation with fixed, random-safe and no-op policies.
 
-    For each independent seed, the detector sees a monitoring stream; policy
-    choices are frozen before a separate held-out action-outcome sample is
-    generated. This evaluates the supplied synthetic task family only.
+    The monitored stream represents repair outcomes. If CUSUM alarms, replanning
+    uses only the prefix ending at the alarm index, never later observations.
+    Policy routes are frozen before independent held-out action outcomes.
     """
     for name, value, minimum in (
         ("seed_count", seed_count, 2),
@@ -726,11 +726,11 @@ def run_integrated_policy_evaluation(
     regimes = {
         "stable": {
             "monitor": lambda i: 0.75,
-            "repair": 0.80,
+            "repair": 0.75,
             "change_index": None,
         },
         "abrupt_shift": {
-            "monitor": lambda i: 0.75 if i < 40 else 0.35,
+            "monitor": lambda i: 0.75 if i < 40 else 0.25,
             "repair": 0.25,
             "change_index": 40,
         },
@@ -743,36 +743,10 @@ def run_integrated_policy_evaluation(
     action_specs = {
         "prepare": (1.0, 0.2, 0.01, 0.95),
         "inspect": (2.0, 0.3, 0.01, 0.85),
-        "repair": (7.0, 2.0, 0.05, None),
-        "inspect_only": (4.0, 0.2, 0.01, 0.65),
+        "repair": (8.0, 2.0, 0.05, None),
+        "inspect_only": (4.2, 0.2, 0.01, 0.65),
         "isolate": (3.0, 0.4, 0.005, 0.60),
     }
-    transition_plan = (
-        TransitionAction(
-            CandidateAction(
-                "prepare", "synthetic", "short", 0.95, 100, 1.0, 0.2, 0.01
-            ),
-            preconditions=frozenset({"tools_missing"}),
-            add_effects=frozenset({"tools_ready"}),
-            remove_effects=frozenset({"tools_missing"}),
-        ),
-        TransitionAction(
-            CandidateAction(
-                "inspect", "synthetic", "short", 0.85, 100, 2.0, 0.3, 0.01
-            ),
-            preconditions=frozenset({"tools_ready"}),
-            add_effects=frozenset({"inspected"}),
-            depends_on=("prepare",),
-        ),
-        TransitionAction(
-            CandidateAction(
-                "repair", "synthetic", "short", 0.80, 100, 7.0, 2.0, 0.05
-            ),
-            preconditions=frozenset({"inspected"}),
-            add_effects=frozenset({"safe"}),
-            depends_on=("inspect",),
-        ),
-    )
     output = {}
     for regime_index, (regime, spec) in enumerate(regimes.items()):
         scores = {
@@ -781,9 +755,10 @@ def run_integrated_policy_evaluation(
             "random_safe": [],
             "no_op": [],
         }
-        route_counts = {"integrated_adaptive": {}, "random_safe": {}}
+        route_counts: dict[str, dict[str, int]] = {}
         detected = false_alarms = 0
         detection_delays = []
+        replanned_after_shift = 0
         for seed_index in range(seed_count):
             seed = base_seed + regime_index * 100_000 + seed_index
             monitor_rng = random.Random(seed)
@@ -798,30 +773,78 @@ def run_integrated_policy_evaluation(
                     false_alarms += 1
                 elif shift.detection_index is not None and spec["change_index"] is not None:
                     detection_delays.append(max(0, shift.detection_index - spec["change_index"]))
+                observed_end = shift.detection_index or len(monitor)
+                recent = monitor[max(0, observed_end - 40):observed_end]
+                recent_repair_rate = sum(recent) / len(recent) if recent else 0.75
+                repair_evidence = len(recent)
+                replanned_after_shift += 1
+            else:
+                recent_repair_rate = 0.80
+                repair_evidence = 100
 
+            transitions = (
+                TransitionAction(
+                    CandidateAction(
+                        "prepare", "synthetic", "short", 0.95, 100, 1.0, 0.2, 0.01
+                    ),
+                    preconditions=frozenset({"tools_missing"}),
+                    add_effects=frozenset({"tools_ready"}),
+                    remove_effects=frozenset({"tools_missing"}),
+                ),
+                TransitionAction(
+                    CandidateAction(
+                        "inspect", "synthetic", "short", 0.85, 100, 2.0, 0.3, 0.01
+                    ),
+                    preconditions=frozenset({"tools_ready"}),
+                    add_effects=frozenset({"inspected"}),
+                    depends_on=("prepare",),
+                ),
+                TransitionAction(
+                    CandidateAction(
+                        "repair", "synthetic", "short", recent_repair_rate,
+                        repair_evidence, 8.0, 2.0, 0.05,
+                    ),
+                    preconditions=frozenset({"inspected"}),
+                    add_effects=frozenset({"safe"}),
+                    depends_on=("inspect",),
+                ),
+            )
             plan = plan_state_transition_sequence(
-                transition_plan, initial_state={"tools_missing"},
+                transitions, initial_state={"tools_missing"},
                 budget=3.0, maximum_cumulative_risk=0.10, max_steps=3,
             )
+
             train_rng = random.Random(seed + 500_000)
             inspect_successes = sum(train_rng.random() < 0.70 for _ in range(50))
             isolate_successes = sum(train_rng.random() < 0.60 for _ in range(50))
             fallback = choose_learned_safe_fallback(
                 [
                     FallbackEvidence("inspect_only", inspect_successes,
-                                     50 - inspect_successes, 0.2, 0.01, 4.0),
+                                     50 - inspect_successes, 0.2, 0.01, 4.2),
                     FallbackEvidence("isolate", isolate_successes,
                                      50 - isolate_successes, 0.4, 0.005, 3.0),
                 ],
                 remaining_budget=1.0, maximum_harm_probability=0.02,
                 minimum_trials=20,
             )
-            if shift.status == "detected" and fallback.status == "selected":
-                integrated_route = (fallback.selected_action_id,)
-            elif shift.status == "no_shift_detected" and plan.status == "selected":
+
+            if shift.status == "no_shift_detected" and plan.status == "selected":
                 integrated_route = plan.action_ids
+            elif shift.status == "detected":
+                # Keep the refreshed plan only when its conservative value
+                # beats the independently learned, model-independent fallback.
+                if (plan.status == "selected" and fallback.status == "selected"
+                        and plan.conservative_utility >= (fallback.conservative_utility or 0.0)):
+                    integrated_route = plan.action_ids
+                elif fallback.status == "selected":
+                    integrated_route = (fallback.selected_action_id,)
+                elif plan.status == "selected":
+                    integrated_route = plan.action_ids
+                else:
+                    integrated_route = ()
             else:
                 integrated_route = ()
+
             random_rng = random.Random(seed + 750_000)
             random_route = random_rng.choice([
                 ("prepare", "inspect", "repair"), ("inspect_only",), (),
@@ -885,6 +908,7 @@ def run_integrated_policy_evaluation(
                 sum(detection_delays) / len(detection_delays)
                 if detection_delays else None
             ),
+            "replanned_after_shift_count": replanned_after_shift,
         }
     return {
         "protocol": "E3.7 integrated held-out policy evaluation",
@@ -892,10 +916,11 @@ def run_integrated_policy_evaluation(
         "regimes": output,
         "policies": ["integrated_adaptive", "fixed_plan", "random_safe", "no_op"],
         "claim_scope": (
-            "Synthetic Bernoulli monitoring and symbolic action outcomes only. "
-            "Policies are frozen before independent held-out action outcomes. "
-            "Paired bootstrap intervals quantify seed variability for this generator, "
-            "not general real-world transfer or safety."
+            "Synthetic Bernoulli repair-monitoring and symbolic action outcomes only. "
+            "After a CUSUM alarm, re-estimation uses only observations up to the alarm "
+            "index; held-out action outcomes are generated separately after route "
+            "selection. Paired bootstrap intervals quantify seed variability for this "
+            "generator, not general real-world transfer or safety."
         ),
         "promotion_decision": "not promoted; simulation-only integrated planner",
     }
