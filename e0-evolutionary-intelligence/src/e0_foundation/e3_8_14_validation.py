@@ -144,12 +144,14 @@ def run_three_arm_shock_evaluation(
                 )))
             e37_history = {a: list(training[a]) for a in ACTIONS}
             categorical = ContextualOutcomeMemory(window_size=40)
+            shock_aware = ContextualOutcomeMemory(window_size=40)
             context_train = ("family:source", f"regime:{regime}")
             context_eval = (f"family:{'target' if regime == 'unseen_family' else 'source'}",
                             f"regime:{regime}")
             for a in ACTIONS:
                 for outcome in training[a]:
                     categorical.observe(a, context_train, outcome)
+                    shock_aware.observe(a, context_train, outcome)
             detector = BayesianCommonCauseDetector()
             totals = {p: 0.0 for p in policies}
             for ep, outcomes in enumerate(potential):
@@ -192,9 +194,10 @@ def run_three_arm_shock_evaluation(
                 if belief.detected:
                     skipped["e3_8_shock_aware"] += 1
                 else:
-                    chosen, _ = categorical.choose(ACTIONS, context_eval)
+                    chosen, _ = shock_aware.choose(ACTIONS, context_eval)
                     outcome = outcomes[chosen]
                     totals["e3_8_shock_aware"] += UTILITY[outcome]
+                    shock_aware.observe(chosen, context_eval, outcome)
                     selected["e3_8_shock_aware"][chosen] += 1
             for p in policies:
                 scores[p].append(totals[p] / episodes)
