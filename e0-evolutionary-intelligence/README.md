@@ -16,8 +16,9 @@ An independent-from-scratch Python research prototype. This project lives in its
 - Controlled synthetic task-family benchmarks and task-selection stress experiments across fixed seeds and nominal/shifted regimes.
 - An auditable two-edge relational-composition primitive in `e0_foundation.reasoning`.
 - A separate SQLite relational store in `e0_foundation.relational_memory` for asserted facts and derived proof records, with unique evidence IDs, persisted premise provenance and versioned inference rules.
+- An initial E3 developmental-learning slice: explicit observation classification, durable episode memory, and repeated category co-occurrence statistics in SQLite.
 
-The relational store is not yet connected to the live autonomous agent. Derived facts are stored separately and never used as asserted premises. Contradictory assertions are retained rather than silently resolved. The live autonomous fact-learning loop remains limited to one synthetic fact-lookup task family. This is a closed-world research prototype, not open-ended curiosity, general reasoning, or an AGI claim.
+The developmental-learning slice currently operates on explicitly supplied synthetic observations and explicit feature-to-category rules. Its associations are episode-level co-occurrences, not causal discoveries. It is not yet a sensor-perception system or a general learner. The relational store is not yet connected to the live autonomous agent. Derived facts are stored separately and never used as asserted premises. Contradictory assertions are retained rather than silently resolved. The live autonomous fact-learning loop remains limited to one synthetic fact-lookup task family. This is a closed-world research prototype, not open-ended curiosity, general reasoning, or an AGI claim.
 
 ## Requirements
 - Python 3.12+
