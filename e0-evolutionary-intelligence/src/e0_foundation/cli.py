@@ -18,7 +18,7 @@ from .temporal import (
 from .world_model import WorldModelMemory
 from .predictive import PredictiveMemory, PredictionRequest, evaluate_prequential
 from .predictive_experiments import run_predictive_robustness
-from .bounded_planner import run_bounded_planning_demo
+from .bounded_planner import run_bounded_planning_demo, run_planning_robustness
 from .memory import ExperienceMemory
 from .planning import run_task_selection_benchmark, run_task_selection_robustness
 from .relational_evaluation import evaluate_held_out_graphs
@@ -267,6 +267,7 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
         },
         "predictive_robustness": run_predictive_robustness(),
         "bounded_planning": run_bounded_planning_demo(),
+        "planning_robustness": run_planning_robustness(),
         "controlled_cause_effect_learning": intervention_study_report(
             seed=314159, pair_count=100
         ),
