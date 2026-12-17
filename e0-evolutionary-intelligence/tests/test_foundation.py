@@ -376,6 +376,12 @@ def test_cli_demo_includes_multi_family_heldout_evidence(tmp_path):
     assert temporal["training_only_evaluation"]["scored_transitions"] == 6
     assert temporal["training_only_evaluation"]["accuracy_when_covered"] == 1.0
     assert "not causal understanding" in temporal["training_only_evaluation"]["claim_scope"]
+    patterns = temporal["held_out_pattern_evaluation"]
+    assert patterns["true_positive_patterns"] == patterns["held_out_frequent_pattern_count"]
+    assert patterns["false_positive_patterns"] == 0
+    assert patterns["missed_patterns"] == 0
+    assert patterns["precision"] == 1.0
+    assert patterns["recall"] == 1.0
 
 
 
