@@ -74,3 +74,9 @@ def test_action_rejects_non_string_state_facts_and_dependency_ids():
         Action("bad", frozenset({1}), (), frozenset(), frozenset(), "x", 1, 0, 0, 1)
     with pytest.raises(ValueError):
         Action("bad", frozenset(), (None,), frozenset(), frozenset(), "x", 1, 0, 0, 1)
+
+def test_plan_contract_rejects_non_tuple_and_empty_action_ids():
+    with pytest.raises(ValueError):
+        validate_plan(chain(), ["prepare", "repair", "verify"])
+    with pytest.raises(ValueError):
+        validate_plan(chain(), ("prepare", "", "verify"))
