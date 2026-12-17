@@ -180,7 +180,7 @@ and therefore tests abstention rather than shift detection. Tests cover interval
 behavior, stable tie-breaking, direct E3.6 forecast hand-off, safety gates,
 invalid inputs and fail-closed abstention.
 
-**Status:** the initial one-step planner and forecast adapter passed push and PR E0 validation (150 tests each). A further repeated-seed baseline experiment has now been added; validation of that expanded head is pending. The wider BRAIN-OS CI for the preceding head was still in progress at the last check. The Wilson interval is
+**Status:** implementation validated at code head `60bac1c3fcc98943beb8dad38c35ebd86a03d98d`. E0 push and PR validation each passed **152 tests**, deterministic CLI demonstration and evidence upload; BRAIN-OS CI run #2328 completed both active jobs successfully. Three conditional governance jobs were skipped. Detailed held-out results and limitations are recorded in `docs/E3.7_BOUNDED_PLANNING.md`. PR #265 remains draft/unmerged. The Wilson interval is
 only an uncertainty proxy, shift detection is supplied externally, and all
 benefit/cost/risk inputs are simulator-defined. No causal, real-world transfer
 or AGI claim is made. E3.7 is not promoted to live action selection.
