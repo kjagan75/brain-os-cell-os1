@@ -218,3 +218,49 @@ def test_state_transition_demo_is_deterministic_and_not_promoted():
     assert first["decision"]["status"] == "selected"
     assert first["decision"]["action_ids"] == ("prepare", "inspect", "repair")
     assert first["promotion_decision"].startswith("not promoted")
+
+
+def test_recovery_memory_persists_across_store_restart(tmp_path):
+    from e0_foundation.adaptive_recovery import RecoveryMemoryStore
+
+    database = tmp_path / "recovery.sqlite3"
+    first = RecoveryMemoryStore(database)
+    recorded = first.record_failure(
+        "plan-x", "temperature=high", current_episode=20, cooldown_episodes=4,
+    )
+    assert recorded.cooldown_until_episode == 24
+    restarted = RecoveryMemoryStore(database)
+    loaded = restarted.get("plan-x", "temperature=high")
+    assert loaded is not None
+    assert loaded.cooldown_until_episode == 24
+    blocked = restarted.assess_retry(
+        candidate_plan_id="plan-x", candidate_context="temperature=high",
+        current_episode=23,
+    )
+    expired = restarted.assess_retry(
+        candidate_plan_id="plan-x", candidate_context="temperature=high",
+        current_episode=24,
+    )
+    changed = restarted.assess_retry(
+        candidate_plan_id="plan-x", candidate_context="temperature=low",
+        current_episode=21,
+    )
+    assert blocked.status == "blocked" and not blocked.retry_allowed
+    assert expired.retry_allowed
+    assert changed.status == "no_matching_failure" and changed.retry_allowed
+
+
+def test_recovery_memory_upsert_extends_cooldown_and_validates_inputs(tmp_path):
+    from e0_foundation.adaptive_recovery import RecoveryMemoryStore
+
+    store = RecoveryMemoryStore(tmp_path / "recovery.sqlite3")
+    store.record_failure(
+        "plan-y", "context", current_episode=2, cooldown_episodes=3,
+    )
+    updated = store.record_failure(
+        "plan-y", "context", current_episode=10, cooldown_episodes=5,
+    )
+    assert updated.cooldown_until_episode == 15
+    assert store.get("plan-y", "context").cooldown_until_episode == 15
+    with pytest.raises(ValueError):
+        store.get("", "context")
