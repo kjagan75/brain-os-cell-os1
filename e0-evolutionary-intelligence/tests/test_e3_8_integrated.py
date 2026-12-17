@@ -10,9 +10,11 @@ def test_integrated_policy_evaluation_is_deterministic_and_covers_all_regimes():
     assert set(a["policies"]) == {"e3_8_adaptive", "e3_8_shock_aware", "fixed_repair", "random_safe", "no_op"}
     for result in a["results"].values():
         assert set(result["mean_utility"]) == set(a["policies"])
-        low, high = result["adaptive_minus_fixed_repair"]["bootstrap_95_percentile_interval"]
-        mean = result["adaptive_minus_fixed_repair"]["mean_difference"]
-        assert low <= mean <= high
+        for comparison in ("adaptive_minus_fixed_repair", "shock_aware_minus_fixed_repair",
+                           "shock_aware_minus_adaptive"):
+            low, high = result[comparison]["bootstrap_95_percentile_interval"]
+            mean = result[comparison]["mean_difference"]
+            assert low <= mean <= high
         assert result["action_counts"]["no_op"] == {"repair": 0, "inspect": 0}
         assert result["common_cause_detector"]["detections"] >= 0
         assert result["common_cause_detector"]["false_alarms"] <= result["common_cause_detector"]["detections"]
