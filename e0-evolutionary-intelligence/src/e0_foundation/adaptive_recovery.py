@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass
 import math
 import random
 import sqlite3
+import tempfile
 from pathlib import Path
 from typing import Iterable
 
@@ -601,3 +602,35 @@ class RecoveryMemoryStore:
             memory, candidate_plan_id=candidate_plan_id,
             candidate_context=candidate_context, current_episode=current_episode,
         )
+
+
+def run_recovery_persistence_demo() -> dict[str, object]:
+    """Show cooldown survival across SQLite store instances using a temp DB."""
+    with tempfile.TemporaryDirectory(prefix="e37-recovery-") as directory:
+        database = Path(directory) / "recovery.sqlite3"
+        writer = RecoveryMemoryStore(database)
+        recorded = writer.record_failure(
+            "demo-plan", "synthetic-failure-context",
+            current_episode=4, cooldown_episodes=3,
+        )
+        reader = RecoveryMemoryStore(database)
+        loaded = reader.get("demo-plan", "synthetic-failure-context")
+        blocked = reader.assess_retry(
+            candidate_plan_id="demo-plan",
+            candidate_context="synthetic-failure-context",
+            current_episode=6,
+        )
+        expired = reader.assess_retry(
+            candidate_plan_id="demo-plan",
+            candidate_context="synthetic-failure-context",
+            current_episode=7,
+        )
+        return {
+            "protocol": "E3.7.4 SQLite recovery-memory restart demonstration",
+            "recorded": asdict(recorded),
+            "reloaded": asdict(loaded) if loaded else None,
+            "retry_during_cooldown": asdict(blocked),
+            "retry_after_cooldown": asdict(expired),
+            "claim_scope": "temporary local SQLite database only; no live action execution",
+            "promotion_decision": "not promoted; simulation-only recovery",
+        }
