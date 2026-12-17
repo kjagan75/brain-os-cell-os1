@@ -382,6 +382,10 @@ def test_cli_demo_includes_multi_family_heldout_evidence(tmp_path):
     assert patterns["missed_patterns"] == 0
     assert patterns["precision"] == 1.0
     assert patterns["recall"] == 1.0
+    causal = result["controlled_cause_effect_learning"]
+    assert causal["design"] == "synthetic randomized matched pairs"
+    assert causal["estimated_effect"]["paired_trials"] == 100
+    assert "no passive causal discovery" in causal["claim_scope"]
 
 
 
