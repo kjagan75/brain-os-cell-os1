@@ -64,6 +64,7 @@ class CrossFamilyAligner:
         self._operator_votes: dict[str, Counter] = defaultdict(Counter)
         self._seen_bridges: dict[str, tuple] = {}
         self._seen_operators: dict[str, tuple] = {}
+        self._applied_operators: set[str] = set()
 
     @staticmethod
     def _index(facts: Iterable[OntologyFact]):
@@ -141,14 +142,18 @@ class CrossFamilyAligner:
 
     def fit_operator_bridge(self, bridge_id: str, family_a: OperatorExample,
                             family_b: OperatorExample) -> None:
+        if not isinstance(bridge_id, str) or not bridge_id.strip():
+            raise ValueError("bridge_id must be non-empty")
         if not isinstance(family_a, OperatorExample) or not isinstance(family_b, OperatorExample):
             raise TypeError("operator bridges require OperatorExample values")
         payload = (family_a, family_b)
         if bridge_id in self._seen_operators:
             if self._seen_operators[bridge_id] != payload:
                 raise ValueError("operator bridge replay has changed content")
-            return
-        self._seen_operators[bridge_id] = payload
+            if bridge_id in self._applied_operators:
+                return
+        else:
+            self._seen_operators[bridge_id] = payload
         # Build only currently unique ontology mappings. Unresolved predicates
         # cannot silently participate in operator equivalence.
         relation_map, type_map = {}, {}
@@ -166,6 +171,7 @@ class CrossFamilyAligner:
         sig_b = self._operator_signature(family_b, {}, {})
         if sig_a == sig_b:
             self._operator_votes[family_a.action][family_b.action] += 1
+            self._applied_operators.add(bridge_id)
 
     def align_operator(self, source_action: str) -> Alignment:
         return self._resolve(self._operator_votes, source_action)
