@@ -369,3 +369,15 @@ This supports online adaptation in the stipulated categorical simulator only.
 The model is action-level, not a learned causal transition model. Correlated
 common-mode failures, stateful partial effects, dependent multi-step execution,
 and real-world costs/harm remain open. No policy promotion or live authority.
+
+
+### E3.8.1 second-pass review closure
+
+Internal review identified and fixed two control-path edge cases: exact-instance
+memorisation now remains abstained after conflicting examples, and abstract
+schema training makes exact example replay idempotent while rejecting changed
+content under an existing example ID. Added two regression tests.
+
+Final code head: 56e3b46ccf9d22f2285c645c6c1230ce07712278.
+E0 push run #50079053468: **200 tests passed**; deterministic CLI and evidence
+artifact upload passed. This is an internal review, not an external audit.
