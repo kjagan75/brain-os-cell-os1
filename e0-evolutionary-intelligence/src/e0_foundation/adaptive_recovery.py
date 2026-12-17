@@ -297,3 +297,178 @@ def run_sequential_shift_experiment(
         ),
         "promotion_decision": "not promoted; simulation-only detector",
     }
+
+
+@dataclass(frozen=True)
+class TransitionAction:
+    """One deterministic symbolic transition used only by the synthetic planner."""
+    candidate: object
+    preconditions: frozenset[str] = frozenset()
+    add_effects: frozenset[str] = frozenset()
+    remove_effects: frozenset[str] = frozenset()
+    depends_on: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class StateSequenceDecision:
+    status: str
+    action_ids: tuple[str, ...]
+    final_state: tuple[str, ...]
+    conservative_utility: float
+    cumulative_cost: float
+    cumulative_risk_bound: float
+    reason: str
+
+
+def plan_state_transition_sequence(
+    candidates: Iterable[TransitionAction],
+    *,
+    initial_state: Iterable[str],
+    budget: float,
+    maximum_cumulative_risk: float,
+    max_steps: int,
+    minimum_evidence: int = 20,
+    risk_weight: float = 1.0,
+    discount: float = 0.95,
+) -> StateSequenceDecision:
+    """Search a bounded dependency-aware symbolic state-transition plan.
+
+    Preconditions must hold in the current simulated state. Effects update
+    that state; explicit dependencies must have been completed earlier. This
+    is a supplied deterministic transition model, not a learned world model.
+    Search is exhaustive but bounded to 12 actions and 5 steps.
+    """
+    from .bounded_planner import CandidateAction, _validate_candidate
+
+    for name, value in (("budget", budget),
+                        ("maximum_cumulative_risk", maximum_cumulative_risk),
+                        ("risk_weight", risk_weight), ("discount", discount)):
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(value) or value < 0):
+            raise ValueError(f"{name} must be finite and non-negative")
+    if maximum_cumulative_risk > 1:
+        raise ValueError("maximum_cumulative_risk must be <= 1")
+    if not 0 < discount <= 1:
+        raise ValueError("discount must be in (0, 1]")
+    if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= 5:
+        raise ValueError("max_steps must be an integer in [1, 5]")
+    if (isinstance(minimum_evidence, bool) or not isinstance(minimum_evidence, int)
+            or minimum_evidence < 1):
+        raise ValueError("minimum_evidence must be a positive integer")
+    start = set(initial_state)
+    if any(not isinstance(item, str) or not item.strip() for item in start):
+        raise ValueError("initial_state must contain non-empty strings")
+    items = list(candidates)
+    if len(items) > 12:
+        raise ValueError("at most 12 transition actions are supported")
+    if any(not isinstance(item, TransitionAction) for item in items):
+        raise TypeError("candidates must be TransitionAction values")
+    by_id = {}
+    for item in items:
+        if not isinstance(item.candidate, CandidateAction):
+            raise TypeError("transition candidate must wrap a CandidateAction")
+        _validate_candidate(item.candidate)
+        action_id = item.candidate.action_id
+        if action_id in by_id:
+            raise ValueError("candidate action IDs must be unique")
+        by_id[action_id] = item
+        for field_name in ("preconditions", "add_effects", "remove_effects"):
+            values = getattr(item, field_name)
+            if not isinstance(values, frozenset):
+                raise TypeError(f"{field_name} must be a frozenset")
+            if any(not isinstance(value, str) or not value.strip() for value in values):
+                raise ValueError(f"{field_name} must contain non-empty strings")
+        if item.add_effects & item.remove_effects:
+            raise ValueError("an action cannot add and remove the same state atom")
+        if not isinstance(item.depends_on, tuple):
+            raise TypeError("depends_on must be a tuple")
+        if any(not isinstance(dep, str) or not dep.strip() for dep in item.depends_on):
+            raise ValueError("dependencies must be non-empty action IDs")
+        if len(item.depends_on) != len(set(item.depends_on)):
+            raise ValueError("duplicate action dependency")
+    for action_id, item in by_id.items():
+        for dep in item.depends_on:
+            if dep not in by_id:
+                raise ValueError(f"unknown dependency {dep!r} for {action_id!r}")
+            if dep == action_id:
+                raise ValueError("an action cannot depend on itself")
+
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def check_cycle(action_id: str) -> None:
+        if action_id in visiting:
+            raise ValueError("dependency graph contains a cycle")
+        if action_id in visited:
+            return
+        visiting.add(action_id)
+        for dependency in by_id[action_id].depends_on:
+            check_cycle(dependency)
+        visiting.remove(action_id)
+        visited.add(action_id)
+
+    for action_id in by_id:
+        check_cycle(action_id)
+
+    eligible = {}
+    for action_id, item in by_id.items():
+        candidate = item.candidate
+        if (candidate.simulation_only and candidate.reversible
+                and candidate.evidence_count >= minimum_evidence):
+            lower, _ = wilson_interval(
+                candidate.predicted_success_probability, candidate.evidence_count
+            )
+            utility = (candidate.expected_benefit * lower - candidate.cost
+                       - risk_weight * candidate.risk)
+            if utility > 0:
+                eligible[action_id] = utility
+
+    best_score = 0.0
+    best_ids: tuple[str, ...] = ()
+    best_state = tuple(sorted(start))
+    best_cost = 0.0
+    best_risk = 0.0
+
+    def visit(state: set[str], chosen: tuple[str, ...], score: float,
+              cost: float, risk: float) -> None:
+        nonlocal best_score, best_ids, best_state, best_cost, best_risk
+        if chosen and (
+            score > best_score + 1e-12
+            or (math.isclose(score, best_score, abs_tol=1e-12)
+                and (not best_ids or chosen < best_ids))
+        ):
+            best_score = score
+            best_ids = chosen
+            best_state = tuple(sorted(state))
+            best_cost = cost
+            best_risk = risk
+        if len(chosen) >= max_steps:
+            return
+        chosen_set = set(chosen)
+        for action_id in sorted(eligible):
+            if action_id in chosen_set:
+                continue
+            item = by_id[action_id]
+            candidate = item.candidate
+            if not set(item.depends_on).issubset(chosen_set):
+                continue
+            if not item.preconditions.issubset(state):
+                continue
+            next_cost = cost + candidate.cost
+            next_risk = risk + candidate.risk
+            if next_cost > budget or next_risk > maximum_cumulative_risk:
+                continue
+            next_state = (state - set(item.remove_effects)) | set(item.add_effects)
+            next_score = score + (discount ** len(chosen)) * eligible[action_id]
+            visit(next_state, chosen + (action_id,), next_score, next_cost, next_risk)
+
+    visit(start, (), 0.0, 0.0, 0.0)
+    if not best_ids:
+        return StateSequenceDecision(
+            "abstain", (), tuple(sorted(start)), 0.0, 0.0, 0.0,
+            "no dependency-valid state-transition sequence passed all gates",
+        )
+    return StateSequenceDecision(
+        "selected", best_ids, best_state, best_score, best_cost, best_risk,
+        "highest discounted conservative utility among dependency-valid transitions",
+    )
