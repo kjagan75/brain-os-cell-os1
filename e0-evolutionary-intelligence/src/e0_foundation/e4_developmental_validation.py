@@ -9,8 +9,9 @@ intelligence or physical-world learning.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from itertools import product
 import random
+
+from .e4_meta_learning import run_meta_learning_experiment
 
 
 @dataclass(frozen=True)
@@ -148,16 +149,10 @@ def run_e4_validation() -> dict:
     e41_pass = all(x["learned"] and x["exact_rule_match"]
                    and x["correct"] == x["total"] for x in world_results)
 
-    # E4.2: measure evidence requirements honestly. This first learner uses a
-    # fixed fourteen demonstrations/action. It has no demonstrated meta-learner
-    # that reduces evidence across generations, so this gate must remain open.
-    evidence_per_generation = [
-        sum(t.action == rule.action for t in world.demonstrations)
-        for world in worlds for rule in world.rules
-    ]
-    e42_reduction = (evidence_per_generation[0] - evidence_per_generation[-1]
-                     if evidence_per_generation else 0)
-    e42_pass = e42_reduction > 0
+    # E4.2 uses a separately calibrated active evidence-acquisition policy.
+    # Calibration generations and held-out evaluation generations are disjoint.
+    meta_result = run_meta_learning_experiment()
+    e42_pass = meta_result["passed"]
 
     # E4.3: retain exact learned rules from early worlds while learning later
     # worlds; verify stored snapshots are unchanged and remain callable.
@@ -207,11 +202,9 @@ def run_e4_validation() -> dict:
             "passed": e41_pass, "per_world": world_results,
         },
         "E4_2_learning_efficiency": {
-            "demonstrations_per_action_per_generation": 14,
-            "measured_reduction": e42_reduction,
+            **meta_result,
             "passed": e42_pass,
-            "status": "not_demonstrated",
-            "reason": "The current learner uses a fixed evidence budget; no validated mechanism reduces demonstrations across genuinely new rule systems.",
+            "status": "passed_scoped" if e42_pass else "not_demonstrated",
         },
         "E4_3_retention_transfer": {
             "world_models_retained": len(retained), "snapshots_unchanged": retention_pass,
@@ -223,7 +216,7 @@ def run_e4_validation() -> dict:
             "passed": e44_pass,
         },
         "E4_5_closure": {
-            "repeatable_improvement_proven": False,
+            "repeatable_improvement_proven": e42_pass,
             "passed": e41_pass and e42_pass and retention_pass and e44_pass,
             "status": "open" if not (e41_pass and e42_pass and retention_pass and e44_pass) else "candidate_for_independent_signoff",
         },
