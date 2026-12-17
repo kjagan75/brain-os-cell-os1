@@ -43,3 +43,10 @@ def test_failure_recovery_experiment_is_deterministic_and_leakage_safe():
 def test_failure_recovery_rejects_invalid_design(kwargs):
     with pytest.raises(ValueError):
         run_contextual_failure_recovery_experiment(**kwargs)
+
+def test_all_actions_can_be_temporarily_suppressed_without_forcing_a_retry():
+    memory = FailureCooldownMemory(cooldown_episodes=2)
+    memory.record("repair", ("degraded",), "failure", 5)
+    memory.record("inspect", ("degraded",), "failure", 5)
+    assert not memory.allowed("repair", ("degraded",), 6)
+    assert not memory.allowed("inspect", ("degraded",), 6)
