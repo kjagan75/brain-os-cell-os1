@@ -80,6 +80,7 @@ def execute_with_replanning(start: str, goal: str, edges: tuple[Edge, ...], *,
     initial_plan = first.edges
     current_plan = first.edges
     replanned = False
+    successful_route: tuple[str, ...] = ()
     # A closure is revealed only when the agent attempts that edge.
     while current != goal:
         if not current_plan:
@@ -96,6 +97,7 @@ def execute_with_replanning(start: str, goal: str, edges: tuple[Edge, ...], *,
                 return EpisodeResult("abstain", initial_plan, (), True, False,
                                      "dynamic failure left no supported alternative")
             current_plan = revised.edges
+            successful_route = revised.edges
             continue
         if edge.source != current:
             return EpisodeResult("abstain", initial_plan, (), replanned, False,
@@ -103,7 +105,7 @@ def execute_with_replanning(start: str, goal: str, edges: tuple[Edge, ...], *,
         current = edge.target
         current_plan = current_plan[1:]
     return EpisodeResult("solved", initial_plan,
-                         tuple(e for e in initial_plan if e not in blocked),
+                         successful_route if replanned else initial_plan,
                          replanned, True, "goal reached")
 
 
@@ -117,6 +119,7 @@ def generate_episode(seed: int) -> tuple[str, str, tuple[Edge, ...], str]:
         Edge(f"{seed}-short-1", start, short_mid, 0.96),
         Edge(f"{seed}-short-2", short_mid, goal, 0.96),
         Edge(f"{seed}-long-1", start, long_mid_1, 0.91),
+        Edge(f"{seed}-detour-join", short_mid, long_mid_1, 0.91),
         Edge(f"{seed}-long-2", long_mid_1, long_mid_2, 0.91),
         Edge(f"{seed}-long-3", long_mid_2, goal, 0.91),
     )
