@@ -138,7 +138,19 @@ def test_operator_bridge_can_retry_after_ontology_evidence_arrives():
             [facts(entity, "liquid", "thermal_state", "cold")],
         )
     model.fit_operator_bridge("operator-bridge", a, b)
+    # Operator mappings also require independent operator demonstrations.
+    a2 = OperatorExample(
+        "source-example-2", "warm",
+        (facts("source-2", "fluid", "temperature", "cold"),),
+        (facts("source-2", "fluid", "temperature", "hot"),),
+    )
+    b2 = OperatorExample(
+        "target-example-2", "heat",
+        (facts("target-2", "liquid", "thermal_state", "cold"),),
+        (facts("target-2", "liquid", "thermal_state", "hot"),),
+    )
+    model.fit_operator_bridge("operator-bridge-2", a2, b2)
     assert model.align_operator("warm").target == "heat"
-    # An applied bridge remains idempotent on further replay.
+    # Replaying an applied bridge does not add another independent vote.
     model.fit_operator_bridge("operator-bridge", a, b)
-    assert model.align_operator("warm").support == 1
+    assert model.align_operator("warm").support == 2
