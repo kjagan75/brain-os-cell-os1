@@ -20,6 +20,7 @@ An independent-from-scratch Python research prototype. This project lives in its
 - Ordered E3 temporal episodes with a first-order next-event transition model, held-out scoring, and abstention when transition evidence is tied or absent.
 - E3 recurring symbolic sequence-pattern mining with episode-level support and held-out precision/recall/F1 evaluation.
 - A guarded E3 controlled cause/effect baseline: paired effect estimation accepts randomized matched pairs and rejects observational data as causal evidence.
+- A versioned, context-aware SQLite world model that stores only observed facts with provenance and preserves context-free contradictions as ambiguity.
 
 The developmental-learning slice currently operates on explicitly supplied synthetic observations and explicit feature-to-category rules. Its associations are episode-level co-occurrences, not causal discoveries. It is not yet a sensor-perception system or a general learner. The relational store is not yet connected to the live autonomous agent. Derived facts are stored separately and never used as asserted premises. Contradictory assertions are retained rather than silently resolved. The live autonomous fact-learning loop remains limited to one synthetic fact-lookup task family. This is a closed-world research prototype, not open-ended curiosity, general reasoning, or an AGI claim.
 
