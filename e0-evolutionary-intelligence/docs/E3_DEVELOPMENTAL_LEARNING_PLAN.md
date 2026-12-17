@@ -50,7 +50,7 @@ This is symbolic classification using supplied rules and co-occurrence counting 
 | E3.5 | Versioned internal world model | Implemented observed-fact model with context-specific queries, historical versions and explicit ambiguity; inference integration remains open |
 | E3.6 | Outcome prediction and prediction-error updates | Chronological held-out calibration and distribution-shift tests |
 | E3.7 | Bounded planning over learned model | Safe action limits, cost accounting and model-misspecification tests |
-| E3.8 | Abstract representation and compositional transfer | Held-out entities/tasks and comparison with direct memorisation |
+| E3.8 | Abstract representation, compositional transfer and robust generalisation | Held-out entities/tasks, independent grammars, stochastic outcomes, drift and comparison with direct memorisation |
 | E3.9 | Metacognitive learning evaluation | Independent task families and calibrated uncertainty |
 | E3.10 | Learning-mechanism adaptation | Replicated benefit over fixed baselines; no promotion from synthetic-only wins |
 
@@ -314,3 +314,29 @@ primitive transitions and ontology. The result can demonstrate role-based variab
 renaming and composition of known operators only; it cannot establish semantic
 understanding, causal discovery, broad transfer or AGI. No promotion or live action
 authority is enabled.
+
+
+### E3.8.1 — Role-based abstraction and compositional transfer
+
+Added an isolated symbolic schema learner. It abstracts concrete entity identifiers
+into explicit roles and entity types, learns action/precondition/effect schemas, and
+applies them to held-out entity identifiers. The experiment compares this learner
+with exact-instance memorisation and composes two independently learned transitions
+by feeding each model's predicted effect into its next action precondition.
+
+**Validated at feature head** 0aa43a76cd69b98b9437f55c7bc03f53fa87c871:
+- E0 push run #50077851979: **190 tests passed**; deterministic CLI demonstration
+  and evidence artifact upload passed.
+- 120 independent seeds; 8 training entities and 10 held-out entities per seed;
+  2,400 held-out transition predictions.
+- Abstract schema learner: 2,400 correct / 2,400 covered (100% accuracy and coverage).
+- Exact-instance memory: 0 / 2,400 covered (0% coverage).
+- Unknown action probe abstained; type mismatch, insufficient support and tied
+  conflicting effects are covered by regression tests.
+
+This closed-world generator supplies all primitive transitions and the ontology;
+it tests variable renaming and composition only. It is not evidence of learned
+semantics, arbitrary task transfer or AGI. E3.8 remains open for independently
+generated task grammars, unseen relation combinations, noisy observations,
+stochastic and partial action outcomes, gradual drift, failure learning and
+robust held-out validation. No promotion or live action authority.
