@@ -381,3 +381,51 @@ content under an existing example ID. Added two regression tests.
 Final code head: 56e3b46ccf9d22f2285c645c6c1230ce07712278.
 E0 push run #50079053468: **200 tests passed**; deterministic CLI and evidence
 artifact upload passed. This is an internal review, not an external audit.
+
+
+### E3.8.3 — Stateful partial execution and common-mode failures
+
+Added a stochastic transition simulator with separate success, partial and failure
+effects. Partial outcomes apply only their declared effects; downstream actions
+proceed only if their dependencies and preconditions are satisfied. Failure stops
+the current plan. Dependency graphs are checked for missing references, invalid
+order and cycles.
+
+Added a shared episode-level latent shock that raises conditional failure
+probabilities across actions in the same failure domain. The experiment compares
+independent outcomes with common-mode shock and estimates dependence from separate
+paired diagnostic probes, avoiding selection bias from actions blocked by an
+earlier failure.
+
+Validated at code head `72292da3fca339345234ad395fb1233642fccd0d`:
+- E0 validation #50080622434: **206 tests passed**; deterministic CLI and evidence
+  upload passed.
+- 500 episodes per regime.
+- Full plan completion: 61.2% independent vs 47.8% with common-mode shock.
+- Diagnostic paired-probe failure correlation: -0.007 independent vs 0.373
+  common-mode.
+- Partial execution: 21.4% vs 18.4%; downstream blocking: 10.2% vs 8.4%.
+
+The simulator demonstrates the consequence of a shared latent failure domain
+under stipulated probabilities. It does not infer failure domains or estimate
+real-world failure rates. This is not a reliability or safety guarantee. The
+latest report wording was corrected to describe the diagnostic probes accurately;
+validation of that final wording change is pending.
+
+### E3.8 remaining gates
+
+1. Context-aware failure learning: distinguish action, state and environment
+   context; update from observed partial/failure outcomes; quantify calibration
+   and recovery effectiveness.
+2. Generalisation: generate independent task grammars and unseen relation
+   combinations; train on one family and test on different held-out families.
+3. Drift/noise/partial observability: add noisy observations and gradual changes
+   without leaking held-out outcomes into model updates.
+4. Integrated comparison: evaluate E3.7 baseline, E3.8 adaptive model, fixed,
+   random-safe and no-op policies across stable, abrupt, gradual, common-mode,
+   and unseen task families with paired-seed uncertainty.
+5. Independent review of model contracts, data leakage, statistical methods,
+   and safety boundaries; rerun E0 and BRAIN-OS CI on the final PR head.
+
+E3.8 remains an isolated synthetic research prototype. No policy promotion,
+live executor, merge or protected BrainOS/NLCI changes.
