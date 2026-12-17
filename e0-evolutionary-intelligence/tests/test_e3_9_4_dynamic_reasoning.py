@@ -3,20 +3,22 @@ from e0_foundation.e3_9_4_dynamic_reasoning import (
 )
 
 
-def test_dynamic_closure_causes_replanning_to_alternate_route():
+def test_dynamic_closure_at_either_short_route_step_causes_replanning():
     edges = (
         Edge("short-1", "s", "a"),
         Edge("short-2", "a", "g"),
         Edge("long-1", "s", "b"),
+        Edge("detour-join", "a", "b"),
         Edge("long-2", "b", "c"),
         Edge("long-3", "c", "g"),
     )
-    result = execute_with_replanning(
-        "s", "g", edges, dynamic_closures=frozenset({"short-1"}))
-    assert result.reached_goal
-    assert result.replanned
-    assert len(result.final_plan) == 3
-    assert "short-1" not in result.final_plan
+    for failed_edge in ("short-1", "short-2"):
+        result = execute_with_replanning(
+            "s", "g", edges, dynamic_closures=frozenset({failed_edge}))
+        assert result.reached_goal
+        assert result.replanned
+        assert len(result.final_plan) == 3
+        assert failed_edge not in result.final_plan
 
 
 def test_conflicting_evidence_is_not_used():
