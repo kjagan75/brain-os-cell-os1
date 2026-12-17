@@ -387,3 +387,183 @@ def run_developmental_evaluation() -> dict:
             "discovery, stochastic physical learning, or real-world validation."
         ),
     }
+
+
+@dataclass(frozen=True)
+class IntegratedCycleStep:
+    trial_id: str
+    belief_decision: str
+    forecast_probability: float
+    planning_status: str
+    selected_action: str
+    actual_success: bool
+    prediction_error: float
+    model_revision: str
+
+
+class IntegratedDevelopmentalCycle:
+    """E4 runtime composition of E3.6–E3.10 components.
+
+    This is a simulation-only orchestration boundary: Bayesian observation
+    gates a bounded planner; pre-outcome forecasts are updated only after
+    outcomes; experiences are persisted; relational model revisions retain
+    provenance; and the learning-to-learn policy adapts from feedback.
+    """
+
+    def __init__(self, base_action_model: LiftedActionModel,
+                 memory_path: str, predictive_path: str):
+        from .e3_8_observation import BayesianFactObserver
+        from .e3_9_7_model_revision import PredictionRevisionEngine
+        from .memory import ExperienceMemory
+        from .predictive import PredictiveMemory
+
+        self.observer = BayesianFactObserver(
+            prior=0.5, sensitivity=0.85, specificity=0.90, threshold=0.85
+        )
+        self.experience_memory = ExperienceMemory(memory_path)
+        self.predictive_memory = PredictiveMemory(predictive_path)
+        self.revision_engine = PredictionRevisionEngine(base_action_model)
+        self.policy = AdaptiveLearningPolicy()
+        self.steps: list[IntegratedCycleStep] = []
+
+    def step(self, *, trial_id: str, context: str, horizon: str,
+             sensor_reports: Iterable[bool], actual_success: bool,
+             transition_evidence):
+        from .bounded_planner import CandidateAction, plan_bounded_action
+        from .predictive import PredictionRequest
+
+        if not isinstance(actual_success, bool):
+            raise TypeError("actual_success must be boolean")
+        belief = None
+        for report in sensor_reports:
+            belief = self.observer.observe("task_precondition_ready", report)
+        if belief is None:
+            belief = self.observer.decision("task_precondition_ready")
+
+        # The forecast is recorded before the outcome is revealed.
+        forecast = self.predictive_memory.forecast(
+            PredictionRequest(trial_id, context, horizon)
+        )
+        planning_status = "abstain"
+        selected_action = "observe"
+        if belief.decision == "confirmed_true" and forecast.evidence_count >= 1:
+            candidate = CandidateAction(
+                action_id="learned-relational-action", context=context, horizon=horizon,
+                predicted_success_probability=forecast.probability,
+                evidence_count=forecast.evidence_count, expected_benefit=10.0,
+                cost=0.10, risk=0.05, reversible=True, simulation_only=True,
+            )
+            decision = plan_bounded_action(
+                (candidate,), budget=1.0, minimum_evidence=1,
+                maximum_risk=0.20, risk_weight=0.5,
+            )
+            planning_status = decision.status
+            if decision.selected_action_id:
+                selected_action = decision.selected_action_id
+
+        # Outcome is disclosed only after planning, then persisted in both
+        # predictive and episodic memory.
+        outcome = self.predictive_memory.observe(trial_id, actual_success)
+        self.experience_memory.remember(
+            context=context, action=selected_action,
+            outcome="success" if actual_success else "failure",
+            evidence_source="simulated_environment",
+            confidence=forecast.probability,
+            metadata={"trial_id": trial_id, "horizon": horizon,
+                      "planning_status": planning_status},
+        )
+        revision = self.revision_engine.observe(transition_evidence)
+        self.policy.update(
+            success_rate=float(actual_success),
+            prediction_error=abs(outcome.prediction_error),
+            retention_rate=1.0,
+            sample_efficiency=1.0 / (1.0 + forecast.evidence_count),
+        )
+        result = IntegratedCycleStep(
+            trial_id, belief.decision, forecast.probability, planning_status,
+            selected_action, actual_success, outcome.prediction_error,
+            revision.classification,
+        )
+        self.steps.append(result)
+        return result
+
+    def report(self):
+        return {
+            "steps": len(self.steps),
+            "experience_memory_count": self.experience_memory.count(),
+            "predictive_memory": self.predictive_memory.summary(),
+            "model_versions": len(self.revision_engine.versions),
+            "policy_updates": self.policy.updates,
+            "step_results": [
+                {
+                    "trial_id": x.trial_id,
+                    "belief_decision": x.belief_decision,
+                    "forecast_probability": x.forecast_probability,
+                    "planning_status": x.planning_status,
+                    "selected_action": x.selected_action,
+                    "actual_success": x.actual_success,
+                    "prediction_error": x.prediction_error,
+                    "model_revision": x.model_revision,
+                } for x in self.steps
+            ],
+        }
+
+
+def run_integrated_cycle_smoke() -> dict:
+    """Exercise the actual cross-milestone runtime wiring using temporary SQLite."""
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from .e3_9_6_relational_action_learning import _training_data
+    from .e3_9_7_model_revision import TransitionEvidence
+
+    base_model = learn_lifted_action_models(_training_data())[0]["move"]
+    item, source, target = "e4-item", "e4-source", "e4-target"
+    before = frozenset({
+        RelFact("at", (item, source)), RelFact("edge", (source, target))
+    })
+    after = frozenset({
+        RelFact("at", (item, target)), RelFact("edge", (source, target))
+    })
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        cycle = IntegratedDevelopmentalCycle(
+            base_model, str(root / "episodes.sqlite3"), str(root / "predictions.sqlite3")
+        )
+        first = cycle.step(
+            trial_id="e4-trial-1", context="transfer-task", horizon="one-step",
+            sensor_reports=(True, True, True), actual_success=False,
+            transition_evidence=TransitionEvidence(
+                "e4-evidence-1", "transfer-task", "move", (item, source, target),
+                before, after,
+            ),
+        )
+        second = cycle.step(
+            trial_id="e4-trial-2", context="transfer-task", horizon="one-step",
+            sensor_reports=(True, True, True), actual_success=True,
+            transition_evidence=TransitionEvidence(
+                "e4-evidence-2", "transfer-task", "move", (item, source, target),
+                before, after,
+            ),
+        )
+        report = cycle.report()
+    return {
+        "first_step_abstained_without_prior_forecast_evidence":
+            first.planning_status == "abstain",
+        "second_step_used_forecast_and_planner":
+            second.planning_status == "selected" and
+            second.selected_action == "learned-relational-action",
+        "belief_gate_confirmed":
+            first.belief_decision == "confirmed_true" and
+            second.belief_decision == "confirmed_true",
+        "prequential_prediction_updated":
+            report["predictive_memory"] == {
+                "trials": 2, "resolved": 2, "unresolved": 0, "context_horizons": 1
+            },
+        "episodic_memory_persisted": report["experience_memory_count"] == 2,
+        "relational_model_revision_provenance":
+            report["model_versions"] == 1 and
+            all(x["model_revision"] == "prediction_confirmed"
+                for x in report["step_results"]),
+        "learning_policy_updated": report["policy_updates"] == 2,
+        "runtime_report": report,
+    }
