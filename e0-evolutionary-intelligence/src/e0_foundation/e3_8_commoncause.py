@@ -13,7 +13,7 @@ class CommonCauseBelief:
 
 
 class BayesianCommonCauseDetector:
-    """Infer an episode-level shared shock from two conditionally independent probes."""
+    """Infer an episode-level shared shock from three conditionally independent probes."""
     def __init__(
         self, *, prior_shock: float = .20,
         probe_a_failure_normal: float = .08,
@@ -43,7 +43,7 @@ class BayesianCommonCauseDetector:
         self.shock = (float(probe_a_failure_shock), float(probe_b_failure_shock), float(probe_c_failure_shock))
         self.threshold = float(threshold)
 
-    def infer(self, failures: tuple[bool, bool]) -> CommonCauseBelief:
+    def infer(self, failures: tuple[bool, bool, bool]) -> CommonCauseBelief:
         if not isinstance(failures, tuple) or len(failures) != 3 or any(not isinstance(x, bool) for x in failures):
             raise ValueError("failures must be a tuple of three booleans")
         likelihood_shock = 1.0
@@ -100,9 +100,9 @@ def run_common_cause_inference_experiment(*, seed_count: int = 5000):
         "shock_probe_failure_probabilities": list(detector.shock),
         "diagnostic_probe_count": 3,
         "detection_threshold": detector.threshold,
-        "conditional_independence_assumption": "two diagnostic probes are independent given latent episode state",
+        "conditional_independence_assumption": "three diagnostic probes are independent given latent episode state",
         "results": results,
-        "claim_scope": ("Posterior inference for a stipulated latent common-cause episode using two diagnostic probes. "
+        "claim_scope": ("Posterior inference for a stipulated latent common-cause episode using three diagnostic probes. "
                         "The prior and likelihoods are known inputs, not learned from telemetry. "
                         "No physical failure diagnosis or safety guarantee."),
         "promotion_decision": "not promoted; synthetic latent-cause inference experiment",
