@@ -1,45 +1,57 @@
-# E0 relational-composition reasoning primitive — 2026-12-17
+# E0 relational-composition reasoning and persistence — 2026-12-17
 
 ## Objective
 
-Move beyond isolated fact recall with the smallest auditable reasoning operation: compose two stored relations that share an intermediate entity.
+Compose two stored relations that share an intermediate entity:
 
-Given:
 - `A --r--> B`
 - `B --r--> C`
+- derive `A --r2--> C`
 
-derive:
-- `A --r2--> C`
+The relation names and rule are explicit inputs. This is bounded symbolic composition, not a learned rule or general reasoner.
 
-The relation names and composition rule are explicit inputs. The implementation is a bounded symbolic inference primitive, not a learned rule, natural-language reasoner, causal model, or general reasoning engine.
+## Reasoning contract
 
-## Contract
+- Premises are asserted `KnowledgeFact` values with subject, relation, object, unique evidence identifier and confidence.
+- Both premise evidence IDs are retained.
+- Derived confidence is the minimum premise confidence. This is a bottleneck heuristic, not a calibrated probability.
+- Only exactly two supplied asserted premises are composed. Inferred facts are not recursively reused.
+- No path means no conclusion; the operation is deterministic and side-effect free.
 
-- Every premise is a `KnowledgeFact` with subject, relation, object, unique evidence identifier and confidence.
-- The function composes only facts matching the requested input relation.
-- The output retains both premise evidence identifiers.
-- Derived confidence is the minimum premise confidence. This is a conservative bottleneck heuristic, not a calibrated probability and not an independence assumption.
-- A derivation is emitted only when its confidence meets the caller's threshold.
-- The current operation composes exactly two supplied premises; it does not recursively feed inferred facts back into itself.
-- No path means no derived fact. No external data or hidden knowledge is used.
-- Repeated proofs for the same subject/object pair retain the strongest bottleneck confidence.
-- The operation is deterministic and has no side effects.
+## SQLite persistence increment
 
-## Validation cases
+Module: `e0_foundation.relational_memory.RelationalMemory`.
 
-1. A two-edge path produces the expected derived relation.
-2. The same relation pattern works with previously unseen entity labels (a minimal structural-transfer check).
-3. Disconnected facts do not produce a result.
-4. Wrong relation types are ignored.
-5. Confidence thresholds are enforced.
-6. Evidence identifiers are preserved and must be unique.
-7. Invalid confidence, empty fields and invalid rule parameters fail closed.
-8. Results are deterministic under input reordering.
+Tables:
+- `asserted_facts`: append-only observations keyed by unique `evidence_id`.
+- `derived_facts`: inferred conclusions keyed by conclusion, premise pair and rule version. Both premise IDs are foreign keys to asserted facts.
 
-## What this does and does not establish
+Rule version: `two_edge_relation_composition/v1`.
 
-If the tests pass, E0 has a small, testable relational-composition primitive that can derive a new relation from two stored premises and expose its provenance. It does not show that the system discovered the composition rule, learned relation semantics, transferred knowledge from real experience, or solved an open-ended task.
+Behaviour:
+- Adding a duplicate evidence ID fails with a SQLite integrity error; existing evidence is not overwritten.
+- Contradictory assertions are retained as separate records. The store does not invent a truth-resolution policy.
+- Derivation runs only over asserted facts and writes proof records in a SQLite transaction.
+- Repeating the same derivation is idempotent.
+- Derived records retain exact premise identifiers, confidence and rule version.
+- Reopening the database restores both asserted facts and proof records.
+- There is no deletion or mutation API in this initial append-only store.
 
-## Next validation increment
+## Test coverage added
 
-Connect this primitive to a SQLite-backed fact store and evaluate direct recall versus two-hop inference on held-out entity names and graph structures. Keep inference rules explicit and versioned. Test missing-premise behaviour, contradictory facts, cycles, provenance, restart persistence and leakage controls before considering any connection to the autonomous learning loop.
+The dedicated relational-memory tests cover:
+1. Asserted fact persistence across store reinitialisation and direct recall.
+2. Two-hop inference and persisted premise/rule provenance.
+3. Idempotent repeated derivation.
+4. Duplicate evidence ID rejection without overwriting the original fact.
+5. Preservation of contradictory assertions.
+6. No recursive use of derived facts as asserted premises.
+7. Cycles do not produce a self-relation under the current rule.
+8. Confidence thresholds and missing-premise behaviour.
+9. Invalid input rejection.
+
+## Limits and next gates
+
+This is not yet integrated into the live autonomous agent or its existing `ExperienceMemory` database. It does not learn relation semantics, discover composition rules, resolve contradictory claims, infer causality, or demonstrate open-world reasoning.
+
+Next evaluation should compare direct recall with two-hop inference on held-out graph structures and renamed entities, then test noise, competing paths, evidence quality and confidence calibration. Keep the inference rule explicit and versioned. Do not connect this to autonomous goal execution until the held-out tests demonstrate reliable behaviour.
