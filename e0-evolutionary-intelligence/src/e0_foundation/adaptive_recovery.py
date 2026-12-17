@@ -472,3 +472,42 @@ def plan_state_transition_sequence(
         "selected", best_ids, best_state, best_score, best_cost, best_risk,
         "highest discounted conservative utility among dependency-valid transitions",
     )
+
+
+def run_state_transition_demo() -> dict[str, object]:
+    """Deterministic symbolic example; transitions are supplied, not learned."""
+    from .bounded_planner import CandidateAction
+
+    actions = (
+        TransitionAction(
+            CandidateAction("prepare", "demo", "short", 0.9, 100, 4.0, 0.2, 0.01),
+            preconditions=frozenset({"tools_missing"}),
+            add_effects=frozenset({"tools_ready"}),
+        ),
+        TransitionAction(
+            CandidateAction("inspect", "demo", "short", 0.9, 100, 5.0, 0.2, 0.01),
+            preconditions=frozenset({"tools_ready"}),
+            add_effects=frozenset({"inspected"}),
+            depends_on=("prepare",),
+        ),
+        TransitionAction(
+            CandidateAction("repair", "demo", "short", 0.9, 100, 8.0, 0.2, 0.01),
+            preconditions=frozenset({"inspected"}),
+            add_effects=frozenset({"safe"}),
+            remove_effects=frozenset({"fault"}),
+            depends_on=("inspect",),
+        ),
+    )
+    decision = plan_state_transition_sequence(
+        actions, initial_state={"tools_missing", "fault"},
+        budget=1.0, maximum_cumulative_risk=0.05, max_steps=3,
+    )
+    return {
+        "protocol": "E3.7.3 supplied symbolic state-transition demonstration",
+        "decision": asdict(decision),
+        "claim_scope": (
+            "Preconditions, effects and dependencies are explicitly supplied "
+            "synthetic symbols. This is not a learned world model or real-world plan."
+        ),
+        "promotion_decision": "not promoted; simulation-only planner",
+    }
