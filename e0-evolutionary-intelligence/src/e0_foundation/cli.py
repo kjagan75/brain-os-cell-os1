@@ -10,6 +10,7 @@ from pathlib import Path
 from .agent import EvolutionaryAgent, ToyKnowledgeEnvironment
 from dataclasses import asdict
 from .development import DevelopmentalLearner, DevelopmentalMemory, Observation, ObservationClassifier
+from .temporal import TemporalEvent, TemporalSequenceMemory, evaluate_next_event_predictions
 from .memory import ExperienceMemory
 from .planning import run_task_selection_benchmark, run_task_selection_robustness
 from .relational_evaluation import evaluate_held_out_graphs
@@ -152,6 +153,37 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
     developmental_associations = [
         asdict(item) for item in developmental_memory.associations()
     ]
+
+    # E3.2: ordered synthetic event sequences. Held-out sequences are scored
+    # separately and are never inserted into the training memory.
+    temporal_memory = TemporalSequenceMemory(database)
+    training_sequences = (
+        ("cold", "ice", "melt"),
+        ("cold", "ice", "melt"),
+        ("hot", "vapour", "condense"),
+        ("hot", "vapour", "condense"),
+        ("warm", "liquid", "evaporate"),
+        ("warm", "liquid", "evaporate"),
+    )
+    temporal_new_episodes = 0
+    for index, sequence in enumerate(training_sequences):
+        temporal_new_episodes += int(temporal_memory.record_sequence([
+            TemporalEvent(
+                episode_id=f"e3.2-training-{index + 1:03d}",
+                position=position,
+                category=category,
+                evidence_source="synthetic_sequence",
+            )
+            for position, category in enumerate(sequence)
+        ]))
+    temporal_evaluation = evaluate_next_event_predictions(
+        training_sequences,
+        (
+            ("cold", "ice", "melt"),
+            ("hot", "vapour", "condense"),
+            ("warm", "liquid", "evaporate"),
+        ),
+    )
     return {
         "prototype": "BRAIN-OS E0",
         "claim_scope": "bounded autonomous gap-discovery demonstration in a synthetic environment",
@@ -167,6 +199,11 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
             "observations": len(developmental_memory.observations()),
             "associations": developmental_associations,
             "claim_scope": "explicit feature classification and episode co-occurrence; not causal learning",
+        },
+        "temporal_learning": {
+            "new_training_episodes": temporal_new_episodes,
+            "total_persisted_training_episodes": temporal_memory.episode_count(),
+            "training_only_evaluation": asdict(temporal_evaluation),
         },
         "status": agent.status(),
     }
