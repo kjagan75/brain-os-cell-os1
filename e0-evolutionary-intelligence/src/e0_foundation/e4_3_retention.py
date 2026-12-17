@@ -106,17 +106,16 @@ def _run_retention(db_path: Path, capacity: int) -> dict:
 
             # Verify predictions from the model being stored, not just its fields.
             for state in _states(len(world.features)):
-                predicted = (state - {learned.delete_effect}) | {learned.add_effect}
-                actual = (state - {target.delete_effect}) | {target.add_effect}
-                if set(target.preconditions) <= state:
-                    if predicted == actual:
-                        exact_predictions += 1
-                    total_predictions += 1
-                elif predicted == actual:
-                    # Both models must agree that this action is inapplicable.
-                    total_predictions += 1
-                else:
-                    total_predictions += 1
+                predicted = (
+                    (state - {learned.delete_effect}) | {learned.add_effect}
+                    if set(learned.preconditions) <= state else None
+                )
+                actual = (
+                    (state - {target.delete_effect}) | {target.add_effect}
+                    if set(target.preconditions) <= state else None
+                )
+                exact_predictions += int(predicted == actual)
+                total_predictions += 1
 
             if seed < 6310:
                 early_snapshots[(world.world_id, rule.action)] = memory.load(world.world_id, rule.action)
