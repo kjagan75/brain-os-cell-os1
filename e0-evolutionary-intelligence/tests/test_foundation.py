@@ -370,6 +370,12 @@ def test_cli_demo_includes_multi_family_heldout_evidence(tmp_path):
     assert developmental["observations"] == 6
     assert len(developmental["associations"]) == 2
     assert "not causal learning" in developmental["claim_scope"]
+    temporal = result["temporal_learning"]
+    assert temporal["new_training_episodes"] == 6
+    assert temporal["total_persisted_training_episodes"] == 6
+    assert temporal["training_only_evaluation"]["scored_transitions"] == 6
+    assert temporal["training_only_evaluation"]["accuracy_when_covered"] == 1.0
+    assert "not causal understanding" in temporal["training_only_evaluation"]["claim_scope"]
 
 
 
