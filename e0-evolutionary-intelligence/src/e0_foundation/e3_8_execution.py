@@ -190,6 +190,7 @@ def run_correlated_partial_execution_experiment(*, seed_count: int = 500, shock_
                 shock_probability=shock_probability if correlated else 0.0,
                 seed=20261230 + seed,
                 shock_domain="shared_power",
+                shock_domain="shared_power",
             )
             all_records.append(episode)
             completed += int(episode.completed)
