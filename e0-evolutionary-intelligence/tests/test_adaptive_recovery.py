@@ -294,3 +294,32 @@ def test_integrated_adaptive_planning_routes_shift_to_fallback_and_stable_to_pla
     assert shifted["selected_route"]["decision"]["selected_action_id"] == "inspect_only"
     assert shifted["recovery_guard"]["retry"]["retry_allowed"] is False
     assert result["promotion_decision"].startswith("not promoted")
+
+
+def test_integrated_policy_evaluation_is_held_out_paired_and_deterministic():
+    from e0_foundation.adaptive_recovery import run_integrated_policy_evaluation
+
+    kwargs = dict(seed_count=12, held_out_per_action=30, bootstrap_resamples=100)
+    first = run_integrated_policy_evaluation(**kwargs)
+    assert first == run_integrated_policy_evaluation(**kwargs)
+    assert set(first["regimes"]) == {"stable", "abrupt_shift", "gradual_drift"}
+    for regime in first["regimes"].values():
+        assert regime["independent_seeds"] == 12
+        assert set(regime["mean_realized_utility"]) == {
+            "integrated_adaptive", "fixed_plan", "random_safe", "no_op"
+        }
+        assert set(regime["paired_seed_comparisons"]) == {
+            "fixed_plan", "random_safe", "no_op"
+        }
+        for comparison in regime["paired_seed_comparisons"].values():
+            lower, upper = comparison["bootstrap_95_percentile_interval"]
+            assert lower <= upper
+    assert first["regimes"]["stable"]["stable_false_alarm_rate"] is not None
+    assert first["promotion_decision"].startswith("not promoted")
+
+
+def test_integrated_policy_evaluation_rejects_too_small_seed_count():
+    from e0_foundation.adaptive_recovery import run_integrated_policy_evaluation
+
+    with pytest.raises(ValueError):
+        run_integrated_policy_evaluation(seed_count=1)
