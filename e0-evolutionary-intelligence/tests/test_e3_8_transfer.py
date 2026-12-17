@@ -54,3 +54,25 @@ def test_experiment_is_deterministic_and_reports_unseen_composition():
 def test_experiment_rejects_underspecified_design(kwargs):
     with pytest.raises(ValueError):
         run_compositional_transfer_experiment(**kwargs)
+
+
+def test_schema_training_exact_replay_is_idempotent_and_changed_replay_rejected():
+    model = AbstractSchemaMemory(minimum_support=2)
+    first = example("same-id", "warm", "a", "cold", "hot")
+    model.fit([first])
+    model.fit([first])
+    assert model.predict(example("query", "warm", "new", "cold", "hot")).status == "abstain"
+    changed = example("same-id", "warm", "a", "cold", "frozen")
+    with pytest.raises(ValueError):
+        model.fit([changed])
+
+
+def test_exact_memory_keeps_a_conflict_abstained_after_later_examples():
+    memory = ExactInstanceMemory()
+    examples = [
+        example("one", "warm", "same", "cold", "hot"),
+        example("two", "warm", "same", "cold", "frozen"),
+        example("three", "warm", "same", "cold", "hot"),
+    ]
+    memory.fit(examples)
+    assert memory.predict(example("query", "warm", "same", "cold", "hot")).status == "abstain"
