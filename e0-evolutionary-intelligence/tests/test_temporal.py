@@ -78,13 +78,13 @@ def test_heldout_labels_do_not_change_fitted_predictions():
     training = [("a", "b", "c"), ("a", "b", "c"), ("x", "y")]
     first = evaluate_next_event_predictions(training, [("a", "b", "c")])
     changed = evaluate_next_event_predictions(training, [("a", "q", "r")])
-    first_predictions = [
-        item["predicted_next_category"] for item in first.predictions
-    ]
-    changed_predictions = [
-        item["predicted_next_category"] for item in changed.predictions
-    ]
-    assert first_predictions == changed_predictions
+    # The forecast for the same prefix ("a") must not depend on the
+    # held-out next-event label. Later prefixes differ because the held-out
+    # sequence itself differs, so those later predictions are not comparable.
+    assert first.predictions[0]["previous_category"] == changed.predictions[0]["previous_category"] == "a"
+    assert first.predictions[0]["predicted_next_category"] == (
+        changed.predictions[0]["predicted_next_category"]
+    )
 
 
 def test_unknown_prefix_abstains_and_coverage_is_reported():
