@@ -188,7 +188,7 @@ def _training_data() -> tuple[RelationalTransition, ...]:
     # locations, graph shapes and unrelated facts.
     for index in range(36):
         item, source, target = f"train-item-{index}", f"train-a-{index}", f"train-b-{index}"
-        edges = {(source, target), (target, source)}
+        edges = {(source, target)}
         examples.append(_transition((item, source, target), edges))
     return tuple(examples)
 
@@ -202,15 +202,12 @@ def _heldout_world(seed: int) -> tuple[frozenset[RelFact], frozenset[RelFact], s
     edges: set[tuple[str, str]] = set()
     for i in range(size - 1):
         edges.add((nodes[i], nodes[i + 1]))
-        edges.add((nodes[i + 1], nodes[i]))
     if family == "branch" and size >= 4:
-        edges.update({(nodes[0], nodes[2]), (nodes[2], nodes[0]),
-                      (nodes[0], nodes[-1]), (nodes[-1], nodes[0])})
+        edges.update({(nodes[0], nodes[2]), (nodes[0], nodes[-1])})
     elif family == "cycle":
-        edges.update({(nodes[-1], nodes[0]), (nodes[0], nodes[-1])})
+        edges.add((nodes[-1], nodes[0]))
     elif family == "detour" and size >= 5:
-        edges.update({(nodes[0], nodes[2]), (nodes[2], nodes[0]),
-                      (nodes[2], nodes[-1]), (nodes[-1], nodes[2])})
+        edges.update({(nodes[0], nodes[2]), (nodes[2], nodes[-1])})
     initial = {RelFact("at", (item, nodes[0]))}
     initial.update(RelFact("edge", edge) for edge in edges)
     goal = frozenset({RelFact("at", (item, nodes[-1]))})
