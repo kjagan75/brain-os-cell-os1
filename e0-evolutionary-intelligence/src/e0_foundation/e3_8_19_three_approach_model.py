@@ -12,7 +12,6 @@ from pathlib import Path
 from statistics import median
 
 from .e3_8_17_temporal_model import _dataset, REGIMES, SEQUENCE_LENGTH
-from .e3_8_18_event_model import _event_stats
 
 SHOCK_RATES = (0.72, 0.78, 0.75)
 NORMAL_RATES = (0.08, 0.10, 0.07)
@@ -111,6 +110,49 @@ def _rows(dataset):
     return result
 
 
+def _event_stats(rows, threshold: float) -> dict:
+    """Score event detection and alarms both inside and outside true event windows."""
+    shock_events = detected_events = missed_events = 0
+    latencies = []
+    nonshock_sequences = false_alarm_sequences = 0
+    off_event_alarm_sequences = 0
+    for regime, observations, labels, probabilities in rows:
+        onset = next((i for i, label in enumerate(labels) if label), None)
+        alarms = [i for i, probability in enumerate(probabilities)
+                  if probability >= threshold]
+        if onset is not None:
+            shock_events += 1
+            end = next((i for i in range(onset, len(labels)) if not labels[i]), len(labels))
+            crossings = [i for i in alarms if onset <= i < end]
+            if crossings:
+                detected_events += 1
+                latencies.append(crossings[0] - onset)
+            else:
+                missed_events += 1
+            if any(i < onset or i >= end for i in alarms):
+                off_event_alarm_sequences += 1
+        else:
+            nonshock_sequences += 1
+            if alarms:
+                false_alarm_sequences += 1
+    return {
+        "shock_events": shock_events,
+        "detected_events": detected_events,
+        "missed_events": missed_events,
+        "event_sensitivity": detected_events / shock_events if shock_events else None,
+        "mean_detection_latency_ticks": sum(latencies) / len(latencies) if latencies else None,
+        "nonshock_sequences": nonshock_sequences,
+        "false_alarm_sequences": false_alarm_sequences,
+        "nonshock_sequence_false_alarm_rate": (
+            false_alarm_sequences / nonshock_sequences if nonshock_sequences else None
+        ),
+        "off_event_alarm_sequences": off_event_alarm_sequences,
+        "off_event_alarm_rate": (
+            off_event_alarm_sequences / shock_events if shock_events else None
+        ),
+    }
+
+
 def _regime_stats(rows, threshold):
     return {
         regime: _event_stats([row for row in rows if row[0] == regime], threshold)
@@ -128,7 +170,9 @@ def _select_threshold(rows):
         sensitivity = common["event_sensitivity"] or 0.0
         far = overall["nonshock_sequence_false_alarm_rate"] or 0.0
         latency = common["mean_detection_latency_ticks"]
-        if sensitivity >= MIN_SENSITIVITY and far <= MAX_SEQUENCE_FAR:
+        off_event_far = overall["off_event_alarm_rate"] or 0.0
+        if (sensitivity >= MIN_SENSITIVITY and far <= MAX_SEQUENCE_FAR
+                and off_event_far <= MAX_SEQUENCE_FAR):
             latency_cost = latency if latency is not None else math.inf
             # Calibration-only selection: sensitivity/FAR are hard constraints;
             # among feasible choices prefer lower latency, then fewer false alarms.
@@ -170,6 +214,8 @@ def run_e3_8_19_experiment(*, seeds_per_regime: int = 400) -> dict:
                 (common["event_sensitivity"] or 0.0) >= MIN_SENSITIVITY,
             "nonshock_sequence_false_alarm_rate_at_most_10_percent":
                 (overall["nonshock_sequence_false_alarm_rate"] or 0.0) <= MAX_SEQUENCE_FAR,
+            "off_event_alarm_rate_at_most_10_percent":
+                (overall["off_event_alarm_rate"] or 0.0) <= MAX_SEQUENCE_FAR,
             "mean_detection_latency_at_most_1_5_ticks":
                 common["mean_detection_latency_ticks"] is not None
                 and common["mean_detection_latency_ticks"] <= MAX_LATENCY,
@@ -202,6 +248,7 @@ def run_e3_8_19_experiment(*, seeds_per_regime: int = 400) -> dict:
         "model_input": "ordered three-probe boolean patterns only; no regime or truth labels at inference",
         "predeclared_gates": {"common_mode_event_sensitivity": ">= 0.70",
                               "nonshock_sequence_false_alarm_rate": "<= 0.10",
+                              "off_event_alarm_rate_on_shock_sequences": "<= 0.10",
                               "mean_detection_latency_ticks": "<= 1.5"},
         "results": results,
         "accepted_approaches": accepted,
