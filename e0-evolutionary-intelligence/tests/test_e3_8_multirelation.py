@@ -12,6 +12,7 @@ def test_multi_relation_transfer_composes_three_operators_on_held_out_entities()
     assert result["exact_instance_memory"]["covered"] == 0
     assert result["changed_relation_probe_status"] == "abstain"
     assert result["unknown_action_probe_status"] == "abstain"
+    assert result["unseen_task_family_probe_status"] == "abstain"
 
 def test_multi_relation_transfer_is_deterministic():
     assert run_multi_relation_compositional_transfer(seed_count=20) == run_multi_relation_compositional_transfer(seed_count=20)
