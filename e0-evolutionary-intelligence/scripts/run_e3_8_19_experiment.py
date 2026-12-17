@@ -1,0 +1,13 @@
+"""Run the full deterministic E3.8.19 three-approach experiment."""
+from e0_foundation.e3_8_19_three_approach_model import run_e3_8_19_experiment
+
+if __name__ == "__main__":
+    import json
+    from pathlib import Path
+    result = run_e3_8_19_experiment(seeds_per_regime=400)
+    Path("e3-8-19-three-approach-experiment.json").write_text(
+        json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps({"milestone": result["milestone"],
+                      "accepted_approaches": result["accepted_approaches"],
+                      "selected_approach": result["selected_approach"],
+                      "all_passed": result["all_passed"]}, indent=2))
