@@ -1,0 +1,68 @@
+# E3 Developmental Learning — plan and evidence
+
+## Purpose
+
+Move beyond isolated fact lookup toward learning from sequences of observations and accumulated experience. E3 follows the agreed developmental sequence:
+
+1. Detect and classify observations.
+2. Associate observations within episodes.
+3. Build durable episodic memory.
+4. Recognise recurring patterns.
+5. Learn candidate cause/effect relationships.
+6. Build an internal world model.
+7. Predict outcomes and update from prediction error.
+8. Plan bounded actions.
+9. Generalise through abstract representations and reasoning.
+10. Evaluate learning quality (metacognition).
+11. Improve learning mechanisms only when held-out evidence supports the change.
+
+Dependencies should be respected: causal claims must not be inferred from correlation alone; prediction must be evaluated on held-out episodes; planning must use a versioned world model and bounded actions.
+
+## E3.1 — Observation representation, classification and episodic association
+
+**Implemented in this increment**
+- A typed observation record: episode ID, subject, feature, value, evidence source and confidence.
+- Explicit feature-to-category classification. Unknown features remain `unclassified`; the system does not guess their meaning.
+- Atomic SQLite episode storage with all observations retained.
+- Idempotent exact replay; reuse of an episode ID with changed content is rejected.
+- Episode-level directional category co-occurrence counts and conditional frequencies.
+- Repeated observations of a category within one episode do not inflate episode support.
+- Associations exclude unclassified observations and are explicitly non-causal.
+- CLI demonstration uses three fixed synthetic episodes and is safe to rerun against the same SQLite database.
+
+**Current evidence boundary**
+This is symbolic classification using supplied rules and co-occurrence counting over synthetic observations. It does not yet perceive raw sensory input, learn classification rules, identify temporal sequence structure, infer causation or build a predictive world model.
+
+**Acceptance gates**
+- Validation of observation fields and finite confidence.
+- Explicit unknown handling.
+- Atomic persistence, restart retrieval and duplicate replay protection.
+- Episode-level support counts and conditional-frequency calculations.
+- Full regression suite and CLI evidence.
+
+## Remaining E3 increments
+
+| Increment | Scope | Promotion gate |
+|---|---|---|
+| E3.2 | Temporal/ordered episode representation and event sequence patterns | Held-out sequence recognition; no future leakage |
+| E3.3 | Repeated-pattern discovery from accumulated episodes | Minimum support, noise and false-discovery controls |
+| E3.4 | Candidate cause/effect learning | Interventions or controlled contrasts; correlation alone is insufficient |
+| E3.5 | Versioned internal world model | Provenance, contradiction handling and update/revision tests |
+| E3.6 | Outcome prediction and prediction-error updates | Chronological held-out calibration and distribution-shift tests |
+| E3.7 | Bounded planning over learned model | Safe action limits, cost accounting and model-misspecification tests |
+| E3.8 | Abstract representation and compositional transfer | Held-out entities/tasks and comparison with direct memorisation |
+| E3.9 | Metacognitive learning evaluation | Independent task families and calibrated uncertainty |
+| E3.10 | Learning-mechanism adaptation | Replicated benefit over fixed baselines; no promotion from synthetic-only wins |
+
+## Architecture and governance
+
+- Keep E3 independent in the E0 package; do not import or alter existing BRAIN-OS/NLCI implementation code.
+- Reuse the same SQLite database file but keep developmental tables separate from existing experience/fact and relational-memory tables.
+- Preserve raw observations and provenance; derived associations must remain distinguishable from observations.
+- Do not silently convert co-occurrence into causality or asserted knowledge.
+- No changes to protected objectives, no arbitrary execution, external spend, credentials, self-modifying deployment or merge to main.
+- Keep PR #265 draft and unmerged pending explicit user approval.
+
+## Next implementation target
+
+E3.2 should add ordered event sequences to episodes and a simple, explicit pattern-counting baseline. It must compare observed sequence prefixes with held-out next-event outcomes, preserve timestamps/order, and avoid using held-out future events during learning.
