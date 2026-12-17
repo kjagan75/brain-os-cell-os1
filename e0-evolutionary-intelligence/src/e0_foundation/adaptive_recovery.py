@@ -484,6 +484,7 @@ def run_state_transition_demo() -> dict[str, object]:
             CandidateAction("prepare", "demo", "short", 0.9, 100, 4.0, 0.2, 0.01),
             preconditions=frozenset({"tools_missing"}),
             add_effects=frozenset({"tools_ready"}),
+            remove_effects=frozenset({"tools_missing"}),
         ),
         TransitionAction(
             CandidateAction("inspect", "demo", "short", 0.9, 100, 5.0, 0.2, 0.01),
@@ -753,6 +754,7 @@ def run_integrated_policy_evaluation(
             ),
             preconditions=frozenset({"tools_missing"}),
             add_effects=frozenset({"tools_ready"}),
+            remove_effects=frozenset({"tools_missing"}),
         ),
         TransitionAction(
             CandidateAction(
