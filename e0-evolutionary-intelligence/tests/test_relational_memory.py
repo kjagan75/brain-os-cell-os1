@@ -72,12 +72,12 @@ def test_derived_facts_are_never_reused_as_asserted_premises(tmp_path):
     store = RelationalMemory(tmp_path / "no-recursion.sqlite3")
     store.add_fact(KnowledgeFact("A", "r", "B", "ab"))
     store.add_fact(KnowledgeFact("B", "r", "C", "bc"))
+    # This asserted edge would complete a second hop only if A-r2-C,
+    # which is derived below, were incorrectly treated as an asserted premise.
+    store.add_fact(KnowledgeFact("C", "r2", "D", "cd"))
     store.derive(input_relation="r", output_relation="r2")
-    # There is no asserted r edge leaving C, so no additional derivation appears.
-    assert store.derive(input_relation="r", output_relation="r3") == ()
-    assert len(store.asserted_facts()) == 2
-
-
+    assert store.derive(input_relation="r2", output_relation="r3") == ()
+    assert len(store.asserted_facts()) == 3
 def test_cycle_does_not_create_self_relation(tmp_path):
     store = RelationalMemory(tmp_path / "cycle.sqlite3")
     store.add_fact(KnowledgeFact("A", "r", "B", "ab"))
