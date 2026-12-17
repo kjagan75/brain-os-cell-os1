@@ -8,6 +8,8 @@ import random
 from pathlib import Path
 
 from .agent import EvolutionaryAgent, ToyKnowledgeEnvironment
+from dataclasses import asdict
+from .development import DevelopmentalLearner, DevelopmentalMemory, Observation, ObservationClassifier
 from .memory import ExperienceMemory
 from .planning import run_task_selection_benchmark, run_task_selection_robustness
 from .relational_evaluation import evaluate_held_out_graphs
@@ -113,6 +115,43 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
     repeated_benchmark = run_repeated_seed_benchmark(agent)
     task_selection_benchmark = run_task_selection_benchmark(seed_count=24, training_steps=60)
     task_selection_robustness = run_task_selection_robustness(seed_count=32, training_steps=72)
+
+    # Categories are explicit rules; the prototype records episode co-occurrence.
+    developmental_memory = DevelopmentalMemory(database)
+    developmental_learner = DevelopmentalLearner(
+        ObservationClassifier({
+            "temperature": "temperature_condition",
+            "state": "material_state",
+        }),
+        developmental_memory,
+    )
+    developmental_episodes = (
+        (
+            Observation("e3-demo-water-cold", "water", "temperature",
+                        "below_freezing", "synthetic_observation"),
+            Observation("e3-demo-water-cold", "water", "state",
+                        "ice", "synthetic_observation"),
+        ),
+        (
+            Observation("e3-demo-water-warm", "water", "temperature",
+                        "above_boiling", "synthetic_observation"),
+            Observation("e3-demo-water-warm", "water", "state",
+                        "vapour", "synthetic_observation"),
+        ),
+        (
+            Observation("e3-demo-metal-warm", "metal", "temperature",
+                        "heated", "synthetic_observation"),
+            Observation("e3-demo-metal-warm", "metal", "state",
+                        "solid", "synthetic_observation"),
+        ),
+    )
+    developmental_new_episodes = sum(
+        developmental_learner.observe_episode(episode)
+        for episode in developmental_episodes
+    )
+    developmental_associations = [
+        asdict(item) for item in developmental_memory.associations()
+    ]
     return {
         "prototype": "BRAIN-OS E0",
         "claim_scope": "bounded autonomous gap-discovery demonstration in a synthetic environment",
@@ -122,6 +161,13 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
         "task_selection_benchmark": task_selection_benchmark,
         "task_selection_robustness": task_selection_robustness,
         "relational_graph_evaluation": evaluate_held_out_graphs(),
+        "developmental_learning": {
+            "new_episodes": developmental_new_episodes,
+            "total_episodes": developmental_memory.episode_count(),
+            "observations": len(developmental_memory.observations()),
+            "associations": developmental_associations,
+            "claim_scope": "explicit feature classification and episode co-occurrence; not causal learning",
+        },
         "status": agent.status(),
     }
 
