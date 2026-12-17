@@ -26,6 +26,7 @@ from .planning import run_task_selection_benchmark, run_task_selection_robustnes
 from .relational_evaluation import evaluate_held_out_graphs
 from .e3_8_transfer import run_compositional_transfer_experiment
 from .e3_8_robustness import run_stochastic_outcome_adaptation
+from .e3_8_execution import run_correlated_partial_execution_experiment
 from .tasks import ControlledTaskEnvironment
 
 
@@ -280,6 +281,7 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
         "integrated_policy_evaluation": run_integrated_policy_evaluation(),
         "e3_8_compositional_transfer": run_compositional_transfer_experiment(),
         "e3_8_stochastic_outcome_adaptation": run_stochastic_outcome_adaptation(),
+        "e3_8_partial_correlated_execution": run_correlated_partial_execution_experiment(),
         "controlled_cause_effect_learning": intervention_study_report(
             seed=314159, pair_count=100
         ),
