@@ -96,7 +96,6 @@ def generate_world(seed: int, *, feature_count: int = 8,
         # Balanced bit patterns ensure every irrelevant feature is absent in
         # at least one demonstration, avoiding accidental precondition leakage.
         patterns = list(product((False, True), repeat=len(distractors)))
-        rng.shuffle(patterns)
         for pattern in patterns[:demonstrations_per_action]:
             before = frozenset(rule.preconditions |
                                {f for f, present in zip(distractors, pattern) if present})
