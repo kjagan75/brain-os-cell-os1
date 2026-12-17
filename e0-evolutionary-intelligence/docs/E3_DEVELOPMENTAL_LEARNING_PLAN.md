@@ -44,7 +44,7 @@ This is symbolic classification using supplied rules and co-occurrence counting 
 
 | Increment | Scope | Promotion gate |
 |---|---|---|
-| E3.2 | Temporal/ordered episode representation and event sequence patterns | Held-out sequence recognition; no future leakage |
+| E3.2 | Temporal/ordered episode representation and event sequence patterns | Implemented; held-out sequence recognition tested with training-only fitting and explicit abstention on ties |
 | E3.3 | Repeated-pattern discovery from accumulated episodes | Minimum support, noise and false-discovery controls |
 | E3.4 | Candidate cause/effect learning | Interventions or controlled contrasts; correlation alone is insufficient |
 | E3.5 | Versioned internal world model | Provenance, contradiction handling and update/revision tests |
