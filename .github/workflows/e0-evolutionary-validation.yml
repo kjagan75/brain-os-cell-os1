@@ -35,6 +35,8 @@ jobs:
         run: pytest
       - name: Run deterministic demonstration
         run: python -m e0_foundation
+      - name: Run full E3.8.16 calibration and held-out validation
+        run: python scripts/run_e3_8_16_experiment.py
       - name: Record evidence summary
         if: always()
         run: |
@@ -46,10 +48,13 @@ jobs:
             echo "- Python: $(python --version)"
             echo "- Test command: pytest"
             echo "- Demo command: python -m e0_foundation"
+            echo "- E3.8.16 full experiment: python scripts/run_e3_8_16_experiment.py"
           } > e0-validation-summary.md
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: e0-validation-evidence
-          path: e0-evolutionary-intelligence/e0-validation-summary.md
+          path: |
+            e0-evolutionary-intelligence/e0-validation-summary.md
+            e0-evolutionary-intelligence/e3-8-16-full-experiment.json
           if-no-files-found: warn
