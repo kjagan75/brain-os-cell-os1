@@ -429,3 +429,79 @@ validation of that final wording change is pending.
 
 E3.8 remains an isolated synthetic research prototype. No policy promotion,
 live executor, merge or protected BrainOS/NLCI changes.
+
+
+### E3.8.3 final wording validation
+
+The final report's claim scope now accurately distinguishes the dependent plan from
+separate paired diagnostic probes used to estimate common-shock dependence.
+Validated as part of E0 run #50081856843 at the same code head as the E3.8.5
+increment: **219 tests passed** and deterministic CLI/evidence upload passed.
+The probe correlation result remains -0.007 independent vs +0.373 common-mode
+in 500 episodes per regime. This supersedes the earlier "wording validation
+pending" note.
+
+### E3.8.4 — Context-aware failure learning and bounded recovery
+
+Added rolling categorical estimates per exact (action, context) pair. Forecasts
+are produced before action outcomes; only the selected action's observed result
+updates the model. A failed action is temporarily suppressed only in the same
+exact context. A changed context remains eligible; success clears the cooldown.
+If all candidates are cooling down, the policy uses a no-op rather than forcing
+a retry.
+
+Validated at code head preceding the multi-relation transfer increment:
+- E0 validation #50081350941: **214 tests passed in 32.18 seconds**; deterministic
+  CLI and evidence artifact passed.
+- 120 independent seeds × 100 episodes.
+- Contextual adaptive recovery utility 1.732 vs fixed-repair retry 0.070.
+- Paired difference +1.662; 95% seed-bootstrap interval [+1.603, +1.720].
+- 3,484 cooldown suppressions; 1,116 no-op episodes when all candidates were
+  cooling down.
+
+This is exact-context simulator learning. The action outcome rates are stipulated
+(50% repair failure vs 6% inspect failure); the large advantage is not a
+real-world forecast or causal diagnosis. Cooldown state is in-memory, not durable.
+
+### E3.8.5 — Multi-relation compositional transfer
+
+Extended role-based schema transfer to two entity roles and multiple relations,
+with a three-step unlock → open → cross task. Each primitive operator is trained
+from two distinct entity pairs; the test uses unseen entity identifiers and
+feeds each predicted effect into the next operator's preconditions. Exact
+instance memorisation is the control.
+
+Validated in E0 run #50081856843:
+- **219 tests passed in 20.71 seconds**; deterministic CLI and evidence artifact
+  passed.
+- 120 independent seeds; 360 held-out composed operator predictions.
+- Abstract schema learner: 360/360 correct, 100% coverage.
+- Exact-instance memory: 0/360 coverage.
+- Changed-relation and unknown-action probes abstained.
+- Evidence artifact:
+  https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50081856843/artifacts/17128427560
+
+The primitive grammar and ontology are supplied. This is multi-entity binding
+and composition of known operators, not arbitrary task grammar induction.
+
+### E3.8 current decision and remaining gates
+
+**Implemented increments:** E3.8.1 role/type abstraction; E3.8.2 online categorical
+outcome adaptation; E3.8.3 partial effects/common-mode shocks; E3.8.4 exact-context
+failure learning and bounded recovery; E3.8.5 multi-relation composition.
+
+**Still open before E3.8 can close:**
+1. Independently generated task grammars and transfer to held-out grammar families,
+   not only new entity IDs under supplied operators.
+2. Noisy and partially observable state, including explicit uncertainty over
+   whether preconditions/effects hold.
+3. Calibration of failure/outcome forecasts under held-out distribution shifts,
+   with no tuning on final test seeds.
+4. An integrated policy comparison across stable, abrupt, gradual, common-mode
+   and unseen-task regimes against E3.7, fixed, random-safe and no-op baselines.
+5. A consolidated independent architecture, statistical, leakage and safety review.
+
+E3.8 remains an isolated synthetic research prototype. It is not promoted, has no
+live executor or real-world action authority, and does not establish AGI. PR #265
+remains draft/unmerged; main and protected BrainOS/NLCI implementation code are
+unchanged.
