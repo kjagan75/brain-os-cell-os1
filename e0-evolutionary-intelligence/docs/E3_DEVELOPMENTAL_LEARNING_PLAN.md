@@ -645,3 +645,41 @@ Still not closed:
 
 The negative integrated results and the shock-aware policy's stable-regime cost
 remain part of the evidence. No promotion or live authority.
+
+
+### E3.8.8 final detector calibration and contract review
+
+The standalone common-cause detector is now included in the deterministic CLI.
+At code head `a0e925cc4c543b7fe20094290a85a5b158a956c8`, E0 run #50086332462
+completed with **238 tests passed in 43.95 seconds** and the deterministic demo
+plus evidence artifact succeeded:
+https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50086332462/artifacts/17132050512
+
+Standalone detector evaluation: 5,000 normal-only and 5,000 mixed-shock episodes.
+- Normal-only: specificity 97.82%, false-alarm rate 2.18%.
+- Mixed common-mode: sensitivity 82.94%, specificity 98.14%, precision 92.00%,
+  accuracy 95.02%, Brier 0.0422.
+- 851 shocks detected, 175 missed, 74 false alarms in the mixed sample.
+
+Second-pass internal contract review tightened state-fact and dependency
+validation, plan shape/IDs, failure-domain scoping for common-mode shocks, and
+three-probe detector type/documentation consistency. Regression tests cover the
+new contracts. This is not an external audit.
+
+### E3.8 final status
+
+The implemented prototype now contains:
+- variable/role/type abstraction and multi-step relation composition;
+- stochastic categorical outcome learning, including partial outcomes;
+- stateful partial effects, dependency checks and failure-domain scoped shocks;
+- context-specific failure learning, cooldown and no-op abstention;
+- Bayesian belief gating under noisy partial observations;
+- Bayesian common-cause inference from paired diagnostic probes;
+- an integrated adaptive/shock-aware/fixed/random-safe/no-op simulator comparison.
+
+The work is **not ready for promotion**. The integrated comparison still exposes
+a stable-regime cost for shock-aware detection, and the detector assumes known
+probe likelihoods and conditional independence. Cross-family grammar alignment,
+learned sensor reliability, unknown/correlated observations, matched E3.7
+comparison on untouched held-out seeds, and external independent review remain
+open. PR #265 remains draft/unmerged; no live executor or action authority.
