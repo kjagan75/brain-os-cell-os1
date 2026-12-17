@@ -687,3 +687,215 @@ def run_integrated_adaptive_planning_demo() -> dict[str, object]:
         ),
         "promotion_decision": "not promoted; simulation-only integrated prototype",
     }
+
+
+def _seed_bootstrap_interval(values: list[float], *, seed: int,
+                             resamples: int = 1000) -> tuple[float, float]:
+    if len(values) < 2 or resamples < 100:
+        raise ValueError("bootstrap requires at least two seeds and 100 resamples")
+    rng = random.Random(seed)
+    means = sorted(
+        sum(rng.choice(values) for _ in values) / len(values)
+        for _ in range(resamples)
+    )
+    def percentile(p: float) -> float:
+        position = (len(means) - 1) * p
+        low = int(position)
+        high = min(low + 1, len(means) - 1)
+        fraction = position - low
+        return means[low] * (1.0 - fraction) + means[high] * fraction
+    return percentile(0.025), percentile(0.975)
+
+
+def run_integrated_policy_evaluation(
+    *, seed_count: int = 300, held_out_per_action: int = 100,
+    bootstrap_resamples: int = 1000, base_seed: int = 37700,
+) -> dict[str, object]:
+    """Compare integrated adaptation with fixed, random-safe and no-op policies.
+
+    For each independent seed, the detector sees a monitoring stream; policy
+    choices are frozen before a separate held-out action-outcome sample is
+    generated. This evaluates the supplied synthetic task family only.
+    """
+    for name, value, minimum in (
+        ("seed_count", seed_count, 2),
+        ("held_out_per_action", held_out_per_action, 2),
+        ("bootstrap_resamples", bootstrap_resamples, 100),
+    ):
+        if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+            raise ValueError(f"{name} must be an integer >= {minimum}")
+    regimes = {
+        "stable": {
+            "monitor": lambda i: 0.75,
+            "repair": 0.80,
+            "change_index": None,
+        },
+        "abrupt_shift": {
+            "monitor": lambda i: 0.75 if i < 40 else 0.35,
+            "repair": 0.25,
+            "change_index": 40,
+        },
+        "gradual_drift": {
+            "monitor": lambda i: 0.75 if i < 20 else 0.75 - 0.40 * min(1.0, (i - 20) / 100),
+            "repair": 0.35,
+            "change_index": 20,
+        },
+    }
+    action_specs = {
+        "prepare": (1.0, 0.2, 0.01, 0.95),
+        "inspect": (2.0, 0.3, 0.01, 0.85),
+        "repair": (7.0, 2.0, 0.05, None),
+        "inspect_only": (4.0, 0.2, 0.01, 0.65),
+        "isolate": (3.0, 0.4, 0.005, 0.60),
+    }
+    transition_plan = (
+        TransitionAction(
+            __import__("e0_foundation.bounded_planner", fromlist=["CandidateAction"]).CandidateAction(
+                "prepare", "synthetic", "short", 0.95, 100, 1.0, 0.2, 0.01
+            ),
+            preconditions=frozenset({"tools_missing"}),
+            add_effects=frozenset({"tools_ready"}),
+        ),
+        TransitionAction(
+            __import__("e0_foundation.bounded_planner", fromlist=["CandidateAction"]).CandidateAction(
+                "inspect", "synthetic", "short", 0.85, 100, 2.0, 0.3, 0.01
+            ),
+            preconditions=frozenset({"tools_ready"}),
+            add_effects=frozenset({"inspected"}),
+            depends_on=("prepare",),
+        ),
+        TransitionAction(
+            __import__("e0_foundation.bounded_planner", fromlist=["CandidateAction"]).CandidateAction(
+                "repair", "synthetic", "short", 0.80, 100, 7.0, 2.0, 0.05
+            ),
+            preconditions=frozenset({"inspected"}),
+            add_effects=frozenset({"safe"}),
+            depends_on=("inspect",),
+        ),
+    )
+    output = {}
+    for regime_index, (regime, spec) in enumerate(regimes.items()):
+        scores = {
+            "integrated_adaptive": [],
+            "fixed_plan": [],
+            "random_safe": [],
+            "no_op": [],
+        }
+        route_counts = {"integrated_adaptive": {}, "random_safe": {}}
+        detected = false_alarms = 0
+        detection_delays = []
+        for seed_index in range(seed_count):
+            seed = base_seed + regime_index * 100_000 + seed_index
+            monitor_rng = random.Random(seed)
+            monitor = [monitor_rng.random() < spec["monitor"](i) for i in range(160)]
+            shift = detect_sequential_rate_shift(
+                monitor, baseline_probability=0.75,
+                minimum_observations=20, delta=0.15, threshold=8.0,
+            )
+            if shift.status == "detected":
+                detected += 1
+                if regime == "stable":
+                    false_alarms += 1
+                elif shift.detection_index is not None and spec["change_index"] is not None:
+                    detection_delays.append(max(0, shift.detection_index - spec["change_index"]))
+
+            plan = plan_state_transition_sequence(
+                transition_plan, initial_state={"tools_missing"},
+                budget=3.0, maximum_cumulative_risk=0.10, max_steps=3,
+            )
+            train_rng = random.Random(seed + 500_000)
+            inspect_successes = sum(train_rng.random() < 0.70 for _ in range(50))
+            isolate_successes = sum(train_rng.random() < 0.60 for _ in range(50))
+            fallback = choose_learned_safe_fallback(
+                [
+                    FallbackEvidence("inspect_only", inspect_successes,
+                                     50 - inspect_successes, 0.2, 0.01, 4.0),
+                    FallbackEvidence("isolate", isolate_successes,
+                                     50 - isolate_successes, 0.4, 0.005, 3.0),
+                ],
+                remaining_budget=1.0, maximum_harm_probability=0.02,
+                minimum_trials=20,
+            )
+            if shift.status == "detected" and fallback.status == "selected":
+                integrated_route = (fallback.selected_action_id,)
+            elif shift.status == "no_shift_detected" and plan.status == "selected":
+                integrated_route = plan.action_ids
+            else:
+                integrated_route = ()
+            random_rng = random.Random(seed + 750_000)
+            random_route = random_rng.choice([
+                ("prepare", "inspect", "repair"), ("inspect_only",), (),
+            ])
+            routes = {
+                "integrated_adaptive": integrated_route,
+                "fixed_plan": ("prepare", "inspect", "repair"),
+                "random_safe": random_route,
+                "no_op": (),
+            }
+            for policy, route in routes.items():
+                route_counts.setdefault(policy, {})
+                route_key = " -> ".join(route) if route else "no_op"
+                route_counts[policy][route_key] = route_counts[policy].get(route_key, 0) + 1
+
+            held_out_rng = random.Random(seed + 1_000_000)
+            rates = {
+                "prepare": action_specs["prepare"][3],
+                "inspect": action_specs["inspect"][3],
+                "repair": spec["repair"],
+                "inspect_only": action_specs["inspect_only"][3],
+                "isolate": action_specs["isolate"][3],
+            }
+            observed = {
+                action_id: sum(held_out_rng.random() < rate for _ in range(held_out_per_action))
+                              / held_out_per_action
+                for action_id, rate in rates.items()
+            }
+            for policy, route in routes.items():
+                utility = 0.0
+                for action_id in route:
+                    benefit, cost, risk, _ = action_specs[action_id]
+                    utility += benefit * observed[action_id] - cost - risk
+                scores[policy].append(utility)
+
+        means = {policy: sum(values) / len(values) for policy, values in scores.items()}
+        paired = {}
+        for baseline_index, baseline in enumerate(("fixed_plan", "random_safe", "no_op")):
+            differences = [
+                left - right for left, right in zip(
+                    scores["integrated_adaptive"], scores[baseline]
+                )
+            ]
+            paired[baseline] = {
+                "mean_paired_difference": sum(differences) / len(differences),
+                "bootstrap_95_percentile_interval": _seed_bootstrap_interval(
+                    differences,
+                    seed=base_seed + regime_index * 1000 + baseline_index,
+                    resamples=bootstrap_resamples,
+                ),
+            }
+        output[regime] = {
+            "independent_seeds": seed_count,
+            "held_out_trials_per_action_per_seed": held_out_per_action,
+            "mean_realized_utility": means,
+            "paired_seed_comparisons": paired,
+            "route_counts": route_counts,
+            "shift_detection_rate": detected / seed_count,
+            "stable_false_alarm_rate": false_alarms / seed_count if regime == "stable" else None,
+            "mean_detection_delay": (
+                sum(detection_delays) / len(detection_delays)
+                if detection_delays else None
+            ),
+        }
+    return {
+        "protocol": "E3.7 integrated held-out policy evaluation",
+        "seed_count": seed_count,
+        "regimes": output,
+        "policies": ["integrated_adaptive", "fixed_plan", "random_safe", "no_op"],
+        "claim_scope": (
+            "Synthetic Bernoulli monitoring and symbolic action outcomes only. "
+            "Policies are frozen before independent held-out action outcomes. "
+            "Paired bootstrap intervals quantify seed variability for this generator, "
+            "not general real-world transfer or safety."
+        ),
+        "promotion_decision": "not promoted; simulation-only integrated planner",
+    }
