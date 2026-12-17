@@ -23,7 +23,12 @@ class KnowledgeFact:
             value = getattr(self, field_name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{field_name} must be a non-empty string")
-        if not math.isfinite(self.confidence) or not 0.0 <= self.confidence <= 1.0:
+        if (
+            isinstance(self.confidence, bool)
+            or not isinstance(self.confidence, (int, float))
+            or not math.isfinite(self.confidence)
+            or not 0.0 <= self.confidence <= 1.0
+        ):
             raise ValueError("confidence must be finite and between 0 and 1")
 
 
@@ -54,8 +59,17 @@ def compose_relation(
         raise ValueError("input_relation must be a non-empty string")
     if not isinstance(output_relation, str) or not output_relation.strip():
         raise ValueError("output_relation must be a non-empty string")
-    if not math.isfinite(min_confidence) or not 0.0 <= min_confidence <= 1.0:
+    if (
+        isinstance(min_confidence, bool)
+        or not isinstance(min_confidence, (int, float))
+        or not math.isfinite(min_confidence)
+        or not 0.0 <= min_confidence <= 1.0
+    ):
         raise ValueError("min_confidence must be finite and between 0 and 1")
+    if not isinstance(facts, (tuple, list)):
+        raise TypeError("facts must be a tuple or list of KnowledgeFact values")
+    if any(not isinstance(fact, KnowledgeFact) for fact in facts):
+        raise TypeError("facts must contain KnowledgeFact values")
 
     identifiers = [fact.evidence_id for fact in facts]
     if len(identifiers) != len(set(identifiers)):
@@ -63,8 +77,6 @@ def compose_relation(
 
     outgoing: dict[str, list[KnowledgeFact]] = {}
     for fact in facts:
-        if not isinstance(fact, KnowledgeFact):
-            raise TypeError("facts must contain KnowledgeFact values")
         if fact.relation == input_relation:
             outgoing.setdefault(fact.subject, []).append(fact)
 
@@ -87,10 +99,14 @@ def compose_relation(
             )
             key = (candidate.subject, candidate.object)
             current = derived.get(key)
-            if current is None or candidate.confidence > current.confidence:
+            if (
+                current is None
+                or candidate.confidence > current.confidence
+                or (
+                    candidate.confidence == current.confidence
+                    and candidate.evidence_ids < current.evidence_ids
+                )
+            ):
                 derived[key] = candidate
 
-    return tuple(
-        derived[key]
-        for key in sorted(derived)
-    )
+    return tuple(derived[key] for key in sorted(derived))
