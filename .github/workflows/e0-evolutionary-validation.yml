@@ -59,6 +59,8 @@ jobs:
         run: python scripts/run_e3_9_7_model_revision.py
       - name: Run E3.9.8–E4 developmental learning evaluation
         run: python scripts/run_e3_9_8_to_e4_developmental_cycle.py
+      - name: Run independent E4.0-E4.5 validation
+        run: python scripts/run_e4_developmental_validation.py
       - name: Record evidence summary
         if: always()
         run: |
@@ -82,6 +84,7 @@ jobs:
             echo "- E3.9.6 full experiment: python scripts/run_e3_9_6_relational_action_learning.py"
             echo "- E3.9.7 full experiment: python scripts/run_e3_9_7_model_revision.py"
             echo "- E3.9.8–E4 developmental learning evaluation: python scripts/run_e3_9_8_to_e4_developmental_cycle.py"
+            echo "- E4.0-E4.5 independent developmental validation: python scripts/run_e4_developmental_validation.py"
           } > e0-validation-summary.md
       - uses: actions/upload-artifact@v4
         if: always()
@@ -101,4 +104,5 @@ jobs:
             e0-evolutionary-intelligence/e3-9-6-relational-action-learning.json
             e0-evolutionary-intelligence/e3-9-7-model-revision.json
             e0-evolutionary-intelligence/e3-9-8-to-e4-developmental-cycle.json
+            e0-evolutionary-intelligence/e4-developmental-validation.json
           if-no-files-found: warn
