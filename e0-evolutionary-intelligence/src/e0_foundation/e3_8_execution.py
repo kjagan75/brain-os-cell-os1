@@ -73,15 +73,7 @@ def validate_plan(actions: Iterable[Action], plan: tuple[str, ...]) -> dict[str,
         raise ValueError("plan must contain unique action IDs")
     if any(action_id not in by_id for action_id in plan):
         raise ValueError("plan references an unknown action")
-    completed = set()
-    for action_id in plan:
-        action = by_id[action_id]
-        if any(dependency not in by_id for dependency in action.depends_on):
-            raise ValueError("action references an unknown dependency")
-        if any(dependency not in completed for dependency in action.depends_on):
-            raise ValueError("plan violates action dependency order")
-        completed.add(action_id)
-    # Reject cycles even if an invalid plan ordering happens to omit the cycle.
+    # Check graph validity before plan order so cycles receive an explicit rejection.
     visiting, visited = set(), set()
     def visit(node):
         if node in visiting:
@@ -97,6 +89,12 @@ def validate_plan(actions: Iterable[Action], plan: tuple[str, ...]) -> dict[str,
         visited.add(node)
     for node in by_id:
         visit(node)
+    completed = set()
+    for action_id in plan:
+        action = by_id[action_id]
+        if any(dependency not in completed for dependency in action.depends_on):
+            raise ValueError("plan violates action dependency order")
+        completed.add(action_id)
     return by_id
 
 
@@ -191,9 +189,15 @@ def run_correlated_partial_execution_experiment(*, seed_count: int = 500, shock_
             partial_episodes += int(any(x.status == "partial" for x in episode.executions))
             blocked_episodes += int(any(x.status == "blocked" for x in episode.executions))
             shock_failures += int(episode.common_shock_active and any(x.status == "failure" for x in episode.executions))
-            by_id = {x.action_id: x.status for x in episode.executions}
-            if "prepare" in by_id and "repair" in by_id:
-                pairwise_failures.append((int(by_id["prepare"] == "failure"), int(by_id["repair"] == "failure")))
+            # Separate diagnostic probes keep both failure observations available
+            # even when the dependent plan correctly stops after an earlier failure.
+            # Both probes share only the episode-level latent shock.
+            probe_rng = random.Random(20300000 + seed)
+            probe_failures = []
+            for base_failure, shock_failure in ((.08, .72), (.10, .78)):
+                failed = (probe_rng.random() < shock_failure) if episode.common_shock_active else (probe_rng.random() < base_failure)
+                probe_failures.append(int(failed))
+            pairwise_failures.append((probe_failures[0], probe_failures[1]))
         executed = sum(len(x.executions) for x in all_records)
         status_counts = {status: sum(record.status == status for episode in all_records for record in episode.executions)
                          for status in ("success", "partial", "failure", "blocked")}
@@ -205,9 +209,9 @@ def run_correlated_partial_execution_experiment(*, seed_count: int = 500, shock_
             "episodes_with_blocked_downstream_action_fraction": blocked_episodes / seed_count,
             "action_outcome_counts": status_counts,
             "executed_action_count": executed,
-            "prepare_repair_failure_correlation": _correlation(pairwise_failures),
-            "paired_observation_count_for_correlation": len(pairwise_failures),
-            "episodes_with_shock_and_failure": shock_failures,
+            "shared_shock_probe_failure_correlation": _correlation(pairwise_failures),
+            "paired_probe_observation_count": len(pairwise_failures),
+            "episodes_with_shock_and_plan_failure": shock_failures,
         })
     return {
         "protocol": "E3.8 stateful partial execution and common-mode failure simulation",
