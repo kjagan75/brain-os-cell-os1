@@ -340,3 +340,32 @@ semantics, arbitrary task transfer or AGI. E3.8 remains open for independently
 generated task grammars, unseen relation combinations, noisy observations,
 stochastic and partial action outcomes, gradual drift, failure learning and
 robust held-out validation. No promotion or live action authority.
+
+
+### E3.8.2 — Stochastic outcomes and online adaptation
+
+Added a Dirichlet-smoothed categorical action-outcome model for success, partial
+and failure. Predictions are issued before outcomes; only the selected action's
+observed outcome updates the rolling-window model. Added a prequential experiment
+against a fixed-repair policy across stable, abrupt-shift, gradual-drift and
+unseen-context regimes, with paired-seed bootstrap intervals.
+
+Validated code head: d84c61565afa410973e65917f8fecf1ede73d7a6.
+- E0 push run #50078462243: **198 tests passed**; deterministic CLI demonstration
+  and evidence upload passed.
+- 120 independent seeds per regime; 30 warm-up observations per action; 120
+  evaluation episodes per seed; 4,000 paired bootstrap resamples.
+- Stable: adaptive 2.229 vs fixed 2.258; difference -0.029 (95% interval
+  [-0.067, 0.011]), not a clear difference.
+- Abrupt shift: adaptive 2.052 vs fixed 0.760; difference +1.291
+  (95% interval [+1.246, +1.336]).
+- Gradual drift: adaptive 2.013 vs fixed 1.138; difference +0.875
+  (95% interval [+0.833, +0.917]).
+- Unseen context: adaptive-minus-fixed +1.750 (95% interval [+1.696, +1.804]).
+- After change, adaptive selected inspect in 91.2% of abrupt-shift and 75.8%
+  of gradual-drift evaluation episodes.
+
+This supports online adaptation in the stipulated categorical simulator only.
+The model is action-level, not a learned causal transition model. Correlated
+common-mode failures, stateful partial effects, dependent multi-step execution,
+and real-world costs/harm remain open. No policy promotion or live authority.
