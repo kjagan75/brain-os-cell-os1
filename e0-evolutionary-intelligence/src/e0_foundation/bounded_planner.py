@@ -129,7 +129,7 @@ def plan_bounded_action(
     if shift_detected:
         return PlanningDecision(
             "abstain", None, "distribution shift flagged; predictor is not trusted",
-            tuple(CandidateAssessment(item.action_id, "rejected", "distribution shift") for item in items),
+            tuple(CandidateAssessment(item.action_id, "rejected", "distribution shift") for item in sorted(items, key=lambda value: value.action_id)),
         )
 
     assessments: list[CandidateAssessment] = []
@@ -157,6 +157,7 @@ def plan_bounded_action(
         if status == "eligible":
             eligible.append((utility, item.action_id))
 
+    assessments.sort(key=lambda assessment: assessment.action_id)
     if not eligible:
         return PlanningDecision("abstain", None, "no candidate passed all safety and utility gates", tuple(assessments))
     # Stable tie-break: lexicographically smallest ID, independent of input order.
