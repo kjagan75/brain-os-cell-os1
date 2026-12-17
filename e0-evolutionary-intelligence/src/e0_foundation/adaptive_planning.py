@@ -114,14 +114,14 @@ def choose_safe_fallback(
     if maximum_harm_probability > 1:
         raise ValueError("maximum_harm_probability must be <= 1")
     items = list(fallbacks)
+    if any(not isinstance(item, SafeFallback) for item in items):
+        raise TypeError("fallbacks must be SafeFallback values")
     ids = [item.action_id for item in items]
     if len(ids) != len(set(ids)):
         raise ValueError("fallback action IDs must be unique")
     eligible = []
     for item in items:
-        if not isinstance(item, SafeFallback):
-            raise TypeError("fallbacks must be SafeFallback values")
-        if not item.action_id.strip():
+        if not isinstance(item.action_id, str) or not item.action_id.strip():
             raise ValueError("fallback action_id is required")
         for name in ("cost", "maximum_harm_probability", "guaranteed_minimum_benefit"):
             value = getattr(item, name)
