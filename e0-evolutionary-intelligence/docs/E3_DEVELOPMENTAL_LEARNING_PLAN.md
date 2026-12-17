@@ -162,7 +162,9 @@ The distribution-shift failure is a retained limitation: the current context est
 
 ## E3.7 — Bounded planning
 
-Implemented as a separate simulation-only planner. Candidate actions carry
+Implemented as a separate simulation-only planner. The `candidate_from_forecast`
+adapter consumes an E3.6 `Forecast` directly and preserves its context/horizon,
+pre-outcome probability and observed evidence count. Candidate actions carry
 context/horizon, a predicted binary success rate and evidence count, benefit,
 cost, risk, reversibility and a simulation-only declaration. The planner uses
 a Wilson lower confidence bound in a conservative utility score, applies
@@ -173,7 +175,7 @@ The deterministic CLI covers nominal selection, distribution shift, sparse
 evidence, unsafe candidates and budget overruns. Tests cover interval behavior,
 stable tie-breaking, safety gates, invalid inputs and fail-closed abstention.
 
-**Status:** implementation and CI validation pending. The Wilson interval is
+**Status:** implementation complete; push and PR E0 validation passed (150 tests each, including deterministic CLI demonstration and evidence upload). The wider BRAIN-OS CI run is still in progress at the time of this update. The Wilson interval is
 only an uncertainty proxy, shift detection is supplied externally, and all
 benefit/cost/risk inputs are simulator-defined. No causal, real-world transfer
 or AGI claim is made. E3.7 is not promoted to live action selection.
