@@ -208,3 +208,13 @@ def test_dependency_aware_planner_is_deterministic_and_bounded():
             actions * 7, initial_state=set(), budget=10,
             maximum_cumulative_risk=1, max_steps=2,
         )
+
+
+def test_state_transition_demo_is_deterministic_and_not_promoted():
+    from e0_foundation.adaptive_recovery import run_state_transition_demo
+
+    first = run_state_transition_demo()
+    assert first == run_state_transition_demo()
+    assert first["decision"]["status"] == "selected"
+    assert first["decision"]["action_ids"] == ("prepare", "inspect", "repair")
+    assert first["promotion_decision"].startswith("not promoted")
