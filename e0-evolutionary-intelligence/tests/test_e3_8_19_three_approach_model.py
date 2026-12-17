@@ -21,9 +21,10 @@ def test_approaches_return_bounded_finite_probabilities(predictor):
     assert all(0.0 <= value <= 1.0 for value in values)
 
 
-def test_experiment_uses_disjoint_seed_namespaces_and_all_three_approaches():
+def test_experiment_uses_disjoint_calibration_validation_namespaces_and_all_three_approaches():
     result = run_e3_8_19_experiment(seeds_per_regime=100)
-    assert len(set(result["seed_namespaces"].values())) == 3
+    assert set(result["seed_namespaces"]) == {"calibration", "validation"}
+    assert len(set(result["seed_namespaces"].values())) == 2
     assert set(result["results"]) == set(APPROACHES)
     assert result["validation_sequences"] == 300
 
