@@ -39,8 +39,6 @@ class Action:
             raise ValueError("probabilities must be finite values in [0, 1]")
         if not math.isclose(self.success_probability + self.partial_probability + self.failure_probability, 1.0, abs_tol=1e-9):
             raise ValueError("base outcome probabilities must sum to 1")
-        if self.success_effects & self.partial_effects:
-            raise ValueError("success and partial effects must be distinguishable")
 
 
 @dataclass(frozen=True)
