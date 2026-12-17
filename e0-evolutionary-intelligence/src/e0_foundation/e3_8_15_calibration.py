@@ -30,11 +30,12 @@ def _probe_record(rng: random.Random, regime: str):
 def _records(*, seeds: int, episodes_per_seed: int, seed_offset: int):
     rows = []
     for ri, regime in enumerate(REGIMES):
-        rng = random.Random(seed_offset + ri * 1_000_000)
-        for _ in range(seeds * episodes_per_seed):
-            truth, probes = _probe_record(rng, regime)
-            posterior = BayesianCommonCauseDetector().infer(probes).probability_shock
-            rows.append((regime, truth, posterior))
+        for seed_index in range(seeds):
+            rng = random.Random(seed_offset + ri * 1_000_000 + seed_index)
+            for _ in range(episodes_per_seed):
+                truth, probes = _probe_record(rng, regime)
+                posterior = BayesianCommonCauseDetector().infer(probes).probability_shock
+                rows.append((regime, truth, posterior))
     return rows
 
 
