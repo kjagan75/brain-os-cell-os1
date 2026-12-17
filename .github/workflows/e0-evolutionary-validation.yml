@@ -41,6 +41,8 @@ jobs:
         run: python scripts/run_e3_8_17_experiment.py
       - name: Run full E3.8.18 event-level calibration and held-out validation
         run: python scripts/run_e3_8_18_experiment.py
+      - name: Run full E3.8.19 three-approach event validation
+        run: python scripts/run_e3_8_19_experiment.py
       - name: Record evidence summary
         if: always()
         run: |
@@ -55,6 +57,7 @@ jobs:
             echo "- E3.8.16 full experiment: python scripts/run_e3_8_16_experiment.py"
             echo "- E3.8.17 full experiment: python scripts/run_e3_8_17_experiment.py"
             echo "- E3.8.18 full experiment: python scripts/run_e3_8_18_experiment.py"
+            echo "- E3.8.19 full experiment: python scripts/run_e3_8_19_experiment.py"
           } > e0-validation-summary.md
       - uses: actions/upload-artifact@v4
         if: always()
@@ -65,4 +68,5 @@ jobs:
             e0-evolutionary-intelligence/e3-8-16-full-experiment.json
             e0-evolutionary-intelligence/e3-8-17-temporal-experiment.json
             e0-evolutionary-intelligence/e3-8-18-event-experiment.json
+            e0-evolutionary-intelligence/e3-8-19-three-approach-experiment.json
           if-no-files-found: warn
