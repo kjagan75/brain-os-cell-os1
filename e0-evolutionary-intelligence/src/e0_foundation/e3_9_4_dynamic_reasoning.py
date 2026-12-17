@@ -110,7 +110,7 @@ def execute_with_replanning(start: str, goal: str, edges: tuple[Edge, ...], *,
 
 
 def generate_episode(seed: int) -> tuple[str, str, tuple[Edge, ...], str]:
-    """Generate two disjoint routes; the first is shorter and has one fragile edge."""
+    """Generate a short route and longer alternatives, including a mid-route detour."""
     rng = random.Random(seed)
     start, goal = f"s{seed}", f"g{seed}"
     short_mid = f"a{seed}"
