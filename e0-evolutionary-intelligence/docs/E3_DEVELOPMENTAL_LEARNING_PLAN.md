@@ -563,3 +563,36 @@ Remaining closure gates:
 
 E3.8 is not closed or promoted until these gates are met. It remains a synthetic
 research prototype with no live executor or action authority.
+
+
+### E3.8.7 — Integrated belief-gated adaptive policy evaluation
+
+Added one integrated synthetic loop connecting Bayesian precondition belief
+gating, contextual categorical outcome learning, repair/inspect selection,
+exact-context cooldown recovery, fail-closed no-op and a shared episode-level
+common-mode shock. Fixed-repair, random-safe and no-op baselines use the same
+hidden precondition sequence and noisy observations.
+
+Validated at code head `06d32ff270cea6fa1bb023f12545219f77ff8751`:
+- E0 validation #50083767801: **229 tests passed in 29.54 seconds**; deterministic
+  CLI demonstration and evidence artifact passed.
+- 120 independent seeds × 120 episodes per regime.
+
+| Regime | E3.8 adaptive | Fixed repair | Random-safe | No-op | Adaptive − fixed (95% interval) |
+|---|---:|---:|---:|---:|---:|
+| Stable | 1.834 | 1.892 | 1.874 | 0.000 | -0.057 [-0.090, -0.024] |
+| Abrupt shift | 1.609 | 0.660 | 1.250 | 0.000 | +0.949 [+0.905, +0.994] |
+| Gradual drift | 1.618 | 1.000 | 1.388 | 0.000 | +0.619 [+0.577, +0.660] |
+| Common-mode shock | 1.180 | 1.374 | 1.352 | 0.000 | -0.194 [-0.238, -0.151] |
+| Unseen context | 1.177 | -0.014 | 0.793 | 0.000 | +1.191 [+1.140, +1.242] |
+
+**Interpretation:** adaptive learning improves on fixed repair in abrupt, gradual
+and unseen-context regimes, but is worse in stable and common-mode regimes. The
+common-mode disadvantage is statistically material. The current model learns
+marginal action/context frequencies but does not infer a latent shared cause
+affecting all actions. Stable conditions also reveal a small adaptation cost.
+These negative results are retained; E3.8 is not promoted.
+
+The fixed-repair comparator is not a byte-for-byte rerun of E3.7's full planner.
+A matched E3.7-vs-E3.8 comparison, latent common-cause inference, separate
+calibration/final held-out seed partitions and independent review remain open.
