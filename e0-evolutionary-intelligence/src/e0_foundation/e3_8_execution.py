@@ -218,7 +218,8 @@ def run_correlated_partial_execution_experiment(*, seed_count: int = 500, shock_
         "action_plan": list(plan),
         "regimes": results,
         "claim_scope": ("Simulation of ordered preconditions/dependencies, distinct success/partial/failure effects, "
-                        "and a shared episode-level failure shock. Correlation is estimated only on episodes "
-                        "where both compared actions executed. No real-world reliability or safety guarantee."),
+                        "and a shared episode-level failure shock. The dependent plan stops after failure; "
+                        "separate paired diagnostic probes share the episode shock to estimate dependence without "
+                        "treating blocked actions as observed outcomes. No real-world reliability or safety guarantee."),
         "promotion_decision": "not promoted; synthetic transition robustness experiment",
     }
