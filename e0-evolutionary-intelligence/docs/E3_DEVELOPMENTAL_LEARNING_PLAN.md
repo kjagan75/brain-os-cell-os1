@@ -203,5 +203,25 @@ The implementation remains simulation-only; declared safe-contract fields are
 not physical safety guarantees, the shift detector is not a calibrated
 change-point detector, and sequence risk uses an additive union-bound proxy.
 
-**Status:** implementation added; CI validation pending. No action executor,
-real-world policy promotion, or merge.
+**Status:** implementation validated at commit `a7f410b2a74ba30cfe928f0579d4a287f7c0309d`. E0 push run #315 and PR run #316 each passed **161 tests** and the deterministic CLI demonstration; BRAIN-OS CI run #2337 passed its active jobs. Three conditional governance jobs were skipped. The shift detector remains a two-window heuristic, and the sequence planner does not model state transitions or dependencies. No action executor, real-world policy promotion, or merge.
+
+
+## E3.7.2 — Sequential adaptation, learned fallback and failure recovery
+
+Added a two-sided Bernoulli log-likelihood CUSUM detector with explicit
+inconclusive/no-alarm/alarm states and detection index; an outcome-based
+fallback selector using Wilson lower confidence bounds rather than the primary
+predictor; and a deterministic recovery guard that blocks exact failed
+plan/context replay during a bounded cooldown while allowing changed context,
+a different plan or expiry.
+
+The CLI now exposes a deterministic repeated-seed synthetic experiment across
+stable, abrupt-drop and gradual-drop regimes. Tests cover directional alarms,
+insufficient evidence, no-alarm behavior, malformed inputs, fallback evidence
+and safety gates, cooldown/retry rules and deterministic evaluation.
+
+**Status:** implementation added; CI validation pending. The detector threshold
+is not universally calibrated; the baseline is caller-supplied; fallback safety
+declarations remain simulator assertions; recovery memory is not yet durable;
+and the planner still does not roll forward world-model state or encode action
+dependencies. All work remains simulation-only and unpromoted.
