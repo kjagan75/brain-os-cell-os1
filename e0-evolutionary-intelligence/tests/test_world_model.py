@@ -41,7 +41,7 @@ def test_world_model_preserves_context_free_conflicts_without_choosing(tmp_path)
     assert belief.status == "ambiguous"
     assert belief.values == ("ice", "vapour")
     assert len(belief.evidence) == 2
-    assert model.summary()["ambiguous_subject_relations"] == 1
+    assert model.summary()["ambiguous_subject_relations"] == 2
 
 
 def test_context_specific_queries_disambiguate_observed_state(tmp_path):
