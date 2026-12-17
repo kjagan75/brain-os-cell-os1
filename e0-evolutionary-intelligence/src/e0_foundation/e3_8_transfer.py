@@ -1,0 +1,164 @@
+"""E3.8 role-based symbolic abstraction and compositional transfer."""
+from __future__ import annotations
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+import random
+from typing import Iterable
+
+@dataclass(frozen=True, order=True)
+class EntityBinding:
+    role: str
+    entity_id: str
+    entity_type: str
+    def __post_init__(self):
+        for name in ("role", "entity_id", "entity_type"):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} must be a non-empty string")
+
+@dataclass(frozen=True, order=True)
+class StateFact:
+    entity_id: str
+    relation: str
+    value: str
+    def __post_init__(self):
+        for name in ("entity_id", "relation", "value"):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} must be a non-empty string")
+
+@dataclass(frozen=True)
+class TransitionExample:
+    example_id: str
+    action: str
+    bindings: tuple[EntityBinding, ...]
+    preconditions: tuple[StateFact, ...]
+    effects: tuple[StateFact, ...]
+    def __post_init__(self):
+        if not isinstance(self.example_id, str) or not self.example_id.strip():
+            raise ValueError("example_id must be non-empty")
+        if not isinstance(self.action, str) or not self.action.strip():
+            raise ValueError("action must be non-empty")
+        if not self.bindings or any(not isinstance(x, EntityBinding) for x in self.bindings):
+            raise ValueError("bindings must contain EntityBinding values")
+        if any(not isinstance(x, StateFact) for x in self.preconditions + self.effects):
+            raise ValueError("preconditions/effects must contain StateFact values")
+        ids = [x.entity_id for x in self.bindings]
+        roles = [x.role for x in self.bindings]
+        if len(ids) != len(set(ids)) or len(roles) != len(set(roles)):
+            raise ValueError("entity IDs and roles must each be unique")
+        if any(x.entity_id not in set(ids) for x in self.preconditions + self.effects):
+            raise ValueError("every fact must refer to a bound entity")
+
+@dataclass(frozen=True)
+class TransferPrediction:
+    status: str
+    effects: tuple[StateFact, ...] = ()
+    support: int = 0
+    schema_key: tuple[object, ...] | None = None
+
+def _abstract_facts(facts: Iterable[StateFact], bindings: tuple[EntityBinding, ...]):
+    role_by_id = {x.entity_id: x.role for x in bindings}
+    type_by_id = {x.entity_id: x.entity_type for x in bindings}
+    return tuple(sorted((role_by_id[f.entity_id], type_by_id[f.entity_id], f.relation, f.value) for f in facts))
+
+def _schema_key(item: TransitionExample):
+    return item.action, _abstract_facts(item.preconditions, item.bindings)
+
+def _exact_key(item: TransitionExample):
+    return item.action, tuple(sorted((f.entity_id, f.relation, f.value) for f in item.preconditions))
+
+class ExactInstanceMemory:
+    """Control: recall only an identical concrete action/state instance."""
+    def __init__(self):
+        self._memory = {}
+    def fit(self, examples: Iterable[TransitionExample]) -> None:
+        for item in examples:
+            key, effects = _exact_key(item), tuple(sorted(item.effects))
+            if key in self._memory and self._memory[key] != effects:
+                self._memory.pop(key, None)
+            else:
+                self._memory[key] = effects
+    def predict(self, query: TransitionExample) -> TransferPrediction:
+        effects = self._memory.get(_exact_key(query))
+        return TransferPrediction("abstain") if effects is None else TransferPrediction("predicted", effects, 1)
+
+class AbstractSchemaMemory:
+    """Learn role/type schemas; ambiguous or unsupported schemas abstain."""
+    def __init__(self, *, minimum_support: int = 2):
+        if isinstance(minimum_support, bool) or not isinstance(minimum_support, int) or minimum_support < 1:
+            raise ValueError("minimum_support must be a positive integer")
+        self.minimum_support = minimum_support
+        self._votes = defaultdict(Counter)
+    def fit(self, examples: Iterable[TransitionExample]) -> None:
+        for item in examples:
+            self._votes[_schema_key(item)][_abstract_facts(item.effects, item.bindings)] += 1
+    def predict(self, query: TransitionExample) -> TransferPrediction:
+        key = _schema_key(query)
+        votes = self._votes.get(key)
+        if not votes:
+            return TransferPrediction("abstain")
+        ranked = votes.most_common()
+        if ranked[0][1] < self.minimum_support:
+            return TransferPrediction("abstain")
+        if len(ranked) > 1 and ranked[0][1] == ranked[1][1]:
+            return TransferPrediction("ambiguous")
+        entity_by_role = {x.role: x.entity_id for x in query.bindings}
+        effects = tuple(sorted(StateFact(entity_by_role[role], relation, value)
+                               for role, _type, relation, value in ranked[0][0]))
+        return TransferPrediction("predicted", effects, ranked[0][1], key)
+
+def _example(example_id, action, entity_id, entity_type, before, after):
+    return TransitionExample(example_id, action, (EntityBinding("patient", entity_id, entity_type),),
+        (StateFact(entity_id, "state", before),), (StateFact(entity_id, "state", after),))
+
+def run_compositional_transfer_experiment(*, seed_count: int = 120, training_entities: int = 8):
+    """Compare exact memorisation with abstract schemas on unseen entities."""
+    if isinstance(seed_count, bool) or not isinstance(seed_count, int) or seed_count < 20:
+        raise ValueError("seed_count must be an integer >= 20")
+    if isinstance(training_entities, bool) or not isinstance(training_entities, int) or training_entities < 2:
+        raise ValueError("training_entities must be an integer >= 2")
+    ac = av = ec = ev = ambiguous = 0
+    for seed in range(seed_count):
+        rng = random.Random(20261218 + seed)
+        train = []
+        for i in range(training_entities):
+            entity = f"train-{seed}-{i}"
+            train.extend((_example(f"{entity}-warm", "warm", entity, "water", "cold", "hot"),
+                          _example(f"{entity}-evaporate", "evaporate", entity, "water", "hot", "vapour")))
+        abstract, exact = AbstractSchemaMemory(minimum_support=2), ExactInstanceMemory()
+        abstract.fit(train)
+        exact.fit(train)
+        for index in range(10):
+            entity = f"heldout-{seed}-{index}-{rng.randrange(1_000_000)}"
+            for action, before, after in (("warm", "cold", "hot"), ("evaporate", "hot", "vapour")):
+                query = _example(f"query-{entity}-{action}", action, entity, "water", before, after)
+                prediction = abstract.predict(query)
+                if prediction.status == "ambiguous":
+                    ambiguous += 1
+                elif prediction.status == "predicted":
+                    av += 1
+                    ac += prediction.effects == (StateFact(entity, "state", after),)
+                prediction = exact.predict(query)
+                if prediction.status == "predicted":
+                    ev += 1
+                    ec += prediction.effects == (StateFact(entity, "state", after),)
+    probe = _example("unknown-probe", "teleport", "unseen-probe", "water", "cold", "space")
+    unknown = AbstractSchemaMemory(minimum_support=2)
+    unknown.fit([_example(f"p{i}", "warm", f"known-{i}", "water", "cold", "hot") for i in range(training_entities)])
+    total = seed_count * 20
+    return {
+        "protocol": "E3.8 role/type abstraction and compositional transfer",
+        "independent_seeds": seed_count, "training_entities_per_seed": training_entities,
+        "held_out_entities_per_seed": 10, "held_out_transition_predictions": total,
+        "unseen_composition": ["warm", "evaporate"],
+        "abstract_schema": {"correct": ac, "covered": av, "accuracy_when_covered": ac / av if av else None,
+                            "coverage": av / total, "ambiguous": ambiguous},
+        "exact_instance_memory": {"correct": ec, "covered": ev, "accuracy_when_covered": ec / ev if ev else None,
+                                  "coverage": ev / total},
+        "unknown_action_status": unknown.predict(probe).status,
+        "claim_scope": ("Synthetic symbolic variable-renaming and composition of two supplied transition schemas "
+                        "across held-out entity IDs. Roles, types, relations and primitive demonstrations are supplied. "
+                        "No learned ontology, natural-language semantics, causal discovery or real-world competence claim."),
+        "promotion_decision": "not promoted; bounded synthetic transfer experiment",
+    }
