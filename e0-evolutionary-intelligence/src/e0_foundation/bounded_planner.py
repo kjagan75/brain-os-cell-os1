@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import math
+import random
 from typing import Iterable
 
 from .predictive import Forecast
@@ -193,6 +194,139 @@ def plan_bounded_action(
     best_utility = max(score for score, _ in eligible)
     selected = min(action_id for score, action_id in eligible if math.isclose(score, best_utility, rel_tol=1e-12, abs_tol=1e-12))
     return PlanningDecision("selected", selected, "highest conservative utility among eligible simulated actions", tuple(assessments))
+
+
+def run_planning_robustness(
+    *, seed_count: int = 30, training_per_action: int = 40,
+    held_out_per_action: int = 100, base_seed: int = 3700,
+) -> dict[str, object]:
+    """Compare conservative planning with safe optimistic, random and no-op controls.
+
+    All choices are frozen before held-out outcomes are generated. In the shifted
+    regime an oracle shift flag is supplied; this evaluates fail-closed response,
+    not the ability to detect shift.
+    """
+    for name, value, minimum in (
+        ("seed_count", seed_count, 2),
+        ("training_per_action", training_per_action, 2),
+        ("held_out_per_action", held_out_per_action, 2),
+    ):
+        if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+            raise ValueError(f"{name} must be an integer >= {minimum}")
+
+    specs = (
+        ("inspect", 0.78, 3.0, 0.25, 0.02),
+        ("repair", 0.82, 6.0, 1.0, 0.08),
+        ("overhaul", 0.90, 8.0, 3.0, 0.28),
+    )
+    regimes: dict[str, object] = {}
+    for regime_index, regime in enumerate(("stable", "shifted")):
+        policy_utilities: dict[str, list[float]] = {
+            "conservative_planner": [], "optimistic_safe": [],
+            "random_safe": [], "no_op": [],
+        }
+        selected_ids: dict[str, list[str | None]] = {key: [] for key in policy_utilities}
+        for seed in range(seed_count):
+            rng = random.Random(base_seed + regime_index * 100_000 + seed)
+            candidates: list[CandidateAction] = []
+            for index, (name, rate, benefit, cost, risk) in enumerate(specs):
+                successes = sum(rng.random() < rate for _ in range(training_per_action))
+                failures = training_per_action - successes
+                forecast = Forecast(
+                    trial_id=f"e37-{regime}-{seed}-{name}",
+                    context=name,
+                    horizon="short",
+                    probability=(successes + 1.0) / (training_per_action + 2.0),
+                    successes_before=successes,
+                    failures_before=failures,
+                    model_version=1,
+                    evidence_count=training_per_action,
+                )
+                candidates.append(candidate_from_forecast(
+                    name, forecast, expected_benefit=benefit, cost=cost, risk=risk
+                ))
+
+            decision = plan_bounded_action(
+                candidates, budget=3.0, minimum_evidence=20, maximum_risk=0.20,
+                shift_detected=(regime == "shifted"),
+            )
+            conservative_id = decision.selected_action_id
+            safe = [
+                item for item in candidates
+                if item.simulation_only and item.reversible and item.cost <= 3.0
+                and item.risk <= 0.20 and item.evidence_count >= 20
+            ]
+            optimistic_id = (
+                max(safe, key=lambda item: (
+                    item.expected_benefit * item.predicted_success_probability
+                    - item.cost - item.risk, item.action_id
+                )).action_id if safe else None
+            )
+            random_id = rng.choice(sorted(item.action_id for item in safe)) if safe else None
+            selected = {
+                "conservative_planner": conservative_id,
+                "optimistic_safe": optimistic_id,
+                "random_safe": random_id,
+                "no_op": None,
+            }
+            # The shifted rates reverse the ranking of inspect and repair.
+            test_rates = {
+                "inspect": 0.78 if regime == "stable" else 0.84,
+                "repair": 0.82 if regime == "stable" else 0.18,
+                "overhaul": 0.90 if regime == "stable" else 0.10,
+            }
+            observed_rates = {
+                name: sum(rng.random() < test_rates[name] for _ in range(held_out_per_action))
+                / held_out_per_action
+                for name, *_ in specs
+            }
+            by_id = {item.action_id: item for item in candidates}
+            for policy, action_id in selected.items():
+                selected_ids[policy].append(action_id)
+                if action_id is None:
+                    policy_utilities[policy].append(0.0)
+                else:
+                    item = by_id[action_id]
+                    policy_utilities[policy].append(
+                        item.expected_benefit * observed_rates[action_id]
+                        - item.cost - item.risk
+                    )
+
+        regimes[regime] = {
+            "independent_seeds": seed_count,
+            "training_outcomes_per_seed": training_per_action * len(specs),
+            "held_out_outcomes_per_seed": held_out_per_action * len(specs),
+            "policies": {
+                policy: {
+                    "mean_realized_utility": sum(values) / len(values),
+                    "selection_rate": sum(action is not None for action in selected_ids[policy]) / seed_count,
+                    "abstentions": sum(action is None for action in selected_ids[policy]),
+                    "selected_action_counts": {
+                        name: selected_ids[policy].count(name) for name, *_ in specs
+                    },
+                    "per_seed_realized_utility": values,
+                }
+                for policy, values in policy_utilities.items()
+            },
+            "shift_flag": "oracle_flagged" if regime == "shifted" else "not_flagged",
+        }
+
+    return {
+        "protocol": "E3.7 repeated-seed held-out planning comparison",
+        "seed_count": seed_count,
+        "training_per_action": training_per_action,
+        "held_out_per_action": held_out_per_action,
+        "utility_definition": "benefit * held_out_success_rate - cost - risk",
+        "baselines": ["optimistic_safe", "random_safe", "no_op"],
+        "regimes": regimes,
+        "claim_scope": (
+            "Synthetic action catalog and simulator-defined outcomes only. "
+            "Held-out outcomes are generated after choices are frozen. The shifted "
+            "regime uses an oracle shift flag and does not evaluate shift detection. "
+            "No real-world safety, causal or transfer claim."
+        ),
+        "promotion_decision": "not promoted; simulation-only planning comparison",
+    }
 
 
 def run_bounded_planning_demo() -> dict[str, object]:
