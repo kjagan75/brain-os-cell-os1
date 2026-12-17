@@ -87,6 +87,9 @@ class CrossFamilyAligner:
             return
         self._seen_bridges[bridge_id] = payload
         left, right = self._index(a), self._index(b)
+        # One bridge contributes at most one vote per mapping, regardless of
+        # how many matching facts or anchors it contains.
+        type_pairs, relation_pairs = set(), set()
         for entity_id in sorted(set(left) & set(right)):
             for fa in left[entity_id]:
                 for fb in right[entity_id]:
@@ -94,8 +97,12 @@ class CrossFamilyAligner:
                     # same anchored entity has the same observed value.
                     if fa.value != fb.value:
                         continue
-                    self._type_votes[fa.entity_type][fb.entity_type] += 1
-                    self._relation_votes[fa.relation][fb.relation] += 1
+                    type_pairs.add((fa.entity_type, fb.entity_type))
+                    relation_pairs.add((fa.relation, fb.relation))
+        for source, target in type_pairs:
+            self._type_votes[source][target] += 1
+        for source, target in relation_pairs:
+            self._relation_votes[source][target] += 1
 
     def _resolve(self, votes: dict[str, Counter], source: str) -> Alignment:
         options = votes.get(source)
