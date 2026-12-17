@@ -505,3 +505,61 @@ E3.8 remains an isolated synthetic research prototype. It is not promoted, has n
 live executor or real-world action authority, and does not establish AGI. PR #265
 remains draft/unmerged; main and protected BrainOS/NLCI implementation code are
 unchanged.
+
+
+### E3.8.6 — Noisy partial observations and Bayesian belief gating
+
+Added a Bayesian symbolic fact observer. It updates a prior belief using repeated
+binary sensor reports and supplied sensitivity/specificity, then returns
+confirmed_true, confirmed_false or abstain at a confidence threshold. It does
+not convert uncertain evidence into a positive precondition.
+
+Validated in E0 run #50082711132:
+- **226 tests passed in 28.52 seconds**; deterministic CLI and evidence artifact
+  passed.
+- 1,000 independent episodes per sensor regime; three readings per fact.
+- Low noise: 99.9% accuracy when decided, 100% coverage, Brier 0.0010.
+- Moderate noise: 97.4% accuracy when decided, 85.4% coverage, 14.6% abstention,
+  Brier 0.0426.
+- High noise: 84.8% accuracy when decided, 29.7% coverage, 70.3% abstention,
+  Brier 0.1904.
+- False-activation rates: 0.1%, 2.0% and 2.4% respectively.
+
+Sensor sensitivity/specificity are supplied and known, and repeated readings are
+assumed conditionally independent. The observer does not learn sensor reliability.
+
+### E3.8 cross-family transfer limitation
+
+Added an explicit unseen-task-family probe: the current door-task schema learner
+is tested against a container-operation grammar with different action vocabulary,
+entity type and relation predicates. It abstains. This is safe behavior, but it
+confirms the model does not yet align independently generated grammars. We must
+not claim arbitrary task grammar transfer.
+
+### E3.8 current implementation status
+
+Implemented and tested increments now cover:
+- role/type abstraction and exact-instance controls;
+- three-step, multi-entity, multi-relation composition;
+- online categorical action outcome adaptation;
+- stateful partial effects and common-mode failures;
+- exact-context failure learning and bounded cooldown recovery;
+- Bayesian belief updates under noisy partial observations;
+- fail-closed abstention on changed relations, unknown actions and an unseen
+  task-family probe.
+
+Remaining closure gates:
+1. Learn or infer cross-family predicate/operator alignment with independent
+   grammar generators and held-out grammar families.
+2. Learn sensor reliability or robustly handle unknown/correlated sensor errors,
+   not only known independent sensor channels.
+3. Integrate belief uncertainty, stochastic transitions and recovery into one
+   end-to-end policy; compare E3.7, E3.8, fixed, random-safe and no-op baselines
+   across stable, abrupt, gradual, common-mode and unseen-task regimes.
+4. Evaluate calibration and false-action rates on separate calibration and final
+   held-out seed partitions.
+5. Complete a consolidated second-pass architecture/statistical/leakage/safety
+   review and rerun E0 plus BRAIN-OS CI on the exact final PR head.
+
+E3.8 is not closed or promoted until these gates are met. It remains a synthetic
+research prototype with no live executor or action authority.
