@@ -101,3 +101,14 @@ def test_operator_mismatch_is_not_aligned():
                         (facts("x", "liquid", "thermal_state", "ice"),))
     model.fit_operator_bridge("mismatch", a, b)
     assert model.align_operator("warm").status == "abstain"
+
+
+
+def test_multiple_anchors_inside_one_bridge_count_as_one_independent_vote():
+    model = CrossFamilyAligner(minimum_support=2)
+    left = [facts(f"anchor-{i}") for i in range(10)]
+    right = [facts(f"anchor-{i}", "liquid", "thermal_state") for i in range(10)]
+    model.fit_ontology_bridge("single-bridge", left, right)
+    result = model.align_relation("temperature")
+    assert result.status == "abstain"
+    assert result.support == 1
