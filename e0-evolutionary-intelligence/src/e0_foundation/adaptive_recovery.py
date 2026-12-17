@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 from typing import Iterable
 
-from .bounded_planner import wilson_interval
+from .bounded_planner import CandidateAction, _validate_candidate, wilson_interval
 
 
 @dataclass(frozen=True)
@@ -341,8 +341,6 @@ def plan_state_transition_sequence(
     is a supplied deterministic transition model, not a learned world model.
     Search is exhaustive but bounded to 12 actions and 5 steps.
     """
-    from .bounded_planner import CandidateAction, _validate_candidate
-
     for name, value in (("budget", budget),
                         ("maximum_cumulative_risk", maximum_cumulative_risk),
                         ("risk_weight", risk_weight), ("discount", discount)):
@@ -750,7 +748,7 @@ def run_integrated_policy_evaluation(
     }
     transition_plan = (
         TransitionAction(
-            __import__("e0_foundation.bounded_planner", fromlist=["CandidateAction"]).CandidateAction(
+            CandidateAction(
                 "prepare", "synthetic", "short", 0.95, 100, 1.0, 0.2, 0.01
             ),
             preconditions=frozenset({"tools_missing"}),
