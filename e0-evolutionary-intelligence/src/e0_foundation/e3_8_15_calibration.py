@@ -92,9 +92,20 @@ def run_e3_8_15_calibration(
         sweep[str(t)]["weighted_error_cost_per_episode"], -t
     ))
     validation_overall = _score(validation, selected)
+    default_validation = _score(validation, 0.65)
     by_regime = {
         regime: _score([r for r in validation if r[0] == regime], selected)
         for regime in REGIMES
+    }
+    stable = by_regime["stable"]
+    drift = by_regime["gradual_drift"]
+    common = by_regime["common_mode"]
+    gates = {
+        "stable_false_alarm_rate": stable["false_alarm_rate"] <= 0.05,
+        "gradual_drift_false_alarm_rate": drift["false_alarm_rate"] <= 0.10,
+        "common_mode_sensitivity": common["sensitivity"] is not None and common["sensitivity"] >= 0.50,
+        "common_mode_false_alarm_rate": common["false_alarm_rate"] <= 0.10,
+        "improves_weighted_cost_over_default": validation_overall["weighted_error_cost_per_episode"] < default_validation["weighted_error_cost_per_episode"],
     }
     return {
         "milestone": "E3.8.15",
@@ -111,10 +122,13 @@ def run_e3_8_15_calibration(
         "selected_threshold": selected,
         "held_out_validation": {
             "overall": validation_overall,
+            "default_threshold_0_65_baseline": default_validation,
             "by_regime": by_regime,
             "posterior_reliability": _reliability(validation),
         },
         "acceptance_gates": {
+            "results": gates,
+            "all_passed": all(gates.values()),
             "stable_false_alarm_rate_max": 0.05,
             "drift_false_alarm_rate_max": 0.10,
             "common_mode_sensitivity_min": 0.50,
