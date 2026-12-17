@@ -59,7 +59,7 @@ def run():
             "promoted": sum(x.promoted for x in relations),
             "promotion_requires_recurrent_stability": True,
         },
-        "E3_9_11_independent_evaluation": {
+        "E3_9_11_paired_baseline_evaluation": {
             "fixed_baseline": developmental["fixed_baseline"],
             "adaptive": developmental["adaptive_generation"],
             "paired_family_count": 6,
