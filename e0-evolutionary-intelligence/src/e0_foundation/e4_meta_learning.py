@@ -8,11 +8,11 @@ delete effect over eight known features. Results are scoped to that grammar.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from itertools import combinations
 import random
 import statistics
 
-from .e4_developmental_validation import GeneratedWorld, HiddenRule, generate_world
 
 
 @dataclass(frozen=True)
@@ -48,7 +48,7 @@ def _transition(hypothesis: RuleHypothesis, state: frozenset[int]):
                      {hypothesis.add_effect})
 
 
-def _hidden_hypothesis(rule: HiddenRule, features: tuple[str, ...]) -> RuleHypothesis:
+def _hidden_hypothesis(rule, features: tuple[str, ...]) -> RuleHypothesis:
     return RuleHypothesis(
         tuple(sorted(features.index(x) for x in rule.preconditions)),
         features.index(next(iter(rule.add_effects))),
@@ -134,7 +134,8 @@ def _evaluate_task(rule: HiddenRule, features: tuple[str, ...], *, policy: str,
     return QueryResult(queries, remaining, answer == target, accuracy)
 
 
-def _calibration_tasks() -> list[tuple[HiddenRule, tuple[str, ...], int]]:
+def _calibration_tasks():
+    from .e4_developmental_validation import generate_world
     tasks = []
     for seed in range(5200, 5224):
         world = generate_world(seed)
@@ -143,7 +144,8 @@ def _calibration_tasks() -> list[tuple[HiddenRule, tuple[str, ...], int]]:
     return tasks
 
 
-def _evaluation_tasks() -> list[tuple[HiddenRule, tuple[str, ...], int]]:
+def _evaluation_tasks():
+    from .e4_developmental_validation import generate_world
     tasks = []
     for seed in range(6200, 6260):
         world = generate_world(seed)
@@ -156,6 +158,7 @@ def _mean(values: list[float]) -> float:
     return statistics.fmean(values) if values else 0.0
 
 
+@lru_cache(maxsize=1)
 def run_meta_learning_experiment() -> dict:
     calibration = _calibration_tasks()
     evaluation = _evaluation_tasks()
