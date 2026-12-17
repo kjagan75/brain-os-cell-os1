@@ -69,7 +69,7 @@ def detect_sequential_rate_shift(
     baseline_probability: float,
     minimum_observations: int = 20,
     delta: float = 0.15,
-    threshold: float = 5.0,
+    threshold: float = 8.0,
 ) -> SequentialShiftAssessment:
     """Two-sided Bernoulli log-likelihood CUSUM with explicit warm-up.
 
@@ -267,7 +267,7 @@ def run_sequential_shift_experiment(
             stream = [rng.random() < rate_at(i) for i in range(stream_length)]
             assessment = detect_sequential_rate_shift(
                 stream, baseline_probability=0.75, minimum_observations=20,
-                delta=0.15, threshold=5.0,
+                delta=0.15, threshold=8.0,
             )
             if assessment.status == "detected":
                 detections.append(assessment.detection_index)
