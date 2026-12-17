@@ -89,3 +89,31 @@ def test_evaluator_rejects_non_numeric_prior_parameters():
         evaluate_prequential([("a", "s", True)], [("a", "s", False)], alpha_prior="1")
     with pytest.raises(ValueError):
         evaluate_prequential([("a", "s", True)], [("a", "s", False)], beta_prior=True)
+
+
+
+def test_repeated_seed_shift_experiment_is_reproducible_and_reports_both_regimes():
+    from e0_foundation.predictive_experiments import run_predictive_robustness
+
+    first = run_predictive_robustness(
+        seed_count=4, training_per_context=30, held_out_per_context=20, base_seed=91
+    )
+    second = run_predictive_robustness(
+        seed_count=4, training_per_context=30, held_out_per_context=20, base_seed=91
+    )
+    assert first == second
+    assert set(first["regimes"]) == {"nominal", "shifted"}
+    for report in first["regimes"].values():
+        assert report["independent_seeds"] == 4
+        assert report["held_out_trials"] == 160
+        assert len(report["paired_seed_improvement_95_percentile_interval"]) == 2
+        assert report["promotion_decision"].startswith("not promoted")
+
+
+def test_repeated_seed_experiment_rejects_invalid_counts():
+    from e0_foundation.predictive_experiments import run_predictive_robustness
+
+    with pytest.raises(ValueError):
+        run_predictive_robustness(seed_count=1)
+    with pytest.raises(ValueError):
+        run_predictive_robustness(training_per_context=True)
