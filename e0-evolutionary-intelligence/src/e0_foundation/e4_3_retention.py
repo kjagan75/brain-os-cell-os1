@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 
 from .e4_meta_learning import (
@@ -181,6 +182,7 @@ def _run_retention(db_path: Path, capacity: int) -> dict:
     }
 
 
+@lru_cache(maxsize=2)
 def run_retention_experiment(db_path: str | Path | None = None, capacity: int = 180) -> dict:
     if db_path is not None:
         return _run_retention(Path(db_path), capacity)
