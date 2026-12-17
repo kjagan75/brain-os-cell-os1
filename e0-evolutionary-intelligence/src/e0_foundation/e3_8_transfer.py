@@ -131,18 +131,32 @@ def run_compositional_transfer_experiment(*, seed_count: int = 120, training_ent
         exact.fit(train)
         for index in range(10):
             entity = f"heldout-{seed}-{index}-{rng.randrange(1_000_000)}"
-            for action, before, after in (("warm", "cold", "hot"), ("evaporate", "hot", "vapour")):
-                query = _example(f"query-{entity}-{action}", action, entity, "water", before, after)
-                prediction = abstract.predict(query)
+            abstract_state = exact_state = "cold"
+            for action, expected_after in (("warm", "hot"), ("evaporate", "vapour")):
+                # Each learner's next precondition comes from its own prior
+                # predicted effect; this makes the two-step composition real.
+                abstract_query = _example(
+                    f"abstract-{entity}-{action}", action, entity, "water",
+                    abstract_state, expected_after,
+                )
+                exact_query = _example(
+                    f"exact-{entity}-{action}", action, entity, "water",
+                    exact_state, expected_after,
+                )
+                prediction = abstract.predict(abstract_query)
                 if prediction.status == "ambiguous":
                     ambiguous += 1
                 elif prediction.status == "predicted":
                     av += 1
-                    ac += prediction.effects == (StateFact(entity, "state", after),)
-                prediction = exact.predict(query)
+                    if prediction.effects == (StateFact(entity, "state", expected_after),):
+                        ac += 1
+                    abstract_state = prediction.effects[0].value
+                prediction = exact.predict(exact_query)
                 if prediction.status == "predicted":
                     ev += 1
-                    ec += prediction.effects == (StateFact(entity, "state", after),)
+                    if prediction.effects == (StateFact(entity, "state", expected_after),):
+                        ec += 1
+                    exact_state = prediction.effects[0].value
     probe = _example("unknown-probe", "teleport", "unseen-probe", "water", "cold", "space")
     unknown = AbstractSchemaMemory(minimum_support=2)
     unknown.fit([_example(f"p{i}", "warm", f"known-{i}", "water", "cold", "hot") for i in range(training_entities)])
