@@ -8,6 +8,8 @@ from dataclasses import asdict, dataclass
 import math
 from typing import Iterable
 
+from .predictive import Forecast
+
 
 @dataclass(frozen=True)
 class CandidateAction:
@@ -21,6 +23,33 @@ class CandidateAction:
     risk: float
     reversible: bool = True
     simulation_only: bool = True
+
+
+def candidate_from_forecast(
+    action_id: str,
+    forecast: Forecast,
+    *,
+    expected_benefit: float,
+    cost: float,
+    risk: float,
+    reversible: bool = True,
+    simulation_only: bool = True,
+) -> CandidateAction:
+    """Bind an E3.6 pre-outcome forecast to an explicitly described candidate."""
+    if not isinstance(forecast, Forecast):
+        raise TypeError("forecast must be an E3.6 Forecast")
+    return CandidateAction(
+        action_id=action_id,
+        context=forecast.context,
+        horizon=forecast.horizon,
+        predicted_success_probability=forecast.probability,
+        evidence_count=forecast.evidence_count,
+        expected_benefit=expected_benefit,
+        cost=cost,
+        risk=risk,
+        reversible=reversible,
+        simulation_only=simulation_only,
+    )
 
 
 @dataclass(frozen=True)
