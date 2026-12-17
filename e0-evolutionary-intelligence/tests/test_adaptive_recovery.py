@@ -17,7 +17,7 @@ def test_sequential_cusum_detects_downward_shift_and_reports_detection_index():
     outcomes = [True, True, True, False] * 10 + [True] * 18 + [False] * 32
     result = detect_sequential_rate_shift(
         outcomes, baseline_probability=0.75, minimum_observations=20,
-        delta=0.15, threshold=5.0,
+        delta=0.15, threshold=8.0,
     )
     assert result.status == "detected"
     assert result.direction == "down"
