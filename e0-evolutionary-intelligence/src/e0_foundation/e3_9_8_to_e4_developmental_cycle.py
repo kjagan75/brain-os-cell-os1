@@ -261,7 +261,7 @@ def multi_action_training_data() -> tuple[ActionSchemaEvidence, ...]:
     for i in range(12):
         key, room, item = f"k{i}", f"r{i}", f"i{i}"
         s0 = frozenset({RelFact("has_key", (key,)), RelFact("door_locked", (room,)),
-                        RelFact("inside", (room,)), RelFact("item_at", (item, room))})
+                        RelFact("outside", (room,)), RelFact("item_at", (item, room))})
         s1 = (s0 - {RelFact("door_locked", (room,))}) | {RelFact("door_unlocked", (room,))}
         s2 = (s1 - {RelFact("outside", (room,))}) | {RelFact("inside", (room,))}
         s3 = (s2 - {RelFact("item_at", (item, room))}) | {RelFact("has_item", (item,))}
