@@ -20,7 +20,7 @@ from .predictive import PredictiveMemory, PredictionRequest, evaluate_prequentia
 from .predictive_experiments import run_predictive_robustness
 from .bounded_planner import run_bounded_planning_demo, run_planning_robustness
 from .adaptive_planning import run_adaptive_planning_demo
-from .adaptive_recovery import run_sequential_shift_experiment, run_state_transition_demo, run_recovery_persistence_demo
+from .adaptive_recovery import run_sequential_shift_experiment, run_state_transition_demo, run_recovery_persistence_demo, run_integrated_adaptive_planning_demo
 from .memory import ExperienceMemory
 from .planning import run_task_selection_benchmark, run_task_selection_robustness
 from .relational_evaluation import evaluate_held_out_graphs
@@ -274,6 +274,7 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
         "adaptive_planning_robustness": run_sequential_shift_experiment(),
         "state_transition_planning": run_state_transition_demo(),
         "recovery_persistence": run_recovery_persistence_demo(),
+        "integrated_adaptive_planning": run_integrated_adaptive_planning_demo(),
         "controlled_cause_effect_learning": intervention_study_report(
             seed=314159, pair_count=100
         ),
