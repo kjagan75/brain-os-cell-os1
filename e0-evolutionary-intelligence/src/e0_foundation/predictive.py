@@ -122,8 +122,13 @@ class PredictiveMemory:
             if trial["actual"] is not None:
                 if int(trial["actual"]) != int(actual):
                     raise ValueError("conflicting outcome for trial")
+                current=db.execute(
+                    "SELECT version FROM predictive_context_state WHERE context=? AND horizon=?",
+                    (trial["context"],trial["horizon"]),
+                ).fetchone()
                 return PredictionOutcome(trial_id,actual,float(trial["prediction_error"]),
-                                         float(trial["squared_error"]),int(trial["model_version"])+1)
+                                         float(trial["squared_error"]),
+                                         int(current["version"]) if current else 0)
             p=float(trial["probability"]); error=float(actual)-p; sq=error*error
             c,h=str(trial["context"]),str(trial["horizon"])
             row=db.execute("SELECT * FROM predictive_context_state WHERE context=? AND horizon=?",(c,h)).fetchone()
@@ -179,6 +184,7 @@ def evaluate_prequential(training: Iterable[tuple[str,str,bool]],
             not isinstance(item[1],str) or not item[1].strip() or not isinstance(item[2],bool)):
             raise ValueError("records must be (context, horizon, bool)")
     if (isinstance(alpha_prior,bool) or isinstance(beta_prior,bool) or
+        not isinstance(alpha_prior,(int,float)) or not isinstance(beta_prior,(int,float)) or
         not math.isfinite(alpha_prior) or not math.isfinite(beta_prior) or alpha_prior<=0 or beta_prior<=0):
         raise ValueError("prior parameters must be finite and positive")
     counts={}
