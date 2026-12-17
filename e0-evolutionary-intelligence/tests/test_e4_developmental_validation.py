@@ -18,10 +18,12 @@ def test_insufficient_evidence_abstains():
     assert learn_rule(action, rows[:2], min_support=4) is None
 
 
-def test_evidence_efficiency_is_not_claimed_without_generation_improvement():
+def test_evidence_efficiency_is_measured_by_heldout_meta_learning():
     result = run_e4_validation()
-    assert result["E4_2_learning_efficiency"]["status"] == "not_demonstrated"
-    assert not result["E4_2_learning_efficiency"]["passed"]
+    assert result["E4_2_learning_efficiency"]["calibration_generations"] == 24
+    assert result["E4_2_learning_efficiency"]["heldout_generations"] == 60
+    assert result["E4_2_learning_efficiency"]["status"] == "passed_scoped"
+    assert result["E4_2_learning_efficiency"]["passed"]
 
 
 def test_retention_and_conflict_controls():
