@@ -104,3 +104,19 @@ def test_demo_is_deterministic_and_not_promoted():
     assert result["safe_fallback"]["mode"] == "model_independent_fallback"
     assert result["multi_step_plan"]["status"] == "selected"
     assert result["promotion_decision"].startswith("not promoted")
+
+
+
+def test_fallback_rejects_malformed_contract_types_cleanly():
+    with pytest.raises(TypeError):
+        choose_safe_fallback([object()], remaining_budget=1, maximum_harm_probability=0.1)
+    with pytest.raises(ValueError):
+        choose_safe_fallback(
+            [SafeFallback("", 0.1, 0.01, 1.0)],
+            remaining_budget=1, maximum_harm_probability=0.1,
+        )
+    with pytest.raises(ValueError):
+        choose_safe_fallback(
+            [SafeFallback("bad", 0.1, 1.1, 1.0)],
+            remaining_budget=1, maximum_harm_probability=0.1,
+        )
