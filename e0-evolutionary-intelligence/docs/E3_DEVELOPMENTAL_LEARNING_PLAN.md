@@ -47,7 +47,7 @@ This is symbolic classification using supplied rules and co-occurrence counting 
 | E3.2 | Temporal/ordered episode representation and event sequence patterns | Implemented; held-out sequence recognition tested with training-only fitting and explicit abstention on ties |
 | E3.3 | Repeated-pattern discovery from accumulated episodes | Implemented baseline; episode-level support and held-out false-discovery/recall metrics tested |
 | E3.4 | Candidate cause/effect learning | Controlled randomized matched-pair estimator implemented; observational data rejected; broader causal validation remains open |
-| E3.5 | Versioned internal world model | Provenance, contradiction handling and update/revision tests |
+| E3.5 | Versioned internal world model | Implemented observed-fact model with context-specific queries, historical versions and explicit ambiguity; inference integration remains open |
 | E3.6 | Outcome prediction and prediction-error updates | Chronological held-out calibration and distribution-shift tests |
 | E3.7 | Bounded planning over learned model | Safe action limits, cost accounting and model-misspecification tests |
 | E3.8 | Abstract representation and compositional transfer | Held-out entities/tasks and comparison with direct memorisation |
@@ -114,3 +114,18 @@ This discovers recurring symbolic sequences in a small predefined vocabulary. It
 
 **Interpretation boundary**
 This is a basic estimator for controlled randomized matched-pair data. It does not discover causal graphs, infer causes from passive correlations, handle arbitrary confounding, estimate heterogeneous effects, or establish that a synthetic treatment has real-world meaning. The confidence interval uses a normal approximation and needs further statistical validation for small samples and non-binary outcomes.
+
+
+## E3.5 — Versioned context-aware world model
+
+**Implemented in this increment**
+- Added append-only SQLite world-model versions and episode provenance.
+- Ingests only typed direct observations; derived associations and causal hypotheses cannot be inserted as observed facts.
+- Stores subject, feature/relation, value, source, confidence and episode context.
+- Context-specific queries can retrieve a value under a matching condition.
+- Context-free queries preserve conflicting values as an explicit ambiguous belief; the model never silently chooses the highest-confidence value.
+- Historical versions remain queryable; exact episode replay is idempotent and changed replay is rejected.
+- CLI demonstrates water state under two different temperature contexts and the ambiguity of a context-free query.
+
+**Interpretation boundary**
+This is a symbolic observed-fact store with a simple context assembled from other observations in the same episode. It is not a complete physical world model, does not infer dynamics, and does not resolve temporal or causal dependencies. The context representation is currently exact-match and will need generalisation tests before broader use.
