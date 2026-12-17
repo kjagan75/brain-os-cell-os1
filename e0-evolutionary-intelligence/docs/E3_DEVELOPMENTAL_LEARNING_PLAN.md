@@ -158,3 +158,22 @@ Recorded 30-seed results (6,000 held-out predictions per regime):
 - Reversed rates: context-model Brier 0.4021 vs pooled baseline 0.2502; paired improvement -0.1519, 95% seed-bootstrap interval [-0.1572, -0.1469]; mean calibration gap 0.4870.
 
 The distribution-shift failure is a retained limitation: the current context estimator is not robust to abrupt reversal. Do not promote it into action selection. E3.6 is ready to hand off to E3.7 as a separately gated bounded-planning increment.
+
+
+## E3.7 — Bounded planning
+
+Implemented as a separate simulation-only planner. Candidate actions carry
+context/horizon, a predicted binary success rate and evidence count, benefit,
+cost, risk, reversibility and a simulation-only declaration. The planner uses
+a Wilson lower confidence bound in a conservative utility score, applies
+budget/risk/evidence gates, rejects irreversible or non-simulation candidates,
+and abstains on an explicit distribution-shift flag. No action executor exists.
+
+The deterministic CLI covers nominal selection, distribution shift, sparse
+evidence, unsafe candidates and budget overruns. Tests cover interval behavior,
+stable tie-breaking, safety gates, invalid inputs and fail-closed abstention.
+
+**Status:** implementation and CI validation pending. The Wilson interval is
+only an uncertainty proxy, shift detection is supplied externally, and all
+benefit/cost/risk inputs are simulator-defined. No causal, real-world transfer
+or AGI claim is made. E3.7 is not promoted to live action selection.
