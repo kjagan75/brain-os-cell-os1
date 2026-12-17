@@ -39,7 +39,7 @@ def test_dependency_order_missing_reference_and_cycle_are_rejected():
         Action("a", frozenset(), ("b",), frozenset({"a_done"}), frozenset(), "x", 1, 0, 0, 1),
         Action("b", frozenset(), ("a",), frozenset({"b_done"}), frozenset(), "x", 1, 0, 0, 1),
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="cycle"):
         validate_plan(cyclic, ("a", "b"))
 
 def test_common_mode_experiment_is_deterministic_and_reports_dependence():
@@ -47,9 +47,10 @@ def test_common_mode_experiment_is_deterministic_and_reports_dependence():
     b = run_correlated_partial_execution_experiment(seed_count=100)
     assert a == b
     independent, correlated = a["regimes"]
-    assert correlated["prepare_repair_failure_correlation"] is not None
-    assert correlated["episodes_with_shock_and_failure"] > 0
-    assert independent["episodes_with_shock_and_failure"] == 0
+    assert correlated["shared_shock_probe_failure_correlation"] is not None
+    assert correlated["shared_shock_probe_failure_correlation"] > independent["shared_shock_probe_failure_correlation"]
+    assert correlated["episodes_with_shock_and_plan_failure"] > 0
+    assert independent["episodes_with_shock_and_plan_failure"] == 0
     assert all(0 <= x["completed_plan_fraction"] <= 1 for x in a["regimes"])
 
 @pytest.mark.parametrize("kwargs", [{"seed_count": 1}, {"shock_probability": 1.1}])
