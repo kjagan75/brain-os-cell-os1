@@ -121,3 +121,90 @@ def test_sequential_experiment_is_deterministic_and_reports_all_regimes():
     assert set(first["regimes"]) == {"stable", "abrupt_drop", "gradual_drop"}
     assert first["regimes"]["stable"]["false_alarm_rate"] is not None
     assert first["promotion_decision"].startswith("not promoted")
+
+
+def _transition(name, *, pre=(), add=(), remove=(), depends=(), benefit=5.0):
+    from e0_foundation.bounded_planner import CandidateAction
+    from e0_foundation.adaptive_recovery import TransitionAction
+
+    candidate = CandidateAction(
+        name, "synthetic", "short", 0.9, 100, benefit, 0.2, 0.01,
+        reversible=True, simulation_only=True,
+    )
+    return TransitionAction(
+        candidate,
+        preconditions=frozenset(pre),
+        add_effects=frozenset(add),
+        remove_effects=frozenset(remove),
+        depends_on=tuple(depends),
+    )
+
+
+def test_dependency_aware_planner_builds_valid_state_transition_chain():
+    from e0_foundation.adaptive_recovery import plan_state_transition_sequence
+
+    actions = [
+        _transition("prepare", pre={"tools_missing"}, add={"tools_ready"}),
+        _transition("inspect", pre={"tools_ready"}, add={"inspected"}, depends=("prepare",)),
+        _transition("repair", pre={"inspected"}, add={"safe"}, remove={"fault"},
+                    depends=("inspect",), benefit=8.0),
+    ]
+    result = plan_state_transition_sequence(
+        actions, initial_state={"tools_missing", "fault"},
+        budget=1.0, maximum_cumulative_risk=0.05, max_steps=3,
+    )
+    assert result.status == "selected"
+    assert result.action_ids == ("prepare", "inspect", "repair")
+    assert set(result.final_state) == {"tools_ready", "inspected", "safe"}
+    assert result.cumulative_cost <= 1.0
+    assert result.cumulative_risk_bound <= 0.05
+
+
+def test_dependency_aware_planner_respects_preconditions_and_abstains():
+    from e0_foundation.adaptive_recovery import plan_state_transition_sequence
+
+    result = plan_state_transition_sequence(
+        [_transition("repair", pre={"inspected"}, add={"safe"})],
+        initial_state={"fault"}, budget=1.0,
+        maximum_cumulative_risk=0.1, max_steps=2,
+    )
+    assert result.status == "abstain"
+    assert result.final_state == ("fault",)
+
+
+def test_dependency_aware_planner_rejects_missing_and_cyclic_dependencies():
+    from e0_foundation.adaptive_recovery import plan_state_transition_sequence
+
+    with pytest.raises(ValueError):
+        plan_state_transition_sequence(
+            [_transition("a", depends=("missing",))],
+            initial_state=set(), budget=1.0,
+            maximum_cumulative_risk=0.1, max_steps=2,
+        )
+    with pytest.raises(ValueError):
+        plan_state_transition_sequence(
+            [_transition("a", depends=("b",)), _transition("b", depends=("a",))],
+            initial_state=set(), budget=1.0,
+            maximum_cumulative_risk=0.1, max_steps=2,
+        )
+
+
+def test_dependency_aware_planner_is_deterministic_and_bounded():
+    from e0_foundation.adaptive_recovery import plan_state_transition_sequence
+
+    actions = [
+        _transition("b", add={"b"}),
+        _transition("a", add={"a"}),
+    ]
+    kwargs = dict(
+        initial_state=set(), budget=1.0,
+        maximum_cumulative_risk=0.1, max_steps=2,
+    )
+    assert plan_state_transition_sequence(actions, **kwargs) == plan_state_transition_sequence(
+        list(reversed(actions)), **kwargs
+    )
+    with pytest.raises(ValueError):
+        plan_state_transition_sequence(
+            actions * 7, initial_state=set(), budget=10,
+            maximum_cumulative_risk=1, max_steps=2,
+        )
