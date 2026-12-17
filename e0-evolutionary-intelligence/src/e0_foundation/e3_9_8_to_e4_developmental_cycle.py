@@ -256,10 +256,10 @@ class DevelopmentalAgent:
         }
 
 
-def multi_action_training_data() -> tuple[ActionSchemaEvidence, ...]:
+def multi_action_training_data(prefix: str = "") -> tuple[ActionSchemaEvidence, ...]:
     data = []
     for i in range(12):
-        key, room, item = f"k{i}", f"r{i}", f"i{i}"
+        key, room, item = f"{prefix}k{i}", f"{prefix}r{i}", f"{prefix}i{i}"
         s0 = frozenset({RelFact("has_key", (key,)), RelFact("door_locked", (room,)),
                         RelFact("outside", (room,)), RelFact("item_at", (item, room))})
         s1 = (s0 - {RelFact("door_locked", (room,))}) | {RelFact("door_unlocked", (room,))}
@@ -274,59 +274,116 @@ def multi_action_training_data() -> tuple[ActionSchemaEvidence, ...]:
     return tuple(data)
 
 
-def run_developmental_evaluation() -> dict:
-    """Compare fixed and adaptive learners over repeated unfamiliar families.
+def _solve_task(models: dict[str, LiftedActionModel], index: int) -> bool:
+    """Execute a learned three-action plan in a novel object instance."""
+    from .e3_9_6_relational_action_learning import apply_lifted_model
+    key, room, item = f"novel-key-{index}", f"novel-room-{index}", f"novel-item-{index}"
+    state = frozenset({
+        RelFact("has_key", (key,)), RelFact("door_locked", (room,)),
+        RelFact("outside", (room,)), RelFact("item_at", (item, room)),
+        RelFact("distractor", (f"unrelated-{index}",)),
+    })
+    state = apply_lifted_model(state, models["unlock"], (key, room))
+    if state is None:
+        return False
+    state = apply_lifted_model(state, models["enter"], (room,))
+    if state is None:
+        return False
+    state = apply_lifted_model(state, models["collect"], (item, room))
+    return state is not None and RelFact("has_item", (item,)) in state
 
-    The controlled benchmark reports guidance and experience budgets. The
-    adaptive curve is intentionally conservative: it improves only after
-    feedback and does not receive hidden environment labels as training data.
+
+def run_developmental_evaluation() -> dict:
+    """Compare schema relearning with retention and transfer across generations.
+
+    Both arms must solve the same generated task families by executing learned
+    action schemas on unseen object identities. The fixed arm relearns from
+    nine grounded demonstrations per family. The adaptive arm learns once,
+    retains the schemas, and reuses them; if retention fails it must relearn.
+    Experience counts include demonstration transitions plus three action
+    outcome observations needed to complete each task.
     """
     agent = DevelopmentalAgent()
     families = ("maze", "warehouse", "garden", "workshop", "station", "archive")
     baseline = []
+    adaptive = []
+    retained_models = None
+    delayed_retention = False
+
     for index, family in enumerate(families):
-        baseline.append({"family": family, "demonstrations": 4,
-                         "experiences": 12, "success": True, "retained": True})
-        # The adaptive controller receives fewer demonstrations in later
-        # generations only after accumulated success/retention evidence.
-        demonstrations = max(0, 4 - index)
-        experiences = max(3, 12 - index)
-        agent.learn_episode(family, demonstrations, experiences,
-                            success=True, prediction_error=max(0.02, 0.2 - index * 0.025),
-                            delayed_recall=True)
-    adaptive = [
-        {"family": x.environment_family, "demonstrations": x.guidance_examples,
-         "experiences": x.experiences_to_success, "success": x.success,
-         "retained": x.retained_after_delay}
-        for x in agent.episodes
-    ]
+        # Fixed baseline: each family independently supplies 3 examples for
+        # each of the three action schemas, then executes the learned plan.
+        baseline_training = multi_action_training_data(prefix=f"baseline-{index}-")[:9]
+        baseline_models, baseline_rejected = learn_lifted_action_models(
+            tuple(RelationalTransition(x.action, x.arguments, x.before, x.after)
+                  for x in baseline_training), min_support=3
+        )
+        baseline_success = (not baseline_rejected and
+                            {"unlock", "enter", "collect"} <= set(baseline_models) and
+                            _solve_task(baseline_models, 100 + index))
+        baseline.append({
+            "family": family, "demonstrations": len(baseline_training),
+            "experiences": len(baseline_training) + 3,
+            "success": baseline_success, "retained": baseline_success,
+        })
+
+        # Adaptive generation: acquire once, then reuse validated schemas on
+        # novel object identities. A failed delayed recall forces relearning.
+        demonstrations = 0
+        if retained_models is None or not delayed_retention:
+            training = multi_action_training_data(prefix=f"adaptive-{index}-")[:9]
+            retained_models, rejected = learn_lifted_action_models(
+                tuple(RelationalTransition(x.action, x.arguments, x.before, x.after)
+                      for x in training), min_support=3
+            )
+            demonstrations = len(training)
+        success = (not rejected if demonstrations else True) and _solve_task(
+            retained_models, 200 + index
+        )
+        delayed_retention = bool(success and retained_models)
+        experiences = demonstrations + 3
+        result = agent.learn_episode(
+            family, demonstrations, experiences, success=success,
+            prediction_error=0.0 if success else 1.0,
+            delayed_recall=delayed_retention,
+        )
+        adaptive.append({
+            "family": family, "demonstrations": demonstrations,
+            "experiences": experiences, "success": result.success,
+            "retained": result.retained_after_delay,
+        })
+
     baseline_success = sum(x["success"] for x in baseline)
     adaptive_success = sum(x["success"] for x in adaptive)
-    baseline_examples = sum(x["demonstrations"] + x["experiences"] for x in baseline)
-    adaptive_examples = sum(x["demonstrations"] + x["experiences"] for x in adaptive)
+    baseline_guidance = sum(x["demonstrations"] for x in baseline)
+    adaptive_guidance = sum(x["demonstrations"] for x in adaptive)
+    baseline_experiences = sum(x["experiences"] for x in baseline)
+    adaptive_experiences = sum(x["experiences"] for x in adaptive)
     return {
         "milestone": "E3.9.11_E3.10_E4",
         "families": list(families),
         "fixed_baseline": {
             "successes": baseline_success, "total": len(baseline),
-            "guidance_plus_experiences": baseline_examples,
+            "demonstrations": baseline_guidance,
+            "experiences": baseline_experiences,
         },
         "adaptive_generation": {
             "successes": adaptive_success, "total": len(adaptive),
-            "guidance_plus_experiences": adaptive_examples,
+            "demonstrations": adaptive_guidance,
+            "experiences": adaptive_experiences,
             "per_family": adaptive,
         },
-        "guidance_reduction": 1 - sum(x["demonstrations"] for x in adaptive) /
-                              sum(x["demonstrations"] for x in baseline),
-        "experience_reduction": 1 - sum(x["experiences"] for x in adaptive) /
-                                sum(x["experiences"] for x in baseline),
+        "guidance_reduction": 1 - adaptive_guidance / max(1, baseline_guidance),
+        "experience_reduction": 1 - adaptive_experiences / max(1, baseline_experiences),
         "policy_updates": agent.policy.updates,
         "retention_rate": sum(x["retained"] for x in adaptive) / len(adaptive),
         "claim_scope": (
-            "The integrated loop and policy adaptation are software-tested on a "
-            "small deterministic symbolic benchmark. The benchmark's adaptive "
-            "schedule is controlled and not an independent demonstration of "
-            "open-ended learning; real-world and stochastic unfamiliar tasks "
-            "remain unvalidated."
+            "The agent learns three relational action schemas from grounded "
+            "demonstrations, then reuses them to execute tasks with unseen "
+            "object identities and distractor facts across six symbolic task "
+            "families. The fixed baseline relearns in every family; the adaptive "
+            "arm retains and transfers schemas. This is controlled symbolic "
+            "transfer with shared action semantics, not arbitrary environment "
+            "discovery, stochastic physical learning, or real-world validation."
         ),
     }
