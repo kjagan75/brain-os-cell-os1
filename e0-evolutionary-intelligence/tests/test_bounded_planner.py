@@ -102,3 +102,32 @@ def test_demo_covers_nominal_shift_sparse_and_safety_cases():
     for name in ("distribution_shift", "sparse_evidence", "unsafe_candidate", "cost_exceeds_budget"):
         assert scenarios[name]["decision"]["status"] == "abstain"
     assert first["promotion_decision"].startswith("not promoted")
+
+
+
+def test_repeated_seed_planning_comparison_is_reproducible_and_shift_safe():
+    from e0_foundation.bounded_planner import run_planning_robustness
+
+    first = run_planning_robustness(
+        seed_count=4, training_per_action=30, held_out_per_action=20, base_seed=77
+    )
+    second = run_planning_robustness(
+        seed_count=4, training_per_action=30, held_out_per_action=20, base_seed=77
+    )
+    assert first == second
+    stable = first["regimes"]["stable"]["policies"]
+    shifted = first["regimes"]["shifted"]["policies"]
+    assert stable["conservative_planner"]["selection_rate"] > 0
+    assert shifted["conservative_planner"]["selection_rate"] == 0
+    assert shifted["conservative_planner"]["abstentions"] == 4
+    assert stable["no_op"]["mean_realized_utility"] == 0
+    assert first["promotion_decision"].startswith("not promoted")
+
+
+def test_planning_robustness_rejects_invalid_counts():
+    from e0_foundation.bounded_planner import run_planning_robustness
+
+    with pytest.raises(ValueError):
+        run_planning_robustness(seed_count=1)
+    with pytest.raises(ValueError):
+        run_planning_robustness(training_per_action=True)
