@@ -57,3 +57,20 @@ def test_common_mode_experiment_is_deterministic_and_reports_dependence():
 def test_experiment_rejects_invalid_parameters(kwargs):
     with pytest.raises(ValueError):
         run_correlated_partial_execution_experiment(**kwargs)
+
+def test_common_mode_shock_only_affects_the_selected_failure_domain():
+    action = Action("probe", frozenset(), (), frozenset({"done"}), frozenset(),
+                    "power", 1.0, 0.0, 0.0, 1.0)
+    unaffected = execute_episode((action,), ("probe",), initial_state=frozenset(),
+        shock_probability=1.0, shock_domain="network", seed=1)
+    affected = execute_episode((action,), ("probe",), initial_state=frozenset(),
+        shock_probability=1.0, shock_domain="power", seed=1)
+    assert unaffected.executions[0].status == "success"
+    assert affected.executions[0].status == "failure"
+
+
+def test_action_rejects_non_string_state_facts_and_dependency_ids():
+    with pytest.raises(ValueError):
+        Action("bad", frozenset({1}), (), frozenset(), frozenset(), "x", 1, 0, 0, 1)
+    with pytest.raises(ValueError):
+        Action("bad", frozenset(), (None,), frozenset(), frozenset(), "x", 1, 0, 0, 1)
