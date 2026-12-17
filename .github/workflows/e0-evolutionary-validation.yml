@@ -37,6 +37,8 @@ jobs:
         run: python -m e0_foundation
       - name: Run full E3.8.16 calibration and held-out validation
         run: python scripts/run_e3_8_16_experiment.py
+      - name: Run full E3.8.17 temporal held-out validation
+        run: python scripts/run_e3_8_17_experiment.py
       - name: Record evidence summary
         if: always()
         run: |
@@ -49,6 +51,7 @@ jobs:
             echo "- Test command: pytest"
             echo "- Demo command: python -m e0_foundation"
             echo "- E3.8.16 full experiment: python scripts/run_e3_8_16_experiment.py"
+            echo "- E3.8.17 full experiment: python scripts/run_e3_8_17_experiment.py"
           } > e0-validation-summary.md
       - uses: actions/upload-artifact@v4
         if: always()
@@ -57,4 +60,5 @@ jobs:
           path: |
             e0-evolutionary-intelligence/e0-validation-summary.md
             e0-evolutionary-intelligence/e3-8-16-full-experiment.json
+            e0-evolutionary-intelligence/e3-8-17-temporal-experiment.json
           if-no-files-found: warn
