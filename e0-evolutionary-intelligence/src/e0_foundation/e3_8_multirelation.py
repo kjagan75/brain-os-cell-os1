@@ -113,6 +113,16 @@ def run_multi_relation_compositional_transfer(*, seed_count: int = 120):
         (StateFact(probe_agent, "at_door", "true"),),
         (StateFact(probe_agent, "location", "elsewhere"),),
     )
+    container_bindings = (
+        EntityBinding("actor", "container-probe-agent", "person"),
+        EntityBinding("target", "container-probe", "container"),
+    )
+    unseen_family = TransitionExample(
+        "unseen-family-probe", "unseal", container_bindings,
+        (StateFact("container-probe-agent", "has_code", "true"),
+         StateFact("container-probe", "sealed", "true")),
+        (StateFact("container-probe", "sealed", "false"),),
+    )
     total = seed_count * 3
     return {
         "protocol": "E3.8 multi-entity relational composition transfer",
@@ -135,6 +145,7 @@ def run_multi_relation_compositional_transfer(*, seed_count: int = 120):
         },
         "changed_relation_probe_status": known.predict(changed_relation).status,
         "unknown_action_probe_status": known.predict(unknown_action).status,
+        "unseen_task_family_probe_status": known.predict(unseen_family).status,
         "claim_scope": ("Synthetic three-operator composition over two entity roles and multiple relations. "
                         "Primitive operators and ontology are supplied; only entity bindings and operator "
                         "composition are held out. No arbitrary grammar induction or real-world competence claim."),
