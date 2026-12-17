@@ -233,10 +233,10 @@ def run_e3_9_6_experiment(*, seed_count: int = 200) -> dict:
             by_family[family]["solved"] += 1
             total_actions += len(result.actions)
             by_family[family]["actions"] += len(result.actions)
-            exact_bindings += int(all(
-                action == "move" and binding[0] == f"w{seed}-object"
+            exact_bindings += sum(
+                int(action == "move" and binding[0] == f"w{seed}-object")
                 for action, binding in result.actions
-            ))
+            )
 
     # Contradictory effect and insufficient support controls.
     base = _transition(("x-item", "x-a", "x-b"), {("x-a", "x-b"), ("x-b", "x-a")})
