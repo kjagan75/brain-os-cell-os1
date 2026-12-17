@@ -33,6 +33,7 @@ from .e3_8_observation import run_noisy_partial_observation_experiment
 from .e3_8_integrated import run_integrated_e3_8_policy_evaluation
 from .e3_8_commoncause import run_common_cause_inference_experiment
 from .e3_8_matched_evaluation import run_matched_e37_e38_evaluation
+from .e3_8_14_validation import run_e3_8_14_validation
 from .tasks import ControlledTaskEnvironment
 
 
@@ -294,6 +295,7 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
         "e3_8_integrated_policy_evaluation": run_integrated_e3_8_policy_evaluation(),
         "e3_8_common_cause_inference": run_common_cause_inference_experiment(),
         "e3_8_matched_e37_e38_evaluation": run_matched_e37_e38_evaluation(),
+        "e3_8_14_validation": run_e3_8_14_validation(),
         "controlled_cause_effect_learning": intervention_study_report(
             seed=314159, pair_count=100
         ),
