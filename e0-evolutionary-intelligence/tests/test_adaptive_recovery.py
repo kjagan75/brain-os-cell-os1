@@ -275,3 +275,22 @@ def test_recovery_persistence_demo_is_deterministic_and_not_promoted():
     assert first["retry_during_cooldown"]["retry_allowed"] is False
     assert first["retry_after_cooldown"]["retry_allowed"] is True
     assert first["promotion_decision"].startswith("not promoted")
+
+
+def test_integrated_adaptive_planning_routes_shift_to_fallback_and_stable_to_planner():
+    from e0_foundation.adaptive_recovery import run_integrated_adaptive_planning_demo
+
+    result = run_integrated_adaptive_planning_demo()
+    assert result == run_integrated_adaptive_planning_demo()
+    stable = result["scenarios"]["stable"]
+    shifted = result["scenarios"]["shifted"]
+    assert stable["shift_assessment"]["status"] == "no_shift_detected"
+    assert stable["selected_route"]["mode"] == "dependency_aware_plan"
+    assert stable["selected_route"]["decision"]["action_ids"] == (
+        "prepare", "inspect", "repair"
+    )
+    assert shifted["shift_assessment"]["status"] == "detected"
+    assert shifted["selected_route"]["mode"] == "learned_safe_fallback"
+    assert shifted["selected_route"]["decision"]["selected_action_id"] == "inspect_only"
+    assert shifted["recovery_guard"]["retry"]["retry_allowed"] is False
+    assert result["promotion_decision"].startswith("not promoted")
