@@ -29,5 +29,7 @@ def test_evidence_efficiency_is_measured_by_heldout_meta_learning():
 def test_retention_and_conflict_controls():
     result = run_e4_validation()
     assert result["E4_3_retention_transfer"]["passed"]
+    assert result["E4_3_retention_transfer"]["retrieved_after_restart"] == 180
+    assert result["E4_3_retention_transfer"]["overflow_write_rejections"] == 12
     assert result["E4_4_adversarial_failure"]["passed"]
     assert result["E4_5_closure"]["status"] == "open"
