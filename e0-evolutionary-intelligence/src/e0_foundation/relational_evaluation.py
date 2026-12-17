@@ -59,8 +59,7 @@ def evaluate_held_out_graphs(*, seed_count: int = 20, cases_per_seed: int = 8) -
                 add(negative_middle, "wrong_relation", negative_target, f"s{seed}-q{case}-2")
 
             rng.shuffle(facts)
-            for fact in facts:
-                store.add_fact(fact)
+            store.add_facts(facts)
 
             # Direct recall is intentionally restricted to asserted target-relation facts.
             for subject, obj in positives:
