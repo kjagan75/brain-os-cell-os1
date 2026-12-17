@@ -146,7 +146,7 @@ def _evaluate_task(rule: HiddenRule, features: tuple[str, ...], *, policy: str,
         target, len(features), policy=policy, weight=weight, seed=seed
     )
     rng = random.Random(seed + 991)
-    heldout = _states(len(features))
+    heldout = list(_states(len(features)))
     rng.shuffle(heldout)
     heldout = heldout[:64]
     if answer is None:
