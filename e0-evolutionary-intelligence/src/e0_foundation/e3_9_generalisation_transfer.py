@@ -24,6 +24,11 @@ MIN_TRANSFER_COVERAGE = 0.80
 
 def _bridge_examples(seed: int):
     aligner = CrossFamilyAligner(minimum_support=MIN_SUPPORT)
+    operator_pairs = []
+    # Pass 1: establish all independent ontology correspondences before asking
+    # the aligner to resolve operator signatures. Otherwise the first two
+    # operator bridges are correctly rejected as under-supported and only the
+    # final bridge can contribute a vote.
     for index in range(MIN_SUPPORT):
         anchor = f"bridge-anchor-{seed}-{index}"
         family_a = (
@@ -49,9 +54,13 @@ def _bridge_examples(seed: int):
                 (OntologyFact(anchor, "substance", "phase_state", "liquid"),),
                 (OntologyFact(anchor, "substance", "thermal_state", outcome),),
             )
-            aligner.fit_operator_bridge(
-                f"operator-{seed}-{index}-{source_action}", source, target
+            operator_pairs.append(
+                (f"operator-{seed}-{index}-{source_action}", source, target)
             )
+    # Pass 2: now each source predicate/type has >= MIN_SUPPORT independent
+    # ontology votes, so every distinct operator bridge can be evaluated.
+    for bridge_id, source, target in operator_pairs:
+        aligner.fit_operator_bridge(bridge_id, source, target)
     return aligner
 
 
