@@ -129,3 +129,10 @@ This is a basic estimator for controlled randomized matched-pair data. It does n
 
 **Interpretation boundary**
 This is a symbolic observed-fact store with a simple context assembled from other observations in the same episode. It is not a complete physical world model, does not infer dynamics, and does not resolve temporal or causal dependencies. The context representation is currently exact-match and will need generalisation tests before broader use.
+
+
+## E3.6 — Predictive learning and prediction-error correction
+
+Implemented as an isolated predictive module and CLI example. The contract stores trial/context/horizon, pre-outcome probability, evidence counts and model version. Outcomes can only resolve existing forecasts; unresolved outcomes are not failures; replay is idempotent and conflicts are rejected. A context/horizon Beta-Bernoulli baseline updates only after outcome observation. Signed and squared errors are retained. Evaluation reports Brier score, log loss, signed/absolute error and a coarse ten-bin calibration gap, and uses chronological prequential held-out scoring with a pooled baseline and per-context metrics. SQLite preserves forecasts and updates across restarts. Binary synthetic baseline only; no action policy promotion or semantic/causal claim.
+
+Acceptance evidence is pending GitHub Actions validation on the updated branch head.
