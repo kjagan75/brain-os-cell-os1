@@ -53,6 +53,8 @@ jobs:
         run: python scripts/run_e3_9_4_dynamic_reasoning.py
       - name: Run full E3.9.5 learned world-model experiment
         run: python scripts/run_e3_9_5_learned_world_models.py
+      - name: Run full E3.9.6 relational action-learning experiment
+        run: python scripts/run_e3_9_6_relational_action_learning.py
       - name: Record evidence summary
         if: always()
         run: |
@@ -73,6 +75,7 @@ jobs:
             echo "- E3.9.3 full experiment: python scripts/run_e3_9_3_compositional_transfer.py"
             echo "- E3.9.4 full experiment: python scripts/run_e3_9_4_dynamic_reasoning.py"
             echo "- E3.9.5 full experiment: python scripts/run_e3_9_5_learned_world_models.py"
+            echo "- E3.9.6 full experiment: python scripts/run_e3_9_6_relational_action_learning.py"
           } > e0-validation-summary.md
       - uses: actions/upload-artifact@v4
         if: always()
@@ -89,4 +92,5 @@ jobs:
             e0-evolutionary-intelligence/e3-9-3-compositional-transfer.json
             e0-evolutionary-intelligence/e3-9-4-dynamic-reasoning.json
             e0-evolutionary-intelligence/e3-9-5-learned-world-models.json
+            e0-evolutionary-intelligence/e3-9-6-relational-action-learning.json
           if-no-files-found: warn
