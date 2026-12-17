@@ -60,21 +60,22 @@ def learn_rule(action: str, examples: tuple[Transition, ...],
     if len(rows) < min_support:
         return None
     deltas = tuple((x.after - x.before, x.before - x.after) for x in rows)
-    # Conflicting outcomes for the same action are not averaged into a rule.
-    if any(delta != deltas[0] for delta in deltas[1:]):
+    # Effects are conditional on whether their literals are initially present:
+    # add only when absent, delete only when present. Union across examples
+    # recovers the lifted effect sets; overlap signals contradictory evidence.
+    add_effects = frozenset().union(*(delta[0] for delta in deltas))
+    delete_effects = frozenset().union(*(delta[1] for delta in deltas))
+    if add_effects & delete_effects:
         return None
     preconditions = set(rows[0].before)
     for row in rows[1:]:
         preconditions.intersection_update(row.before)
-    add_effects, delete_effects = deltas[0]
-    if add_effects & delete_effects:
-        return None
     return LearnedRule(action, frozenset(preconditions), add_effects,
                        delete_effects, len(rows))
 
 
 def generate_world(seed: int, *, feature_count: int = 8,
-                   demonstrations_per_action: int = 8) -> GeneratedWorld:
+                   demonstrations_per_action: int = 14) -> GeneratedWorld:
     rng = random.Random(seed)
     # Each world has its own vocabulary and independently sampled action rules.
     features = tuple(f"w{seed}_f{i}" for i in range(feature_count))
@@ -91,14 +92,19 @@ def generate_world(seed: int, *, feature_count: int = 8,
     demonstrations = []
     heldout = []
     for rule in rules:
-        distractors = [x for x in features
-                       if x not in rule.preconditions | rule.add_effects | rule.delete_effects]
-        # Balanced bit patterns ensure every irrelevant feature is absent in
-        # at least one demonstration, avoiding accidental precondition leakage.
-        patterns = list(product((False, True), repeat=len(distractors)))
+        variable_features = [x for x in features if x not in rule.preconditions]
+        # Balanced contexts vary every non-precondition literal both ways.
+        # This is essential: a delete effect must sometimes be present before
+        # action, and an add effect must sometimes be absent.
+        patterns = [tuple(False for _ in variable_features)]
+        patterns.extend(tuple(i == j for i in range(len(variable_features)))
+                        for j in range(len(variable_features)))
+        patterns.append(tuple(True for _ in variable_features))
+        patterns.extend(tuple(i != j for i in range(len(variable_features)))
+                        for j in range(len(variable_features)))
         for pattern in patterns[:demonstrations_per_action]:
             before = frozenset(rule.preconditions |
-                               {f for f, present in zip(distractors, pattern) if present})
+                               {f for f, present in zip(variable_features, pattern) if present})
             after = apply_rule(before, rule)
             demonstrations.append(Transition(rule.action, before, after))
         for _ in range(12):
@@ -201,7 +207,7 @@ def run_e4_validation() -> dict:
             "passed": e41_pass, "per_world": world_results,
         },
         "E4_2_learning_efficiency": {
-            "demonstrations_per_action_per_generation": 8,
+            "demonstrations_per_action_per_generation": 14,
             "measured_reduction": e42_reduction,
             "passed": e42_pass,
             "status": "not_demonstrated",
