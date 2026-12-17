@@ -5,6 +5,7 @@ import random
 
 from .e3_8_failure import ContextualOutcomeMemory, FailureCooldownMemory, UTILITY
 from .e3_8_observation import BayesianFactObserver
+from .e3_8_commoncause import BayesianCommonCauseDetector
 
 
 def _rates_for(regime: str, episode: int, episodes: int):
@@ -59,7 +60,7 @@ def run_integrated_e3_8_policy_evaluation(*, seed_count: int = 120, episodes: in
     if isinstance(episodes, bool) or not isinstance(episodes, int) or episodes < 40:
         raise ValueError("episodes must be an integer >= 40")
     regimes = ("stable", "abrupt_shift", "gradual_drift", "common_mode", "unseen_context")
-    policies = ("e3_8_adaptive", "fixed_repair", "random_safe", "no_op")
+    policies = ("e3_8_adaptive", "e3_8_shock_aware", "fixed_repair", "random_safe", "no_op")
     all_results = {}
     for regime_index, regime in enumerate(regimes):
         seed_scores = {policy: [] for policy in policies}
@@ -67,9 +68,10 @@ def run_integrated_e3_8_policy_evaluation(*, seed_count: int = 120, episodes: in
         false_activations = {policy: 0 for policy in policies}
         abstentions = {policy: 0 for policy in policies}
         no_op_counts = {policy: 0 for policy in policies}
+        shock_detections = shock_false_alarms = shock_misses = 0
         for seed in range(seed_count):
             env_rng = random.Random(20700000 + regime_index * 100000 + seed)
-            truths, sensor_reports, shocks = [], [], []
+            truths, sensor_reports, shocks, diagnostic_failures = [], [], [], []
             for episode in range(episodes):
                 truth = env_rng.random() < .90
                 reports = tuple(
@@ -77,16 +79,28 @@ def run_integrated_e3_8_policy_evaluation(*, seed_count: int = 120, episodes: in
                     for _ in range(3)
                 )
                 shock = regime == "common_mode" and env_rng.random() < .20
+                probe_failures = (
+                    env_rng.random() < (.72 if shock else .08),
+                    env_rng.random() < (.78 if shock else .10),
+                )
                 truths.append(truth)
                 sensor_reports.append(reports)
                 shocks.append(shock)
+                diagnostic_failures.append(probe_failures)
 
             policy_rngs = {
                 policy: random.Random(20800000 + regime_index * 1000000 + seed * 10 + index)
                 for index, policy in enumerate(policies)
             }
-            model = ContextualOutcomeMemory(window_size=40)
-            cooldown = FailureCooldownMemory(cooldown_episodes=4)
+            models = {
+                policy: ContextualOutcomeMemory(window_size=40)
+                for policy in ("e3_8_adaptive", "e3_8_shock_aware")
+            }
+            cooldowns = {
+                policy: FailureCooldownMemory(cooldown_episodes=4)
+                for policy in ("e3_8_adaptive", "e3_8_shock_aware")
+            }
+            common_cause_detector = BayesianCommonCauseDetector()
             context = (f"environment:{regime}",)
             totals = {policy: 0.0 for policy in policies}
 
@@ -95,6 +109,13 @@ def run_integrated_e3_8_policy_evaluation(*, seed_count: int = 120, episodes: in
                 truth = truths[episode]
                 reports = sensor_reports[episode]
                 shock = shocks[episode]
+                shock_belief = common_cause_detector.infer(diagnostic_failures[episode])
+                if shock_belief.detected:
+                    shock_detections += 1
+                    if not shock:
+                        shock_false_alarms += 1
+                elif shock:
+                    shock_misses += 1
                 gate = BayesianFactObserver(prior=.5, sensitivity=.85,
                     specificity=.90, threshold=.85)
                 for report in reports:
@@ -110,7 +131,12 @@ def run_integrated_e3_8_policy_evaluation(*, seed_count: int = 120, episodes: in
                         no_op_counts[policy] += 1
                         continue
                     rng = policy_rngs[policy]
-                    if policy == "e3_8_adaptive":
+                    if policy == "e3_8_shock_aware" and shock_belief.detected:
+                        no_op_counts[policy] += 1
+                        continue
+                    if policy in ("e3_8_adaptive", "e3_8_shock_aware"):
+                        model = models[policy]
+                        cooldown = cooldowns[policy]
                         available = tuple(action for action in ("repair", "inspect")
                                           if cooldown.allowed(action, context, episode))
                         if not available:
@@ -132,10 +158,10 @@ def run_integrated_e3_8_policy_evaluation(*, seed_count: int = 120, episodes: in
                             shock_failure_probability=.75,
                         )
                     totals[policy] += UTILITY[outcome]
-                    if policy == "e3_8_adaptive":
+                    if policy in ("e3_8_adaptive", "e3_8_shock_aware"):
                         # Strictly prequential: update only after the actual outcome.
-                        model.observe(action, context, outcome)
-                        cooldown.record(action, context, outcome, episode)
+                        models[policy].observe(action, context, outcome)
+                        cooldowns[policy].record(action, context, outcome, episode)
 
             for policy in policies:
                 seed_scores[policy].append(totals[policy] / episodes)
@@ -159,6 +185,11 @@ def run_integrated_e3_8_policy_evaluation(*, seed_count: int = 120, episodes: in
             "false_activations": false_activations,
             "belief_gate_abstentions": abstentions,
             "no_op_counts": no_op_counts,
+            "common_cause_detector": {
+                "detections": shock_detections,
+                "false_alarms": shock_false_alarms,
+                "missed_shocks": shock_misses,
+            },
         }
     return {
         "protocol": "E3.8 integrated belief-gated stochastic adaptive policy evaluation",
@@ -169,6 +200,7 @@ def run_integrated_e3_8_policy_evaluation(*, seed_count: int = 120, episodes: in
         "components": [
             "Bayesian noisy-precondition belief gate",
             "contextual success/partial/failure outcome learning",
+            "Bayesian latent common-cause detector from paired diagnostic probes",
             "state-independent action choice between repair and inspect",
             "exact-context failure cooldown and fail-closed no-op",
             "shared episode-level common-mode shock",
