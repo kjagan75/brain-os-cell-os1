@@ -226,9 +226,9 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
         outcome = predictive_memory.observe(trial_id, actual)
         predictive_trials.append({"forecast": asdict(forecast), "outcome": asdict(outcome)})
     predictive_evaluation = evaluate_prequential(
-        [("success_context", True, True), ("success_context", True, True),
-         ("failure_context", True, False), ("failure_context", True, False)],
-        [("success_context", True, True), ("failure_context", True, False)],
+        [("success_context", "short", True), ("success_context", "short", True),
+         ("failure_context", "short", False), ("failure_context", "short", False)],
+        [("success_context", "short", True), ("failure_context", "short", False)],
     )
     return {
         "prototype": "BRAIN-OS E0",
