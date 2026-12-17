@@ -184,3 +184,24 @@ invalid inputs and fail-closed abstention.
 only an uncertainty proxy, shift detection is supplied externally, and all
 benefit/cost/risk inputs are simulator-defined. No causal, real-world transfer
 or AGI claim is made. E3.7 is not promoted to live action selection.
+
+
+## E3.7.1 — Adaptive fallback and bounded sequences
+
+Implemented a two-window binary-rate shift assessment, explicit model-independent
+fallback selector, and short-horizon multi-step sequence planner. The detector
+requires minimum samples, a minimum absolute rate change and non-overlapping
+Wilson intervals; insufficient data is inconclusive. The fallback selector
+does not consume predicted success and only ranks caller-declared reversible,
+simulation-only, model-independent-safe options within cost and harm limits.
+The sequence planner searches at most 12 candidates and 5 steps, applying
+discounted conservative utility and cumulative budget/risk bounds.
+
+Validation includes abrupt/no-shift/insufficient-window cases, fallback contract
+gates, no-op abstention, deterministic sequence selection and bounded search.
+The implementation remains simulation-only; declared safe-contract fields are
+not physical safety guarantees, the shift detector is not a calibrated
+change-point detector, and sequence risk uses an additive union-bound proxy.
+
+**Status:** implementation added; CI validation pending. No action executor,
+real-world policy promotion, or merge.
