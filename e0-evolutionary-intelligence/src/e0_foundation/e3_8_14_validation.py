@@ -109,6 +109,7 @@ def _interval(values: list[float], seed: int, resamples: int):
 def run_three_arm_shock_evaluation(
     *, seed_count: int = 120, training_per_action: int = 40,
     episodes: int = 120, resamples: int = 4000,
+    detector_threshold: float = 0.65,
 ) -> dict:
     """Matched E3.7, E3.8 categorical and E3.8 Bayesian shock-aware arms."""
     for name, value, minimum in (
@@ -117,6 +118,8 @@ def run_three_arm_shock_evaluation(
     ):
         if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
             raise ValueError(f"{name} must be an integer >= {minimum}")
+    if isinstance(detector_threshold, bool) or not isinstance(detector_threshold, (int, float)) or not 0.5 < detector_threshold < 1.0:
+        raise ValueError("detector_threshold must be between 0.5 and 1.0")
     policies = ("e3_7_bounded", "e3_8_categorical", "e3_8_shock_aware")
     results = {}
     for ri, regime in enumerate(REGIMES):
@@ -137,7 +140,7 @@ def run_three_arm_shock_evaluation(
                 potential.append({a: _sample(env_rng, _rates(regime, ep, episodes, a), shock)
                                   for a in ACTIONS})
                 # Separate diagnostic channel with known synthetic likelihoods.
-                detector = BayesianCommonCauseDetector()
+                detector = BayesianCommonCauseDetector(threshold=detector_threshold)
                 diagnostics.append((shock, tuple(
                     env_rng.random() < (detector.shock[i] if shock else detector.normal[i])
                     for i in range(3)
@@ -232,6 +235,7 @@ def run_three_arm_shock_evaluation(
         "seed_count": seed_count, "training_per_action": training_per_action,
         "episodes_per_seed": episodes, "shared_potential_outcomes": True,
         "shock_detector": "BayesianCommonCauseDetector; three conditionally independent probes; fixed stipulated likelihoods",
+        "detector_threshold": detector_threshold,
         "abstention_utility": 0.0,
         "claim_scope": "Synthetic matched comparison only; detector likelihoods are stipulated, not learned. No safety guarantee or policy promotion.",
         "results": results,
