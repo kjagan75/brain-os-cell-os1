@@ -142,6 +142,7 @@ def run_contextual_failure_recovery_experiment(
     adaptive_scores, fixed_scores = [], []
     action_counts = {"repair": 0, "inspect": 0}
     suppressed = 0
+    no_op_episodes = 0
     for seed in range(seed_count):
         base = 20400000 + seed
         model = ContextualOutcomeMemory(window_size=40)
@@ -154,14 +155,19 @@ def run_contextual_failure_recovery_experiment(
                               if cooldown.allowed(action, context, episode))
             if len(available) < 2:
                 suppressed += 1
-            chosen, _ = model.choose(available, context)
-            outcome = _sample(adaptive_rng, rates[chosen])
-            adaptive_total += UTILITY[outcome]
-            action_counts[chosen] += 1
-            # The model and recovery memory are updated strictly after observing
-            # the selected action's actual outcome.
-            model.observe(chosen, context, outcome)
-            cooldown.record(chosen, context, outcome, episode)
+            if not available:
+                # Fail closed when every candidate is cooling down.
+                no_op_episodes += 1
+                adaptive_total += 0.0
+            else:
+                chosen, _ = model.choose(available, context)
+                outcome = _sample(adaptive_rng, rates[chosen])
+                adaptive_total += UTILITY[outcome]
+                action_counts[chosen] += 1
+                # The model and recovery memory are updated strictly after observing
+                # the selected action's actual outcome.
+                model.observe(chosen, context, outcome)
+                cooldown.record(chosen, context, outcome, episode)
 
             fixed_outcome = _sample(fixed_rng, rates["repair"])
             fixed_total += UTILITY[fixed_outcome]
@@ -182,6 +188,7 @@ def run_contextual_failure_recovery_experiment(
         "adaptive_minus_fixed": _paired_bootstrap(differences, seed=20409999),
         "adaptive_action_counts": action_counts,
         "action_suppressions_during_cooldown": suppressed,
+        "no_op_episodes_when_all_actions_cooling": no_op_episodes,
         "update_rule": "predict then observe; update only after selected action outcome",
         "claim_scope": ("Synthetic exact-context action outcome learning with bounded suppression after failure. "
                         "A changed context remains eligible. No causal diagnosis, durable memory, live execution "
