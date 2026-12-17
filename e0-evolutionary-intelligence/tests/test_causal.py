@@ -92,5 +92,6 @@ def test_study_report_keeps_simulated_claim_scope_explicit():
     {"treated_success_probability": float("nan")},
 ])
 def test_intervention_simulator_rejects_invalid_design(kwargs):
+    parameters = {"seed": 1, **kwargs}
     with pytest.raises(ValueError):
-        simulate_randomized_intervention_study(**kwargs)
+        simulate_randomized_intervention_study(**parameters)
