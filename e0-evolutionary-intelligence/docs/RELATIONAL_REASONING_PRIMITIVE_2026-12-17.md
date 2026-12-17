@@ -55,3 +55,8 @@ The dedicated relational-memory tests cover:
 This is not yet integrated into the live autonomous agent or its existing `ExperienceMemory` database. It does not learn relation semantics, discover composition rules, resolve contradictory claims, infer causality, or demonstrate open-world reasoning.
 
 Next evaluation should compare direct recall with two-hop inference on held-out graph structures and renamed entities, then test noise, competing paths, evidence quality and confidence calibration. Keep the inference rule explicit and versioned. Do not connect this to autonomous goal execution until the held-out tests demonstrate reliable behaviour.
+
+
+## Competing-path behaviour
+
+The store now has an explicit regression test for a branch point: when one asserted path reaches two different endpoints, both valid derived conclusions are retained. The implementation does not invent a ranking or collapse semantically ambiguous outcomes into one answer. A future selection layer would need additional evidence or a separately validated decision rule.
