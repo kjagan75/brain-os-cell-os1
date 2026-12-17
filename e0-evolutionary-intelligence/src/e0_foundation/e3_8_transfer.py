@@ -72,11 +72,15 @@ class ExactInstanceMemory:
     """Control: recall only an identical concrete action/state instance."""
     def __init__(self):
         self._memory = {}
+        self._conflicts = set()
     def fit(self, examples: Iterable[TransitionExample]) -> None:
         for item in examples:
             key, effects = _exact_key(item), tuple(sorted(item.effects))
+            if key in self._conflicts:
+                continue
             if key in self._memory and self._memory[key] != effects:
                 self._memory.pop(key, None)
+                self._conflicts.add(key)
             else:
                 self._memory[key] = effects
     def predict(self, query: TransitionExample) -> TransferPrediction:
@@ -90,8 +94,15 @@ class AbstractSchemaMemory:
             raise ValueError("minimum_support must be a positive integer")
         self.minimum_support = minimum_support
         self._votes = defaultdict(Counter)
+        self._seen_examples = {}
     def fit(self, examples: Iterable[TransitionExample]) -> None:
         for item in examples:
+            previous = self._seen_examples.get(item.example_id)
+            if previous is not None:
+                if previous != item:
+                    raise ValueError("example_id replay has changed content")
+                continue
+            self._seen_examples[item.example_id] = item
             self._votes[_schema_key(item)][_abstract_facts(item.effects, item.bindings)] += 1
     def predict(self, query: TransitionExample) -> TransferPrediction:
         key = _schema_key(query)
@@ -176,3 +187,25 @@ def run_compositional_transfer_experiment(*, seed_count: int = 120, training_ent
                         "No learned ontology, natural-language semantics, causal discovery or real-world competence claim."),
         "promotion_decision": "not promoted; bounded synthetic transfer experiment",
     }
+
+
+def test_schema_training_exact_replay_is_idempotent_and_changed_replay_rejected():
+    model = AbstractSchemaMemory(minimum_support=2)
+    first = example("same-id", "warm", "a", "cold", "hot")
+    model.fit([first])
+    model.fit([first])
+    assert model.predict(example("query", "warm", "new", "cold", "hot")).status == "abstain"
+    changed = example("same-id", "warm", "a", "cold", "frozen")
+    with pytest.raises(ValueError):
+        model.fit([changed])
+
+
+def test_exact_memory_keeps_a_conflict_abstained_after_later_examples():
+    memory = ExactInstanceMemory()
+    examples = [
+        example("one", "warm", "same", "cold", "hot"),
+        example("two", "warm", "same", "cold", "frozen"),
+        example("three", "warm", "same", "cold", "hot"),
+    ]
+    memory.fit(examples)
+    assert memory.predict(example("query", "warm", "same", "cold", "hot")).status == "abstain"
