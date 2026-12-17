@@ -159,20 +159,11 @@ def run_e4_validation() -> dict:
     retention_result = run_retention_experiment()
     retention_pass = retention_result["passed"]
 
-    # E4.4: contradictory effects and inadequate evidence must cause abstention.
-    sample = worlds[0].demonstrations
-    action = worlds[0].rules[0].action
-    rows = [x for x in sample if x.action == action]
-    insufficient_abstains = learn_rule(action, tuple(rows[:2]), min_support=4) is None
-    first = rows[0]
-    # Explicitly inject a transition that deletes a literal otherwise learned
-    # as an add effect for the same action.
-    add_literal = next(iter(worlds[0].rules[0].add_effects))
-    conflicting_before = first.before | {add_literal}
-    conflicting_after = conflicting_before - {add_literal}
-    flipped = Transition(action, conflicting_before, conflicting_after)
-    contradictory_abstains = learn_rule(action, tuple(rows + [flipped])) is None
-    e44_pass = insufficient_abstains and contradictory_abstains
+    # E4.4: noisy, spurious, contradictory and out-of-family evidence.
+    from .e4_4_adversarial import run_adversarial_experiment
+    adversarial_result = run_adversarial_experiment()
+    e44_pass = adversarial_result["passed"]
+
 
     return {
         "milestone": "E4.0-E4.5",
@@ -197,8 +188,7 @@ def run_e4_validation() -> dict:
             "passed": retention_pass,
         },
         "E4_4_adversarial_failure": {
-            "insufficient_evidence_abstention": insufficient_abstains,
-            "contradictory_evidence_abstention": contradictory_abstains,
+            **adversarial_result,
             "passed": e44_pass,
         },
         "E4_5_closure": {

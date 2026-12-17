@@ -82,6 +82,8 @@ def _identify(
     weight: float = 0.0,
     seed: int = 0,
     budget: int = 64,
+    initial_observations: tuple[tuple[frozenset[int], frozenset[int] | None], ...] = (),
+    corrupt_first: bool = False,
 ) -> tuple[RuleHypothesis | None, int, int]:
     hypotheses, partitions = _query_partitions(feature_count)
     partition_by_state = {state: groups for state, groups in partitions}
@@ -99,6 +101,14 @@ def _identify(
 
     candidate_mask = (1 << len(hypotheses)) - 1
     used: set[frozenset[int]] = set()
+    for observed_state, observed_outcome in initial_observations:
+        used.add(observed_state)
+        observed_mask = next(
+            (mask for outcome, mask in partition_by_state[observed_state]
+             if outcome == observed_outcome),
+            0,
+        )
+        candidate_mask &= observed_mask
     queries = 0
     while candidate_mask.bit_count() > 1 and queries < budget:
         if policy == "active":
@@ -125,11 +135,21 @@ def _identify(
 
         used.add(state)
         observed = _transition(target, state)
+        if corrupt_first and queries == 0:
+            decoy_outcome = next(
+                (_transition(hypothesis, state) for hypothesis in hypotheses
+                 if hypothesis != target and _transition(hypothesis, state) != observed),
+                observed,
+            )
+            observed = decoy_outcome
         matching_mask = next(
-            mask for outcome, mask in partition_by_state[state] if outcome == observed
+            (mask for outcome, mask in partition_by_state[state] if outcome == observed),
+            0,
         )
         candidate_mask &= matching_mask
         queries += 1
+        if candidate_mask == 0:
+            break
 
     remaining = candidate_mask.bit_count()
     if remaining == 1:

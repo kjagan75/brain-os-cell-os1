@@ -32,4 +32,6 @@ def test_retention_and_conflict_controls():
     assert result["E4_3_retention_transfer"]["retrieved_after_restart"] == 180
     assert result["E4_3_retention_transfer"]["overflow_write_rejections"] == 12
     assert result["E4_4_adversarial_failure"]["passed"]
+    assert result["E4_4_adversarial_failure"]["plausibly_corrupted_observations"]["abstention_rate"] == 1.0
+    assert result["E4_4_adversarial_failure"]["out_of_family_distribution_shift"]["abstention_rate"] == 1.0
     assert result["E4_5_closure"]["status"] == "candidate_for_independent_signoff"
