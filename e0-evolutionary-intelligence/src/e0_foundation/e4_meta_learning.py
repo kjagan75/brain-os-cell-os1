@@ -61,6 +61,19 @@ def _states(feature_count: int) -> tuple[frozenset[int], ...]:
                  for mask in range(1 << feature_count))
 
 
+@lru_cache(maxsize=4)
+def _query_partitions(feature_count: int):
+    hypotheses = hypothesis_space(feature_count)
+    partitions = []
+    for state in _states(feature_count):
+        groups: dict[frozenset[int] | None, int] = {}
+        for index, hypothesis in enumerate(hypotheses):
+            outcome = _transition(hypothesis, state)
+            groups[outcome] = groups.get(outcome, 0) | (1 << index)
+        partitions.append((state, tuple(groups.items())))
+    return hypotheses, tuple(partitions)
+
+
 def _identify(
     target: RuleHypothesis,
     feature_count: int,
@@ -70,31 +83,34 @@ def _identify(
     seed: int = 0,
     budget: int = 64,
 ) -> tuple[RuleHypothesis | None, int, int]:
-    candidates = hypothesis_space(feature_count)
-    states = list(_states(feature_count))
-    used: set[frozenset[int]] = set()
+    hypotheses, partitions = _query_partitions(feature_count)
+    partition_by_state = {state: groups for state, groups in partitions}
+    all_states = [state for state, _ in partitions]
     if policy == "random":
-        random.Random(seed).shuffle(states)
+        random.Random(seed).shuffle(all_states)
     elif policy == "fixed":
         full = frozenset(range(feature_count))
-        states = ([frozenset()] +
-                  [frozenset({i}) for i in range(feature_count)] +
-                  [full] +
-                  [full - {i} for i in range(feature_count)])
+        all_states = ([frozenset()] +
+                      [frozenset({i}) for i in range(feature_count)] +
+                      [full] +
+                      [full - {i} for i in range(feature_count)])
+    elif policy != "active":
+        raise ValueError(f"Unknown acquisition policy: {policy}")
+
+    candidate_mask = (1 << len(hypotheses)) - 1
+    used: set[frozenset[int]] = set()
     queries = 0
-    while len(candidates) > 1 and queries < budget:
+    while candidate_mask.bit_count() > 1 and queries < budget:
         if policy == "active":
             best_state = None
             best_score = float("inf")
-            candidate_count = len(candidates)
-            for state in states:
+            candidate_count = candidate_mask.bit_count()
+            for state in all_states:
                 if state in used:
                     continue
-                groups: dict[frozenset[int] | None, int] = {}
-                for hypothesis in candidates:
-                    outcome = _transition(hypothesis, state)
-                    groups[outcome] = groups.get(outcome, 0) + 1
-                sizes = tuple(groups.values())
+                sizes = tuple((group_mask & candidate_mask).bit_count()
+                              for _, group_mask in partition_by_state[state])
+                sizes = tuple(size for size in sizes if size)
                 expected_remaining = sum(size * size for size in sizes) / candidate_count
                 score = expected_remaining + weight * max(sizes)
                 if score < best_score:
@@ -103,16 +119,25 @@ def _identify(
                 break
             state = best_state
         else:
-            state = next((s for s in states if s not in used), None)
+            state = next((candidate for candidate in all_states if candidate not in used), None)
             if state is None:
                 break
+
         used.add(state)
         observed = _transition(target, state)
-        candidates = [h for h in candidates if _transition(h, state) == observed]
+        matching_mask = next(
+            mask for outcome, mask in partition_by_state[state] if outcome == observed
+        )
+        candidate_mask &= matching_mask
         queries += 1
-    answer = candidates[0] if len(candidates) == 1 else None
-    return answer, queries, len(candidates)
 
+    remaining = candidate_mask.bit_count()
+    if remaining == 1:
+        lowest_bit = candidate_mask & -candidate_mask
+        answer = hypotheses[lowest_bit.bit_length() - 1]
+    else:
+        answer = None
+    return answer, queries, remaining
 
 def _evaluate_task(rule: HiddenRule, features: tuple[str, ...], *, policy: str,
                    weight: float = 0.0, seed: int = 0) -> QueryResult:
