@@ -8,6 +8,7 @@ import random
 from pathlib import Path
 
 from .agent import EvolutionaryAgent, ToyKnowledgeEnvironment
+from .causal import intervention_study_report
 from dataclasses import asdict
 from .development import DevelopmentalLearner, DevelopmentalMemory, Observation, ObservationClassifier
 from .temporal import (
@@ -221,6 +222,9 @@ def run_demo(database: str | Path = "e0_memory.sqlite3", max_steps: int = 10) ->
             "training_only_evaluation": asdict(temporal_evaluation),
             "held_out_pattern_evaluation": asdict(pattern_evaluation),
         },
+        "controlled_cause_effect_learning": intervention_study_report(
+            seed=314159, pair_count=100
+        ),
         "status": agent.status(),
     }
 
