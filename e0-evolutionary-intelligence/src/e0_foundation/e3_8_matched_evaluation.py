@@ -103,11 +103,12 @@ def run_matched_e37_e38_evaluation(
             utility_values = {"success": 3.0, "partial": 1.0, "failure": -2.0}
             beta_history = {action: list(training[action]) for action in ACTIONS}
             categorical = ContextualOutcomeMemory(window_size=40)
+            training_context = ("family:source", f"regime:{regime}")
             context = (f"family:{'target' if regime == 'unseen_family' else 'source'}",
                        f"regime:{regime}")
             for action in ACTIONS:
                 for outcome in training[action]:
-                    categorical.observe(action, context, outcome)
+                    categorical.observe(action, training_context, outcome)
 
             totals = {key: 0.0 for key in per_seed}
             for episode, outcomes in enumerate(potential):
@@ -124,7 +125,7 @@ def run_matched_e37_e38_evaluation(
                         action_id=action, context=context[0], horizon="short",
                         predicted_success_probability=transformed_mean,
                         evidence_count=len(observed), expected_benefit=5.0,
-                        cost=2.0, risk=0.0, reversible=True, simulation_only=True,
+                        cost=0.0, risk=0.0, reversible=True, simulation_only=True,
                     ))
                 decision = plan_bounded_action(
                     candidates, budget=0.0, minimum_evidence=10, maximum_risk=0.0,
