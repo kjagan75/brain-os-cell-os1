@@ -82,6 +82,7 @@ def run_integrated_e3_8_policy_evaluation(*, seed_count: int = 120, episodes: in
                 probe_failures = (
                     env_rng.random() < (.72 if shock else .08),
                     env_rng.random() < (.78 if shock else .10),
+                    env_rng.random() < (.75 if shock else .07),
                 )
                 truths.append(truth)
                 sensor_reports.append(reports)
@@ -174,12 +175,26 @@ def run_integrated_e3_8_policy_evaluation(*, seed_count: int = 120, episodes: in
             adaptive - fixed
             for adaptive, fixed in zip(seed_scores["e3_8_adaptive"], seed_scores["fixed_repair"])
         ]
+        shock_aware_fixed_differences = [
+            shock_aware - fixed
+            for shock_aware, fixed in zip(seed_scores["e3_8_shock_aware"], seed_scores["fixed_repair"])
+        ]
+        shock_aware_adaptive_differences = [
+            shock_aware - adaptive
+            for shock_aware, adaptive in zip(seed_scores["e3_8_shock_aware"], seed_scores["e3_8_adaptive"])
+        ]
         all_results[regime] = {
             "independent_seeds": seed_count,
             "episodes_per_seed": episodes,
             "mean_utility": means,
             "adaptive_minus_fixed_repair": _bootstrap(
                 differences, seed=20709900 + regime_index
+            ),
+            "shock_aware_minus_fixed_repair": _bootstrap(
+                shock_aware_fixed_differences, seed=20719900 + regime_index
+            ),
+            "shock_aware_minus_adaptive": _bootstrap(
+                shock_aware_adaptive_differences, seed=20729900 + regime_index
             ),
             "action_counts": action_counts,
             "false_activations": false_activations,
@@ -200,7 +215,7 @@ def run_integrated_e3_8_policy_evaluation(*, seed_count: int = 120, episodes: in
         "components": [
             "Bayesian noisy-precondition belief gate",
             "contextual success/partial/failure outcome learning",
-            "Bayesian latent common-cause detector from paired diagnostic probes",
+            "Bayesian latent common-cause detector from three paired diagnostic probes",
             "state-independent action choice between repair and inspect",
             "exact-context failure cooldown and fail-closed no-op",
             "shared episode-level common-mode shock",
