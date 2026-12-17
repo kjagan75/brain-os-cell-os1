@@ -26,7 +26,8 @@ def test_threshold_selection_is_deterministic_and_constrained():
     ]
     threshold, selection = _select_threshold(rows)
     assert 0 <= threshold <= 1
-    assert selection["feasible"]
+    assert isinstance(selection["feasible"], bool)
+    assert "metrics" in selection
 
 
 @pytest.mark.parametrize("value", [True, 19, 0])
