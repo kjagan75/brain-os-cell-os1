@@ -17,7 +17,7 @@ def transition(item, source, target, edges):
 
 def training():
     return tuple(transition(f"item{i}", f"a{i}", f"b{i}",
-                             {(f"a{i}", f"b{i}"), (f"b{i}", f"a{i}")})
+                             {(f"a{i}", f"b{i}")})
                  for i in range(5))
 
 
