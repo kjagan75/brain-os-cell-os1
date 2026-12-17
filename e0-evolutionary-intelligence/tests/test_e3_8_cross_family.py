@@ -112,3 +112,33 @@ def test_multiple_anchors_inside_one_bridge_count_as_one_independent_vote():
     result = model.align_relation("temperature")
     assert result.status == "abstain"
     assert result.support == 1
+
+
+def test_operator_bridge_can_retry_after_ontology_evidence_arrives():
+    model = CrossFamilyAligner(minimum_support=2)
+    a = OperatorExample(
+        "source-example", "warm",
+        (facts("source", "fluid", "temperature", "cold"),),
+        (facts("source", "fluid", "temperature", "hot"),),
+    )
+    b = OperatorExample(
+        "target-example", "heat",
+        (facts("target", "liquid", "thermal_state", "cold"),),
+        (facts("target", "liquid", "thermal_state", "hot"),),
+    )
+    # First attempt is safely deferred because no ontology mapping exists.
+    model.fit_operator_bridge("operator-bridge", a, b)
+    assert model.align_operator("warm").status == "abstain"
+    # Add independent bridge evidence, then replay the identical operator bridge.
+    for i in range(2):
+        entity = f"anchor-{i}"
+        model.fit_ontology_bridge(
+            f"ontology-{i}",
+            [facts(entity, "fluid", "temperature", "cold")],
+            [facts(entity, "liquid", "thermal_state", "cold")],
+        )
+    model.fit_operator_bridge("operator-bridge", a, b)
+    assert model.align_operator("warm").target == "heat"
+    # An applied bridge remains idempotent on further replay.
+    model.fit_operator_bridge("operator-bridge", a, b)
+    assert model.align_operator("warm").support == 1
