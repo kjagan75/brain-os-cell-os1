@@ -386,6 +386,13 @@ def test_cli_demo_includes_multi_family_heldout_evidence(tmp_path):
     assert causal["design"] == "synthetic randomized matched pairs"
     assert causal["estimated_effect"]["paired_trials"] == 100
     assert "no passive causal discovery" in causal["claim_scope"]
+    world = result["world_model"]
+    assert world["new_episodes"] == 3
+    assert world["summary"]["version"] == 3
+    assert world["summary"]["observed_facts"] == 6
+    assert world["water_state_without_context"]["status"] == "ambiguous"
+    assert world["water_state_below_freezing"]["values"] == ("ice",)
+    assert "no causal or inferred facts" in world["claim_scope"]
 
 
 
