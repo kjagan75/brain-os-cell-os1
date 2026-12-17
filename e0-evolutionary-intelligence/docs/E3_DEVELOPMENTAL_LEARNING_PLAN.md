@@ -46,7 +46,7 @@ This is symbolic classification using supplied rules and co-occurrence counting 
 |---|---|---|
 | E3.2 | Temporal/ordered episode representation and event sequence patterns | Implemented; held-out sequence recognition tested with training-only fitting and explicit abstention on ties |
 | E3.3 | Repeated-pattern discovery from accumulated episodes | Implemented baseline; episode-level support and held-out false-discovery/recall metrics tested |
-| E3.4 | Candidate cause/effect learning | Interventions or controlled contrasts; correlation alone is insufficient |
+| E3.4 | Candidate cause/effect learning | Controlled randomized matched-pair estimator implemented; observational data rejected; broader causal validation remains open |
 | E3.5 | Versioned internal world model | Provenance, contradiction handling and update/revision tests |
 | E3.6 | Outcome prediction and prediction-error updates | Chronological held-out calibration and distribution-shift tests |
 | E3.7 | Bounded planning over learned model | Safe action limits, cost accounting and model-misspecification tests |
@@ -101,3 +101,16 @@ The model learns transition frequencies in a stipulated symbolic event vocabular
 
 **Evidence boundary**
 This discovers recurring symbolic sequences in a small predefined vocabulary. It does not infer meaning, causal mechanisms, or generalisable abstractions. The synthetic held-out set deliberately repeats the same motifs, so perfect metrics validate implementation and split separation, not open-world learning.
+
+
+## E3.4 — Controlled intervention effect estimation
+
+**Implemented in this increment**
+- Added typed intervention trials with explicit pair IDs, context, treatment assignment, outcome and assignment mode.
+- Added a paired average-risk-difference estimator with standard error and a 95% normal-approximation interval.
+- Requires at least two complete matched pairs, one treated and one control per pair, identical context within each pair, unique trial IDs and explicitly randomized assignment.
+- Observationally assigned records are rejected as causal evidence.
+- Added a reproducible synthetic randomized study and CLI report.
+
+**Interpretation boundary**
+This is a basic estimator for controlled randomized matched-pair data. It does not discover causal graphs, infer causes from passive correlations, handle arbitrary confounding, estimate heterogeneous effects, or establish that a synthetic treatment has real-world meaning. The confidence interval uses a normal approximation and needs further statistical validation for small samples and non-binary outcomes.
