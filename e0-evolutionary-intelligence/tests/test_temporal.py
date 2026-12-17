@@ -130,3 +130,64 @@ def test_sequence_model_rejects_empty_training_or_heldout_and_bad_categories():
     model = SequencePatternModel()
     with pytest.raises(ValueError):
         model.fit([("a", "")])
+
+
+def test_frequent_sequence_miner_counts_episode_support_not_repetitions():
+    from e0_foundation.temporal import FrequentSequenceMiner
+
+    miner = FrequentSequenceMiner(min_support=2, min_length=2, max_length=3)
+    miner.fit([
+        ("a", "b", "a", "b"),
+        ("a", "b", "c"),
+        ("x", "y"),
+    ])
+    pattern = next(item for item in miner.patterns if item.categories == ("a", "b"))
+    assert pattern.episode_support == 2
+    assert pattern.episode_count == 3
+    assert pattern.support_fraction == pytest.approx(2 / 3)
+
+
+def test_frequent_pattern_evaluation_uses_training_only_and_scores_heldout():
+    from e0_foundation.temporal import evaluate_frequent_patterns
+
+    training = [
+        ("cold", "ice", "melt"),
+        ("cold", "ice", "melt"),
+        ("hot", "vapour", "condense"),
+        ("hot", "vapour", "condense"),
+    ]
+    held_out = [
+        ("cold", "ice", "melt"),
+        ("cold", "ice", "melt"),
+        ("hot", "vapour", "condense"),
+        ("hot", "vapour", "condense"),
+    ]
+    result = evaluate_frequent_patterns(training, held_out)
+    assert result.true_positive_patterns == result.held_out_frequent_pattern_count
+    assert result.false_positive_patterns == 0
+    assert result.missed_patterns == 0
+    assert result.precision == 1.0
+    assert result.recall == 1.0
+    assert result.f1 == 1.0
+
+
+def test_changing_heldout_patterns_does_not_change_discovered_training_patterns():
+    from e0_foundation.temporal import evaluate_frequent_patterns
+
+    training = [("a", "b", "c"), ("a", "b", "c"), ("x", "y", "z")]
+    first = evaluate_frequent_patterns(training, [("a", "b", "c"), ("a", "b", "c")])
+    changed = evaluate_frequent_patterns(training, [("q", "r", "s"), ("q", "r", "s")])
+    assert first.discovered_patterns == changed.discovered_patterns
+
+
+def test_frequent_pattern_miner_rejects_invalid_configuration():
+    from e0_foundation.temporal import FrequentSequenceMiner
+
+    with pytest.raises(ValueError):
+        FrequentSequenceMiner(min_support=0)
+    with pytest.raises(ValueError):
+        FrequentSequenceMiner(min_length=1)
+    with pytest.raises(ValueError):
+        FrequentSequenceMiner(min_length=4, max_length=3)
+    with pytest.raises(ValueError):
+        FrequentSequenceMiner(min_support=True)
