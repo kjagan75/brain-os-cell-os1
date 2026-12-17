@@ -124,9 +124,11 @@ class CrossFamilyAligner:
         return self._resolve(self._relation_votes, source_relation)
 
     @staticmethod
-    def _operator_signature(example: OperatorExample, relation_map: dict[str, str]):
+    def _operator_signature(example: OperatorExample, relation_map: dict[str, str],
+                            type_map: dict[str, str]):
         def facts(items):
-            return tuple(sorted((f.entity_type, relation_map.get(f.relation, f.relation), f.value)
+            return tuple(sorted((type_map.get(f.entity_type, f.entity_type),
+                                 relation_map.get(f.relation, f.relation), f.value)
                                 for f in items))
         return facts(example.preconditions), facts(example.effects)
 
@@ -142,13 +144,19 @@ class CrossFamilyAligner:
         self._seen_operators[bridge_id] = payload
         # Build only currently unique ontology mappings. Unresolved predicates
         # cannot silently participate in operator equivalence.
-        relation_map = {}
+        relation_map, type_map = {}, {}
         for source in {f.relation for f in family_a.preconditions + family_a.effects}:
             result = self.align_relation(source)
-            if result.status == "aligned":
-                relation_map[source] = result.target
-        sig_a = self._operator_signature(family_a, relation_map)
-        sig_b = self._operator_signature(family_b, {})
+            if result.status != "aligned":
+                return
+            relation_map[source] = result.target
+        for source in {f.entity_type for f in family_a.preconditions + family_a.effects}:
+            result = self.align_type(source)
+            if result.status != "aligned":
+                return
+            type_map[source] = result.target
+        sig_a = self._operator_signature(family_a, relation_map, type_map)
+        sig_b = self._operator_signature(family_b, {}, {})
         if sig_a == sig_b:
             self._operator_votes[family_a.action][family_b.action] += 1
 
