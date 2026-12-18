@@ -50,10 +50,12 @@ export function discoverAbstractions(observations, {
     if (!unique.has(key)) unique.set(key, { id: entity.id, trackToken: entity.trackToken, identityRef: key, values: new Map() });
     const item = unique.get(key);
     for (const [factKey, fact] of Object.entries(entity.facts ?? {})) {
-      if (fact?.status !== "present") continue;
+      if (fact?.status !== "present" && fact?.status !== "absent") continue;
       const values = item.values.get(factKey) ?? new Map();
-      const valueKey = stable(fact.value);
-      values.set(valueKey, fact.value);
+      const valueKey = fact.status === "absent" ? "absent" : `present:${stable(fact.value)}`;
+      values.set(valueKey, fact.status === "absent"
+        ? { status: "absent" }
+        : { status: "present", value: fact.value });
       item.values.set(factKey, values);
     }
     }
@@ -64,7 +66,7 @@ export function discoverAbstractions(observations, {
     identityRef: item.identityRef,
     facts: Object.fromEntries([...item.values.entries()]
       .filter(([, values]) => values.size === 1)
-      .map(([key, values]) => [key, { status: "present", value: [...values.values()][0] }]))
+      .map(([key, values]) => [key, [...values.values()][0]]))
   }));
   const items = entities.map(entity => [entity.trackToken ?? entity.id, entity])
     .sort(([a], [b]) => a.localeCompare(b));
