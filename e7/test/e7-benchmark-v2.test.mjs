@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  discoverAbstractions, compareActiveExploration, runAdversarialScenarios,
+  discoverAbstractions, classifyAbstraction, compareActiveExploration, runAdversarialScenarios,
   runE79ToE712Benchmark
 } from "../src/e7-benchmark-v2.mjs";
 
@@ -24,6 +24,11 @@ test("abstraction discovery uses only observed properties and keeps distinct fam
   assert.equal(result.length, 2);
   assert.equal(result.reduce((sum, item) => sum + item.support, 0), 3);
   assert.ok(result.every(item => !Object.hasOwn(item, "familyLabel")));
+  const transfer = classifyAbstraction({ id: "new", facts: {
+    modality: { status: "present", value: "electrical" },
+    interface: { status: "present", value: "analog" }
+  }}, result, { minimumSimilarity: 0.6 });
+  assert.equal(transfer.abstained, false);
 });
 
 test("abstraction discovery rejects underspecified one-cue merges", () => {
@@ -45,6 +50,9 @@ test("adversarial suite protects replay, ordering and learner/evaluator boundary
   assert.equal(result.controls.duplicateReplayIdempotent, true);
   assert.equal(result.controls.alteredReplayRejected, true);
   assert.equal(result.controls.outOfOrderTemporalFramesRejected, true);
+  assert.equal(result.controls.shuffledEvidenceOrderInvariant, true);
+  assert.equal(result.controls.explicitAbsenceDistinctFromUnknown, true);
+  assert.equal(result.contradiction.state, "contested");
   assert.ok(result.scenarios.every(item => item.learnerInputContainsLatentId === false));
 });
 
