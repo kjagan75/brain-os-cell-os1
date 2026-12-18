@@ -73,6 +73,21 @@ test("visible relations are remapped to frame-local observation IDs only", () =>
 });
 
 
+
+test("partial-observation masks vary across frames while tracked entities retain sensor tokens", () => {
+  const latent = {
+    entities: [
+      { id: "x", facts: { a: 1, b: 2, c: 3 } },
+      { id: "y", facts: { a: 1, b: 2, c: 3 } }
+    ],
+    relations: []
+  };
+  const first = observeWorld(latent, { seed: 1, episodeId: "mask-vary", tick: 0, mechanism: "mcar", hideRate: 0.5, tracking: true });
+  const second = observeWorld(latent, { seed: 1, episodeId: "mask-vary", tick: 1, mechanism: "mcar", hideRate: 0.5, tracking: true });
+  assert.notDeepEqual(first.entities.map(entity => Object.keys(entity.facts).sort()), second.entities.map(entity => Object.keys(entity.facts).sort()));
+  assert.deepEqual(first.entities.map(entity => entity.trackToken).sort(), second.entities.map(entity => entity.trackToken).sort());
+});
+
 test("sensor labels are frame-scoped and do not preserve latent entity ordering", () => {
   const first = observeWorld(world(), { seed: 41, tick: 0, mechanism: "mcar", hideRate: 0 });
   const second = observeWorld(world(), { seed: 41, tick: 1, mechanism: "mcar", hideRate: 0 });
