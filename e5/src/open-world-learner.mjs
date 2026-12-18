@@ -95,6 +95,16 @@ export class OpenWorldLearner {
       const signature = featureSignature(entity);
       const profile = relationProfile(entity.id, snapshot.relations);
       const structuralTokens = [...signature.map(key => `feature:${key}`), `feature-count:${signature.length}`, ...profile.map(key => `role:${key}`)];
+      // Only compare cues already represented by a learned family. Newly appearing
+      // tokens are recorded as novelty but cannot erase evidence from known cues.
+      const matchingFeatureKeys = signature.filter(key => [...this.#families.values()].some(family =>
+        family.prototypeVariants.some(variant => variant.includes(`feature:${key}`))
+      ));
+      const matchingTokens = [
+        ...matchingFeatureKeys.map(key => `feature:${key}`),
+        `feature-count:${matchingFeatureKeys.length}`,
+        ...profile.map(key => `role:${key}`)
+      ];
       for (const key of signature) {
         if (!this.#knownFeatureTokens.has(key)) {
           this.#knownFeatureTokens.add(key);
@@ -103,7 +113,7 @@ export class OpenWorldLearner {
       }
       let best = null, bestScore = -1, secondBestScore = -1;
       for (const family of this.#families.values()) {
-        const score = Math.max(...family.prototypeVariants.map(variant => similarity(structuralTokens, variant)));
+        const score = Math.max(...family.prototypeVariants.map(variant => similarity(matchingTokens, variant)));
         if (score > bestScore || (score === bestScore && family.id < (best?.id ?? "\uffff"))) {
           secondBestScore = bestScore;
           best = family; bestScore = score;
@@ -116,7 +126,7 @@ export class OpenWorldLearner {
       const similarityMargin = best ? bestScore - secondBestScore : null;
       // One opaque feature token cannot identify a family: the same token may
       // legitimately occur in several latent families, even before that overlap is observed.
-      const insufficientFeatureEvidence = signature.length < 2;
+      const insufficientFeatureEvidence = matchingFeatureKeys.length < 2;
       const matchedExisting = Boolean(best) && !insufficientFeatureEvidence && bestScore >= this.#similarityThreshold &&
         similarityMargin >= this.#minimumSimilarityMargin;
       if (!matchedExisting) {
