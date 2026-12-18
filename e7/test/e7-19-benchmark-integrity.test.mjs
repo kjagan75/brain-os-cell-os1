@@ -11,6 +11,7 @@ test("E7.19 removes family-coded markers and uses reusable compositional attribu
   assert.equal(result.split.validationEntities, 96);
   assert.equal(result.split.testEntities, 96);
   assert.equal(result.split.disjointWorlds, true);
+  assert.equal(result.split.disjointEntities, true);
   assert.deepEqual(result.learnerInputContract, {
     evaluatorLabelsExcluded: true,
     worldSeedsAndSplitLabelsExcluded: true,
@@ -36,6 +37,7 @@ test("E7.19 transfers known compositions and abstains on an unseen composition",
   assert.equal(result.gates.novelCompositionAbstained, true);
   assert.equal(result.gates.uninformativeEvidenceAbstained, true);
   assert.equal(result.gates.noFalseMergeOnKnownConcepts, true);
+  assert.equal(result.gates.inputOrderInvariant, true);
   assert.equal(result.perWorld.length, 4);
   assert.ok(result.perWorld.every(world =>
     world.novelCompositionEntities === 6 && world.novelCompositionAbstained === 6));
