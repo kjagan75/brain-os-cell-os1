@@ -154,7 +154,7 @@ export async function runIntegratedValidation({ filePath } = {}) {
     "E004.1", "E004.1P", "E004.1G", "E004.2A", "E004.2B"
   ];
   const stageMap = new Map(manifest.stages.map(stage => [stage.stage, stage]));
-  const acceptedEvidenceStatuses = new Set(["passed", "ci-passed-review-pending"]);
+  const acceptedEvidenceStatuses = new Set(["passed"]);
   const missingEvidence = expectedStages.filter(stage => !stageMap.has(stage) || !acceptedEvidenceStatuses.has(stageMap.get(stage).status));
   if (missingEvidence.length) throw new Error("missing prerequisite evidence: " + missingEvidence.join(", "));
 
@@ -162,10 +162,8 @@ export async function runIntegratedValidation({ filePath } = {}) {
     experiment: "CIV-001",
     scope: "E001-E004 cognitive foundation",
     prerequisiteEvidenceEntries: expectedStages.length,
-    prerequisiteGateStatus: "review-pending",
-    readinessBlockers: [
-      "E004.2B classification is CI-green but PR #6 review and merge remain pending."
-    ],
+    prerequisiteGateStatus: "passed",
+    readinessBlockers: [],
     persistedRevision,
     knowledgeRecords: restored.recordCount,
     semanticRelations: restored.relationCount,
@@ -180,7 +178,6 @@ export async function runIntegratedValidation({ filePath } = {}) {
       "E001-E003 are independently completed synthetic experiments; this test consumes their recorded evidence references and does not rerun or combine their learning algorithms.",
       "E004.1G graph adapter validation remains a separately executed prerequisite; CIV-001 exercises typed semantic relations in the classification registry, not a live Neo4j or SQLite graph backend.",
       "The scenario is a bounded integration test, not autonomous natural-language understanding, general reasoning or AGI.",
-      "E004.2B remains review-pending until PR #6 is reviewed and merged."
     ]
   };
 }
