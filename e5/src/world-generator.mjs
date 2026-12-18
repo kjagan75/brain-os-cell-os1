@@ -17,7 +17,7 @@ export function generateWorld({ seed = 1, observation = 0, entitiesPerFamily = 2
     throw new TypeError("seed/observation must be integers and entitiesPerFamily must be a positive integer");
   }
   if (omitFeatureRate < 0 || omitFeatureRate >= 1) throw new RangeError("omitFeatureRate must be in [0, 1)");
-  const entities = [], latentById = {};
+  const entities = [], latentById = {}, groups = definitions.map(() => []);
   for (let familyIndex = 0; familyIndex < definitions.length; familyIndex += 1) {
     const definition = definitions[familyIndex];
     for (let index = 0; index < entitiesPerFamily; index += 1) {
@@ -25,25 +25,30 @@ export function generateWorld({ seed = 1, observation = 0, entitiesPerFamily = 2
       const features = {};
       definition.keys.forEach((key, featureIndex) => {
         const keep = hash(seed + observation + vocabularyEpoch, familyIndex * 100 + index * 10 + featureIndex) / 0xffffffff >= omitFeatureRate;
-        if (keep) features[key] = (hash(seed, observation * 1000 + familyIndex * 100 + index * 10 + featureIndex) % 5);
+        if (keep) features[key] = hash(seed, observation * 1000 + familyIndex * 100 + index * 10 + featureIndex) % 5;
       });
-      // One shared structural marker per latent family; values vary and carry no class label.
       if (Object.keys(features).length === 0) features[definition.keys[0]] = 0;
-      entities.push({ id, features });
+      const entity = { id, features };
+      entities.push(entity);
+      groups[familyIndex].push(entity);
       latentById[id] = definition.latent;
     }
   }
-  const first = entities.filter(entity => latentById[entity.id] === "latent-A");
-  const second = entities.filter(entity => latentById[entity.id] === "latent-B");
-  const third = entities.filter(entity => latentById[entity.id] === "latent-C");
   const relationA = `opaque-rel-${(seed + observation) % 7}-x`;
   const relationB = `opaque-rel-${(seed * 3 + observation) % 11}-y`;
-  const relations = [
-    { source: first[0].id, target: second[0].id, type: relationA },
-    { source: second[0].id, target: third[0].id, type: relationB }
-  ];
+  const relations = [];
+  for (let index = 0; index < entitiesPerFamily; index += 1) {
+    relations.push({ source: groups[0][index].id, target: groups[1][index].id, type: relationA });
+    relations.push({ source: groups[1][index].id, target: groups[2][index].id, type: relationB });
+  }
   return {
     snapshot: { observationId: `seed-${seed}-observation-${observation}`, entities, relations },
-    evaluatorTruth: { latentById, relationKinds: { [JSON.stringify([first[0].id, second[0].id])]: "latent-A-to-B", [JSON.stringify([second[0].id, third[0].id])]: "latent-B-to-C" } }
+    evaluatorTruth: {
+      latentById,
+      relationKinds: relations.map(relation => ({
+        source: relation.source, target: relation.target,
+        kind: `${latentById[relation.source]}-to-${latentById[relation.target]}`
+      }))
+    }
   };
 }
