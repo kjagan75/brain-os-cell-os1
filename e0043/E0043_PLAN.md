@@ -12,7 +12,7 @@ Provide durable, integrity-checkable evidence objects and explicit links from ev
 - Foreign keys prevent dangling links. WAL and synchronous FULL match the existing local persistence durability settings.
 
 ## Validation
-Dedicated tests cover hashing, successful and failed verification, persistence across close/reopen, knowledge/relation attachment, invalid source/timestamp, 1 MiB payload limit, dangling targets, database-enforced immutability and missing prerequisite schema.
+Dedicated tests cover hashing, successful and failed verification, persistence across close/reopen, knowledge/relation attachment, legacy-reference adoption and strict preflight, idempotency, invalid source/timestamp, 1 MiB payload limit, duplicate IDs/links, dangling targets, defensive copies, database-enforced immutability and missing prerequisite schema.
 
 Run `npm --prefix e0041p test` or root `npm run test:e0041p`.
 
@@ -20,7 +20,7 @@ Run `npm --prefix e0041p test` or root `npm run test:e0041p`.
 - This is an append-only evidence registry, not a source-authenticity oracle. A digest proves byte consistency against the stored digest, not that the source claim is true or trustworthy.
 - The initial payload contract is UTF-8 text up to 1 MiB. Binary/large artifacts remain external; the ledger stores their reference and metadata, not their bytes.
 - Source references are identifiers/locators; this stage does not fetch URLs, authenticate publishers, validate signatures or independently retrieve GitHub artifacts.
-- Existing E004.2 knowledge evidenceRefs remain legacy string references until a separately tested migration/adoption step maps them to registered evidence IDs.
+- Added a safe adoption adapter for legacy E004.2 evidenceRefs. It links only references resolving to registered evidence, reports unresolved references, supports strict preflight without partial writes, and is idempotent. The CIV-001 seeded refs remain unresolved until actual source payloads are registered.
 - The ledger records evidence and links but does not itself promote knowledge to validated status or decide whether evidence supports a claim.
 - Multi-process contention, backup/restore and tamper-evident audit chaining beyond per-object SHA-256 require further validation.
 
