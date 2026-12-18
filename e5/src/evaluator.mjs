@@ -53,17 +53,18 @@ function relationMetrics(patterns, assignments, truth) {
   return { precision, recall, f1: precision + recall ? 2 * precision * recall / (precision + recall) : 0, predictedPatterns: predicted.size, expectedPatterns: expected.size, truePositivePatterns: correct };
 }
 
-export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObservations = 2, entitiesPerFamily = 3 } = {}) {
+export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObservations = 2, entitiesPerFamily = 3, heldOutVocabularyEpoch = 0 } = {}) {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
   const heldSnapshots = [], heldTruth = { latentById: {}, relationKinds: [] };
   for (let observation = 0; observation < trainObservations; observation += 1) {
     const world = generateWorld({ seed, observation, entitiesPerFamily });
     learner.observe(world.snapshot);
   }
+  const familyCountAfterTraining = learner.summary().families.length;
   let finalResult;
   const assignments = {};
   for (let offset = 0; offset < heldOutObservations; offset += 1) {
-    const world = generateWorld({ seed, observation: trainObservations + offset, entitiesPerFamily });
+    const world = generateWorld({ seed, observation: trainObservations + offset, entitiesPerFamily, vocabularyEpoch: heldOutVocabularyEpoch });
     heldSnapshots.push(world.snapshot);
     Object.assign(heldTruth.latentById, world.evaluatorTruth.latentById);
     heldTruth.relationKinds.push(...world.evaluatorTruth.relationKinds);
@@ -75,9 +76,31 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
   const identityMetrics = pairCounts(identityAssignments(heldSnapshots), heldTruth.latentById);
   const relation = relationMetrics(finalResult?.relationPatterns ?? [], assignments, heldTruth);
   return {
-    protocol: { seed, trainObservations, heldOutObservations, entitiesPerFamily, learnerReceivedLatentTruth: false, disjointEntityIdentities: true },
+    protocol: { seed, trainObservations, heldOutObservations, entitiesPerFamily, heldOutVocabularyEpoch, learnerReceivedLatentTruth: false, disjointEntityIdentities: true },
     metrics: { learner: learnerMetrics, exactSignatureBaseline: exactMetrics, identityMemorisationBaseline: identityMetrics, learnerRelationPatterns: relation },
+    familyCountAfterTraining,
+    familyCountAfterHeldOut: learner.summary().families.length,
+    newFamiliesDuringHeldOut: learner.summary().families.length - familyCountAfterTraining,
     learnerSummary: learner.summary(),
     heldOutEntityCount: Object.keys(heldTruth.latentById).length
+  };
+}
+
+export function evaluateSeedSuite({ seeds = [11, 23, 41, 59, 73] } = {}) {
+  if (!Array.isArray(seeds) || seeds.length === 0 || seeds.some(seed => !Number.isInteger(seed))) {
+    throw new TypeError("seeds must be a non-empty array of integers");
+  }
+  const runs = seeds.map(seed => evaluateHeldOut({ seed }));
+  const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+  return {
+    seeds: [...seeds],
+    runCount: runs.length,
+    aggregate: {
+      learnerFamilyF1: mean(runs.map(run => run.metrics.learner.f1)),
+      exactSignatureBaselineF1: mean(runs.map(run => run.metrics.exactSignatureBaseline.f1)),
+      identityBaselineF1: mean(runs.map(run => run.metrics.identityMemorisationBaseline.f1)),
+      learnerRelationF1: mean(runs.map(run => run.metrics.learnerRelationPatterns.f1))
+    },
+    runs
   };
 }
