@@ -110,10 +110,8 @@ Additional E6.6 controls:
 - Mean graph-role-only baseline F1 by shift: SHIFT-01 0.400; SHIFT-02 0.378; SHIFT-03 0.400; SHIFT-04 0.078.
 - Mean feature-key-plus-graph-role baseline F1 by shift: SHIFT-01 0.224; SHIFT-02 0.398; SHIFT-03 0.100; SHIFT-04 0.050.
 - Mean key/value-signature and shuffled-feature-control F1: 0.000 for each tested shift family.
-- Mean graph-role-only baseline F1 by shift: SHIFT-01 0.400; SHIFT-02 0.378; SHIFT-03 0.400; SHIFT-04 0.078.
-- Mean feature-key-plus-graph-role baseline F1 by shift: SHIFT-01 0.224; SHIFT-02 0.398; SHIFT-03 0.100; SHIFT-04 0.050.
 - The learner's mean F1 exceeds both graph-role-only and combined feature-key-plus-graph-role baselines on all four frozen shifts.
-- SHIFT-03 exact vocabulary accounting: 40 of 40 novel feature tokens were recorded across eight seeds. This is dictionary-membership accounting, not an independent novelty classifier. Semantic novelty false-positive rate is **not estimable** and is reported as null; semantic novelty (including synonymy and renamed concepts) was not evaluated.
+- SHIFT-03 exact vocabulary accounting: 40 of 40 novel feature tokens were recorded across eight seeds. This is dictionary-membership accounting, not an independent novelty classifier. Semantic novelty false-positive rate is **not estimable**; semantic novelty (including synonymy and renamed concepts) was not evaluated.
 
 
 ## Final exact-head validation
