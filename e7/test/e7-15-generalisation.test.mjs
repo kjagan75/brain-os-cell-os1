@@ -139,3 +139,18 @@ test("attribute induction rejects malformed facts and keeps explicit unknown out
     ...frame, entities: [{ id: "e", trackToken: "e", facts: { hidden: { status: "unknown", value: "leaked" } } }]
   }]), /unknown attribute facts cannot carry a value/);
 });
+
+
+test("relation induction resolves frame-local observation IDs as well as opaque tracking tokens", () => {
+  const frame = {
+    episodeId: "frame-local-relations", observationId: "frame-1",
+    entities: [
+      { id: "local-a", trackToken: "track-a", facts: {} },
+      { id: "local-b", trackToken: "track-b", facts: {} }
+    ],
+    relations: [{ source: "local-a", target: "local-b", type: "connected", status: "present" }]
+  };
+  const graph = discoverRelationPatterns([frame]);
+  assert.equal(graph.edges.length, 1);
+  assert.equal(graph.edges[0].state, "present");
+});
