@@ -33,7 +33,7 @@ function score(correct, total) {
 }
 
 function evaluateSeed(seed) {
-  const episodeId = `heldout-${seed}`;
+  const episodeId = `opaque-episode-${SEEDS.indexOf(seed) + 1}`;
   const world = makeWorld(seed);
   const memory = new TemporalBeliefMemory({ staleAfterTicks: 3 });
   const latest = new Map();
@@ -50,7 +50,10 @@ function evaluateSeed(seed) {
       seed, episodeId, tick, mechanism: "mcar", hideRate: 0.45,
       delayedFacts: { generation: 4 }, tracking: true, visibleEntityIds
     });
-    const result = memory.observe(frame, { episodeId, tick });
+    if (frame.observationId.includes(String(seed))) {
+      throw new Error("learner-visible observation provenance leaked the evaluator seed");
+    }
+    memory.observe(frame, { episodeId, tick });
     if (tick === 0) {
       const replay = memory.observe(frame, { episodeId, tick });
       duplicateReplayProtected = replay.duplicateFrame === true;
