@@ -69,9 +69,11 @@ export class OpenWorldLearner {
 
   observe(snapshot) {
     validateSnapshot(snapshot);
+    if (typeof snapshot.observationId !== "string" || snapshot.observationId.trim().length === 0) {
+      throw new TypeError("snapshot.observationId is required; independent evidence needs caller-supplied provenance");
+    }
     this.#observations += 1;
-    const observationId = typeof snapshot.observationId === "string" && snapshot.observationId.length
-      ? snapshot.observationId : `observation-${this.#observations}`;
+    const observationId = snapshot.observationId;
     const entityIds = new Set(snapshot.entities.map(entity => entity.id));
     const localFamilies = new Map();
 
