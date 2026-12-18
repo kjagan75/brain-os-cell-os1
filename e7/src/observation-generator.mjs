@@ -94,7 +94,7 @@ export function observeWorld(world, {
   if (mechanism === "mar" && (typeof contextKey !== "string" || !contextKey)) throw new TypeError("MAR requires contextKey");
   if (mechanism === "mnar" && (typeof mnarKey !== "string" || !mnarKey)) throw new TypeError("MNAR requires mnarKey");
 
-  const random = randomFor(seed);
+  const random = randomFor((seed ^ Math.imul(tick + 1, 0x85ebca6b)) >>> 0);
   const forcedVisible = visibleEntityIds ? new Set(visibleEntityIds) : null;
   const sensorRandom = randomFor((seed ^ Math.imul(tick + 1, 0x9e3779b9)) >>> 0);
   const issuedLabels = new Set();
