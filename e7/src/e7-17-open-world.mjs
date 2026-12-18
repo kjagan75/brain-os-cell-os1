@@ -6,12 +6,30 @@ function collectProfiles(frames) {
     throw new TypeError("frames must contain entity observations");
   }
   const profiles = new Map();
+  const observationReplays = new Map();
   for (const [frameIndex, frame] of frames.entries()) {
     const episodeId = frame.episodeId ?? "single-episode";
     if (typeof episodeId !== "string" || !episodeId.trim()) throw new TypeError("episodeId must be non-empty");
     if (typeof frame.observationId !== "string" || !frame.observationId.trim()) {
       throw new TypeError("each frame requires an observationId");
     }
+    const replayKey = `${episodeId}::${frame.observationId}`;
+    const replayContent = JSON.stringify(frame.entities.map(entity => ({
+      id: entity?.id ?? null,
+      trackToken: entity?.trackToken ?? null,
+      facts: entity?.facts && typeof entity.facts === "object" && !Array.isArray(entity.facts)
+        ? Object.fromEntries(Object.entries(entity.facts).sort(([a], [b]) => a.localeCompare(b))
+          .map(([key, fact]) => [key, fact && typeof fact === "object" && !Array.isArray(fact)
+            ? Object.fromEntries(Object.entries(fact).sort(([a], [b]) => a.localeCompare(b))) : fact]))
+        : null
+    })).sort((a, b) => String(a.id).localeCompare(String(b.id))));
+    if (observationReplays.has(replayKey)) {
+      if (observationReplays.get(replayKey) !== replayContent) {
+        throw new TypeError("altered observation replay rejected");
+      }
+      continue;
+    }
+    observationReplays.set(replayKey, replayContent);
     const ids = new Set(), tokens = new Set();
     for (const entity of frame.entities) {
       if (!entity || typeof entity.id !== "string" || !entity.id.trim() ||
