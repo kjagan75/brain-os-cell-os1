@@ -80,3 +80,19 @@ test("complete feature-token replacement causes conservative new-family discover
   assert.equal(result.diagnostics.abstentionCalibration.assignedEntities, 0);
   assert.equal(result.diagnostics.abstentionCalibration.brierScore, null);
 });
+
+test("opaque feature-family associations are permuted between worlds, not encoded by token suffixes", () => {
+  const a = generateWorld({ seed: 11, featurePermutationSeed: 11 });
+  const b = generateWorld({ seed: 23, featurePermutationSeed: 23 });
+  const familyTokens = world => {
+    const result = new Map();
+    for (const entity of world.snapshot.entities) {
+      const latent = world.evaluatorTruth.latentById[entity.id];
+      const tokens = [...Object.keys(entity.features)].sort().join("|");
+      result.set(latent, tokens);
+    }
+    return result;
+  };
+  const left = familyTokens(a), right = familyTokens(b);
+  for (const family of ["latent-A", "latent-B", "latent-C"]) assert.notEqual(left.get(family), right.get(family));
+});
