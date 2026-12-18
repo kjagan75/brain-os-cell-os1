@@ -53,7 +53,7 @@ function relationMetrics(patterns, assignments, truth) {
   return { precision, recall, f1: precision + recall ? 2 * precision * recall / (precision + recall) : 0, predictedPatterns: predicted.size, expectedPatterns: expected.size, truePositivePatterns: correct };
 }
 
-export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObservations = 2, entitiesPerFamily = 3, heldOutVocabularyEpoch = 0 } = {}) {
+export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObservations = 2, entitiesPerFamily = 3, heldOutVocabularyEpoch = 0, heldOutSeed = seed + 100003 } = {}) {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
   const heldSnapshots = [], heldTruth = { latentById: {}, relationKinds: [] };
   for (let observation = 0; observation < trainObservations; observation += 1) {
@@ -64,7 +64,7 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
   let finalResult;
   const assignments = {};
   for (let offset = 0; offset < heldOutObservations; offset += 1) {
-    const world = generateWorld({ seed, observation: trainObservations + offset, entitiesPerFamily, vocabularyEpoch: heldOutVocabularyEpoch });
+    const world = generateWorld({ seed: heldOutSeed, observation: offset, entitiesPerFamily, vocabularyEpoch: heldOutVocabularyEpoch });
     heldSnapshots.push(world.snapshot);
     Object.assign(heldTruth.latentById, world.evaluatorTruth.latentById);
     heldTruth.relationKinds.push(...world.evaluatorTruth.relationKinds);
@@ -76,7 +76,7 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
   const identityMetrics = pairCounts(identityAssignments(heldSnapshots), heldTruth.latentById);
   const relation = relationMetrics(finalResult?.relationPatterns ?? [], assignments, heldTruth);
   return {
-    protocol: { seed, trainObservations, heldOutObservations, entitiesPerFamily, heldOutVocabularyEpoch, learnerReceivedLatentTruth: false, disjointEntityIdentities: true },
+    protocol: { seed, heldOutSeed, trainObservations, heldOutObservations, entitiesPerFamily, heldOutVocabularyEpoch, learnerReceivedLatentTruth: false, disjointEntityIdentities: true, disjointWorldSeeds: seed !== heldOutSeed },
     metrics: { learner: learnerMetrics, exactSignatureBaseline: exactMetrics, identityMemorisationBaseline: identityMetrics, learnerRelationPatterns: relation },
     familyCountAfterTraining,
     familyCountAfterHeldOut: learner.summary().families.length,
