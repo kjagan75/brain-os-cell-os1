@@ -172,6 +172,37 @@ test("feature regularity and value support expose independent observations separ
   assert.equal(regularity.observedValues[0].independentObservationSupport, 1);
 });
 
+test("novel feature tokens do not change another entity's matching cues within the same observation", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  learner.observe(snapshot("one"));
+  const changedVocabulary = snapshot("two", "opaque-feature-91", "opaque-relation-72");
+  for (const entity of changedVocabulary.entities) entity.features["f-x"] = "known-cue";
+  const result = learner.observe(changedVocabulary);
+  assert.equal(result.relationPatterns.length, 1);
+  assert.equal(result.relationPatterns[0].support, 2);
+  assert.equal(result.relationPatterns[0].mature, true);
+});
+
+test("novel feature cues are promoted only after distinct-observation support", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  const base = { entities: [{ id: "base", features: { "known-a": 1, "known-b": 2 } }], relations: [] };
+  learner.observe({ ...base, observationId: "base-frame" });
+  const first = learner.observe({
+    observationId: "novel-frame-one",
+    entities: [{ id: "novel-one", features: { "known-a": 1, "known-b": 2, "new-cue": 3 } }],
+    relations: []
+  });
+  assert.equal(first.assignmentDiagnostics["novel-one"].decision, "matched-existing");
+  assert.equal(first.families[0].prototypeVariantCount, 1);
+  const second = learner.observe({
+    observationId: "novel-frame-two",
+    entities: [{ id: "novel-two", features: { "known-a": 1, "known-b": 2, "new-cue": 3 } }],
+    relations: []
+  });
+  assert.equal(second.assignmentDiagnostics["novel-two"].decision, "matched-existing");
+  assert.equal(second.families[0].prototypeVariantCount, 2);
+});
+
 test("requires explicit provenance instead of inventing independent evidence IDs", () => {
   const learner = new OpenWorldLearner({ minimumSupport: 2 });
   assert.throws(() => learner.observe({ entities: [{ id: "x", features: { f: 1 } }], relations: [] }), /observationId is required/);
