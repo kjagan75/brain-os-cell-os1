@@ -48,9 +48,11 @@ export function transformE6World(world, transformId, seed = 1) {
   if (!Object.hasOwn(E6_TRANSFORMS, transformId)) throw new RangeError("unknown E6 transform: " + transformId);
   const next = cloneWorld(world);
   const { snapshot, evaluatorTruth } = next;
+  let idMap = null;
   const ids = snapshot.entities.map(entity => entity.id);
   if (transformId === "INV-01") {
     const mapping = new Map(ids.map(id => [id, "opaque-entity-" + hash(seed, hashText(id)).toString(36)]));
+    idMap = Object.fromEntries(mapping);
     snapshot.entities = shuffle(snapshot.entities, seed).map(entity => ({ ...entity, id: mapping.get(entity.id) }));
     snapshot.relations = shuffle(snapshot.relations, seed ^ 0x45d9f3b).map(edge => ({ ...edge, source: mapping.get(edge.source), target: mapping.get(edge.target) }));
     const truth = {};
@@ -92,7 +94,7 @@ export function transformE6World(world, transformId, seed = 1) {
     evaluatorTruth.relationKinds = snapshot.relations.map(edge => ({ source: edge.source, target: edge.target, kind: evaluatorTruth.latentById[edge.source] + "-to-" + evaluatorTruth.latentById[edge.target] }));
   }
   snapshot.observationId = world.snapshot.observationId + "-" + transformId.toLowerCase();
-  return { snapshot, evaluatorTruth, transformId, category: transformId.startsWith("INV") ? "invariance" : "distribution-shift" };
+  return { snapshot, evaluatorTruth, transformId, category: transformId.startsWith("INV") ? "invariance" : "distribution-shift", ...(idMap ? { idMap } : {}) };
 }
 function hashText(value) {
   let hash = 2166136261;
