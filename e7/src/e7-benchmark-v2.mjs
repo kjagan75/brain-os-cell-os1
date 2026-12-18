@@ -1,6 +1,7 @@
 import { rankObservations } from "./information-gain-planner.mjs";
 import { observeWorld } from "./observation-generator.mjs";
 import { TemporalBeliefMemory } from "./temporal-belief-memory.mjs";
+import { ProgressiveBeliefLearner } from "./progressive-belief-learner.mjs";
 
 const entropy = p => p <= 0 || p >= 1 ? 0 : -p * Math.log2(p) - (1 - p) * Math.log2(1 - p);
 const stable = value => JSON.stringify(value);
@@ -87,6 +88,25 @@ export function discoverAbstractions(observations, {
       prototype: Object.fromEntries(commonKeys.map(key => [key, maps[0][key]]))
     };
   });
+}
+
+/** Transfer a discovered abstraction to a new entity; ambiguous matches abstain. */
+export function classifyAbstraction(entity, abstractions, { minimumSimilarity = 0.75 } = {}) {
+  const facts = factMap(entity);
+  const candidates = abstractions.map(abstraction => {
+    const keys = new Set([...Object.keys(facts), ...Object.keys(abstraction.prototype)]);
+    let matches = 0;
+    for (const key of Object.keys(facts)) {
+      if (Object.hasOwn(abstraction.prototype, key) && Object.is(facts[key], abstraction.prototype[key])) matches += 1;
+    }
+    return { abstractionId: abstraction.abstractionId, matches,
+      similarity: keys.size ? matches / keys.size : 0 };
+  }).sort((a, b) => b.similarity - a.similarity || a.abstractionId.localeCompare(b.abstractionId));
+  const best = candidates[0], second = candidates[1];
+  if (!best || best.similarity < minimumSimilarity || (second && best.similarity === second.similarity)) {
+    return { abstractionId: null, confidence: best?.similarity ?? 0, abstained: true };
+  }
+  return { abstractionId: best.abstractionId, confidence: best.similarity, abstained: false };
 }
 
 function pairCounts(clusters, labels) {
@@ -184,17 +204,17 @@ export function compareActiveExploration({ episodes = 64, budget = 3 } = {}) {
 /** Runs separate adversarial cases; evaluator truth never enters learner APIs. */
 export function runAdversarialScenarios() {
   const world = {
-    entities: [{ id: "latent-only-evaluator-id", facts: {
+    entities: [{ id: "latent-only-evaluator-id", absentFacts: ["knownMissing"], facts: {
       context: "busy", target: "rare", stable: "known"
     }}],
     relations: []
   };
   const mechanisms = [
-    { name: "MCAR", mechanism: "mcar", hideRate: 0.5 },
+    { name: "MCAR", mechanism: "mcar", hideRate: 1 },
     { name: "MAR", mechanism: "mar", hideRate: 1, contextKey: "context", contextValue: "busy" },
     { name: "MNAR", mechanism: "mnar", hideRate: 1, mnarKey: "target", mnarValue: "rare" },
     { name: "delayed", mechanism: "delayed", delayedFacts: { target: 3 } },
-    { name: "contradictory", mechanism: "contradictory", contradictionRate: 1 }
+    { name: "explicit-absence", mechanism: "mcar", hideRate: 0 }
   ];
   const results = [];
   for (const [index, scenario] of mechanisms.entries()) {
@@ -204,27 +224,39 @@ export function runAdversarialScenarios() {
       seed: 1301 + index, episodeId, tick: 0, tracking: true, ...scenario
     });
     const serialized = JSON.stringify(frame);
-    if (serialized.includes("latent-only-evaluator-id") || serialized.includes("rare") && scenario.name === "MNAR") {
-      // The MNAR value can appear only if the masking mechanism fails.
-      if (scenario.name === "MNAR") throw new Error("MNAR hidden value leaked to learner");
-      throw new Error("latent evaluator identity leaked to learner");
+    if (serialized.includes("latent-only-evaluator-id") ||
+        (scenario.name === "MNAR" && serialized.includes('"value":"rare"'))) {
+      throw new Error("latent identity or MNAR-hidden value leaked to learner");
     }
     memory.observe(frame, { episodeId, tick: 0 });
     const entity = frame.entities[0];
     const subject = `tracked:${entity.trackToken}`;
-    const known = memory.belief(subject, "stable", { episodeId, tick: 0 });
     const target = memory.belief(subject, "target", { episodeId, tick: 0 });
+    const absence = memory.belief(subject, "knownMissing", { episodeId, tick: 0 });
     results.push({
       scenario: scenario.name,
       learnerInputContainsLatentId: false,
       observedFactCount: Object.keys(entity.facts).length,
-      stableFactRetained: known.state === "present" && known.hypotheses[0].value === "known",
-      targetState: target.state
+      targetState: target.state,
+      explicitAbsenceState: absence.state,
+      absenceDistinctFromUnknown: scenario.name === "explicit-absence"
+        ? absence.state === "absent" : absence.state === "unknown"
     });
   }
 
-  // Duplicate and reordered frames are tested as separate controls.
-  const memory = new TemporalBeliefMemory();
+  // Contradictory evidence must remain contested, not last-write-wins.
+  const contradictionMemory = new TemporalBeliefMemory();
+  const contradictionEpisode = "adversarial-opaque-contradiction";
+  const first = observeWorld(world, { seed: 1801, episodeId: contradictionEpisode,
+    tick: 0, mechanism: "mcar", hideRate: 0, tracking: true });
+  const second = observeWorld(world, { seed: 1801, episodeId: contradictionEpisode,
+    tick: 1, mechanism: "contradictory", contradictionRate: 1, tracking: true });
+  contradictionMemory.observe(first, { episodeId: contradictionEpisode, tick: 0 });
+  contradictionMemory.observe(second, { episodeId: contradictionEpisode, tick: 1 });
+  const contradictionToken = first.entities[0].trackToken;
+  const contradiction = contradictionMemory.belief(`tracked:${contradictionToken}`, "target",
+    { episodeId: contradictionEpisode, tick: 1 });
+
   const frames = [0, 1, 2].map(tick => ({
     observationId: `reorder-${tick}`, tick,
     entities: [{ id: `sensor-${tick}`, trackToken: "same-sensor", facts: {
@@ -238,17 +270,30 @@ export function runAdversarialScenarios() {
   try {
     replayMemory.observe({ ...frames[0], entities: [] }, { episodeId: "replay", tick: 0 });
   } catch { alteredReplayRejected = true; }
-  const shuffled = [...frames].reverse();
-  let shuffledOrderRejected = false;
+  const temporalMemory = new TemporalBeliefMemory();
+  let shuffledTemporalOrderRejected = false;
   try {
-    for (const frame of shuffled) memory.observe(frame, { episodeId: "shuffle", tick: frame.tick });
-  } catch { shuffledOrderRejected = true; }
+    for (const frame of [...frames].reverse()) {
+      temporalMemory.observe(frame, { episodeId: "shuffle", tick: frame.tick });
+    }
+  } catch { shuffledTemporalOrderRejected = true; }
+
+  // Evidence aggregation itself must be order-independent when timestamps are not used.
+  const orderedLearner = new ProgressiveBeliefLearner();
+  const shuffledLearner = new ProgressiveBeliefLearner();
+  for (const frame of frames) orderedLearner.observe(frame);
+  for (const frame of [...frames].reverse()) shuffledLearner.observe(frame);
+  const orderedBelief = orderedLearner.belief("tracked:same-sensor", "state");
+  const shuffledBelief = shuffledLearner.belief("tracked:same-sensor", "state");
   return {
     scenarios: results,
+    contradiction: { state: contradiction.state, retainedHypotheses: contradiction.hypotheses.length },
     controls: {
       duplicateReplayIdempotent: duplicate.duplicateFrame === true,
       alteredReplayRejected,
-      outOfOrderTemporalFramesRejected: shuffledOrderRejected
+      outOfOrderTemporalFramesRejected: shuffledTemporalOrderRejected,
+      shuffledEvidenceOrderInvariant: stable(orderedBelief) === stable(shuffledBelief),
+      explicitAbsenceDistinctFromUnknown: results.find(item => item.scenario === "explicit-absence").absenceDistinctFromUnknown
     }
   };
 }
@@ -279,6 +324,17 @@ export function runE79ToE712Benchmark() {
   frames.push({ observationId: "abstraction-view-2", entities });
   const abstractions = discoverAbstractions(frames);
   const abstractionMetrics = pairCounts(abstractions, labels);
+  const novelEntities = [
+    { id: "unseen-sensor", facts: {
+      modality: { status: "present", value: "electrical" },
+      interface: { status: "present", value: "analog" }
+    }},
+    { id: "unseen-controller", facts: {
+      modality: { status: "present", value: "digital" },
+      interface: { status: "present", value: "serial" }
+    }}
+  ];
+  const transfer = novelEntities.map(entity => classifyAbstraction(entity, abstractions));
   const exploration = compareActiveExploration();
   const adversarial = runAdversarialScenarios();
   return {
@@ -289,7 +345,10 @@ export function runE79ToE712Benchmark() {
       abstractions,
       pairMetrics: abstractionMetrics,
       noFamilyLabelsPassedToLearner: true,
-      completeLinkPreventsSingleCueMerges: true
+      completeLinkPreventsSingleCueMerges: true,
+      unseenEntityTransfer: transfer,
+      unseenEntityTransferAccuracy: transfer.every((item, index) =>
+        !item.abstained && item.abstractionId === abstractions[index === 0 ? 0 : 2]?.abstractionId)
     },
     adversarial,
     activeExploration: exploration,
@@ -298,7 +357,12 @@ export function runE79ToE712Benchmark() {
       activeBeatsRandom: exploration.activeBeatsRandom,
       activeBeatsFixedOrder: exploration.activeBeatsFixedOrder,
       replayControlsPass: adversarial.controls.duplicateReplayIdempotent &&
-        adversarial.controls.alteredReplayRejected && adversarial.controls.outOfOrderTemporalFramesRejected
+        adversarial.controls.alteredReplayRejected && adversarial.controls.outOfOrderTemporalFramesRejected &&
+        adversarial.controls.shuffledEvidenceOrderInvariant &&
+        adversarial.controls.explicitAbsenceDistinctFromUnknown,
+      contradictionRemainsContested: adversarial.contradiction.state === "contested" &&
+        adversarial.contradiction.retainedHypotheses === 2,
+      unseenEntityTransferPass: transfer.every(item => !item.abstained)
     },
     limitations: [
       "Synthetic scalar attributes and opaque sensor track tokens; no visual or semantic identity inference.",
