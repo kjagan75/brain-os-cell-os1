@@ -126,3 +126,14 @@ Synthetic partial-observation success does not establish real-world perception, 
 - Temporal state-change support exposes a current-state view only for an explicitly authoritative transition that names the exact latest observation it supersedes. Across eight cases, history preservation, current-state resolution and provenance retention each pass 8/8. Ordinary contradictory observations remain contested and unresolved.
 - The benchmark introduces novel feature names and values through the environment; the learner discovers recurring signatures but does not invent unobserved properties or semantic concepts.
 - E7.15 exact-head CI, Release Validation and artifact inspection remain required after the final code/documentation update. E7.13 external independent review remains outstanding. Broader noisy/dependent exploration and semantic relation/property discovery remain open research limitations.
+
+
+## E7.16 internal review and corrective hardening (in progress)
+
+- Internal implementation-side review recorded in `e7/E7_16_INTERNAL_REVIEW.md`; it is not external independent sign-off.
+- Corrected E7.15 benchmark language and output fields: the eight-world comparison is explicitly a multi-world synthetic consistency task, not a held-out train/test generalisation result. A disjoint split remains an acceptance blocker.
+- Relation evidence now rejects malformed/unknown statuses instead of silently treating them as present. Attribute evidence validates tri-state status and scalar/value semantics; explicit unknown facts are excluded from signatures.
+- Active exploration random control now averages 128 seeded independent candidate draws per branch rather than one hand-authored permutation.
+- Added regression tests for strict evidence contracts and the corrected benchmark scope.
+- External independent review remains outstanding because no reviewer username/team slug has been supplied.
+- Final exact-head BRAIN-OS CI, Release Validation and artifact inspection are pending on the corrective head. E7 is not accepted; PR #286 remains draft and unmerged.
