@@ -2,6 +2,8 @@ name: BRAIN-OS Release Validation
 on:
   workflow_dispatch:
   push:
+    branches:
+      - e5-open-world-learning
     tags:
       - "v*"
 
@@ -26,6 +28,19 @@ jobs:
           node-version: 20
       - name: Run active shared-core regression suite
         run: npm run test:core
+      - name: Install existing shared SQLite dependency for E5 integration tests
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run E5 autonomous open-world discovery prototype tests
+        run: npm --prefix e5 test
+      - name: Generate independent E5 evaluation report
+        run: npm --prefix e5 run evaluate > e5-evaluation-report.json
+      - name: Retain E5 independent evaluation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e5-independent-evaluation-report-${{ github.sha }}
+          path: e5-evaluation-report.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Generate deterministic E005.1 benchmark evidence
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
