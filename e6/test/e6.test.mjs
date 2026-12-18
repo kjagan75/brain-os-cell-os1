@@ -113,4 +113,11 @@ test("multi-seed E6 report contains all frozen gates and deterministic results",
   assert.deepEqual(Object.keys(a.invariance).sort(), ["INV-01", "INV-02", "INV-03", "INV-04"]);
   assert.deepEqual(Object.keys(a.distributionShifts).sort(), ["SHIFT-01", "SHIFT-02", "SHIFT-03", "SHIFT-04"]);
   assert.equal(a.sequential.evidenceTraceConsistent, true);
+  assert.equal(a.sequential.shiftAdaptationSuccessRate, 1);
+  assert.equal(a.sequential.baselineRecoverySuccessRate, 1);
+  for (const shift of Object.values(a.distributionShifts)) {
+    assert.equal(shift.totalFalseMergePairs, 0, "E6 must not silently merge across tested shifts");
+    assert.ok(shift.totalActualPositivePairs >= shift.totalTruePositivePairs);
+    assert.ok(shift.totalPredictedPositivePairs >= shift.totalTruePositivePairs);
+  }
 });
