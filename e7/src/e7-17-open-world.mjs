@@ -194,7 +194,7 @@ function makePartition(worldSeeds, split, { includeUninformative = false } = {})
         }
         // Contradict one marker in one view for a subset. The evidence ledger
         // must exclude that contested key from the stable profile.
-        if (index === 0) {
+        if (split === "test" && index === 0) {
           const key = `marker-${(seed + family) % 4}`;
           if (secondFacts[key]) secondFacts[key] = { status: "present", value: "contradictory-noise" };
         }
