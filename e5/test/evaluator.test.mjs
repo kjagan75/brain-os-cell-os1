@@ -25,7 +25,10 @@ test("held-out evaluation uses disjoint identities and reports baselines with de
   assert.equal(result.diagnostics.evidenceTrace.familySupportReferencesConsistent, true);
   assert.equal(result.diagnostics.evidenceTrace.relationSupportReferencesConsistent, true);
   assert.equal(result.diagnostics.discoveryCostObservations, 1);
-  assert.equal(result.diagnostics.abstentionCalibration.status, "not-yet-implemented");
+  assert.equal(result.diagnostics.abstentionCalibration.abstentionRate, 0);
+  assert.equal(result.diagnostics.abstentionCalibration.assignedEntities, 12);
+  assert.ok(result.diagnostics.abstentionCalibration.brierScore >= 0);
+  assert.ok(result.diagnostics.abstentionCalibration.expectedCalibrationError >= 0);
   for (const key of ["learner", "exactSignatureBaseline", "identityMemorisationBaseline"]) {
     const metric = result.metrics[key];
     assert.ok(metric.precision >= 0 && metric.precision <= 1);
@@ -73,4 +76,7 @@ test("complete feature-token replacement causes conservative new-family discover
   assert.equal(result.newFamiliesDuringHeldOut, 3);
   assert.equal(result.metrics.learner.f1, 1);
   assert.equal(result.protocol.learnerReceivedLatentTruth, false);
+  assert.equal(result.diagnostics.abstentionCalibration.abstentionRate, 1);
+  assert.equal(result.diagnostics.abstentionCalibration.assignedEntities, 0);
+  assert.equal(result.diagnostics.abstentionCalibration.brierScore, null);
 });
