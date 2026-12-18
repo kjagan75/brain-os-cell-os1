@@ -30,4 +30,4 @@ The high scores for topology shift, novel feature addition and sequential return
 
 **PASS for bounded E6 synthetic unfamiliar-environment evaluation, with feature dropout and semantic novelty detection retained as open limitations.** The revised baselines and vocabulary-accounting scope are supported by the eight-seed report. This does not close real-world generalisation.
 
-Exact final-head validation passed on `fe95fa1bfd87f9ab3dd1f37bb04999899d258bad`: [BRAIN-OS CI run 50277684600](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50277684600) and [Release Validation run 50277677742](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50277677742). PR #285 remains draft and unmerged; no change to `main` or protected branches is authorised.
+Exact final-head BRAIN-OS CI and Release Validation passed after the E6.7.1 corrections; the current check runs and retained report are linked from PR #285. PR #285 remains draft and unmerged; no change to `main` or protected branches is authorised.
