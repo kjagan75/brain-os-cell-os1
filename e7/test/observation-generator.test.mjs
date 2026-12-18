@@ -20,7 +20,7 @@ test("learner-visible frames contain no latent IDs, masks, seeds or evaluator la
   const frame = observeWorld(world(), { mechanism: "mcar", hideRate: 0 });
   const serialized = JSON.stringify(frame);
   assert.doesNotMatch(serialized, /latent-A|latent-B|mask|seed|groundTruth|evaluator|worldId/);
-  assert.equal(frame.entities[0].id, "frame-0-entity-0");
+  assert.match(frame.entities[0].id, /^frame-0-sensor-[0-9]+$/);
   assert.notEqual(frame.entities[0].id, "latent-A");
 });
 
@@ -70,6 +70,14 @@ test("visible relations are remapped to frame-local observation IDs only", () =>
   assert.equal(frame.relations[0].source, frame.entities[0].id);
   assert.equal(frame.relations[0].target, frame.entities[1].id);
   assert.doesNotMatch(JSON.stringify(frame.relations), /latent-A|latent-B/);
+});
+
+
+test("sensor labels are frame-scoped and do not preserve latent entity ordering", () => {
+  const first = observeWorld(world(), { seed: 41, tick: 0, mechanism: "mcar", hideRate: 0 });
+  const second = observeWorld(world(), { seed: 41, tick: 1, mechanism: "mcar", hideRate: 0 });
+  assert.notDeepEqual(first.entities.map(entity => entity.id), second.entities.map(entity => entity.id));
+  assert.ok(first.entities.every(entity => !/entity-[0-9]+$/.test(entity.id)));
 });
 
 test("invalid worlds and observation rates fail closed", () => {
