@@ -85,6 +85,7 @@ test("combined E7.9-E7.12 benchmark reports explicit acceptance gates", () => {
   assert.equal(result.gates.noFalseMergeOrSplitPairs, true);
   assert.equal(result.gates.unseenEntityTransferPass, true);
   assert.equal(result.benchmarkRedesign.heldOutSeeds.length, 8);
+  assert.equal(result.benchmarkRedesign.learnerInputsExcludeHeldOutSeed, true);
   assert.equal(result.benchmarkRedesign.unseenEntityTransferAccuracy, 1);
   assert.ok(result.benchmarkRedesign.pairMetrics.truePositivePairs > 0);
 });
