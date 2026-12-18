@@ -46,3 +46,15 @@ The report was generated and inspected on code head `c69539d0bc4ac25d610f3e3fb70
 - PR #287 is the E7.17 follow-on and remains draft/unmerged.
 - No merge of PR #287, no protected-branch mutation and no change to `main` is authorised.
 - Formal E7 acceptance and E8 entry remain blocked until a genuine independent reviewer assesses the code and evidence, findings are resolved, an independent re-review is recorded, and exact-head CI plus Release Validation pass.
+
+
+## Exact-head validation addendum (code head before this addendum)
+
+- Code head: `1bd64b908cbe03f3602657d35c70bbbe2dd7d5aa`.
+- BRAIN-OS CI push run `50326190619`: success; E7 job passed.
+- BRAIN-OS CI pull-request run `50326203178`: success; E7 job passed.
+- BRAIN-OS Release Validation run `50326190702`: success.
+- CI and Release E7 report artifacts are byte-identical; SHA-256 `8fa866c1a8aecaeae2eb3a0129962783fbf963c094f67eb8c3d2e64c74877a2a`.
+- Each of the four test worlds independently produced F1 0.941176, precision 1.0, coverage 0.944444 and zero false merges. Aggregate prototype F1 0.945223, recall 0.896135, coverage 0.944444, zero false merges; validation F1 1.0; exact-signature baseline F1 0.0 and zero coverage; uninformative abstentions 4/4.
+- This validates the code head above. This review-record update advances the branch head and requires a fresh exact-head CI and Release Validation.
+- Independent human review remains outstanding; this internal review is not an independent sign-off.
