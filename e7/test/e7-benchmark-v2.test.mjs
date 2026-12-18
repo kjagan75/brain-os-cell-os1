@@ -120,6 +120,7 @@ test("combined E7.9-E7.12 benchmark reports explicit acceptance gates", () => {
   assert.equal(result.gates.unseenEntityTransferPass, true);
   assert.equal(result.gates.replayNoiseAbstentionPass, true);
   assert.equal(result.gates.driftIsDetectedAsContestedNotResolved, true);
+  assert.equal(result.gates.temporalFalseConclusionRateZero, true);
   assert.equal(result.benchmarkRedesign.heldOutSeeds.length, 8);
   assert.equal(result.benchmarkRedesign.learnerInputsExcludeHeldOutSeed, true);
   assert.equal(result.benchmarkRedesign.unseenEntityTransferAccuracy, 1);
