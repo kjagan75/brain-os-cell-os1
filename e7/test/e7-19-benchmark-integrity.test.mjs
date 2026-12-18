@@ -50,6 +50,10 @@ test("E7.19 beats single-cue controls without relying on an empty exact-signatur
   assert.equal(result.baselines.exactSignature.coverage, 0);
   assert.equal(result.baselines.exactSignature.precision, null);
   assert.equal(result.baselines.allAbstain.coverage, 0);
+  assert.equal(Object.keys(result.baselines.pairwiseConjunction).length, 3);
+  assert.equal(result.baselines.pairwiseConjunction["geometry+response"].f1, result.prototypeTransfer.f1);
+  assert.equal(result.gates.pairwiseConjunctionBaselinesReported, true);
+  assert.equal(result.gates.pairwiseConjunctionComparisonReported, true);
   assert.equal(result.gates.knownConceptTransferBeatsSingleCue, true);
 });
 
