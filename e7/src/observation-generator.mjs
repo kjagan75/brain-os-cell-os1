@@ -85,13 +85,20 @@ export function observeWorld(world, {
 
   const random = randomFor(seed);
   const forcedVisible = visibleEntityIds ? new Set(visibleEntityIds) : null;
+  const sensorRandom = randomFor((seed ^ Math.imul(tick + 1, 0x9e3779b9)) >>> 0);
+  const issuedLabels = new Set();
   const visible = [];
   for (let index = 0; index < world.entities.length; index += 1) {
     const entity = world.entities[index];
     const isVisible = forcedVisible
       ? forcedVisible.has(entity.id)
       : mechanism === "intermittent" ? random() < entityVisibility : true;
-    if (isVisible) visible.push({ entity, index, observationId: `frame-${tick}-entity-${index}` });
+    if (isVisible) {
+      let label;
+      do { label = `frame-${tick}-sensor-${Math.floor(sensorRandom() * 1_000_000_000)}`; } while (issuedLabels.has(label));
+      issuedLabels.add(label);
+      visible.push({ entity, index, observationId: label });
+    }
   }
   const localIdByLatentId = new Map(visible.map(item => [item.entity.id, item.observationId]));
 
