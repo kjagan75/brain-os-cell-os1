@@ -26,6 +26,7 @@
 - `7ee6f61` — corrected a seed-stride defect exposed by CI; the prior stride was a multiple of eight and therefore did not vary the sampled candidate across trials.
 - `d3c5a07` / `f4b0156` — fixed and tested relation lookup by frame-local entity ID when opaque tracking tokens are also present.
 - `a1e587e` / `e4058bc` / `61bc8f0` — added a disjoint 4-world/4-world frozen-signature transfer evaluation and regression assertions; it explicitly reports parity with the exact-signature baseline.
+- `83d9326` — aligned held-out signature encoding with the training prototype representation.
 
 ## Remaining acceptance blockers
 
