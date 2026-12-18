@@ -22,6 +22,10 @@ test("held-out evaluation uses disjoint identities and reports baselines with de
   assert.equal(result.protocol.disjointWorldSeeds, true);
   assert.notEqual(result.protocol.seed, result.protocol.heldOutSeed);
   assert.equal(result.heldOutEntityCount, 12);
+  assert.equal(result.diagnostics.evidenceTrace.familySupportReferencesConsistent, true);
+  assert.equal(result.diagnostics.evidenceTrace.relationSupportReferencesConsistent, true);
+  assert.equal(result.diagnostics.discoveryCostObservations, 1);
+  assert.equal(result.diagnostics.abstentionCalibration.status, "not-yet-implemented");
   for (const key of ["learner", "exactSignatureBaseline", "identityMemorisationBaseline"]) {
     const metric = result.metrics[key];
     assert.ok(metric.precision >= 0 && metric.precision <= 1);
