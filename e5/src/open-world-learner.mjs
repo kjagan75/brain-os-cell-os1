@@ -76,6 +76,7 @@ export class OpenWorldLearner {
     const observationId = snapshot.observationId;
     const entityIds = new Set(snapshot.entities.map(entity => entity.id));
     const localFamilies = new Map();
+    const assignmentDiagnostics = {};
 
     for (const entity of snapshot.entities) {
       const signature = featureSignature(entity);
@@ -95,6 +96,8 @@ export class OpenWorldLearner {
         }
       }
 
+      const priorBestScore = best ? Math.max(0, bestScore) : 0;
+      const matchedExisting = Boolean(best) && bestScore >= this.#similarityThreshold;
       if (!best || bestScore < this.#similarityThreshold) {
         const id = `family-${String(this.#families.size + 1).padStart(4, "0")}`;
         best = { id, observationIds: new Set(), entityCount: 0, prototypeTokens: structuralTokens, featureCounts: new Map(), featureObservationIds: new Map(), featureValues: new Map() };
@@ -121,6 +124,11 @@ export class OpenWorldLearner {
         best.featureValues.set(key, values);
       }
       localFamilies.set(entity.id, best.id);
+      assignmentDiagnostics[entity.id] = {
+        decision: matchedExisting ? "matched-existing" : "new-candidate",
+        abstainedFromExistingFamilies: !matchedExisting,
+        similarityConfidence: priorBestScore
+      };
     }
 
     for (const relation of snapshot.relations) {
@@ -139,7 +147,7 @@ export class OpenWorldLearner {
     }
 
     const result = this.summary({ observedEntityIds: sorted(entityIds) });
-    return { ...result, assignments: Object.fromEntries(localFamilies) };
+    return { ...result, assignments: Object.fromEntries(localFamilies), assignmentDiagnostics };
   }
 
   summary({ observedEntityIds = [] } = {}) {
