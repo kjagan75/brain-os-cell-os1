@@ -73,3 +73,29 @@ test("does not persist immature candidates", async () => {
   assert.deepEqual(result, []);
   assert.equal(shared.records.size, 0);
 });
+
+test("recovers an orphaned deterministic record after interrupted bootstrap", async () => {
+  const shared = fakeSharedStores();
+  const bootstrap = shared.revisionRepository.bootstrapBelief;
+  let failOnce = true;
+  shared.revisionRepository.bootstrapBelief = args => {
+    if (failOnce) { failOnce = false; throw new Error("simulated interruption"); }
+    return bootstrap(args);
+  };
+  const adapter = new SharedKnowledgeAdapter(shared);
+  await assert.rejects(adapter.persistSummary(summary(2)), /simulated interruption/);
+  assert.equal(shared.records.size, 1);
+  const retry = await adapter.persistSummary(summary(2));
+  assert.equal(retry[0].action, "bootstrapped");
+  assert.equal(shared.records.size, 1);
+});
+
+test("rejects support claims without matching distinct observation references", async () => {
+  const shared = fakeSharedStores();
+  const adapter = new SharedKnowledgeAdapter(shared);
+  await assert.rejects(adapter.persistSummary({
+    families: [{ id: "family-1", mature: true, support: 2, observationRefs: ["only-one"] }],
+    relationPatterns: []
+  }), /match distinct non-empty observation references/);
+  assert.equal(shared.records.size, 0);
+});
