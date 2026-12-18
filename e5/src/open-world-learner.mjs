@@ -1,0 +1,141 @@
+const token = value => String(value);
+const sorted = values => [...values].sort((a, b) => token(a).localeCompare(token(b)));
+const similarity = (a, b) => {
+  const left = new Set(a), right = new Set(b);
+  if (left.size === 0 && right.size === 0) return 1;
+  let intersection = 0;
+  for (const item of left) if (right.has(item)) intersection += 1;
+  return intersection / (left.size + right.size - intersection);
+};
+const stable = value => JSON.stringify(value, Object.keys(value ?? {}).sort());
+
+function validateSnapshot(snapshot) {
+  if (!snapshot || typeof snapshot !== "object" || !Array.isArray(snapshot.entities) || !Array.isArray(snapshot.relations)) {
+    throw new TypeError("snapshot must contain entities and relations arrays");
+  }
+  const ids = new Set();
+  for (const entity of snapshot.entities) {
+    if (!entity || typeof entity.id !== "string" || !entity.id || ids.has(entity.id)) throw new TypeError("entity IDs must be unique non-empty strings");
+    ids.add(entity.id);
+    if (!entity.features || typeof entity.features !== "object" || Array.isArray(entity.features)) throw new TypeError("entity features must be an object");
+    for (const value of Object.values(entity.features)) {
+      if (value !== null && !["string", "number", "boolean"].includes(typeof value)) throw new TypeError("feature values must be scalar or null");
+    }
+  }
+  for (const relation of snapshot.relations) {
+    if (!relation || typeof relation.source !== "string" || typeof relation.target !== "string" || typeof relation.type !== "string" || !relation.type) {
+      throw new TypeError("relations require source, target and opaque type tokens");
+    }
+    if (!ids.has(relation.source) || !ids.has(relation.target)) throw new TypeError("relation endpoints must exist in the same snapshot");
+  }
+}
+
+function featureSignature(entity) {
+  return sorted(Object.keys(entity.features));
+}
+
+function relationProfile(entityId, relations) {
+  const profile = [];
+  for (const relation of relations) {
+    if (relation.source === entityId) profile.push(`out:${relation.type}`);
+    if (relation.target === entityId) profile.push(`in:${relation.type}`);
+  }
+  return sorted(profile);
+}
+
+export class OpenWorldLearner {
+  #minimumSupport;
+  #similarityThreshold;
+  #observations = 0;
+  #entities = new Map();
+  #families = new Map();
+  #relationCounts = new Map();
+  #novelty = [];
+
+  constructor({ minimumSupport = 2, similarityThreshold = 0.75 } = {}) {
+    if (!Number.isInteger(minimumSupport) || minimumSupport < 1) throw new RangeError("minimumSupport must be a positive integer");
+    if (typeof similarityThreshold !== "number" || similarityThreshold <= 0 || similarityThreshold > 1) throw new RangeError("similarityThreshold must be in (0, 1]");
+    this.#minimumSupport = minimumSupport;
+    this.#similarityThreshold = similarityThreshold;
+  }
+
+  observe(snapshot) {
+    validateSnapshot(snapshot);
+    this.#observations += 1;
+    const entityIds = new Set(snapshot.entities.map(entity => entity.id));
+    const localFamilies = new Map();
+
+    for (const entity of snapshot.entities) {
+      const signature = featureSignature(entity);
+      const profile = relationProfile(entity.id, snapshot.relations);
+      const structuralTokens = [...signature.map(key => `feature:${key}`), ...profile.map(key => `relation:${key}`)];
+      let best = null, bestScore = -1;
+      for (const family of this.#families.values()) {
+        const score = similarity(structuralTokens, family.prototypeTokens);
+        if (score > bestScore || (score === bestScore && family.id < (best?.id ?? "\uffff"))) {
+          best = family; bestScore = score;
+        }
+      }
+
+      if (!best || bestScore < this.#similarityThreshold) {
+        const id = `family-${String(this.#families.size + 1).padStart(4, "0")}`;
+        best = { id, support: 0, prototypeTokens: structuralTokens, featureCounts: new Map(), featureValues: new Map(), members: new Set() };
+        this.#families.set(id, best);
+        this.#novelty.push({ observation: this.#observations, kind: "new-structural-family", familyId: id, entityId: entity.id });
+      } else {
+        const newlySeen = structuralTokens.filter(item => !best.prototypeTokens.includes(item));
+        if (newlySeen.length) this.#novelty.push({ observation: this.#observations, kind: "new-structural-features", familyId: best.id, entityId: entity.id, tokens: sorted(newlySeen) });
+      }
+
+      best.support += 1;
+      best.members.add(entity.id);
+      for (const key of signature) {
+        best.featureCounts.set(key, (best.featureCounts.get(key) ?? 0) + 1);
+        const valueKey = stable({ value: entity.features[key] });
+        const values = best.featureValues.get(key) ?? new Map();
+        values.set(valueKey, (values.get(valueKey) ?? 0) + 1);
+        best.featureValues.set(key, values);
+      }
+      localFamilies.set(entity.id, best.id);
+      this.#entities.set(entity.id, { familyId: best.id, features: { ...entity.features }, observation: this.#observations });
+    }
+
+    for (const relation of snapshot.relations) {
+      const sourceFamily = localFamilies.get(relation.source);
+      const targetFamily = localFamilies.get(relation.target);
+      const key = JSON.stringify([relation.type, sourceFamily, targetFamily]);
+      const prior = this.#relationCounts.get(key) ?? { typeToken: relation.type, sourceFamily, targetFamily, support: 0, pairs: new Set() };
+      prior.support += 1;
+      prior.pairs.add(`${relation.source}\u0000${relation.target}`);
+      this.#relationCounts.set(key, prior);
+    }
+
+    return this.summary({ observedEntityIds: sorted(entityIds) });
+  }
+
+  summary({ observedEntityIds = [] } = {}) {
+    const families = [...this.#families.values()].map(family => ({
+      id: family.id,
+      support: family.support,
+      mature: family.support >= this.#minimumSupport,
+      prototypeTokens: sorted(family.prototypeTokens),
+      featureRegularities: [...family.featureCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, count]) => ({
+        token: key, support: count, prevalence: count / family.support,
+        observedValues: [...(family.featureValues.get(key) ?? new Map()).entries()].map(([value, support]) => ({ value: value, support }))
+      }))
+    })).sort((a, b) => a.id.localeCompare(b.id));
+
+    const relationPatterns = [...this.#relationCounts.values()]
+      .map(item => ({ typeToken: item.typeToken, sourceFamily: item.sourceFamily, targetFamily: item.targetFamily, support: item.support, mature: item.support >= this.#minimumSupport }))
+      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+
+    return {
+      observationCount: this.#observations,
+      observedEntityIds: sorted(observedEntityIds),
+      families,
+      relationPatterns,
+      novelty: this.#novelty.map(item => ({ ...item, tokens: item.tokens ? [...item.tokens] : undefined })),
+      epistemicNote: "Families and relation patterns are structural hypotheses over opaque tokens; they do not establish human semantics or causality."
+    };
+  }
+}
