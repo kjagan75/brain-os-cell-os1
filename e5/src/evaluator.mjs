@@ -62,6 +62,27 @@ function nearestNeighbourAssignments(snapshots) {
   return assignments;
 }
 
+function hashText(value) {
+  let hash = 2166136261;
+  for (const char of value) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return hash >>> 0;
+}
+
+function shuffledFeatureAssignments(snapshots) {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  const assignments = {};
+  for (const snapshot of snapshots) {
+    const featureMaps = snapshot.entities.map(entity => entity.features);
+    for (let index = featureMaps.length - 1; index > 0; index -= 1) {
+      const swapIndex = hashText(snapshot.observationId + ':' + index) % (index + 1);
+      [featureMaps[index], featureMaps[swapIndex]] = [featureMaps[swapIndex], featureMaps[index]];
+    }
+    const entities = snapshot.entities.map((entity, index) => ({ ...entity, features: featureMaps[index] }));
+    const result = learner.observe({ ...snapshot, observationId: snapshot.observationId + '-shuffled-features', entities });
+    Object.assign(assignments, result.assignments);
+  }
+  return assignments;
+}
 function shuffledLabelAssignments(snapshots) {
   const assignments = {};
   for (const snapshot of snapshots) for (const entity of snapshot.entities) {
@@ -136,6 +157,7 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
   const nearestMetrics = pairCounts(nearestNeighbourAssignments(heldSnapshots), heldTruth.latentById);
   const combinedMetrics = pairCounts(structuralSignatureAssignments(heldSnapshots), heldTruth.latentById);
   const shuffledMetrics = pairCounts(shuffledLabelAssignments(heldSnapshots), heldTruth.latentById);
+  const shuffledFeatureMetrics = pairCounts(shuffledFeatureAssignments(heldSnapshots), heldTruth.latentById);
   const identityMetrics = pairCounts(identityAssignments(heldSnapshots), heldTruth.latentById);
   const heldOutObservationIds = new Set(heldSnapshots.map(snapshot => snapshot.observationId));
   const heldOutPatterns = (finalResult?.relationPatterns ?? []).filter(pattern => pattern.observationRefs.some(id => heldOutObservationIds.has(id)));
@@ -170,7 +192,7 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
   };
   return {
     protocol: { seed, heldOutSeed, trainObservations, heldOutObservations, entitiesPerFamily, heldOutVocabularyEpoch, learnerReceivedLatentTruth: false, disjointEntityIdentities: true, disjointWorldSeeds: seed !== heldOutSeed },
-    metrics: { learner: learnerMetrics, featureKeyOnlyBaseline: exactMetrics, exactSignatureBaseline: exactMetrics, keyValueBaseline: keyValueMetrics, graphRoleOnlyBaseline: graphRoleMetrics, nearestNeighbourBaseline: nearestMetrics, combinedStructuralBaseline: combinedMetrics, shuffledLabelBaseline: shuffledMetrics, identityMemorisationBaseline: identityMetrics, learnerRelationPatterns: relation },
+    metrics: { learner: learnerMetrics, featureKeyOnlyBaseline: exactMetrics, exactSignatureBaseline: exactMetrics, keyValueBaseline: keyValueMetrics, graphRoleOnlyBaseline: graphRoleMetrics, nearestNeighbourBaseline: nearestMetrics, combinedStructuralBaseline: combinedMetrics, shuffledLabelBaseline: shuffledMetrics, shuffledFeatureControl: shuffledFeatureMetrics, identityMemorisationBaseline: identityMetrics, learnerRelationPatterns: relation },
     familyCountAfterTraining,
     familyCountAfterHeldOut: summary.families.length,
     newFamiliesDuringHeldOut: summary.families.length - familyCountAfterTraining,
@@ -205,6 +227,7 @@ export function evaluateSeedSuite({ seeds = [11, 23, 41, 59, 73] } = {}) {
       nearestNeighbourBaselineF1: mean(runs.map(run => run.metrics.nearestNeighbourBaseline.f1)),
       combinedStructuralBaselineF1: mean(runs.map(run => run.metrics.combinedStructuralBaseline.f1)),
       shuffledLabelBaselineF1: mean(runs.map(run => run.metrics.shuffledLabelBaseline.f1)),
+      shuffledFeatureControlF1: mean(runs.map(run => run.metrics.shuffledFeatureControl.f1)),
       exactSignatureBaselineF1: mean(runs.map(run => run.metrics.exactSignatureBaseline.f1)),
       identityBaselineF1: mean(runs.map(run => run.metrics.identityMemorisationBaseline.f1)),
       learnerRelationF1: mean(runs.map(run => run.metrics.learnerRelationPatterns.f1))
