@@ -64,6 +64,27 @@ test("shift evaluation publishes denominators, coverage and evidence trace", () 
 });
 
 
+
+test("single feature shared across multiple learned families is treated as ambiguous", async () => {
+  const { OpenWorldLearner } = await import("../../e5/src/open-world-learner.mjs");
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  for (let observation = 0; observation < 3; observation += 1) {
+    learner.observe(generateE6World({ seed: 1009, observation, entitiesPerFamily: 3 }).snapshot);
+  }
+  const families = learner.summary().families;
+  const tokenSets = families.map(family => new Set(family.prototypeTokens.filter(token => token.startsWith("feature:"))));
+  const shared = [...tokenSets[0]].find(token => tokenSets.slice(1).filter(tokens => tokens.has(token)).length > 0);
+  assert.ok(shared, "fixture must contain a feature token shared by multiple families");
+  const key = shared.slice("feature:".length);
+  const result = learner.observe({
+    observationId: "ambiguous-single-token",
+    entities: [{ id: "ambiguous-entity", features: { [key]: "unknown-value" } }],
+    relations: []
+  });
+  assert.equal(result.assignmentDiagnostics["ambiguous-entity"].abstainedFromExistingFamilies, true);
+  assert.equal(result.assignmentDiagnostics["ambiguous-entity"].abstentionReason, "single-feature-token-shared-across-families");
+});
+
 test("learner retains multiple observed structural exemplars for partial and role-shift matching", async () => {
   const { OpenWorldLearner } = await import("../../e5/src/open-world-learner.mjs");
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
