@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   discoverAbstractions, classifyAbstraction, compareActiveExploration, runAdversarialScenarios,
-  runE79ToE712Benchmark
+  runTemporalEvidenceBenchmark, runE79ToE712Benchmark
 } from "../src/e7-benchmark-v2.mjs";
 
 test("abstraction discovery uses only observed properties and keeps distinct families apart", () => {
@@ -87,6 +87,17 @@ test("active information gain beats random and fixed order on the frozen benchma
   assert.ok(result.activeMeanKnowledgeGain > result.randomMeanKnowledgeGain);
 });
 
+test("temporal benchmark measures replay-noise abstention and state-drift limits", () => {
+  const result = runTemporalEvidenceBenchmark();
+  assert.equal(result.controls.duplicateReplayProtected, true);
+  assert.equal(result.controls.rawMajorityErrorsCausedByDuplicateReplay, 8);
+  assert.equal(result.controls.temporalMemoryAbstainsOnReplayConflict, true);
+  assert.equal(result.controls.temporalMemoryAbstainsOnStateDrift, true);
+  assert.equal(result.metrics.temporalMemory.falseConclusionRate, 0);
+  assert.equal(result.metrics.frequencyMajorityRaw.falseConclusionRate > 0, true);
+  assert.equal(result.metrics.frequencyMajorityDeduplicated.falseConclusionRate, 0);
+});
+
 test("adversarial suite protects replay, ordering and learner/evaluator boundary", () => {
   const result = runAdversarialScenarios();
   assert.equal(result.controls.duplicateReplayIdempotent, true);
@@ -107,6 +118,8 @@ test("combined E7.9-E7.12 benchmark reports explicit acceptance gates", () => {
   assert.equal(result.gates.allHeldOutSeedsDiscoveredThreeFamilies, true);
   assert.equal(result.gates.noFalseMergeOrSplitPairs, true);
   assert.equal(result.gates.unseenEntityTransferPass, true);
+  assert.equal(result.gates.replayNoiseAbstentionPass, true);
+  assert.equal(result.gates.driftIsDetectedAsContestedNotResolved, true);
   assert.equal(result.benchmarkRedesign.heldOutSeeds.length, 8);
   assert.equal(result.benchmarkRedesign.learnerInputsExcludeHeldOutSeed, true);
   assert.equal(result.benchmarkRedesign.unseenEntityTransferAccuracy, 1);
