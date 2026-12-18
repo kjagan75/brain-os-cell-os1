@@ -44,8 +44,8 @@ test("accepts new feature and relation tokens without a fixed vocabulary", () =>
 
 test("records feature regularities and observed alternatives rather than forcing one value", () => {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
-  learner.observe({ observationId: "red-frame", entities: [{ id: "x1", features: { "token-1": "red" } }], relations: [] });
-  const result = learner.observe({ observationId: "blue-frame", entities: [{ id: "x2", features: { "token-1": "blue" } }], relations: [] });
+  learner.observe({ observationId: "red-frame", entities: [{ id: "x1", features: { "token-1": "red", "z-context": true } }], relations: [] });
+  const result = learner.observe({ observationId: "blue-frame", entities: [{ id: "x2", features: { "token-1": "blue", "z-context": true } }], relations: [] });
   const family = result.families[0];
   assert.equal(family.featureRegularities[0].support, 2);
   assert.equal(family.featureRegularities[0].observedValues.length, 2);
@@ -136,8 +136,8 @@ test("partial feature evidence creates a separate uncertain candidate rather tha
 test("feature regularity and value support expose independent observations separately from entity counts", () => {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
   const first = { observationId: "same-frame", entities: [
-    { id: "same-a", features: { "feature-x": "red" } },
-    { id: "same-b", features: { "feature-x": "red" } }
+    { id: "same-a", features: { "feature-x": "red", "z-context": true } },
+    { id: "same-b", features: { "feature-x": "red", "z-context": true } }
   ], relations: [] };
   learner.observe(first);
   const result = learner.observe({ ...first, entities: [
