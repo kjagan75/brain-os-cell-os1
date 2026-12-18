@@ -174,6 +174,9 @@ export function runE715Benchmark() {
     Object.assign(e5Assignments, result.assignments);
   }
   const e5Truth = Object.fromEntries(expected);
+  const e7Assignments = {};
+  for (const group of attributes) for (const member of group.members) e7Assignments[member] = group.patternId;
+  const e7PairMetrics = pairMetrics(e7Assignments, e5Truth);
   const e5PairMetrics = pairMetrics(e5Assignments, e5Truth);
   const oraclePairMetrics = pairMetrics(e5Truth, e5Truth);
   const pairCount = attributes.reduce((sum, group) => sum + group.support * (group.support - 1) / 2, 0);
@@ -193,6 +196,7 @@ export function runE715Benchmark() {
     relationPatternCount: graph.patterns.length,
     contestedEdges,
     baselineComparison: {
+      e7OpenVocabularyInduction: e7PairMetrics,
       e5OpenWorldLearner: e5PairMetrics,
       oracleUpperBound: oraclePairMetrics,
       sameHeldOutEntities: Object.keys(e5Assignments).length === expected.size,
@@ -207,7 +211,7 @@ export function runE715Benchmark() {
     limitations: [
       "Synthetic relation labels are supplied by the observation environment; this tests graph-structure induction, not semantic invention of relation meanings.",
       "Novel attribute keys and values are introduced by the evaluator; the learner discovers recurring signatures but does not invent unobserved properties.",
-      "The current E5 learner and oracle upper-bound adapters are not yet wired into this benchmark."
+      "The E5 learner and evaluator-only oracle are now measured on the same held-out entities; this narrow synthetic comparison is not a general model ranking."
     ]
   };
 }
