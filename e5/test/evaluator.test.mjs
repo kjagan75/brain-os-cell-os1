@@ -15,6 +15,8 @@ test("held-out evaluation uses disjoint identities and reports baselines with de
   const result = evaluateHeldOut({ seed: 17, trainObservations: 3, heldOutObservations: 2, entitiesPerFamily: 2 });
   assert.equal(result.protocol.learnerReceivedLatentTruth, false);
   assert.equal(result.protocol.disjointEntityIdentities, true);
+  assert.equal(result.protocol.disjointWorldSeeds, true);
+  assert.notEqual(result.protocol.seed, result.protocol.heldOutSeed);
   assert.equal(result.heldOutEntityCount, 12);
   for (const metric of Object.values(result.metrics)) {
     assert.ok(metric.precision >= 0 && metric.precision <= 1);
