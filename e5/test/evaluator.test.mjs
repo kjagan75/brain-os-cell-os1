@@ -81,6 +81,13 @@ test("complete feature-token replacement causes conservative new-family discover
   assert.equal(result.diagnostics.abstentionCalibration.brierScore, null);
 });
 
+test("complete vocabulary epochs use disjoint opaque token sets", () => {
+  const original = generateWorld({ seed: 31, featurePermutationSeed: 31, vocabularyEpoch: 0 });
+  const shifted = generateWorld({ seed: 100034, featurePermutationSeed: 31, vocabularyEpoch: 1 });
+  const tokens = world => new Set(world.snapshot.entities.flatMap(entity => Object.keys(entity.features)));
+  const left = tokens(original), right = tokens(shifted);
+  assert.equal([...left].filter(token => right.has(token)).length, 0);
+});
 test("opaque feature-family associations are permuted between worlds, not encoded by token suffixes", () => {
   const a = generateWorld({ seed: 11, featurePermutationSeed: 11 });
   const b = generateWorld({ seed: 23, featurePermutationSeed: 23 });
