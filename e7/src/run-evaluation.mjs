@@ -37,6 +37,7 @@ function evaluateSeed(seed) {
   const world = makeWorld(seed);
   const memory = new TemporalBeliefMemory({ staleAfterTicks: 3 });
   const latest = new Map();
+  const majorityCounts = new Map();
   let finalFrame = null;
   let duplicateReplayProtected = true;
 
@@ -57,7 +58,16 @@ function evaluateSeed(seed) {
     for (const entity of frame.entities) {
       const token = entity.trackToken;
       for (const [factKey, fact] of Object.entries(entity.facts)) {
-        if (fact.status === "present") latest.set(`${token}|${factKey}`, fact.value);
+        if (fact.status === "present") {
+          const key = `${token}|${factKey}`;
+          latest.set(key, fact.value);
+          const valueKey = JSON.stringify(fact.value);
+          const values = majorityCounts.get(key) ?? new Map();
+          const item = values.get(valueKey) ?? { value: fact.value, count: 0 };
+          item.count += 1;
+          values.set(valueKey, item);
+          majorityCounts.set(key, values);
+        }
       }
     }
     finalFrame = frame;
@@ -89,12 +99,12 @@ function evaluateSeed(seed) {
         singleTotal += 1;
         if (Object.is(finalFact.value, truth)) singleCorrect += 1;
       }
-      const observations = belief.hypotheses.filter(item => item.status === "present");
-      if (observations.length) {
-        const winner = observations.slice().sort((a, b) => b.support - a.support ||
+      const observedValues = majorityCounts.get(key);
+      if (observedValues?.size) {
+        const winner = [...observedValues.values()].sort((a, b) => b.count - a.count ||
           JSON.stringify(a.value).localeCompare(JSON.stringify(b.value)))[0];
         majorityTotal += 1;
-        if (belief.state === "present" && Object.is(winner.value, truth)) majorityCorrect += 1;
+        if (Object.is(winner.value, truth)) majorityCorrect += 1;
       }
       counts.set(key, belief.evidenceCount);
     }
@@ -144,7 +154,7 @@ const report = {
     "Synthetic scalar facts and sensor-provided stable track tokens; no visual or semantic identity inference is evaluated.",
     "The deterministic dropout schedule is not a full stochastic MNAR or MAR benchmark.",
     "Stable facts dominate this first temporal benchmark; true concept drift and causal change detection require separate evaluation.",
-    "The frequency-majority comparison shares the same observed evidence stream and is not an independent perception system."
+    "The frequency-majority baseline independently counts raw learner-visible values; it shares the observation stream but not the learner ledger."
   ]
 };
 
