@@ -249,6 +249,7 @@ export function runE715Benchmark() {
     relationEdgeCount: graph.edges.length,
     relationPatternCount: graph.patterns.length,
     contestedEdges,
+    dependentExploration,
     baselineComparison: {
       e7OpenVocabularyInduction: e7PairMetrics,
       e5OpenWorldLearner: e5PairMetrics,
