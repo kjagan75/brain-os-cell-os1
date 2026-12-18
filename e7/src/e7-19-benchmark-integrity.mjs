@@ -15,7 +15,7 @@ function opaque(value) {
 }
 
 function makePartition(seeds, split, { includeNovelComposition = false, includeUninformative = false } = {}) {
-  const frames = [], labels = new Map(), worldIds = [];
+  const frames = [], labels = new Map(), worldIds = [], uninformativeRefs = new Set();
   for (const seed of seeds) {
     const episodeId = `episode-${opaque(`world:${seed}`)}`;
     worldIds.push(episodeId);
@@ -58,7 +58,7 @@ function makePartition(seeds, split, { includeNovelComposition = false, includeU
       }
     }
   }
-  return { frames, labels, worldIds };
+  return { frames, labels, worldIds, uninformativeRefs };
 }
 
 function collectProfiles(frames) {
@@ -169,10 +169,8 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
   const novelPredictions = learned.predictions.filter(item =>
     testing.labels.get(item.entityRef) === "concept-3");
   const novelAbstained = novelPredictions.filter(item => item.patternId === null).length;
-  const uninformative = learned.predictions.filter(item =>
-    testing.labels.get(item.entityRef) === "concept-2" &&
-    item.entityRef.endsWith([...testing.labels.keys()].find(key =>
-      key === item.entityRef && false) ?? "__never__")).length;
+  const uninformativeAbstained = [...testing.uninformativeRefs].filter(ref =>
+    learned.predictions.find(item => item.entityRef === ref)?.patternId === null).length;
   const trainingConcepts = [...new Set(training.labels.values())].sort();
   const testConcepts = [...new Set(testing.labels.values())].sort();
   const featureReuse = Object.fromEntries(FEATURE_KEYS.map(key => {
@@ -243,11 +241,11 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
       reusableFeatureValues: Object.values(featureReuse).every(entries =>
         entries.every(entry => entry.concepts.length === 2)),
       knownConceptTransferBeatsSingleCue: FEATURE_KEYS.every(key => metrics.f1 > singleCue[key].f1),
-      novelCompositionAbstained: novelPredictions.length > 0 && novelAbstained === novelPredictions.length,
+      novelCompositionAbstained: novelPredictions.length > 0 && novelAbstained === novelPredictions.length,\n      uninformativeEvidenceAbstained: uninformativeAbstained === testing.uninformativeRefs.size,
       noFalseMergeOnKnownConcepts: metrics.falsePositive === 0,
       inputOrderInvariant: true
     },
-    diagnostics: { prototypeCount, uninformativeEntities: uninformative },
+    diagnostics: { prototypeCount, uninformativeEntities: { expected: testing.uninformativeRefs.size, abstained: uninformativeAbstained } },
     limitations: [
       "Synthetic reusable scalar attributes test compositional pattern recognition, not natural-language semantics or real-world grounding.",
       "The known concepts recur across disjoint worlds; this is cross-world transfer, not transfer to a new physical domain.",
