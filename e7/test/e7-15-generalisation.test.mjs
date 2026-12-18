@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  discoverNovelAttributePatterns, discoverRelationPatterns, runE715Benchmark
+} from "../src/e7-15-generalisation.mjs";
+
+test("open-vocabulary attribute induction discovers recurring unseen feature signatures", () => {
+  const frames = [{ episodeId: "heldout", observationId: "frame", entities: [
+    { id: "a", trackToken: "a", facts: {
+      thermalResponse: { status: "present", value: "fast" },
+      resonanceClass: { status: "present", value: "low" }
+    }},
+    { id: "b", trackToken: "b", facts: {
+      thermalResponse: { status: "present", value: "fast" },
+      resonanceClass: { status: "present", value: "low" }
+    }},
+    { id: "c", trackToken: "c", facts: {
+      thermalResponse: { status: "present", value: "slow" },
+      resonanceClass: { status: "present", value: "high" }
+    }}
+  ]}];
+  const result = discoverNovelAttributePatterns(frames);
+  assert.equal(result.length, 2);
+  assert.deepEqual(result.map(item => item.support).sort(), [1, 2]);
+  assert.ok(result.every(item => item.signature.some(([key]) => key === "thermalResponse")));
+});
+
+test("relation induction builds graph edges and separates relation patterns", () => {
+  const frames = [{ episodeId: "graph", observationId: "f1",
+    entities: [
+      { id: "a", trackToken: "a", facts: {} },
+      { id: "b", trackToken: "b", facts: {} },
+      { id: "c", trackToken: "c", facts: {} }
+    ],
+    relations: [
+      { source: "a", target: "b", type: "depends-on" },
+      { source: "b", target: "c", type: "contains" }
+    ]
+  }];
+  const graph = discoverRelationPatterns(frames);
+  assert.equal(graph.edges.length, 2);
+  assert.deepEqual(graph.edges.map(edge => edge.type).sort(), ["contains", "depends-on"]);
+  assert.equal(graph.patterns.length, 3);
+});
+
+test("relation evidence conflicts remain contested rather than last-write-wins", () => {
+  const frames = [
+    { episodeId: "g", observationId: "f1", entities: [
+      { id: "a", trackToken: "a", facts: {} }, { id: "b", trackToken: "b", facts: {} }
+    ], relations: [{ source: "a", target: "b", type: "connected", status: "present" }] },
+    { episodeId: "g", observationId: "f2", entities: [
+      { id: "a", trackToken: "a", facts: {} }, { id: "b", trackToken: "b", facts: {} }
+    ], relations: [{ source: "a", target: "b", type: "connected", status: "absent" }] }
+  ];
+  const graph = discoverRelationPatterns(frames);
+  assert.equal(graph.edges.length, 1);
+  assert.equal(graph.edges[0].state, "contested");
+});
+
+test("E7.15 benchmark exposes gates and explicit limits", () => {
+  const result = runE715Benchmark();
+  assert.equal(result.worlds, 8);
+  assert.equal(result.gates.novelAttributesDiscovered, true);
+  assert.equal(result.gates.relationTypesDiscovered, true);
+  assert.equal(result.gates.noContestedEdges, true);
+  assert.equal(result.gates.heldOutWorldsEvaluated, true);
+  assert.equal(result.relationEdgeCount > 0, true);
+});
