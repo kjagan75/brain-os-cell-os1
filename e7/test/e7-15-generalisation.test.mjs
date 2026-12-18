@@ -68,6 +68,16 @@ test("E7.15 benchmark exposes gates and explicit limits", () => {
   assert.equal(result.baselineComparison.sameEvaluationEntities, true);
   assert.match(result.baselineComparison.note, /not a held-out train\/test comparison/);
   assert.ok(result.limitations.some(item => item.includes("not disjoint train/validation/test partitions")));
+  assert.equal(result.heldOutWorldTransfer.trainingWorlds.length, 4);
+  assert.equal(result.heldOutWorldTransfer.heldOutWorlds.length, 4);
+  assert.equal(result.heldOutWorldTransfer.trainingEntityCount, 24);
+  assert.equal(result.heldOutWorldTransfer.heldOutEntityCount, 24);
+  assert.equal(result.heldOutWorldTransfer.disjointWorlds, true);
+  assert.equal(result.heldOutWorldTransfer.allHeldOutSignaturesSeenInTraining, true);
+  assert.equal(result.heldOutWorldTransfer.e7FrozenPatternTransfer.f1, 1);
+  assert.equal(result.heldOutWorldTransfer.exactSignatureFrozenBaseline.f1, 1);
+  assert.equal(result.gates.disjointWorldTransferEvaluated, true);
+  assert.equal(result.gates.heldOutTransferBeatsExactSignature, false);
   assert.equal(result.baselineComparison.oracleUpperBound.f1, 1);
   assert.equal(result.baselineComparison.e7OpenVocabularyInduction.f1, 1);
   assert.equal(result.baselineComparison.exactKeyValueSignatureBaseline.f1, 1);
