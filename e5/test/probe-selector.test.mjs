@@ -2,19 +2,23 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { selectInformativeProbe } from "../src/probe-selector.mjs";
 
-test("selects the probe with greatest expected information gain", () => {
-  const result = selectInformativeProbe([
-    { id: "weak", outcomeProbabilities: [0.95, 0.05] },
-    { id: "balanced", outcomeProbabilities: [0.5, 0.5] }
-  ]);
-  assert.equal(result.id, "balanced");
-  assert.equal(result.expectedInformationGainBits, 1);
+const informative = { hypothesisPriors: [0.5, 0.5], outcomeLikelihoods: [[0.99, 0.01], [0.01, 0.99]] };
+const uninformative = { hypothesisPriors: [0.5, 0.5], outcomeLikelihoods: [[0.5, 0.5], [0.5, 0.5]] };
+
+test("selects maximum expected posterior entropy reduction, not maximum outcome entropy", () => {
+  const result = selectInformativeProbe([{ id: "balanced-but-useless", ...uninformative }, { id: "diagnostic", ...informative }]);
+  assert.equal(result.id, "diagnostic");
+  assert.ok(result.expectedInformationGainBits > 0.9);
+  assert.ok(result.expectedPosteriorEntropyBits < result.priorEntropyBits);
 });
 
-test("uses deterministic tie-breaking and rejects invalid probability distributions", () => {
-  assert.equal(selectInformativeProbe([
-    { id: "z", outcomeProbabilities: [0.5, 0.5] },
-    { id: "a", outcomeProbabilities: [0.5, 0.5] }
-  ]).id, "a");
-  assert.throws(() => selectInformativeProbe([{ id: "bad", outcomeProbabilities: [0.2, 0.2] }]), /sum to 1/);
+test("reports zero information gain when outcomes are independent of hypotheses", () => {
+  const result = selectInformativeProbe([{ id: "uninformative", ...uninformative }]);
+  assert.equal(result.expectedInformationGainBits, 0);
+});
+
+test("uses deterministic tie-breaking and rejects invalid priors or likelihood rows", () => {
+  assert.equal(selectInformativeProbe([{ id: "z", ...informative }, { id: "a", ...informative }]).id, "a");
+  assert.throws(() => selectInformativeProbe([{ id: "bad", hypothesisPriors: [0.2, 0.2], outcomeLikelihoods: [[0.5, 0.5], [0.5, 0.5]] }]), /hypothesisPriors/);
+  assert.throws(() => selectInformativeProbe([{ id: "bad", hypothesisPriors: [0.5, 0.5], outcomeLikelihoods: [[0.2, 0.2], [0.5, 0.5]] }]), /likelihood row/);
 });
