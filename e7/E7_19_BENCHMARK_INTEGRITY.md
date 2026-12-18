@@ -25,6 +25,7 @@ E7.19 retains the E7.17 learner unchanged and adds an adversarial benchmark that
 The report includes:
 - E7 prototype transfer on known concepts, with pairwise precision, recall, F1, coverage and raw TP/FP/FN counts.
 - A single-cue baseline for each of the three attributes.
+- Three pairwise-conjunction baselines (geometry+motion, geometry+response, motion+response) to test whether simple two-feature matching explains the result.
 - Exact-signature baseline, explicitly reported with its coverage (not treated as sufficient by itself).
 - All-abstain baseline.
 - Unknown-composition abstention reported separately from known-concept F1.
@@ -35,7 +36,7 @@ The report includes:
 1. No family-coded marker names or evaluator concept labels appear in learner inputs.
 2. Every individual feature value is reused by two concepts.
 3. Train/validation/test world identities are disjoint.
-4. Known-concept transfer has zero false merges and exceeds every single-cue baseline.
+4. Known-concept transfer has zero false merges and exceeds every single-cue baseline; pairwise-conjunction baselines are reported explicitly and no superiority over them is assumed.
 5. The held-out fourth composition is abstained from in every test case; it is not misrepresented as successfully learned.
 6. All eight uninformative known-concept examples are abstained from.
 7. Forward and reversed frame orders produce identical metrics.
