@@ -35,6 +35,8 @@ jobs:
         run: pytest
       - name: Run deterministic demonstration
         run: python -m e0_foundation
+      - name: Run traceable AI essay demonstration
+        run: python -m e0_foundation.essay_demo --db e0_ai_essay.sqlite3 > e0-ai-essay-output.json
       - name: Record evidence summary
         if: always()
         run: |
@@ -51,5 +53,7 @@ jobs:
         if: always()
         with:
           name: e0-validation-evidence
-          path: e0-evolutionary-intelligence/e0-validation-summary.md
+          path: |
+            e0-evolutionary-intelligence/e0-validation-summary.md
+            e0-evolutionary-intelligence/e0-ai-essay-output.json
           if-no-files-found: warn
