@@ -35,7 +35,7 @@ test("abstraction discovery rejects underspecified one-cue merges", () => {
 });
 
 test("active information gain beats random and fixed order on the frozen benchmark", () => {
-  const result = compareActiveExploration({ episodes: 64, budget: 2 });
+  const result = compareActiveExploration({ episodes: 64, budget: 3 });
   assert.equal(result.activeBeatsRandom, true);
   assert.equal(result.activeBeatsFixedOrder, true);
 });
