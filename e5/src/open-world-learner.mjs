@@ -47,7 +47,8 @@ export class OpenWorldLearner {
   #minimumSupport;
   #similarityThreshold;
   #observations = 0;
-  #entities = new Map();
+  #knownFeatureTokens = new Set();
+  #knownRelationTokens = new Set();
   #families = new Map();
   #relationCounts = new Map();
   #novelty = [];
@@ -68,7 +69,13 @@ export class OpenWorldLearner {
     for (const entity of snapshot.entities) {
       const signature = featureSignature(entity);
       const profile = relationProfile(entity.id, snapshot.relations);
-      const structuralTokens = [...signature.map(key => `feature:${key}`), ...profile.map(key => `relation:${key}`)];
+      const structuralTokens = [`feature-count:${signature.length}`, ...profile.map(key => `role:${key}`)];
+      for (const key of signature) {
+        if (!this.#knownFeatureTokens.has(key)) {
+          this.#knownFeatureTokens.add(key);
+          this.#novelty.push({ observation: this.#observations, kind: "new-feature-token", entityId: entity.id, token: key });
+        }
+      }
       let best = null, bestScore = -1;
       for (const family of this.#families.values()) {
         const score = similarity(structuralTokens, family.prototypeTokens);
@@ -79,7 +86,7 @@ export class OpenWorldLearner {
 
       if (!best || bestScore < this.#similarityThreshold) {
         const id = `family-${String(this.#families.size + 1).padStart(4, "0")}`;
-        best = { id, support: 0, prototypeTokens: structuralTokens, featureCounts: new Map(), featureValues: new Map(), members: new Set() };
+        best = { id, support: 0, prototypeTokens: structuralTokens, featureCounts: new Map(), featureValues: new Map() };
         this.#families.set(id, best);
         this.#novelty.push({ observation: this.#observations, kind: "new-structural-family", familyId: id, entityId: entity.id });
       } else {
@@ -88,7 +95,6 @@ export class OpenWorldLearner {
       }
 
       best.support += 1;
-      best.members.add(entity.id);
       for (const key of signature) {
         best.featureCounts.set(key, (best.featureCounts.get(key) ?? 0) + 1);
         const valueKey = stable({ value: entity.features[key] });
@@ -97,16 +103,18 @@ export class OpenWorldLearner {
         best.featureValues.set(key, values);
       }
       localFamilies.set(entity.id, best.id);
-      this.#entities.set(entity.id, { familyId: best.id, features: { ...entity.features }, observation: this.#observations });
     }
 
     for (const relation of snapshot.relations) {
+      if (!this.#knownRelationTokens.has(relation.type)) {
+        this.#knownRelationTokens.add(relation.type);
+        this.#novelty.push({ observation: this.#observations, kind: "new-relation-token", token: relation.type });
+      }
       const sourceFamily = localFamilies.get(relation.source);
       const targetFamily = localFamilies.get(relation.target);
       const key = JSON.stringify([relation.type, sourceFamily, targetFamily]);
-      const prior = this.#relationCounts.get(key) ?? { typeToken: relation.type, sourceFamily, targetFamily, support: 0, pairs: new Set() };
+      const prior = this.#relationCounts.get(key) ?? { typeToken: relation.type, sourceFamily, targetFamily, support: 0 };
       prior.support += 1;
-      prior.pairs.add(`${relation.source}\u0000${relation.target}`);
       this.#relationCounts.set(key, prior);
     }
 
