@@ -82,10 +82,14 @@ This is a bounded synthetic research milestone, not an AGI claim.
 Synthetic partial-observation success does not establish real-world perception, semantic grounding, causal understanding, arbitrary open-world generalisation, autonomous agency, consciousness or AGI. MNAR cases may be fundamentally unidentifiable without additional assumptions or interventions.
 
 
-## E7.9-E7.12 benchmark v2 extension (implementation candidate)
+## E7.9-E7.12 benchmark v2 extension (implemented; exact-head validation pending)
 
-- Adds conservative complete-link abstraction induction from partial observed attributes; family labels are evaluator-only and never accepted by the learner API.
-- Adds pairwise family precision/recall, false-merge and false-split counts.
-- Adds an active information-gain versus random and fixed-order policy comparison under an identical observation budget.
-- Adds explicit MCAR, MAR, MNAR, delayed and contradictory observation cases plus duplicate, altered-replay and temporal-order controls.
-- The extension report is emitted alongside the original E7.6 report. Its results are synthetic and bounded; independent review and exact-head CI/Release Validation remain mandatory.
+- Adds conservative complete-link abstraction induction that accumulates partial facts across observations, excludes contested attributes, and avoids cross-frame identity inference without an opaque sensor token.
+- Evaluates discovered families with pairwise precision/recall/F1, false-merge/false-split denominators, and transfer to held-out unseen entities; evaluator-only family labels never enter the learner API.
+- Compares the existing information-gain planner against deterministic random and fixed-order policies under the same three-unit observation-cost budget across 64 deterministic episodes.
+- Exercises MCAR, MAR, MNAR, delayed evidence, explicit absence, contradictory evidence, shuffled evidence order, duplicate replay, altered replay and out-of-order temporal frames.
+- The extension report is emitted as valid machine-readable JSON alongside E7.6 results. Results remain synthetic and bounded; independent review and exact-head CI/Release Validation remain mandatory.
+
+### E7.13-E7.14 closure status
+
+- Independent review and exact-head acceptance are not complete until the final commit has passing BRAIN-OS CI and Release Validation, the artifact is inspected, and a reviewer independent of the implementation confirms the protocol, code and evidence. This assistant's self-review is not represented as an external independent review.
