@@ -64,3 +64,7 @@ The CLI now reports a held-out graph evaluation comparing direct asserted-fact r
 
 ## E3.6 predictive learning
 The E3.6 slice adds pre-outcome context/horizon-conditioned Beta-Bernoulli forecasts, explicit outcome matching, signed/squared prediction errors, post-outcome updates, Brier/log-loss/calibration diagnostics, chronological prequential held-out evaluation and durable SQLite evidence. It is a binary-outcome baseline only; see docs/E3.6_PREDICTIVE_LEARNING.md. The CLI emits a small deterministic predictive-learning example using unique trial IDs per run.
+
+
+## Explicit cross-family grammar alignment (experimental)
+`e0_foundation.e3_8_alignment.ExplicitGrammarAlignment` supports transfer across different symbolic task vocabularies only when a caller supplies grammar-scoped exact mappings for roles, entity types, actions, relations and values. Unmapped symbols remain isolated; the adapter never guesses semantic equivalence. See `docs/E3.8.9_EXPLICIT_GRAMMAR_ALIGNMENT.md`. This is a trusted-mapping adapter, not ontology induction.
