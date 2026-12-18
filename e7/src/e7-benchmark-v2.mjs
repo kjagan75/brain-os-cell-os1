@@ -170,43 +170,100 @@ export function compareActiveExploration({ episodes = 64, budget = 3 } = {}) {
     candidate("y-medium-value", 0.8, 2),
     candidate("a-high-value", 0.5, 1)
   ];
-  const scorePolicy = ids => {
-    let remaining = budget, gain = 0, selected = [];
-    for (const id of ids) {
-      const item = tasks.find(task => task.id === id);
-      if (item.cost > remaining) continue;
-      remaining -= item.cost;
-      selected.push(id);
-      const ranked = rankObservations([item])[0];
-      gain += ranked.informationGain;
+  const informative = new Set(["z-low-value", "y-medium-value", "a-high-value"]);
+
+  const runPolicy = (policy, episode) => {
+    const learner = new ProgressiveBeliefLearner();
+    const available = new Map(tasks.map(item => [item.id, item]));
+    const environmentRandom = seeded(70001 + episode);
+    const truth = new Map(tasks.map(item => [item.id,
+      environmentRandom() < item.prior[0].probability]));
+    const policyRandom = seeded(9001 + episode);
+    const randomOrder = tasks.map(item => item.id);
+    for (let i = randomOrder.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(policyRandom() * (i + 1));
+      [randomOrder[i], randomOrder[j]] = [randomOrder[j], randomOrder[i]];
     }
-    return { gain, selected };
+
+    let remaining = budget, knowledgeGain = 0, costUsed = 0;
+    const selected = [];
+    while (available.size > 0) {
+      let next;
+      if (policy === "active") {
+        next = rankObservations([...available.values()]).find(item => item.cost <= remaining);
+      } else {
+        const order = policy === "random" ? randomOrder : tasks.map(item => item.id);
+        const id = order.find(candidateId => available.has(candidateId) &&
+          available.get(candidateId).cost <= remaining);
+        next = id ? available.get(id) : null;
+      }
+      if (!next) break;
+
+      const task = available.get(next.id);
+      available.delete(next.id);
+      remaining -= task.cost;
+      costUsed += task.cost;
+      selected.push(task.id);
+
+      const token = `opaque-${policy}-episode-${episode + 1}`;
+      const facts = informative.has(task.id)
+        ? { [task.id]: { status: "present", value: truth.get(task.id) } }
+        : { signal: { status: "present", value: "uninformative-observation" } };
+      learner.observe({
+        observationId: `exploration-${policy}-${episode + 1}-${task.id}`,
+        entities: [{ id: "observer-local", trackToken: token, facts }]
+      });
+      const belief = learner.belief(`tracked:${token}`, task.id);
+      const priorEntropy = entropy(task.prior[0].probability);
+      const posteriorEntropy = belief.state === "present" ? 0 : priorEntropy;
+      knowledgeGain += priorEntropy - posteriorEntropy;
+    }
+    return { knowledgeGain, costUsed, observations: selected.length, selected };
   };
-  const activeOrder = rankObservations(tasks).map(item => item.id);
-  const fixedOrder = tasks.map(item => item.id);
-  let randomTotal = 0;
+
+  let activeTotal = 0, randomTotal = 0, fixedTotal = 0;
+  let activeCost = 0, randomCost = 0, fixedCost = 0;
+  let activeObservations = 0, randomObservations = 0, fixedObservations = 0;
+  let activeSelection = [], fixedSelection = [];
   for (let episode = 0; episode < episodes; episode += 1) {
-    const random = seeded(9001 + episode);
-    const order = tasks.map(item => item.id);
-    for (let i = order.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(random() * (i + 1));
-      [order[i], order[j]] = [order[j], order[i]];
+    const active = runPolicy("active", episode);
+    const random = runPolicy("random", episode);
+    const fixed = runPolicy("fixed", episode);
+    activeTotal += active.knowledgeGain;
+    randomTotal += random.knowledgeGain;
+    fixedTotal += fixed.knowledgeGain;
+    activeCost += active.costUsed;
+    randomCost += random.costUsed;
+    fixedCost += fixed.costUsed;
+    activeObservations += active.observations;
+    randomObservations += random.observations;
+    fixedObservations += fixed.observations;
+    if (episode === 0) {
+      activeSelection = active.selected;
+      fixedSelection = fixed.selected;
     }
-    randomTotal += scorePolicy(order).gain;
   }
-  const activeResult = scorePolicy(activeOrder);
-  const fixedResult = scorePolicy(fixedOrder);
-  const active = activeResult.gain;
-  const fixed = fixedResult.gain;
+  const activeMean = activeTotal / episodes;
   const randomMean = randomTotal / episodes;
+  const fixedMean = fixedTotal / episodes;
   return {
-    episodes, observationBudget: budget,
-    activeInformationGain: Number(active.toFixed(6)),
-    randomMeanInformationGain: Number(randomMean.toFixed(6)),
-    fixedOrderInformationGain: Number(fixed.toFixed(6)),
-    activeBeatsRandom: active > randomMean,
-    activeBeatsFixedOrder: active > fixed,
-    activeRanking: activeOrder
+    episodes, observationCostBudget: budget,
+    activeMeanKnowledgeGain: Number(activeMean.toFixed(6)),
+    randomMeanKnowledgeGain: Number(randomMean.toFixed(6)),
+    fixedOrderMeanKnowledgeGain: Number(fixedMean.toFixed(6)),
+    activeMeanCost: Number((activeCost / episodes).toFixed(6)),
+    randomMeanCost: Number((randomCost / episodes).toFixed(6)),
+    fixedOrderMeanCost: Number((fixedCost / episodes).toFixed(6)),
+    activeMeanObservations: Number((activeObservations / episodes).toFixed(6)),
+    randomMeanObservations: Number((randomObservations / episodes).toFixed(6)),
+    fixedOrderMeanObservations: Number((fixedObservations / episodes).toFixed(6)),
+    activeBeatsRandom: activeMean > randomMean,
+    activeBeatsFixedOrder: activeMean > fixedMean,
+    activeSelectionFirstEpisode: activeSelection,
+    fixedSelectionFirstEpisode: fixedSelection,
+    sameCostBudgetApplied: activeCost <= episodes * budget &&
+      randomCost <= episodes * budget && fixedCost <= episodes * budget,
+    learningMemoryUsedForObservedOutcomes: true
   };
 }
 
