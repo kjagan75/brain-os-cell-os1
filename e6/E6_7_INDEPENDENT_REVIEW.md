@@ -2,7 +2,7 @@
 
 ## Review scope
 
-Reviewed the E6 environment transformations, evaluator, test suite, E5 learner changes introduced on the E6 branch, multi-seed report and workflow integration. Code/test review target: `f92037a91317243137b89dc8be63fedfe884744c`. The E6 plan and review record are documentation commits after this code/test target.
+Reviewed the E6 environment transformations, evaluator, test suite, E5 learner changes introduced on the E6 branch, multi-seed report and workflow integration. Code/test review target: `730ffc923b194fcff18f68d8a7663f5acf7c304a`. The E6 plan and review record are documentation commits after this code/test target.
 
 ## Findings
 
@@ -14,7 +14,7 @@ Reviewed the E6 environment transformations, evaluator, test suite, E5 learner c
 | Partial-evidence safety | Pass with limitation | Multi-exemplar matching, known-cue matching, two-cue minimum, similarity margin and abstention-to-candidate control-flow regression prevent false merges in the frozen shift suite. A further review found that a novel token was being promoted into a family prototype on first sight; matched families now store only cues used for the match, while novel tokens remain novelty until independently supported. Regression coverage confirms that a new token does not disrupt relation-pattern continuity. |
 | Topology/novel-feature adaptation | Pass for tested worlds | SHIFT-02 and SHIFT-03 mean family F1 1.00, no false merges/splits; sequential topology adaptation reached the predeclared F1 threshold in one observation. |
 | Partial entity visibility | Pass with residual errors | Mean family F1 0.908, coverage 0.938, no false merges and five false-split pairs across eight seeds. |
-| Feature dropout | Limitation retained | Mean family F1 0.443, coverage 0.486, abstention 0.514, zero false merges and 50 false-split pairs. The learner is conservative but does not yet recover abstractions reliably from sparse feature evidence. |
+| Feature dropout | Limitation retained | Mean family F1 0.447, coverage 0.472, abstention 0.528, zero false merges and 48 false-split pairs. The learner is conservative but does not yet recover abstractions reliably from sparse feature evidence. |
 | Sequential retention/recovery | Pass for tested topology shift | Mean baseline/shift/return F1 all 1.00, retention delta 0.00; adaptation and return recovery each reached threshold in one observation across eight seeds. |
 | Evidence and reproducibility | Pass | Deterministic eight-seed report, raw pair denominators, false merge/split counts, coverage, abstention, novelty diagnostics and evidence-trace checks are retained. |
 | Workflow governance | Pass | E6 is integrated into the existing BRAIN-OS CI and Release Validation workflows; no new workflow was added. |
