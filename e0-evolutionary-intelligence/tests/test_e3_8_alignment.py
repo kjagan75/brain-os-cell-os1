@@ -1,9 +1,10 @@
 from e0_foundation.e3_8_alignment import ExplicitGrammarAlignment
 from e0_foundation.e3_8_transfer import EntityBinding, StateFact, TransitionExample
 
-def op(eid, action, actor, target, action_rel, state_rel, before, after):
+def op(eid, action, actor, target, action_rel, state_rel, before, after,
+       actor_role="actor", target_role="target", target_type="door"):
     return TransitionExample(eid, action,
-        (EntityBinding("actor", actor, "person"), EntityBinding("target", target, "door")),
+        (EntityBinding(actor_role, actor, "person"), EntityBinding(target_role, target, target_type)),
         (StateFact(actor, action_rel, "true"), StateFact(target, state_rel, before)),
         (StateFact(target, state_rel, after),))
 
@@ -26,7 +27,8 @@ def test_explicit_exact_alignment_transfers_across_distinct_task_grammars():
                    "has_key", "locked", "true", "false") for i in range(2)]
     model.fit(training, grammar_id="door")
     query = op("bq", "unseal", "operator-9", "box-9",
-               "has_code", "sealed", "true", "false")
+               "has_code", "sealed", "true", "false",
+               actor_role="operator", target_role="container", target_type="container")
     result = model.predict(query, grammar_id="box")
     assert result.status == "predicted"
     assert result.effects == (StateFact("box-9", "sealed", "false"),)
