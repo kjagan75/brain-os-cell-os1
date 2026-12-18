@@ -88,7 +88,7 @@ export class OpenWorldLearner {
       let best = null, bestScore = -1;
       for (const family of this.#families.values()) {
         const score = similarity(structuralTokens, family.prototypeTokens);
-        if (score > bestScore || (score === bestScore && family.id < (best?.id ?? "\\uffff"))) {
+        if (score > bestScore || (score === bestScore && family.id < (best?.id ?? "\uffff"))) {
           best = family; bestScore = score;
         }
       }
@@ -142,6 +142,7 @@ export class OpenWorldLearner {
         id: family.id,
         support,
         independentObservationSupport: support,
+        observationRefs: sorted(family.observationIds),
         entityCount: family.entityCount,
         mature: support >= this.#minimumSupport,
         prototypeTokens: sorted(family.prototypeTokens),
@@ -156,7 +157,7 @@ export class OpenWorldLearner {
       .map(item => ({
         sourceFamily: item.sourceFamily, targetFamily: item.targetFamily,
         support: item.observationIds.size, independentObservationSupport: item.observationIds.size,
-        edgeCount: item.edgeCount, mature: item.observationIds.size >= this.#minimumSupport,
+        edgeCount: item.edgeCount, observationRefs: sorted(item.observationIds), mature: item.observationIds.size >= this.#minimumSupport,
         observedTypeTokens: [...item.typeTokens.keys()].sort()
       }))
       .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
