@@ -28,6 +28,6 @@ The high scores for topology shift, novel feature addition and sequential return
 
 ## Verdict
 
-**Provisional PASS for bounded E6 synthetic unfamiliar-environment evaluation, with feature dropout and semantic novelty detection retained as open limitations.** The new baselines and novelty-accounting corrections require their exact-head CI/Release Validation report before final closure. This does not close real-world generalisation.
+**Provisional PASS for bounded E6 synthetic unfamiliar-environment evaluation, with feature dropout and semantic novelty detection retained as open limitations.** The revised baselines and vocabulary-accounting scope are supported by the eight-seed report. This does not close real-world generalisation.
 
 Previous candidate `b441f1ec204de6dfb0d8952c35afc3692f208c54` passed CI and Release Validation. E6.7.1 measurement corrections and the updated report require exact-head CI and Release Validation before final closure. PR #285 remains draft and unmerged; no change to `main` or protected branches is authorised.
