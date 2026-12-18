@@ -146,8 +146,10 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
   const detectedNovelCount = novelHeldOutTokens.filter(key => detectedNovelTokens.has(key)).length;
   const summary = learner.summary();
   const heldOutIds = Object.keys(heldTruth.latentById);
-  const abstainedCount = heldOutIds.filter(id => assignmentDiagnostics[id]?.abstainedFromExistingFamilies).length;
-  const scoredAssignments = heldOutIds.filter(id => !assignmentDiagnostics[id]?.abstainedFromExistingFamilies);
+  const isUnknownHeldOutAssignment = id => assignmentDiagnostics[id]?.abstainedFromExistingFamilies || !trainingFamilyTruth.has(assignments[id]);
+  const abstainedCount = heldOutIds.filter(isUnknownHeldOutAssignment).length;
+  const scoredAssignments = heldOutIds.filter(id => !isUnknownHeldOutAssignment(id));
+  const heldOutEntitiesInNewFamilies = heldOutIds.filter(id => !trainingFamilyTruth.has(assignments[id])).length;
   const scoredOutcomes = scoredAssignments.map(id => ({
     confidence: assignmentDiagnostics[id].similarityConfidence,
     correct: trainingFamilyTruth.get(assignments[id]) === heldTruth.latentById[id] ? 1 : 0
@@ -179,7 +181,7 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
       detectedHeldOutNovelFeatureTokenCount: detectedNovelCount,
       noveltyRecall: novelHeldOutTokens.length ? detectedNovelCount / novelHeldOutTokens.length : null,
       evidenceTrace,
-      abstentionCalibration: { totalHeldOutEntities: heldOutIds.length, abstainedEntities: abstainedCount, abstentionRate: heldOutIds.length ? abstainedCount / heldOutIds.length : 0, assignedEntities: scoredOutcomes.length, selectiveAccuracy: scoredOutcomes.length ? scoredOutcomes.reduce((n, item) => n + item.correct, 0) / scoredOutcomes.length : null, brierScore, expectedCalibrationError, bins: calibrationBins, confidenceInterpretation: 'Similarity score is a diagnostic confidence proxy, not a probability; calibration statistics are descriptive and require external calibration before probabilistic use.' }
+      abstentionCalibration: { totalHeldOutEntities: heldOutIds.length, abstainedEntities: abstainedCount, abstentionRate: heldOutIds.length ? abstainedCount / heldOutIds.length : 0, assignedEntities: scoredOutcomes.length, heldOutEntitiesInNewFamilies, selectiveAccuracy: scoredOutcomes.length ? scoredOutcomes.reduce((n, item) => n + item.correct, 0) / scoredOutcomes.length : null, brierScore, expectedCalibrationError, bins: calibrationBins, confidenceInterpretation: 'Similarity score is a diagnostic confidence proxy, not a probability; calibration statistics are descriptive and require external calibration before probabilistic use.' }
     },
     learnerSummary: summary,
     heldOutEntityCount: Object.keys(heldTruth.latentById).length
