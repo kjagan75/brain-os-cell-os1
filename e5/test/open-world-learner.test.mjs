@@ -131,3 +131,21 @@ test("partial feature evidence creates a separate uncertain candidate rather tha
   assert.equal(result.families.length, 2);
   assert.ok(result.families.every(family => family.mature === false));
 });
+
+test("feature regularity and value support expose independent observations separately from entity counts", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  const first = { observationId: "same-frame", entities: [
+    { id: "same-a", features: { "feature-x": "red" } },
+    { id: "same-b", features: { "feature-x": "red" } }
+  ], relations: [] };
+  learner.observe(first);
+  const result = learner.observe({ ...first, entities: [
+    { id: "same-c", features: { "feature-x": "red" } },
+    { id: "same-d", features: { "feature-x": "red" } }
+  ] });
+  const regularity = result.families[0].featureRegularities[0];
+  assert.equal(regularity.support, 4);
+  assert.equal(regularity.independentObservationSupport, 1);
+  assert.equal(regularity.observedValues[0].support, 4);
+  assert.equal(regularity.observedValues[0].independentObservationSupport, 1);
+});
