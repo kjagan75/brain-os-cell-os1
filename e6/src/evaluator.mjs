@@ -160,11 +160,9 @@ export function evaluateShift({ seed = 701, transformId = "SHIFT-01", trainObser
     .map(item => item.token));
   const truePositiveNovelTokens = novelTokens.filter(token => detectedTokens.has(token));
   const falseNegativeNovelTokens = novelTokens.filter(token => !detectedTokens.has(token));
-  const knownTokensPresent = [...shiftedTokens].filter(token => trainingTokens.has(token));
   // This is exact vocabulary-set accounting, not an independent semantic novelty classifier.
-  // Because the learner records a token only on first dictionary insertion, false positives
-  // are not estimable from this mechanism and are deliberately reported as null.
-  const detectedKnownTokens = knownTokensPresent.filter(token => detectedTokens.has(token));
+  // False-positive semantic novelty is not estimable from first-seen dictionary insertion.
+
   return {
     protocol: { seed, heldOutSeed: seed + 100003, trainObservations, entitiesPerFamily, transformId, learnerReceivedLatentTruth: false, disjointWorldSeeds: true },
     category: "distribution-shift",
@@ -184,8 +182,6 @@ export function evaluateShift({ seed = 701, transformId = "SHIFT-01", trainObser
       novelFeatureTokenCount: novelTokens.length,
       detectedNovelFeatureTokenCount: truePositiveNovelTokens.length,
       falseNegativeNovelFeatureTokenCount: falseNegativeNovelTokens.length,
-      knownFeatureTokenCount: knownTokensPresent.length,
-      knownTokensIncorrectlyFlagged: detectedKnownTokens.length,
       recall: novelTokens.length ? truePositiveNovelTokens.length / novelTokens.length : null,
       falsePositiveNovelFeatureTokenCount: null,
       falseNoveltyRate: null
@@ -263,7 +259,7 @@ export function evaluateE6Suite({ seeds = [13, 29, 47, 61, 83, 107, 131, 157] } 
         totalTruePositivePairs: runs.reduce((sum, run) => sum + run.learner.metrics.truePositivePairs, 0),
         totalFalseMergePairs: runs.reduce((sum, run) => sum + run.learner.metrics.falseMergePairs, 0),
         totalFalseSplitPairs: runs.reduce((sum, run) => sum + run.learner.metrics.falseSplitPairs, 0),
-        meanNoveltyRecall: meanOrNull(runs.map(run => run.novelty.recall).filter(value => value !== null)),
+        meanExactVocabularyAccountingCoverage: meanOrNull(runs.map(run => run.novelty.recall).filter(value => value !== null)),
         runs
       }];
     })),
