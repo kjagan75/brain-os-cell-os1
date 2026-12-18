@@ -135,6 +135,14 @@ function singleFeatureBaseline(frames, key) {
   }));
 }
 
+function pairwiseConjunctionBaseline(frames, leftKey, rightKey) {
+  return collectProfiles(frames).map(profile => ({
+    entityRef: profile.ref,
+    patternId: profile.facts.has(leftKey) && profile.facts.has(rightKey)
+      ? JSON.stringify([profile.facts.get(leftKey), profile.facts.get(rightKey)]) : null
+  }));
+}
+
 function exactSignatureBaseline(frames) {
   const signatures = new Map();
   for (const profile of collectProfiles(frames)) {
@@ -204,6 +212,12 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
   const singleCue = Object.fromEntries(FEATURE_KEYS.map(key => [
     key, pairwiseMetrics(singleFeatureBaseline(testFrames, key), testing.labels)
   ]));
+  const featurePairs = [["geometry", "motion"], ["geometry", "response"], ["motion", "response"]];
+  const pairwiseConjunction = Object.fromEntries(featurePairs.map(([left, right]) => [
+    `${left}+${right}`,
+    pairwiseMetrics(pairwiseConjunctionBaseline(testFrames, left, right), testing.labels)
+  ]));
+  const bestPairwiseConjunctionF1 = Math.max(...Object.values(pairwiseConjunction).map(item => item.f1));
   const exact = pairwiseMetrics(exactSignatureBaseline(testFrames), testing.labels);
   const allAbstain = pairwiseMetrics(collectProfiles(testFrames).map(profile => ({
     entityRef: profile.ref, patternId: null
@@ -247,7 +261,7 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
       abstained: novelAbstained,
       rate: novelPredictions.length ? Number((novelAbstained / novelPredictions.length).toFixed(6)) : 0
     },
-    baselines: { singleCue, exactSignature: exact, allAbstain },
+    baselines: { singleCue, pairwiseConjunction, exactSignature: exact, allAbstain },
     perWorld,
     gates: {
       splitDisjointness: new Set([...training.worldIds, ...validation.worldIds, ...testing.worldIds]).size === 24 &&
@@ -257,6 +271,8 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
       reusableFeatureValues: Object.values(featureReuse).every(entries =>
         entries.every(entry => entry.concepts.length === 2)),
       knownConceptTransferBeatsSingleCue: FEATURE_KEYS.every(key => metrics.f1 > singleCue[key].f1),
+      pairwiseConjunctionBaselinesReported: Object.keys(pairwiseConjunction).length === 3,
+      pairwiseConjunctionComparisonReported: Number.isFinite(bestPairwiseConjunctionF1),
       novelCompositionAbstained: novelPredictions.length > 0 && novelAbstained === novelPredictions.length,
       uninformativeEvidenceAbstained: uninformativeAbstained === testing.uninformativeRefs.size,
       noFalseMergeOnKnownConcepts: metrics.falsePositive === 0,
