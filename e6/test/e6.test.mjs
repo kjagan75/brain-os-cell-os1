@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generateE6World, transformE6World, E6_TRANSFORMS } from "../src/environment-suite.mjs";
+import { evaluateInvariance, evaluateShift, evaluateSequential, evaluateE6Suite } from "../src/evaluator.mjs";
+
+test("E6 world keeps latent truth outside observations", () => {
+  const world = generateE6World({ seed: 401, observation: 0 });
+  assert.equal(world.category, "baseline");
+  assert.equal(world.snapshot.entities.length, 9);
+  assert.equal(Object.keys(world.evaluatorTruth.latentById).length, 9);
+  assert.ok(world.snapshot.entities.every(entity => !("latent" in entity) && !("class" in entity)));
+});
+
+test("all invariance transformations preserve evaluator labels and valid graph endpoints", () => {
+  const world = generateE6World({ seed: 401, observation: 0 });
+  for (const id of ["INV-01", "INV-02", "INV-03", "INV-04"]) {
+    const changed = transformE6World(world, id, 19);
+    assert.equal(changed.category, "invariance");
+    assert.equal(changed.snapshot.entities.length, world.snapshot.entities.length);
+    assert.deepEqual(Object.values(changed.evaluatorTruth.latentById).sort(), Object.values(world.evaluatorTruth.latentById).sort());
+    const ids = new Set(changed.snapshot.entities.map(entity => entity.id));
+    assert.ok(changed.snapshot.relations.every(edge => ids.has(edge.source) && ids.has(edge.target)));
+    if (id === "INV-01") {
+      assert.equal(Object.keys(changed.idMap).length, world.snapshot.entities.length);
+      for (const [before, after] of Object.entries(changed.idMap)) assert.equal(world.evaluatorTruth.latentById[before], changed.evaluatorTruth.latentById[after]);
+    }
+  }
+});
+
+test("distribution shifts are explicit and preserve valid observable snapshots", () => {
+  const world = generateE6World({ seed: 409, observation: 0 });
+  for (const id of ["SHIFT-01", "SHIFT-02", "SHIFT-03", "SHIFT-04"]) {
+    const changed = transformE6World(world, id, 23);
+    assert.equal(changed.category, "distribution-shift");
+    const ids = new Set(changed.snapshot.entities.map(entity => entity.id));
+    assert.ok(changed.snapshot.relations.every(edge => ids.has(edge.source) && ids.has(edge.target)));
+    assert.ok(Object.keys(changed.evaluatorTruth.latentById).every(entityId => ids.has(entityId)));
+    if (id === "SHIFT-04") assert.ok(changed.snapshot.entities.length < world.snapshot.entities.length);
+    if (id === "SHIFT-03") assert.ok(changed.snapshot.entities.some(entity => Object.keys(entity.features).some(key => key.startsWith("novel-composition-"))));
+    if (id === "SHIFT-02") assert.equal(changed.snapshot.relations.length, world.snapshot.entities.length - 1);
+  }
+});
+
+test("invariance evaluator preserves pairwise assignments for meaning-preserving changes", () => {
+  const result = evaluateInvariance({ seed: 601, trainObservations: 3, entitiesPerFamily: 3 });
+  for (const id of ["INV-01", "INV-02", "INV-03", "INV-04"]) {
+    assert.equal(result[id].assignmentAgreement.agreement, 1, id);
+    assert.equal(result[id].transformedMetrics.f1, 1, id);
+  }
+});
+
+test("shift evaluation publishes denominators, coverage and evidence trace", () => {
+  for (const id of ["SHIFT-01", "SHIFT-02", "SHIFT-03", "SHIFT-04"]) {
+    const result = evaluateShift({ seed: 701, transformId: id });
+    assert.equal(result.protocol.learnerReceivedLatentTruth, false);
+    assert.equal(result.protocol.disjointWorldSeeds, true);
+    assert.ok(result.learner.metrics.actualPositivePairs >= 0);
+    assert.ok(result.learner.metrics.predictedPositivePairs >= 0);
+    assert.ok(result.learner.coverage >= 0 && result.learner.coverage <= 1);
+    assert.ok(result.learner.abstentionRate >= 0 && result.learner.abstentionRate <= 1);
+    assert.equal(typeof result.learner.evidenceTrace, "boolean");
+    assert.ok(Number.isInteger(result.baselines.identity.actualPositivePairs));
+  }
+});
+
+test("sequential evaluation records adaptation and retention without losing evidence provenance", () => {
+  const result = evaluateSequential({ seed: 801 });
+  assert.deepEqual(result.protocol.phases, ["train", "baseline-test", "topology-shift", "return-to-baseline"]);
+  assert.ok(Number.isFinite(result.retention.delta));
+  assert.equal(result.evidenceTraceConsistent, true);
+});
+
+test("multi-seed E6 report contains all frozen gates and deterministic results", () => {
+  const a = evaluateE6Suite({ seeds: [13, 29] });
+  const b = evaluateE6Suite({ seeds: [13, 29] });
+  assert.deepEqual(a, b);
+  assert.equal(a.protocol.runCount, 2);
+  assert.deepEqual(Object.keys(a.invariance).sort(), ["INV-01", "INV-02", "INV-03", "INV-04"]);
+  assert.deepEqual(Object.keys(a.distributionShifts).sort(), ["SHIFT-01", "SHIFT-02", "SHIFT-03", "SHIFT-04"]);
+  assert.equal(a.sequential.evidenceTraceConsistent, true);
+});
