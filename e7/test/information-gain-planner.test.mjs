@@ -59,8 +59,8 @@ test("rejects invalid priors, outcomes, costs and inconsistent posterior distrib
   assert.throws(() => rankObservations([{ ...candidates()[0], outcomes: [] }]), /requires predicted outcomes/);
   assert.throws(() => rankObservations([{
     id: "bad-posterior", cost: 1, prior,
-    outcomes: [{ id: "impossible", probability: 1, posterior: prior }]
-  }]), /no-positive|inconsistent expected posterior/);
+    outcomes: [{ id: "impossible", probability: 1, posterior: [{ hypothesis: "A", probability: 1 }] }]
+  }]), /posterior probabilities must average back to the prior/);
 });
 
 test("ranking is pure and does not mutate candidate evidence", () => {
