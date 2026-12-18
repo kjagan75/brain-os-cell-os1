@@ -26,8 +26,15 @@ export function generateWorld({ seed = 1, observation = 0, entitiesPerFamily = 2
   let ordinal = 0;
   for (const familyIndex of familyOrder) for (let index = 0; index < entitiesPerFamily; index += 1) {
     const id = 'w' + hash(seed, observation * 1009 + ordinal + 1).toString(36) + '-e' + ordinal;
-    const featureStart = (familyIndex * 7 + vocabularyEpoch * 13) % (tokenPool.length - 1);
-    const featureKeys = [tokenPool[featureStart], tokenPool[(featureStart + 1 + familyIndex * 3) % tokenPool.length]];
+    // Every token is shared by two latent families. Family identity is encoded only
+    // by overlapping co-occurrence structure; each family has two feature variants.
+    const familyPatterns = [
+      [[0, 1, 2], [0, 1, 3]],
+      [[2, 3, 4], [2, 3, 5]],
+      [[0, 4, 5], [1, 4, 5]]
+    ];
+    const variant = (index + observation) % 2;
+    const featureKeys = familyPatterns[familyIndex][variant].map(tokenIndex => tokenPool[tokenIndex]);
     const features = {};
     featureKeys.forEach((key, featureIndex) => {
       if (hash(seed + observation, ordinal * 31 + featureIndex + 1) / 0xffffffff >= omitFeatureRate) features[key] = hash(seed ^ vocabularyEpoch, ordinal * 101 + featureIndex + 3) % 5;
