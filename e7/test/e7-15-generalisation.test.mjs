@@ -64,8 +64,10 @@ test("E7.15 benchmark exposes gates and explicit limits", () => {
   assert.equal(result.gates.novelAttributesDiscovered, true);
   assert.equal(result.gates.relationTypesDiscovered, true);
   assert.equal(result.gates.noContestedEdges, true);
-  assert.equal(result.gates.heldOutWorldsEvaluated, true);
-  assert.equal(result.baselineComparison.sameHeldOutEntities, true);
+  assert.equal(result.gates.multiWorldSyntheticCasesEvaluated, true);
+  assert.equal(result.baselineComparison.sameEvaluationEntities, true);
+  assert.match(result.baselineComparison.note, /not a held-out train\/test comparison/);
+  assert.ok(result.limitations.some(item => item.includes("not disjoint train/validation/test partitions")));
   assert.equal(result.baselineComparison.oracleUpperBound.f1, 1);
   assert.equal(result.baselineComparison.e7OpenVocabularyInduction.f1, 1);
   assert.equal(result.baselineComparison.exactKeyValueSignatureBaseline.f1, 1);
@@ -98,4 +100,31 @@ test("temporal state transition benchmark resolves only explicit authoritative c
   assert.equal(result.currentStateResolutionRate, 1);
   assert.equal(result.provenanceRetentionRate, 1);
   assert.equal(result.gatePassed, true);
+});
+
+
+test("relation induction rejects unknown or malformed relation status instead of treating it as present", () => {
+  const frame = {
+    episodeId: "strict-relations", observationId: "bad-status",
+    entities: [
+      { id: "a", trackToken: "a", facts: {} },
+      { id: "b", trackToken: "b", facts: {} }
+    ],
+    relations: [{ source: "a", target: "b", type: "connected", status: "unknown" }]
+  };
+  assert.throws(() => discoverRelationPatterns([frame]), /optional present\/absent status/);
+  assert.throws(() => discoverRelationPatterns([{ ...frame, relations: "not-an-array" }]), /relations must be an array/);
+});
+
+test("attribute induction rejects malformed facts and keeps explicit unknown out of signatures", () => {
+  const frame = { episodeId: "strict-attributes", observationId: "facts", entities: [
+    { id: "a", trackToken: "a", facts: { hidden: { status: "unknown" }, visible: { status: "present", value: "x" } } },
+    { id: "b", trackToken: "b", facts: { visible: { status: "present", value: "x" } } }
+  ] };
+  const patterns = discoverNovelAttributePatterns([frame]);
+  assert.equal(patterns.length, 1);
+  assert.deepEqual(patterns[0].signature, [["visible", 'present:"x"']]);
+  assert.throws(() => discoverNovelAttributePatterns([{
+    ...frame, entities: [{ id: "c", trackToken: "c", facts: { broken: { status: "present" } } }]
+  }]), /scalar value/);
 });
