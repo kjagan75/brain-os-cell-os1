@@ -82,7 +82,7 @@ test("single feature shared across multiple learned families is treated as ambig
     relations: []
   });
   assert.equal(result.assignmentDiagnostics["ambiguous-entity"].abstainedFromExistingFamilies, true);
-  assert.equal(result.assignmentDiagnostics["ambiguous-entity"].abstentionReason, "single-feature-token-shared-across-families");
+  assert.equal(result.assignmentDiagnostics["ambiguous-entity"].abstentionReason, "insufficient-distinctive-feature-evidence");
 });
 
 test("learner retains multiple observed structural exemplars for partial and role-shift matching", async () => {
