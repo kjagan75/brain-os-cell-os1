@@ -15,6 +15,7 @@ test("discovers recurring structural families without supplied class labels", ()
   learner.observe(snapshot("one"));
   const result = learner.observe(snapshot("two"));
   assert.equal(result.families.length, 2);
+  assert.equal(Object.keys(result.assignments).length, 2);
   assert.ok(result.families.every(family => family.mature));
   assert.equal(result.relationPatterns.length, 1);
   assert.equal(result.relationPatterns[0].mature, true);
@@ -45,6 +46,7 @@ test("records feature regularities and observed alternatives rather than forcing
   const family = result.families[0];
   assert.equal(family.featureRegularities[0].support, 2);
   assert.equal(family.featureRegularities[0].observedValues.length, 2);
+  assert.deepEqual(family.featureRegularities[0].observedValues.map(item => item.value).sort(), ["blue", "red"]);
 });
 
 test("does not claim semantic interpretation or causality", () => {

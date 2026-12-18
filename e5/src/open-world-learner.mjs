@@ -7,7 +7,7 @@ const similarity = (a, b) => {
   for (const item of left) if (right.has(item)) intersection += 1;
   return intersection / (left.size + right.size - intersection);
 };
-const stable = value => JSON.stringify(value, Object.keys(value ?? {}).sort());
+const stable = value => JSON.stringify(value);
 
 function validateSnapshot(snapshot) {
   if (!snapshot || typeof snapshot !== "object" || !Array.isArray(snapshot.entities) || !Array.isArray(snapshot.relations)) {
@@ -53,7 +53,7 @@ export class OpenWorldLearner {
   #relationCounts = new Map();
   #novelty = [];
 
-  constructor({ minimumSupport = 2, similarityThreshold = 0.5 } = {}) {
+  constructor({ minimumSupport = 2, similarityThreshold = 0.75 } = {}) {
     if (!Number.isInteger(minimumSupport) || minimumSupport < 1) throw new RangeError("minimumSupport must be a positive integer");
     if (typeof similarityThreshold !== "number" || similarityThreshold <= 0 || similarityThreshold > 1) throw new RangeError("similarityThreshold must be in (0, 1]");
     this.#minimumSupport = minimumSupport;
@@ -97,9 +97,10 @@ export class OpenWorldLearner {
       best.support += 1;
       for (const key of signature) {
         best.featureCounts.set(key, (best.featureCounts.get(key) ?? 0) + 1);
-        const valueKey = stable({ value: entity.features[key] });
+        const valueKey = stable(entity.features[key]);
         const values = best.featureValues.get(key) ?? new Map();
-        values.set(valueKey, (values.get(valueKey) ?? 0) + 1);
+        const priorValue = values.get(valueKey);
+        values.set(valueKey, { value: entity.features[key], support: (priorValue?.support ?? 0) + 1 });
         best.featureValues.set(key, values);
       }
       localFamilies.set(entity.id, best.id);
@@ -118,7 +119,8 @@ export class OpenWorldLearner {
       this.#relationCounts.set(key, prior);
     }
 
-    return this.summary({ observedEntityIds: sorted(entityIds) });
+    const result = this.summary({ observedEntityIds: sorted(entityIds) });
+    return { ...result, assignments: Object.fromEntries(localFamilies) };
   }
 
   summary({ observedEntityIds = [] } = {}) {
@@ -129,7 +131,7 @@ export class OpenWorldLearner {
       prototypeTokens: sorted(family.prototypeTokens),
       featureRegularities: [...family.featureCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, count]) => ({
         token: key, support: count, prevalence: count / family.support,
-        observedValues: [...(family.featureValues.get(key) ?? new Map()).entries()].map(([value, support]) => ({ value: value, support }))
+        observedValues: [...(family.featureValues.get(key) ?? new Map()).values()].map(item => ({ ...item }))
       }))
     })).sort((a, b) => a.id.localeCompare(b.id));
 
