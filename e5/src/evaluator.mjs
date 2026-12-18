@@ -13,7 +13,7 @@ function pairCounts(assignments, truth) {
   }
   const precision = predicted ? correct / predicted : 0;
   const recall = actual ? correct / actual : 0;
-  return { precision, recall, f1: precision + recall ? 2 * precision * recall / (precision + recall) : 0, predictedPositivePairs: predicted, actualPositivePairs: actual, truePositivePairs: correct };
+  return { precision, recall, f1: precision + recall ? 2 * precision * recall / (precision + recall) : 0, predictedPositivePairs: predicted, actualPositivePairs: actual, truePositivePairs: correct, falseMergePairs: predicted - correct, falseSplitPairs: actual - correct };
 }
 
 function exactSignatureAssignments(snapshots) {
@@ -102,9 +102,12 @@ function relationMetrics(patterns, assignments, truth) {
 export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObservations = 2, entitiesPerFamily = 3, heldOutVocabularyEpoch = 0, heldOutSeed = seed + 100003 } = {}) {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
   const heldSnapshots = [], heldTruth = { latentById: {}, relationKinds: [] };
+  const trainingFeatureTokens = new Set(), familyCountTrace = [];
   for (let observation = 0; observation < trainObservations; observation += 1) {
     const world = generateWorld({ seed, observation, entitiesPerFamily });
+    for (const entity of world.snapshot.entities) for (const key of Object.keys(entity.features)) trainingFeatureTokens.add(key);
     learner.observe(world.snapshot);
+    familyCountTrace.push({ phase: 'training', observation: world.snapshot.observationId, familyCount: learner.summary().families.length });
   }
   const familyCountAfterTraining = learner.summary().families.length;
   let finalResult;
@@ -116,6 +119,7 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
     heldTruth.relationKinds.push(...world.evaluatorTruth.relationKinds);
     finalResult = learner.observe(world.snapshot);
     Object.assign(assignments, finalResult.assignments);
+    familyCountTrace.push({ phase: 'held-out', observation: world.snapshot.observationId, familyCount: finalResult.families.length });
   }
   const learnerMetrics = pairCounts(assignments, heldTruth.latentById);
   const exactMetrics = pairCounts(exactSignatureAssignments(heldSnapshots), heldTruth.latentById);
@@ -128,13 +132,34 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
   const heldOutIds = new Set(heldSnapshots.map(snapshot => snapshot.observationId));
   const heldOutPatterns = (finalResult?.relationPatterns ?? []).filter(pattern => pattern.observationRefs.some(id => heldOutIds.has(id)));
   const relation = relationMetrics(heldOutPatterns, assignments, heldTruth);
+  const heldOutFeatureTokens = new Set(heldSnapshots.flatMap(snapshot => snapshot.entities.flatMap(entity => Object.keys(entity.features))));
+  const novelHeldOutTokens = [...heldOutFeatureTokens].filter(key => !trainingFeatureTokens.has(key));
+  const detectedNovelTokens = new Set(learner.summary().novelty.filter(item => item.kind === 'new-feature-token').map(item => item.token));
+  const detectedNovelCount = novelHeldOutTokens.filter(key => detectedNovelTokens.has(key)).length;
+  const summary = learner.summary();
+  const evidenceTrace = {
+    familyHypotheses: summary.families.length,
+    familyObservationReferences: summary.families.reduce((n, family) => n + family.observationRefs.length, 0),
+    familySupportReferencesConsistent: summary.families.every(family => family.support === family.observationRefs.length),
+    relationObservationReferences: summary.relationPatterns.reduce((n, pattern) => n + pattern.observationRefs.length, 0),
+    relationSupportReferencesConsistent: summary.relationPatterns.every(pattern => pattern.support === pattern.observationRefs.length)
+  };
   return {
     protocol: { seed, heldOutSeed, trainObservations, heldOutObservations, entitiesPerFamily, heldOutVocabularyEpoch, learnerReceivedLatentTruth: false, disjointEntityIdentities: true, disjointWorldSeeds: seed !== heldOutSeed },
     metrics: { learner: learnerMetrics, featureKeyOnlyBaseline: exactMetrics, exactSignatureBaseline: exactMetrics, keyValueBaseline: keyValueMetrics, graphRoleOnlyBaseline: graphRoleMetrics, nearestNeighbourBaseline: nearestMetrics, combinedStructuralBaseline: combinedMetrics, shuffledLabelBaseline: shuffledMetrics, identityMemorisationBaseline: identityMetrics, learnerRelationPatterns: relation },
     familyCountAfterTraining,
-    familyCountAfterHeldOut: learner.summary().families.length,
-    newFamiliesDuringHeldOut: learner.summary().families.length - familyCountAfterTraining,
-    learnerSummary: learner.summary(),
+    familyCountAfterHeldOut: summary.families.length,
+    newFamiliesDuringHeldOut: summary.families.length - familyCountAfterTraining,
+    diagnostics: {
+      familyCountTrace,
+      discoveryCostObservations: familyCountTrace.findIndex(item => item.familyCount >= 3) + 1 || null,
+      heldOutNovelFeatureTokenCount: novelHeldOutTokens.length,
+      detectedHeldOutNovelFeatureTokenCount: detectedNovelCount,
+      noveltyRecall: novelHeldOutTokens.length ? detectedNovelCount / novelHeldOutTokens.length : null,
+      evidenceTrace,
+      abstentionCalibration: { status: 'not-yet-implemented', note: 'Current learner emits candidate families but no calibrated abstention probabilities; not a closure claim.' }
+    },
+    learnerSummary: summary,
     heldOutEntityCount: Object.keys(heldTruth.latentById).length
   };
 }
