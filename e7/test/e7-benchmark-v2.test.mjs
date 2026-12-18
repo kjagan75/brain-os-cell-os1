@@ -50,6 +50,26 @@ test("abstraction discovery never joins reused tracking tokens across episodes",
   assert.ok(abstractions.every(item => item.support === 1));
 });
 
+test("abstraction prototypes exclude contested values and present-absent conflicts", () => {
+  const frames = [
+    { episodeId: "episode-a", observationId: "first", entities: [
+      { id: "local", trackToken: "track", facts: {
+        stable: { status: "present", value: "yes" },
+        disputed: { status: "present", value: "yes" }
+      }}
+    ]},
+    { episodeId: "episode-a", observationId: "second", entities: [
+      { id: "local", trackToken: "track", facts: {
+        stable: { status: "present", value: "yes" },
+        disputed: { status: "absent" }
+      }}
+    ]}
+  ];
+  const [abstraction] = discoverAbstractions(frames);
+  assert.equal(abstraction.prototype.stable, "yes");
+  assert.equal(Object.hasOwn(abstraction.prototype, "disputed"), false);
+});
+
 test("abstraction discovery rejects underspecified one-cue merges", () => {
   const frame = { entities: [
     { id: "a", facts: { shared: { status: "present", value: 1 }, x: { status: "present", value: 2 } } },
