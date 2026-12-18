@@ -95,7 +95,7 @@ export class OpenWorldLearner {
 
       if (!best || bestScore < this.#similarityThreshold) {
         const id = `family-${String(this.#families.size + 1).padStart(4, "0")}`;
-        best = { id, observationIds: new Set(), entityCount: 0, prototypeTokens: structuralTokens, featureCounts: new Map(), featureValues: new Map() };
+        best = { id, observationIds: new Set(), entityCount: 0, prototypeTokens: structuralTokens, featureCounts: new Map(), featureObservationIds: new Map(), featureValues: new Map() };
         this.#families.set(id, best);
         this.#novelty.push({ observation: this.#observations, kind: "new-structural-family", familyId: id, entityId: entity.id });
       } else {
@@ -107,10 +107,15 @@ export class OpenWorldLearner {
       best.entityCount += 1;
       for (const key of signature) {
         best.featureCounts.set(key, (best.featureCounts.get(key) ?? 0) + 1);
+        const featureObservations = best.featureObservationIds.get(key) ?? new Set();
+        featureObservations.add(observationId);
+        best.featureObservationIds.set(key, featureObservations);
         const valueKey = stable(entity.features[key]);
         const values = best.featureValues.get(key) ?? new Map();
-        const priorValue = values.get(valueKey);
-        values.set(valueKey, { value: entity.features[key], support: (priorValue?.support ?? 0) + 1 });
+        const priorValue = values.get(valueKey) ?? { value: entity.features[key], support: 0, observationIds: new Set() };
+        priorValue.support += 1;
+        priorValue.observationIds.add(observationId);
+        values.set(valueKey, priorValue);
         best.featureValues.set(key, values);
       }
       localFamilies.set(entity.id, best.id);
@@ -147,8 +152,12 @@ export class OpenWorldLearner {
         mature: support >= this.#minimumSupport,
         prototypeTokens: sorted(family.prototypeTokens),
         featureRegularities: [...family.featureCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, count]) => ({
-          token: key, support: count, prevalence: count / family.entityCount,
-          observedValues: [...(family.featureValues.get(key) ?? new Map()).values()].map(item => ({ ...item }))
+          token: key, support: count,
+          independentObservationSupport: (family.featureObservationIds.get(key) ?? new Set()).size,
+          prevalence: count / family.entityCount,
+          observedValues: [...(family.featureValues.get(key) ?? new Map()).values()].map(item => ({
+            value: item.value, support: item.support, independentObservationSupport: item.observationIds.size
+          }))
         }))
       };
     }).sort((a, b) => a.id.localeCompare(b.id));
