@@ -1,6 +1,6 @@
 # E7 — Progressive Learning Under Partial Observability
 
-**Status:** E7.0 protocol freeze in progress. No performance claim until the frozen suite is implemented and independently evaluated.
+**Status:** E7.0–E7.5 implementation committed; E7.6 held-out evaluator and E7.8 opt-in integration seam added. Final acceptance remains gated on exact-head CI, artifact inspection and independent review.
 **Parent:** E6 bounded unfamiliar-environment generalisation and adaptation.
 **Base:** `e6-unfamiliar-environments` at E6 final head `3dc55d29961761ac0f1a4b433dbbb4bbd4f56ac0`.
 **Governance:** Stacked feature branch and draft PR only. No merge, no protected-branch mutation, no change to `main`.
@@ -54,8 +54,9 @@ This is a bounded synthetic research milestone, not an AGI claim.
 - **E7.5 — Temporal and changing visibility:** delayed/intermittent observations, contradictions, return observations and retention; distinguish unseen from changed.
 - **E7.6 — Adversarial held-out evaluation:** eight-seed frozen suite, baselines, negative controls, raw metrics, calibration and failure analysis.
 - **E7.7 — Independent review and exact-head validation:** independent code/protocol/evidence review, fixes, BRAIN-OS CI and Release Validation on the exact final commit.
+- **E7.8 — Safe BRAIN-OS integration seam:** publish an optional adapter and stable module API; allow ingestion, belief queries and bounded observation recommendations only. No direct action execution, evaluator access, or invasive changes to the shared cognitive core.
 
-## Metrics
+## E7.5 temporal semantics implemented\n\n- Missing entities during a frame are treated as unobserved, not destroyed. Retained beliefs expose `fresh`, `stale` or `unseen` metadata without deleting evidence.\n- Delayed facts receive their own observation clock; return observations refresh freshness while preserving provenance.\n- Contradictory return evidence remains contested. Episode ticks are monotonic, and tracking tokens plus observation IDs are namespaced by episode to prevent cross-episode evidence joins.\n- Replayed frames are idempotent; altered replay content is rejected.\n\n## E7.6 evaluation scope\n\n- Eight deterministic held-out seeds, 12 frames per seed, eight entities per world, and five scalar facts per entity.\n- Evaluates MCAR feature masking, deterministic intermittent entity visibility and one delayed fact. Reports temporal memory, last-observed, final-single-frame and frequency/majority baselines with per-seed raw denominators.\n- Evaluator computes metrics from latent truth only after learner observations are generated. The report explicitly lists limitations.\n- This initial evaluator does not yet establish MNAR/MAR recovery, semantic identity inference, true concept drift, calibrated probabilities, causal learning or broad exploration superiority.\n\n## E7.8 integration boundary\n\n- `e7/index.mjs` exports the E7 public API. `PartialObservabilityAdapter` is opt-in and side-effect-free: it ingests observations, queries beliefs and recommends declared observation request IDs. It does not execute actions or connect to hidden evaluator state.\n- Shared-core production wiring is intentionally deferred until independent review and exact-head validation pass.\n\n## Metrics
 
 - Fact-level precision/recall and coverage, separately for present and explicitly absent facts.
 - Unknown-state calibration (Brier score or a justified alternative), confidence calibration and selective risk/abstention.
@@ -71,7 +72,7 @@ This is a bounded synthetic research milestone, not an AGI claim.
 - Missing is never treated as negative evidence; explicit absence remains distinguishable from unknown.
 - Duplicate observations do not inflate independent evidence.
 - Contradictions are represented and cause confidence revision; no silent last-write-wins.
-- Held-out performance exceeds simple baselines on predeclared learnable tasks without exceeding false-merge/false-discovery safety limits.
+- Held-out performance exceeds simple baselines on predeclared learnable tasks without exceeding false-merge/false-discovery safety limits; results are reported with raw denominators and limitations.
 - Active exploration beats random exploration on information gain per cost on the frozen learnable suite, with honest uncertainty and no oracle access.
 - All failures, low-coverage cases and MNAR limits remain visible in the report.
 - Exact final-head BRAIN-OS CI and Release Validation pass; independent review has no unresolved critical/high findings.
