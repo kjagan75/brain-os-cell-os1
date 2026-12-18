@@ -306,67 +306,106 @@ export function runAdversarialScenarios() {
 }
 
 export function runE79ToE712Benchmark() {
-  const frames = [];
-  const labels = new Map();
-  const families = [
+  const heldOutSeeds = [1103, 1201, 1301, 1409, 1511, 1601, 1709, 1801];
+  const familyDefinitions = [
     { label: "sensor", facts: { modality: "electrical", housing: "sealed", interface: "analog" } },
     { label: "actuator", facts: { modality: "mechanical", housing: "reinforced", interface: "rotary" } },
     { label: "controller", facts: { modality: "digital", housing: "sealed", interface: "serial" } }
   ];
-  const entities = [];
-  for (const family of families) for (let index = 0; index < 4; index += 1) {
-    const trackToken = `opaque-track-${entities.length + 1}`;
-    labels.set(`abstraction-heldout::${trackToken}`, family.label);
-    entities.push({
-      id: `frame-local-${entities.length + 1}`, trackToken,
-      facts: Object.fromEntries(Object.entries(family.facts).map(([key, value]) =>
-        [key, { status: "present", value }]))
+  const perSeed = [];
+  let truePositivePairs = 0, falseMergePairs = 0, falseSplitPairs = 0;
+  const transferResults = [];
+
+  for (const seed of heldOutSeeds) {
+    const episodeId = `abstraction-heldout-${seed}`;
+    const labels = new Map();
+    const entities = [];
+    for (const family of familyDefinitions) for (let index = 0; index < 4; index += 1) {
+      const trackToken = `opaque-${seed}-track-${entities.length + 1}`;
+      labels.set(`${episodeId}::${trackToken}`, family.label);
+      entities.push({
+        id: `frame-local-${seed}-${entities.length + 1}`,
+        trackToken,
+        facts: Object.fromEntries([
+          ...Object.entries(family.facts),
+          ["variant", `variant-${seed}-${entities.length + 1}`]
+        ].map(([key, value]) => [key, { status: "present", value }]))
+      });
+    }
+    // Two incomplete views reveal different feature subsets; neither frame is complete.
+    const frames = [
+      { episodeId, observationId: `${episodeId}-view-1`, entities: entities.map((entity, index) => ({
+        ...entity, facts: Object.fromEntries(Object.entries(entity.facts)
+          .filter(([key]) => key !== ["modality", "housing", "interface", "variant"][index % 4]))
+      })) },
+      { episodeId, observationId: `${episodeId}-view-2`, entities: entities.map((entity, index) => ({
+        ...entity, facts: Object.fromEntries(Object.entries(entity.facts)
+          .filter(([key]) => key !== ["modality", "housing", "interface", "variant"][(index + 1) % 4]))
+      })) }
+    ];
+    const abstractions = discoverAbstractions(frames);
+    const metrics = pairCounts(abstractions, labels);
+    truePositivePairs += metrics.truePositivePairs;
+    falseMergePairs += metrics.falseMergePairs;
+    falseSplitPairs += metrics.falseSplitPairs;
+
+    const novelEntities = [
+      { id: `unseen-${seed}-sensor`, facts: {
+        modality: { status: "present", value: "electrical" },
+        interface: { status: "present", value: "analog" }
+      }},
+      { id: `unseen-${seed}-controller`, facts: {
+        modality: { status: "present", value: "digital" },
+        interface: { status: "present", value: "serial" }
+      }}
+    ];
+    const transfer = novelEntities.map((entity, index) => {
+      const prediction = classifyAbstraction(entity, abstractions, { minimumSimilarity: 0.5 });
+      const predictedFamily = abstractions.find(item => item.abstractionId === prediction.abstractionId)
+        ?.memberRefs.map(ref => labels.get(ref)).find(Boolean) ?? null;
+      const expectedFamily = ["sensor", "controller"][index];
+      return { ...prediction, expectedFamily, predictedFamily,
+        correct: !prediction.abstained && predictedFamily === expectedFamily };
+    });
+    transferResults.push(...transfer.map(item => ({ seed, ...item })));
+    perSeed.push({
+      seed, discoveredFamilies: abstractions.length,
+      pairMetrics: metrics,
+      unseenTransferCorrect: transfer.filter(item => item.correct).length,
+      unseenTransferTotal: transfer.length
     });
   }
-  // Two partial views: one hides a different feature per entity.
-  frames.push({ episodeId: "abstraction-heldout", observationId: "abstraction-view-1", entities: entities.map((entity, index) => ({
-    ...entity, facts: Object.fromEntries(Object.entries(entity.facts)
-      .filter(([key]) => key !== ["modality", "housing", "interface"][index % 3]))
-  })) });
-  frames.push({ episodeId: "abstraction-heldout", observationId: "abstraction-view-2", entities });
-  const abstractions = discoverAbstractions(frames);
-  const abstractionMetrics = pairCounts(abstractions, labels);
-  const novelEntities = [
-    { id: "unseen-sensor", facts: {
-      modality: { status: "present", value: "electrical" },
-      interface: { status: "present", value: "analog" }
-    }},
-    { id: "unseen-controller", facts: {
-      modality: { status: "present", value: "digital" },
-      interface: { status: "present", value: "serial" }
-    }}
-  ];
-  const expectedTransferFamilies = ["sensor", "controller"];
-  const transfer = novelEntities.map((entity, index) => {
-    const prediction = classifyAbstraction(entity, abstractions, { minimumSimilarity: 0.6 });
-    const predictedFamily = abstractions.find(item => item.abstractionId === prediction.abstractionId)
-      ?.memberRefs.map(ref => labels.get(ref)).find(Boolean) ?? null;
-    return { ...prediction, expectedFamily: expectedTransferFamilies[index],
-      predictedFamily, correct: !prediction.abstained && predictedFamily === expectedTransferFamilies[index] };
-  });
+
+  const precision = truePositivePairs + falseMergePairs
+    ? truePositivePairs / (truePositivePairs + falseMergePairs) : 1;
+  const recall = truePositivePairs + falseSplitPairs
+    ? truePositivePairs / (truePositivePairs + falseSplitPairs) : 1;
+  const abstractionMetrics = {
+    truePositivePairs, falseMergePairs, falseSplitPairs,
+    precision, recall,
+    f1: precision + recall ? 2 * precision * recall / (precision + recall) : 0
+  };
   const exploration = compareActiveExploration();
   const adversarial = runAdversarialScenarios();
   return {
-    protocol: "E7.9-E7.12 benchmark v1",
+    protocol: "E7.9-E7.12 benchmark v2",
     benchmarkRedesign: {
-      heldOutAbstractionEntities: labels.size,
-      discoveredFamilies: abstractions.length,
-      abstractions,
+      heldOutSeeds,
+      entitiesPerSeed: 12,
+      incompleteViewsPerSeed: 2,
+      discoveredFamiliesPerSeed: perSeed.map(item => item.discoveredFamilies),
+      perSeedAbstractionResults: perSeed,
       pairMetrics: abstractionMetrics,
-      noFamilyLabelsPassedToLearner: true,
-      completeLinkPreventsSingleCueMerges: true,
-      unseenEntityTransfer: transfer,
-      unseenEntityTransferAccuracy: transfer.every(item => item.correct)
+      unseenEntityTransfer: transferResults,
+      unseenEntityTransferAccuracy: transferResults.filter(item => item.correct).length / transferResults.length
     },
     adversarial,
     activeExploration: exploration,
     gates: {
+      allHeldOutSeedsDiscoveredThreeFamilies: perSeed.every(item => item.discoveredFamilies === 3),
       abstractionPairF1AboveZero: abstractionMetrics.f1 > 0,
+      noFalseMergeOrSplitPairs: falseMergePairs === 0 && falseSplitPairs === 0,
+      unseenEntityTransferPass: transferResults.every(item => item.correct),
       activeBeatsRandom: exploration.activeBeatsRandom,
       activeBeatsFixedOrder: exploration.activeBeatsFixedOrder,
       replayControlsPass: adversarial.controls.duplicateReplayIdempotent &&
@@ -374,13 +413,13 @@ export function runE79ToE712Benchmark() {
         adversarial.controls.shuffledEvidenceOrderInvariant &&
         adversarial.controls.explicitAbsenceDistinctFromUnknown,
       contradictionRemainsContested: adversarial.contradiction.state === "contested" &&
-        adversarial.contradiction.retainedHypotheses === 2,
-      unseenEntityTransferPass: transfer.every(item => item.correct)
+        adversarial.contradiction.retainedHypotheses === 2
     },
     limitations: [
       "Synthetic scalar attributes and opaque sensor track tokens; no visual or semantic identity inference.",
-      "MAR and MNAR are represented by explicit controlled masks; MNAR non-identifiability is not interpreted as successful recovery.",
-      "Exploration compares model-predicted information gain with deterministic random and fixed-order policies on a small synthetic task family.",
+      "Family structure is evaluated on eight deterministic held-out synthetic worlds; this is not evidence of arbitrary real-world concept discovery.",
+      "MAR and MNAR are represented by controlled masks; MNAR non-identifiability is not interpreted as successful recovery.",
+      "Exploration compares expected information gain with deterministic random and fixed-order policies on a small synthetic task family.",
       "This benchmark is a discriminating prototype, not evidence of general open-world abstraction or AGI."
     ]
   };
