@@ -269,6 +269,15 @@ export function runE715Benchmark() {
   const e7Assignments = {};
   for (const group of attributes) for (const member of group.members) e7Assignments[member] = group.patternId;
   const e7PairMetrics = pairMetrics(e7Assignments, e5Truth);
+  const exactSignatureAssignments = {};
+  for (const frame of frames) for (const entity of frame.entities) {
+    const signature = Object.entries(entity.facts)
+      .filter(([, fact]) => fact?.status === "present" || fact?.status === "absent")
+      .map(([key, fact]) => fact.status === "absent" ? [key, "absent"] : [key, "present", fact.value])
+      .sort(([left], [right]) => left.localeCompare(right));
+    exactSignatureAssignments[identity(frame, entity, 0)] = JSON.stringify(signature);
+  }
+  const exactSignaturePairMetrics = pairMetrics(exactSignatureAssignments, e5Truth);
   const e5PairMetrics = pairMetrics(e5Assignments, e5Truth);
   const oraclePairMetrics = pairMetrics(e5Truth, e5Truth);
   const pairCount = attributes.reduce((sum, group) => sum + group.support * (group.support - 1) / 2, 0);
@@ -293,10 +302,11 @@ export function runE715Benchmark() {
     temporalStateTransitions,
     baselineComparison: {
       e7OpenVocabularyInduction: e7PairMetrics,
+      exactKeyValueSignatureBaseline: exactSignaturePairMetrics,
       e5OpenWorldLearner: e5PairMetrics,
       oracleUpperBound: oraclePairMetrics,
       sameHeldOutEntities: Object.keys(e5Assignments).length === expected.size,
-      note: "E5 receives the same observed facts and graph edges; oracle uses evaluator-only family labels and is not learner-accessible."
+      note: "E5 and exact-signature baselines receive the same held-out observations; oracle uses evaluator-only family labels and is not learner-accessible."
     },
     gates: {
       novelAttributesDiscovered: attributes.length === 2,
@@ -310,7 +320,7 @@ export function runE715Benchmark() {
     limitations: [
       "Synthetic relation labels are supplied by the observation environment; this tests graph-structure induction, not semantic invention of relation meanings.",
       "Novel attribute keys and values are introduced by the evaluator; the learner discovers recurring signatures but does not invent unobserved properties.",
-      "The E5 learner and evaluator-only oracle are now measured on the same held-out entities; this narrow synthetic comparison is not a general model ranking."
+      "The exact key-value signature baseline ties the E7 attribute inducer on this deliberately separable synthetic task; the E7 score does not demonstrate superiority over this simpler method. E5 and oracle are also measured on the same held-out entities."
     ]
   };
 }
