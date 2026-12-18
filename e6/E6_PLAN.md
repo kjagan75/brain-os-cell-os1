@@ -1,6 +1,6 @@
 # E6 — Unfamiliar-Environment Generalisation and Adaptation
 
-**Status:** E6.0 protocol established; implementation and adversarial evaluation in progress.
+**Status:** E6.0–E6.6 implemented and independently evaluated; E6.7 review and exact-final-head validation pending.
 **Parent:** E5.6 bounded open-world structural discovery prototype.
 **Base:** E5.6 final candidate `749ddb4cc04d4850e73f820284082924c9c7bdb5`.
 **Scope:** Separate E6 branch and stacked draft PR. No merge, protected-branch mutation, or change to `main`.
@@ -42,9 +42,9 @@ Determine whether E5's learned structural hypotheses remain useful when an envir
 - **E6.2 — Invariance evaluation:** measure assignment stability across ID/order/token/value/edge-order transformations; compare against E5 baseline.
 - **E6.3 — Adversarial distribution shifts:** feature dropout, topology changes, novel feature combinations and partial visibility; report pairwise metrics, coverage, novelty, false merges/splits and abstention.
 - **E6.4 — Sequential adaptation and retention:** train → shift → return; measure pre/post performance and evidence trace integrity; detect catastrophic interference.
-- **E6.5 — Failure analysis and bounded corrections:** correct only reproducible implementation defects; retain genuine identifiability limits as failures/unknowns.
-- **E6.6 — Multi-seed independent evaluation:** use frozen seeds and held-out seeds not used to tune learner; retain complete machine-readable report.
-- **E6.7 — Independent review and closure decision:** independent code/protocol/evidence review, exact-head CI and Release Validation. Close only the claims supported by evidence.
+- **E6.5 — Failure analysis and bounded corrections:** implemented bounded multi-exemplar matching, missing-feature-as-unknown comparison for partial queries, known-cue matching separated from novel-token detection, a minimum two-known-cue rule, ambiguity margin and corrected abstention-to-candidate control flow. Regression tests cover the discovered false-merge/control-flow defects.
+- **E6.6 — Multi-seed independent evaluation:** completed on eight frozen seeds with held-out world identities. The retained report includes raw pair denominators, false merges/splits, assignment coverage, abstention, novelty diagnostics, adaptation/recovery and evidence traces.
+- **E6.7 — Independent review and closure decision:** independent code/protocol/evidence review and exact-head CI plus Release Validation are the remaining closure gates.
 
 ## Metrics
 
@@ -70,3 +70,36 @@ Determine whether E5's learned structural hypotheses remain useful when an envir
 ## Honest completion statement
 
 E6 can establish bounded generalisation and adaptation properties in the explicitly generated environments. It cannot establish real-world transfer, semantic understanding, causal reasoning, autonomous agency, consciousness or AGI.
+
+
+## E6.5 correction record and E6.6 results
+
+The first evaluation exposed a severe partial-observation failure and a separate abstention-control-flow defect. Corrections were deliberately conservative:
+- Family hypotheses retain up to 32 distinct observed structural exemplars rather than relying on one prototype.
+- Missing query features are treated as unknown only when at least two known cues remain; extra novel tokens are not silently treated as missing.
+- Similarity is computed from cues already represented by learned family hypotheses. Newly appearing tokens are still recorded as novelty.
+- A single known feature cue is insufficient to reuse a family; an ambiguous best-vs-second-best score also abstains.
+- When matching is rejected, the learner now actually creates a new uncertain candidate instead of retaining the selected family internally.
+
+Eight-seed evaluation results (mean family F1; all raw pair counts remain in the artifact):
+
+| Gate | Mean F1 | Mean coverage | Mean abstention | Total false merges | Total false splits |
+|---|---:|---:|---:|---:|---:|
+| INV-01 identity/order | 1.00 agreement | — | — | — | — |
+| INV-02 relation-token rename | 1.00 agreement | — | — | — | — |
+| INV-03 feature-value bijection | 1.00 agreement | — | — | — | — |
+| INV-04 relation-edge reorder | 1.00 agreement | — | — | — | — |
+| SHIFT-01 feature dropout | 0.418 | 0.486 | 0.514 | 0 | 51 |
+| SHIFT-02 directed-star topology | 1.000 | 1.000 | 0.000 | 0 | 0 |
+| SHIFT-03 novel feature co-occurrence | 1.000 | 1.000 | 0.000 | 0 | 0 |
+| SHIFT-04 partial entity visibility | 0.908 | 0.938 | 0.062 | 0 | 5 |
+
+Sequential train → topology shift → return-to-baseline:
+- Mean baseline F1: 1.00.
+- Mean shifted F1: 1.00.
+- Mean return F1: 1.00.
+- Mean retention delta: 0.00.
+- Stable shift performance reached in one observation; baseline recovery reached in one observation in all eight seeds.
+- Evidence provenance remained consistent.
+
+**Known limitation:** feature dropout remains difficult. The learner abstains on underdetermined observations, yielding low coverage and false splits rather than false merges. This is not claimed as robust completion of arbitrary partial-observation generalisation. Results are synthetic and limited to these frozen transformations and seeds.
