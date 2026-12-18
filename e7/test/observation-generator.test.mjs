@@ -81,6 +81,23 @@ test("sensor labels are frame-scoped and do not preserve latent entity ordering"
 });
 
 
+
+test("observation generation never mutates evaluator-owned latent truth", () => {
+  const latent = world();
+  const before = structuredClone(latent);
+  observeWorld(latent, { seed: 77, tick: 4, mechanism: "mcar", hideRate: 0.8 });
+  assert.deepEqual(latent, before);
+});
+
+test("contradictory observations are emitted as observations, not evaluator annotations", () => {
+  const frame = observeWorld(world(), {
+    seed: 11, mechanism: "contradictory", contradictionRate: 1
+  });
+  const first = frame.entities.find(entity => entity.facts.powered);
+  assert.deepEqual(first.facts.powered, { status: "present", value: false });
+  assert.doesNotMatch(JSON.stringify(frame), /contradictionRate|latent-A|latent-B/);
+});
+
 test("observation provenance is unique across caller-declared episodes", () => {
   const first = observeWorld(world(), { episodeId: "episode-alpha", tick: 0, hideRate: 0 });
   const second = observeWorld(world(), { episodeId: "episode-beta", tick: 0, hideRate: 0 });
