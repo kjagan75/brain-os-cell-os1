@@ -22,9 +22,20 @@ export function discoverNovelAttributePatterns(frames) {
   }
   const entities = new Map();
   for (const [frameIndex, frame] of frames.entries()) {
+    const ids = new Set();
+    const trackTokens = new Set();
     for (const entity of frame.entities) {
-      if (!entity || typeof entity.id !== "string" || !entity.facts || typeof entity.facts !== "object") {
-        throw new TypeError("each entity requires an id and facts object");
+      if (!entity || typeof entity.id !== "string" || !entity.id.trim() ||
+          !entity.facts || typeof entity.facts !== "object" || Array.isArray(entity.facts)) {
+        throw new TypeError("each entity requires a non-empty id and facts object");
+      }
+      if (ids.has(entity.id)) throw new TypeError("entity IDs must be unique within a frame");
+      ids.add(entity.id);
+      if (entity.trackToken !== undefined) {
+        if (typeof entity.trackToken !== "string" || !entity.trackToken.trim() || trackTokens.has(entity.trackToken)) {
+          throw new TypeError("track tokens must be unique non-empty strings within a frame");
+        }
+        trackTokens.add(entity.trackToken);
       }
       const ref = identity(frame, entity, frameIndex);
       if (!entities.has(ref)) entities.set(ref, { ref, values: new Map() });
@@ -34,8 +45,11 @@ export function discoverNovelAttributePatterns(frames) {
             !["unknown", "present", "absent"].includes(fact.status)) {
           throw new TypeError("attribute facts must declare unknown, present or absent status");
         }
-        if (fact.status === "unknown") continue;
-        if (fact.status === "present" && !scalar(fact.value)) {
+        if (fact.status === "unknown") {
+          if (Object.hasOwn(fact, "value")) throw new TypeError("unknown attribute facts cannot carry a value");
+          continue;
+        }
+        if (fact.status === "present" && (!Object.hasOwn(fact, "value") || !scalar(fact.value))) {
           throw new TypeError("present attribute facts require a scalar value");
         }
         if (fact.status === "absent" && Object.hasOwn(fact, "value")) {
