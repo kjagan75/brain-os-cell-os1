@@ -619,6 +619,7 @@ export function runE79ToE712Benchmark() {
       replayNoiseAbstentionPass: temporalEvidence.controls.duplicateReplayProtected &&
         temporalEvidence.controls.temporalMemoryAbstainsOnReplayConflict &&
         temporalEvidence.controls.rawMajorityErrorsCausedByDuplicateReplay > 0,
+      temporalFalseConclusionRateZero: temporalEvidence.metrics.temporalMemory.falseConclusionRate === 0,
       driftIsDetectedAsContestedNotResolved: temporalEvidence.controls.temporalMemoryAbstainsOnStateDrift
     },
     limitations: [
