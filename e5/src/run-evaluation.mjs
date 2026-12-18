@@ -6,7 +6,7 @@ const vocabularyShift = evaluateHeldOut({
   heldOutObservations: 3, entitiesPerFamily: 3, heldOutVocabularyEpoch: 1
 });
 const report = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   protocol: "E5 independent held-out evaluation; evaluator-only latent truth",
   standard,
   completeVocabularyReplacement: {
@@ -14,7 +14,8 @@ const report = {
     metrics: vocabularyShift.metrics,
     familyCountAfterTraining: vocabularyShift.familyCountAfterTraining,
     familyCountAfterHeldOut: vocabularyShift.familyCountAfterHeldOut,
-    newFamiliesDuringHeldOut: vocabularyShift.newFamiliesDuringHeldOut
+    newFamiliesDuringHeldOut: vocabularyShift.newFamiliesDuringHeldOut,
+    diagnostics: vocabularyShift.diagnostics
   }
 };
 process.stdout.write(JSON.stringify(report, null, 2) + "\n");
