@@ -11,6 +11,8 @@ export class TemporalBeliefMemory {
   #frames = new Map();
   #lastSeen = new Map();
   #lastFactSeen = new Map();
+  #lastFactObservation = new Map();
+  #authoritativeCurrent = new Map();
 
   constructor({ learner = new ProgressiveBeliefLearner(), staleAfterTicks = 3 } = {}) {
     if (!learner || typeof learner.observe !== "function" || typeof learner.belief !== "function") {
@@ -45,6 +47,39 @@ export class TemporalBeliefMemory {
       return { recorded: false, duplicateFrame: true, episodeId, tick, subjects: [] };
     }
 
+    // A current-state view is updated only by an explicitly authoritative
+    // snapshot/transition. Mere later contradictory observations remain contested.
+    const temporalUpdates = [];
+    for (const entity of frame.entities ?? []) {
+      if (!entity.trackToken) continue;
+      const scopedSubject = `tracked:${episodeId}::${entity.trackToken}`;
+      for (const [factKey, fact] of Object.entries(entity.facts ?? {})) {
+        if (fact?.temporal === undefined) continue;
+        const temporal = fact.temporal;
+        if (!temporal || typeof temporal !== "object" || Array.isArray(temporal) ||
+            !["authoritative-snapshot", "authoritative-transition"].includes(temporal.kind)) {
+          throw new TypeError("temporal fact metadata must declare an authoritative snapshot or transition");
+        }
+        const allowed = temporal.kind === "authoritative-snapshot"
+          ? ["kind"] : ["kind", "supersedesObservationId"];
+        if (Object.keys(temporal).some(key => !allowed.includes(key))) {
+          throw new TypeError("temporal fact metadata contains undeclared fields");
+        }
+        if (temporal.kind === "authoritative-transition") {
+          if (typeof temporal.supersedesObservationId !== "string" || !temporal.supersedesObservationId.trim()) {
+            throw new TypeError("authoritative transitions must identify the superseded observation");
+          }
+          const factKeyRef = JSON.stringify([episodeId, scopedSubject, factKey]);
+          const priorObservation = this.#lastFactObservation.get(factKeyRef);
+          if (priorObservation !== `${episodeId}::${temporal.supersedesObservationId}`) {
+            throw new Error("authoritative transition must supersede the latest observed fact evidence");
+          }
+        }
+        temporalUpdates.push({ scopedSubject, factKey, state: fact.status, value: fact.value,
+          kind: temporal.kind });
+      }
+    }
+
     // Namespace both evidence IDs and sensor tokens by episode. A token is
     // only meaningful inside its sensor episode and must never join evidence
     // across episodes, even if an upstream provider accidentally reuses it.
@@ -65,8 +100,16 @@ export class TemporalBeliefMemory {
       this.#lastSeen.set(key, tick);
       const entity = frame.entities.find(item => item.id === subject.observationEntityId);
       for (const factKey of Object.keys(entity.facts)) {
-        this.#lastFactSeen.set(JSON.stringify([episodeId, subject.subjectRef, factKey]), tick);
+        const factRef = JSON.stringify([episodeId, subject.subjectRef, factKey]);
+        this.#lastFactSeen.set(factRef, tick);
+        this.#lastFactObservation.set(factRef, `${episodeId}::${frame.observationId}`);
       }
+    }
+    for (const update of temporalUpdates) {
+      this.#authoritativeCurrent.set(JSON.stringify([episodeId, update.scopedSubject, update.factKey]), {
+        state: update.state, ...(update.state === "present" ? { value: update.value } : {}),
+        tick, observationId: frame.observationId
+      });
     }
     this.#episodes.set(episodeId, Math.max(previous ?? -1, tick));
     this.#frames.set(frameKey, fingerprint);
@@ -86,8 +129,11 @@ export class TemporalBeliefMemory {
     const subjectTick = this.#lastSeen.get(JSON.stringify([episodeId, scopedSubjectRef]));
     const ageTicks = factTick === undefined ? null : Math.max(0, tick - factTick);
     const freshness = factTick === undefined ? "unseen" : ageTicks > this.staleAfterTicks ? "stale" : "fresh";
+    const currentState = this.#authoritativeCurrent.get(JSON.stringify([episodeId, scopedSubjectRef, factKey])) ?? null;
     return {
       ...belief,
+      currentState,
+      currentStateIsAuthoritative: currentState !== null,
       freshness,
       ageTicks,
       lastObservedTick: factTick ?? null,
