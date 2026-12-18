@@ -28,6 +28,7 @@ test("E7.17 prototype transfer improves on exact signatures while abstaining on 
   assert.equal(result.prototypeTransfer.precision, 1);
   assert.ok(result.prototypeTransfer.f1 > result.exactSignatureBaseline.f1);
   assert.equal(result.exactSignatureBaseline.f1, 0);
+  assert.equal(result.exactSignatureBaseline.precision, null);
   assert.equal(result.uninformativeHeldOutEntities.expected, 4);
   assert.equal(result.uninformativeHeldOutEntities.abstained, 4);
   assert.equal(result.gates.prototypeTransferBeatsExactSignature, true);
@@ -117,4 +118,29 @@ test("E7.17 replayed observations are idempotent and altered replays fail closed
   const altered = structuredClone(frame);
   altered.entities[0].facts.markerA.value = "changed";
   assert.throws(() => discoverAttributePrototypes([frame, altered]), /altered observation replay rejected/);
+});
+
+
+test("E7.17 prototype discovery is invariant to input frame permutation", () => {
+  const frames = [
+    { episodeId: "world", observationId: "z", entities: [
+      { id: "c", trackToken: "c", facts: {
+        kind: { status: "present", value: "c" },
+        shape: { status: "present", value: "round" }
+      }}
+    ]},
+    { episodeId: "world", observationId: "a", entities: [
+      { id: "a", trackToken: "a", facts: {
+        kind: { status: "present", value: "a" },
+        shape: { status: "present", value: "round" }
+      }}
+    ]},
+    { episodeId: "world", observationId: "b", entities: [
+      { id: "b", trackToken: "b", facts: {
+        kind: { status: "present", value: "b" },
+        shape: { status: "present", value: "square" }
+      }}
+    ]}
+  ];
+  assert.deepEqual(discoverAttributePrototypes(frames), discoverAttributePrototypes([...frames].reverse()));
 });
