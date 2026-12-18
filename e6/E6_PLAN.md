@@ -116,10 +116,10 @@ Additional E6.6 controls:
 
 ## Final exact-head validation
 
-- Final reviewed head: `fe95fa1bfd87f9ab3dd1f37bb04999899d258bad`.
-- BRAIN-OS CI: [run 50277684600 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50277684600).
-- BRAIN-OS Release Validation: [run 50277677742 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50277677742).
-- E6 report artifact: `e6-unfamiliar-environment-report`, artifact ID `17218442390`.
+- Final reviewed head: `c9c081bb34fd22d5c5a677167e3c71d89c3cfd79`.
+- BRAIN-OS CI: [run 50278209929 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50278209929).
+- BRAIN-OS Release Validation: [run 50278205846 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50278205846).
+- E6 report artifact: `e6-unfamiliar-environment-report`, artifact ID `17218801299`.
 
 
 ## E6.7.1 measurement correction
