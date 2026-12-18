@@ -82,6 +82,9 @@ test("active information gain beats random and fixed order on the frozen benchma
   const result = compareActiveExploration({ episodes: 64, budget: 3 });
   assert.equal(result.activeBeatsRandom, true);
   assert.equal(result.activeBeatsFixedOrder, true);
+  assert.equal(result.sameCostBudgetApplied, true);
+  assert.equal(result.learningMemoryUsedForObservedOutcomes, true);
+  assert.ok(result.activeMeanKnowledgeGain > result.randomMeanKnowledgeGain);
 });
 
 test("adversarial suite protects replay, ordering and learner/evaluator boundary", () => {
