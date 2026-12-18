@@ -1,6 +1,6 @@
 # E6 — Unfamiliar-Environment Generalisation and Adaptation
 
-**Status:** E6.0–E6.7 complete for bounded synthetic evaluation. Exact final-head BRAIN-OS CI and Release Validation passed.
+**Status:** E6.0–E6.7.1 measurement review complete for bounded synthetic evaluation; exact final-head BRAIN-OS CI and Release Validation are pending.
 **Parent:** E5.6 bounded open-world structural discovery prototype.
 **Base:** E5.6 final candidate `749ddb4cc04d4850e73f820284082924c9c7bdb5`.
 **Scope:** Separate E6 branch and stacked draft PR. No merge, protected-branch mutation, or change to `main`.
@@ -44,7 +44,7 @@ Determine whether E5's learned structural hypotheses remain useful when an envir
 - **E6.4 — Sequential adaptation and retention:** train → shift → return; measure pre/post performance and evidence trace integrity; detect catastrophic interference.
 - **E6.5 — Failure analysis and bounded corrections:** implemented bounded multi-exemplar matching, missing-feature-as-unknown comparison for partial queries, known-cue matching separated from novel-token detection, a minimum two-known-cue rule, ambiguity margin and corrected abstention-to-candidate control flow. Regression tests cover the discovered false-merge/control-flow defects.
 - **E6.6 — Multi-seed independent evaluation:** completed on eight frozen seeds with held-out world identities. The retained report includes raw pair denominators, false merges/splits, assignment coverage, abstention, novelty diagnostics, adaptation/recovery and evidence traces.
-- **E6.7 — Independent review and closure decision:** independent code/protocol/evidence review completed; exact final-head BRAIN-OS CI and Release Validation both passed.
+- **E6.7 — Independent review and closure decision:** independent code/protocol/evidence review completed; E6.7.1 added baseline/novelty measurement corrections. Final exact-head CI and Release Validation are pending.
 
 ## Metrics
 
