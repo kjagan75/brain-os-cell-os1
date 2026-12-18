@@ -24,6 +24,52 @@ function exactSignatureAssignments(snapshots) {
   return assignments;
 }
 
+function keyValueAssignments(snapshots) {
+  const assignments = {};
+  for (const snapshot of snapshots) for (const entity of snapshot.entities) {
+    const signature = Object.entries(entity.features).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => [key, value]);
+    assignments[entity.id] = 'key-value:' + JSON.stringify(signature);
+  }
+  return assignments;
+}
+
+function graphRoleAssignments(snapshots) {
+  const assignments = {};
+  for (const snapshot of snapshots) {
+    const roles = new Map(snapshot.entities.map(entity => [entity.id, { in: 0, out: 0 }]));
+    for (const edge of snapshot.relations) { roles.get(edge.source).out += 1; roles.get(edge.target).in += 1; }
+    for (const [id, role] of roles) assignments[id] = 'role:' + role.in + ':' + role.out;
+  }
+  return assignments;
+}
+
+function structuralSignatureAssignments(snapshots) {
+  const roles = graphRoleAssignments(snapshots), features = keyValueAssignments(snapshots), assignments = {};
+  for (const id of Object.keys(features)) assignments[id] = features[id] + '|' + roles[id];
+  return assignments;
+}
+
+function nearestNeighbourAssignments(snapshots) {
+  const representatives = [], assignments = {};
+  const jaccard = (left, right) => { const a = new Set(left), b = new Set(right); let n = 0; for (const x of a) if (b.has(x)) n += 1; return a.size + b.size - n ? n / (a.size + b.size - n) : 1; };
+  for (const snapshot of snapshots) for (const entity of snapshot.entities) {
+    const tokens = Object.entries(entity.features).map(([key, value]) => key + '=' + JSON.stringify(value));
+    let best = null, score = -1;
+    for (const representative of representatives) { const candidate = jaccard(tokens, representative.tokens); if (candidate > score) { best = representative; score = candidate; } }
+    if (!best || score < 0.5) { best = { id: 'nearest-' + representatives.length, tokens }; representatives.push(best); }
+    assignments[entity.id] = best.id;
+  }
+  return assignments;
+}
+
+function shuffledLabelAssignments(snapshots) {
+  const assignments = {};
+  for (const snapshot of snapshots) for (const entity of snapshot.entities) {
+    let hash = 2166136261; for (const char of entity.id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    assignments[entity.id] = 'shuffled-' + ((hash >>> 0) % 3);
+  }
+  return assignments;
+}
 function identityAssignments(snapshots) {
   const assignments = {};
   for (const snapshot of snapshots) for (const entity of snapshot.entities) assignments[entity.id] = `identity:${entity.id}`;
@@ -73,11 +119,18 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
   }
   const learnerMetrics = pairCounts(assignments, heldTruth.latentById);
   const exactMetrics = pairCounts(exactSignatureAssignments(heldSnapshots), heldTruth.latentById);
+  const keyValueMetrics = pairCounts(keyValueAssignments(heldSnapshots), heldTruth.latentById);
+  const graphRoleMetrics = pairCounts(graphRoleAssignments(heldSnapshots), heldTruth.latentById);
+  const nearestMetrics = pairCounts(nearestNeighbourAssignments(heldSnapshots), heldTruth.latentById);
+  const combinedMetrics = pairCounts(structuralSignatureAssignments(heldSnapshots), heldTruth.latentById);
+  const shuffledMetrics = pairCounts(shuffledLabelAssignments(heldSnapshots), heldTruth.latentById);
   const identityMetrics = pairCounts(identityAssignments(heldSnapshots), heldTruth.latentById);
-  const relation = relationMetrics(finalResult?.relationPatterns ?? [], assignments, heldTruth);
+  const heldOutIds = new Set(heldSnapshots.map(snapshot => snapshot.observationId));
+  const heldOutPatterns = (finalResult?.relationPatterns ?? []).filter(pattern => pattern.observationRefs.some(id => heldOutIds.has(id)));
+  const relation = relationMetrics(heldOutPatterns, assignments, heldTruth);
   return {
     protocol: { seed, heldOutSeed, trainObservations, heldOutObservations, entitiesPerFamily, heldOutVocabularyEpoch, learnerReceivedLatentTruth: false, disjointEntityIdentities: true, disjointWorldSeeds: seed !== heldOutSeed },
-    metrics: { learner: learnerMetrics, exactSignatureBaseline: exactMetrics, identityMemorisationBaseline: identityMetrics, learnerRelationPatterns: relation },
+    metrics: { learner: learnerMetrics, featureKeyOnlyBaseline: exactMetrics, exactSignatureBaseline: exactMetrics, keyValueBaseline: keyValueMetrics, graphRoleOnlyBaseline: graphRoleMetrics, nearestNeighbourBaseline: nearestMetrics, combinedStructuralBaseline: combinedMetrics, shuffledLabelBaseline: shuffledMetrics, identityMemorisationBaseline: identityMetrics, learnerRelationPatterns: relation },
     familyCountAfterTraining,
     familyCountAfterHeldOut: learner.summary().families.length,
     newFamiliesDuringHeldOut: learner.summary().families.length - familyCountAfterTraining,
@@ -97,6 +150,12 @@ export function evaluateSeedSuite({ seeds = [11, 23, 41, 59, 73] } = {}) {
     runCount: runs.length,
     aggregate: {
       learnerFamilyF1: mean(runs.map(run => run.metrics.learner.f1)),
+      featureKeyOnlyBaselineF1: mean(runs.map(run => run.metrics.featureKeyOnlyBaseline.f1)),
+      keyValueBaselineF1: mean(runs.map(run => run.metrics.keyValueBaseline.f1)),
+      graphRoleOnlyBaselineF1: mean(runs.map(run => run.metrics.graphRoleOnlyBaseline.f1)),
+      nearestNeighbourBaselineF1: mean(runs.map(run => run.metrics.nearestNeighbourBaseline.f1)),
+      combinedStructuralBaselineF1: mean(runs.map(run => run.metrics.combinedStructuralBaseline.f1)),
+      shuffledLabelBaselineF1: mean(runs.map(run => run.metrics.shuffledLabelBaseline.f1)),
       exactSignatureBaselineF1: mean(runs.map(run => run.metrics.exactSignatureBaseline.f1)),
       identityBaselineF1: mean(runs.map(run => run.metrics.identityMemorisationBaseline.f1)),
       learnerRelationF1: mean(runs.map(run => run.metrics.learnerRelationPatterns.f1))
