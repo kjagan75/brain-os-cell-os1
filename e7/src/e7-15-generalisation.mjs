@@ -290,6 +290,7 @@ export function runE715Benchmark() {
     relationPatternCount: graph.patterns.length,
     contestedEdges,
     dependentExploration,
+    temporalStateTransitions,
     baselineComparison: {
       e7OpenVocabularyInduction: e7PairMetrics,
       e5OpenWorldLearner: e5PairMetrics,
@@ -303,7 +304,8 @@ export function runE715Benchmark() {
       noContestedEdges: contestedEdges === 0,
       heldOutWorldsEvaluated: frames.length === 8,
       dependentExplorationBeatsRandom: dependentExploration.activeBeatsRandom,
-      dependentExplorationBeatsFixedOrder: dependentExploration.activeBeatsFixedOrder,\n      temporalStateTransitionsPass: temporalStateTransitions.gatePassed
+      dependentExplorationBeatsFixedOrder: dependentExploration.activeBeatsFixedOrder,
+      temporalStateTransitionsPass: temporalStateTransitions.gatePassed
     },
     limitations: [
       "Synthetic relation labels are supplied by the observation environment; this tests graph-structure induction, not semantic invention of relation meanings.",
