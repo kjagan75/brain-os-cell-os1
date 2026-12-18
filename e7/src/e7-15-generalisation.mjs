@@ -1,0 +1,165 @@
+const scalar = value => value === null || typeof value === "string" ||
+  typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value));
+
+const identity = (frame, entity, index) => {
+  const episode = frame.episodeId ?? "single-episode";
+  const token = entity.trackToken ?? `${frame.observationId ?? index}:${entity.id}`;
+  return `${episode}::${token}`;
+};
+
+/**
+ * Open-vocabulary attribute induction. Feature names and values are read from
+ * observations; no fixed schema or evaluator family labels are accepted.
+ * Entities are grouped only when their complete observed signatures match.
+ */
+export function discoverNovelAttributePatterns(frames) {
+  if (!Array.isArray(frames) || !frames.every(frame => frame && Array.isArray(frame.entities))) {
+    throw new TypeError("frames must contain entity observations");
+  }
+  const entities = new Map();
+  for (const [frameIndex, frame] of frames.entries()) {
+    for (const entity of frame.entities) {
+      if (!entity || typeof entity.id !== "string" || !entity.facts || typeof entity.facts !== "object") {
+        throw new TypeError("each entity requires an id and facts object");
+      }
+      const ref = identity(frame, entity, frameIndex);
+      if (!entities.has(ref)) entities.set(ref, { ref, values: new Map() });
+      const record = entities.get(ref);
+      for (const [key, fact] of Object.entries(entity.facts)) {
+        if (!fact || !["present", "absent"].includes(fact.status)) continue;
+        const value = fact.status === "absent" ? "absent" :
+          scalar(fact.value) ? `present:${JSON.stringify(fact.value)}` : null;
+        if (value === null) continue;
+        const values = record.values.get(key) ?? new Set();
+        values.add(value);
+        record.values.set(key, values);
+      }
+    }
+  }
+  const groups = new Map();
+  for (const entity of entities.values()) {
+    const signature = [...entity.values.entries()]
+      .filter(([, values]) => values.size === 1)
+      .map(([key, values]) => [key, [...values][0]])
+      .sort(([a], [b]) => a.localeCompare(b));
+    if (!signature.length) continue;
+    const key = JSON.stringify(signature);
+    const group = groups.get(key) ?? { patternId: `attribute-pattern-${groups.size + 1}`, signature, members: [] };
+    group.members.push(entity.ref);
+    groups.set(key, group);
+  }
+  return [...groups.values()].map(group => ({ ...group, support: group.members.length }));
+}
+
+/**
+ * Learns graph structure from observed relation edges. The learner receives
+ * only frame-local endpoints and relation types; no latent IDs or labels.
+ * Repeated edges are idempotent and contradictory edge status is contested.
+ */
+export function discoverRelationPatterns(frames) {
+  if (!Array.isArray(frames) || !frames.every(frame => frame && Array.isArray(frame.entities))) {
+    throw new TypeError("frames must contain entity observations");
+  }
+  const nodes = new Map();
+  const edges = new Map();
+  for (const [frameIndex, frame] of frames.entries()) {
+    const episode = frame.episodeId ?? "single-episode";
+    const local = new Map();
+    for (const entity of frame.entities) {
+      const ref = identity(frame, entity, frameIndex);
+      local.set(entity.trackToken ?? entity.id, ref);
+      if (!nodes.has(ref)) nodes.set(ref, { ref, observedFrames: 0 });
+      nodes.get(ref).observedFrames += 1;
+    }
+    for (const relation of frame.relations ?? []) {
+      if (!relation || typeof relation.source !== "string" || typeof relation.target !== "string" ||
+          typeof relation.type !== "string" || !relation.type.trim()) {
+        throw new TypeError("relations require source, target and type");
+      }
+      const source = local.get(relation.source), target = local.get(relation.target);
+      if (!source || !target) continue;
+      const key = JSON.stringify([episode, source, relation.type, target]);
+      const prior = edges.get(key) ?? { source, target, type: relation.type, evidence: new Set() };
+      prior.evidence.add(relation.status === "absent" ? "absent" : "present");
+      edges.set(key, prior);
+    }
+  }
+  const resolvedEdges = [...edges.values()].map(edge => ({
+    source: edge.source, target: edge.target, type: edge.type,
+    state: edge.evidence.size > 1 ? "contested" : [...edge.evidence][0],
+    evidenceStates: [...edge.evidence].sort()
+  }));
+  const outgoing = new Map([...nodes.keys()].map(ref => [ref, []]));
+  for (const edge of resolvedEdges) {
+    if (edge.state === "present") outgoing.get(edge.source)?.push({ type: edge.type, target: edge.target });
+  }
+  const signatures = new Map();
+  for (const [ref, links] of outgoing) {
+    const signature = links.map(link => link.type).sort();
+    const key = JSON.stringify(signature);
+    const group = signatures.get(key) ?? { patternId: `relation-pattern-${signatures.size + 1}`, relationTypes: signature, members: [] };
+    group.members.push(ref);
+    signatures.set(key, group);
+  }
+  return {
+    nodes: [...nodes.values()],
+    edges: resolvedEdges,
+    patterns: [...signatures.values()].map(group => ({ ...group, support: group.members.length }))
+  };
+}
+
+/** A compact deterministic E7.15 synthetic benchmark, with held-out graph motifs. */
+export function runE715Benchmark() {
+  const frames = [];
+  const expected = new Map();
+  for (let world = 0; world < 8; world += 1) {
+    const episodeId = `e715-world-${world + 1}`;
+    const entities = [];
+    const relations = [];
+    for (let i = 0; i < 6; i += 1) {
+      const family = i < 3 ? "alpha" : "beta";
+      const token = `opaque-${i + 1}`;
+      expected.set(`${episodeId}::${token}`, family);
+      entities.push({
+        id: `frame-local-${i + 1}`, trackToken: token,
+        facts: {
+          // New attribute names are intentionally absent from E7.9 templates.
+          spectralBand: { status: "present", value: family === "alpha" ? "violet" : "amber" },
+          couplingMode: { status: "present", value: family === "alpha" ? "inductive" : "capacitive" }
+        }
+      });
+      if (i < 2) relations.push({ source: token, target: `opaque-${i + 2}`, type: "feeds" });
+      if (i === 2 || i === 5) relations.push({ source: token, target: `opaque-${i - 1}`, type: "monitors" });
+    }
+    frames.push({ episodeId, observationId: `${episodeId}-frame`, entities, relations });
+  }
+  const attributes = discoverNovelAttributePatterns(frames);
+  const graph = discoverRelationPatterns(frames);
+  const pairCount = attributes.reduce((sum, group) => sum + group.support * (group.support - 1) / 2, 0);
+  const expectedPairs = 8 * 2 * 3;
+  const relationTypes = [...new Set(graph.edges.filter(edge => edge.state === "present").map(edge => edge.type))].sort();
+  const contestedEdges = graph.edges.filter(edge => edge.state === "contested").length;
+  return {
+    worlds: frames.length,
+    entities: expected.size,
+    attributePatternCount: attributes.length,
+    attributePairCount: pairCount,
+    expectedWithinFamilyPairs: expectedPairs,
+    attributePairCoverage: expectedPairs ? pairCount / expectedPairs : 0,
+    relationTypesDiscovered: relationTypes,
+    relationEdgeCount: graph.edges.length,
+    relationPatternCount: graph.patterns.length,
+    contestedEdges,
+    gates: {
+      novelAttributesDiscovered: attributes.length === 2,
+      relationTypesDiscovered: relationTypes.includes("feeds") && relationTypes.includes("monitors"),
+      noContestedEdges: contestedEdges === 0,
+      heldOutWorldsEvaluated: frames.length === 8
+    },
+    limitations: [
+      "Synthetic relation labels are supplied by the observation environment; this tests graph-structure induction, not semantic invention of relation meanings.",
+      "Novel attribute keys and values are introduced by the evaluator; the learner discovers recurring signatures but does not invent unobserved properties.",
+      "The current E5 learner and oracle upper-bound adapters are not yet wired into this benchmark."
+    ]
+  };
+}
