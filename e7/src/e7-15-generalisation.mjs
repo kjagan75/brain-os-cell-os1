@@ -1,5 +1,6 @@
 import { OpenWorldLearner } from "../../e5/src/open-world-learner.mjs";
 import { rankObservations } from "./information-gain-planner.mjs";
+import { TemporalBeliefMemory } from "./temporal-belief-memory.mjs";
 
 const scalar = value => value === null || typeof value === "string" ||
   typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value));
@@ -112,6 +113,44 @@ export function discoverRelationPatterns(frames) {
 }
 
 /** A compact deterministic E7.15 synthetic benchmark, with held-out graph motifs. */
+export function runTemporalStateTransitionBenchmark() {
+  const seeds = [101, 211, 307, 401, 503, 601, 701, 809];
+  const results = seeds.map((seed, index) => {
+    const episodeId = `e715-transition-${index + 1}`;
+    const memory = new TemporalBeliefMemory();
+    const firstId = `state-before-${seed}`;
+    const secondId = `state-after-${seed}`;
+    memory.observe({ observationId: firstId, entities: [{
+      id: "frame-local-a", trackToken: "opaque-track",
+      facts: { operatingMode: { status: "present", value: "standby",
+        temporal: { kind: "authoritative-snapshot" } } }
+    }] }, { episodeId, tick: 0 });
+    memory.observe({ observationId: secondId, entities: [{
+      id: "frame-local-b", trackToken: "opaque-track",
+      facts: { operatingMode: { status: "present", value: "running",
+        temporal: { kind: "authoritative-transition", supersedesObservationId: firstId } } }
+    }] }, { episodeId, tick: 1 });
+    const belief = memory.belief("tracked:opaque-track", "operatingMode", { episodeId, tick: 1 });
+    return {
+      seed,
+      historyRetainsConflict: belief.state === "contested" && belief.hypotheses.length === 2,
+      currentStateResolved: belief.currentStateIsAuthoritative === true &&
+        belief.currentState?.state === "present" && belief.currentState?.value === "running",
+      provenanceRetained: belief.observationRefs.includes(`${episodeId}::${firstId}`) &&
+        belief.observationRefs.includes(`${episodeId}::${secondId}`)
+    };
+  });
+  return {
+    seeds,
+    cases: results,
+    historyPreservationRate: results.filter(item => item.historyRetainsConflict).length / results.length,
+    currentStateResolutionRate: results.filter(item => item.currentStateResolved).length / results.length,
+    provenanceRetentionRate: results.filter(item => item.provenanceRetained).length / results.length,
+    gatePassed: results.every(item => item.historyRetainsConflict && item.currentStateResolved && item.provenanceRetained),
+    limitation: "Current-state resolution is permitted only when the environment supplies an explicit authoritative transition that names the exact latest observation it supersedes; ordinary contradictions remain contested."
+  };
+}
+
 export function compareDependentExploration() {
   const branchCount = 8;
   const hypotheses = Array.from({ length: branchCount * 2 }, (_, index) => `branch-${Math.floor(index / 2)}-variant-${index % 2}`);
@@ -238,6 +277,7 @@ export function runE715Benchmark() {
   const relationTypes = [...new Set(graph.edges.filter(edge => edge.state === "present").map(edge => edge.type))].sort();
   const contestedEdges = graph.edges.filter(edge => edge.state === "contested").length;
   const dependentExploration = compareDependentExploration();
+  const temporalStateTransitions = runTemporalStateTransitionBenchmark();
   return {
     worlds: frames.length,
     entities: expected.size,
@@ -263,7 +303,7 @@ export function runE715Benchmark() {
       noContestedEdges: contestedEdges === 0,
       heldOutWorldsEvaluated: frames.length === 8,
       dependentExplorationBeatsRandom: dependentExploration.activeBeatsRandom,
-      dependentExplorationBeatsFixedOrder: dependentExploration.activeBeatsFixedOrder
+      dependentExplorationBeatsFixedOrder: dependentExploration.activeBeatsFixedOrder,\n      temporalStateTransitionsPass: temporalStateTransitions.gatePassed
     },
     limitations: [
       "Synthetic relation labels are supplied by the observation environment; this tests graph-structure induction, not semantic invention of relation meanings.",
