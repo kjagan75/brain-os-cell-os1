@@ -26,7 +26,7 @@ Audit base: `main` at `65f32eacc8d9873a796dde29204ee2a527796f7b`. This was a rea
 ### Corrections and boundaries
 
 - E004.2A is the activation substrate; E004.2B is knowledge classification. Both are distinct and both are present in the merged codebase.
-- The E004.2B “PR #6 still needs review and merge” note is obsolete: PR #6 is merged. Its prerequisite-manifest status has been corrected accordingly.
+- The E004.2B “PR #6 still needs review and merge” note is obsolete: PR #6 is merged. Its prerequisite manifest now records the current merged state separately from the historical gate status consumed by the original CIV-001 run.
 - CIV-001 is a cross-milestone integration exercise. It does not merge E001–E003 algorithms into one learner, does not run a live graph-database transaction, and does not complete the separate E004.3–E004.5 milestones.
 - E001–E003 results are historical, bounded synthetic experiments. They do not establish open-ended discovery, real-world transfer, general intelligence or AGI.
 - The current green main CI is a shared-core regression signal, not a substitute for rerunning all historical benchmark suites on the current main tree.
