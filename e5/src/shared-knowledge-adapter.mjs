@@ -44,6 +44,10 @@ export class SharedKnowledgeAdapter {
     const outcomes = [];
     for (const candidate of candidates) {
       if (!Number.isInteger(candidate.support) || candidate.support < 1) throw new TypeError("candidate support must be a positive integer");
+      const observationRefs = [...new Set(candidate.observations)];
+      if (observationRefs.length !== candidate.support || observationRefs.some(ref => typeof ref !== "string" || !ref.trim())) {
+        throw new TypeError("candidate support must match distinct non-empty observation references");
+      }
       const beliefKey = `${this.namespace}:${candidate.kind}:${candidate.key}`;
       const content = JSON.stringify({ kind: candidate.kind, hypothesis: candidate.payload });
       const fingerprint = digest({ content, observations: candidate.observations });
@@ -53,12 +57,17 @@ export class SharedKnowledgeAdapter {
         epistemicStatus: "hypothesis",
         validated: false,
         independentObservationSupport: candidate.support,
-        observationRefs: [...new Set(candidate.observations)].sort(),
+        observationRefs: observationRefs.sort(),
         fingerprint
       };
       if (!current) {
         const recordId = `e5-${digest({ beliefKey, fingerprint }).slice(0, 32)}`;
-        await this.knowledgeStore.add({ id: recordId, content, metadata });
+        const existingRecord = await this.knowledgeStore.get(recordId);
+        if (!existingRecord) {
+          await this.knowledgeStore.add({ id: recordId, content, metadata });
+        } else if (existingRecord.content !== content || existingRecord.metadata?.fingerprint !== fingerprint) {
+          throw new Error("orphaned shared knowledge record conflicts with deterministic E5 hypothesis");
+        }
         this.revisionRepository.bootstrapBelief({
           beliefKey, recordId, reason: "Initial evidence-backed structural hypothesis",
           evidenceRefs: metadata.observationRefs, confidence: null,
