@@ -21,7 +21,7 @@ export function generateWorld({ seed = 1, observation = 0, entitiesPerFamily = 2
   if (!Number.isInteger(featurePermutationSeed)) throw new TypeError('featurePermutationSeed must be an integer');
   if (typeof omitFeatureRate !== 'number' || omitFeatureRate < 0 || omitFeatureRate >= 1) throw new RangeError('omitFeatureRate must be in [0, 1)');
   const familyOrder = shuffled([0, 1, 2], hash(seed, observation + 17));
-  const tokenPool = shuffled(Array.from({ length: 64 }, (_, i) => 'opaque-feature-' + hash(featurePermutationSeed ^ vocabularyEpoch, i + 1).toString(36)), featurePermutationSeed + vocabularyEpoch + 991);
+  const tokenPool = shuffled(Array.from({ length: 64 }, (_, i) => 'opaque-feature-' + hash(featurePermutationSeed + vocabularyEpoch * 65537, i + 1).toString(36)), featurePermutationSeed + vocabularyEpoch + 991);
   const entities = [], latentById = {};
   let ordinal = 0;
   for (const familyIndex of familyOrder) for (let index = 0; index < entitiesPerFamily; index += 1) {
