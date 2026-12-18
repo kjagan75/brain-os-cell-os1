@@ -2,9 +2,9 @@ name: BRAIN-OS CI
 # Canonical automated CI for the single shared cognitive core and the active E005 milestone.
 on:
   push:
-    branches: [main, m15-2-1-goal-directed-efficiency, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, e5-open-world-learning]
+    branches: [main, m15-2-1-goal-directed-efficiency, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, e5-open-world-learning, e6-unfamiliar-environments]
   pull_request:
-    branches: [main, m15-m14-integration, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, e4-4-adversarial-abstention]
+    branches: [main, m15-m14-integration, brain-os-v0.1-2-cognitive-cycle, brain-os-v0.1-4-bounded-execution-v2, brain-os-v0.1-5-evaluation-recovery, brain-os-v0.1-6-integrated-demo-v2, brain-os-v0.2-1-deterministic-planner, brain-os-v0.2-2-execution-reconciliation, brain-os-v0.2-3-structured-recovery, brain-os-v0.2-4-recovery-review, brain-os-v0.2-5-recovery-to-replanning, brain-os-v0.2-6-execution-authorization-v2, brain-os-v0.2-7-durable-approval-ledger, brain-os-v0.2-8-crash-reconciliation, brain-os-v0.2-8-1-atomic-reconciliation, brain-os-v0.2-8-1-1-review-hardening, brain-os-v0.2-8-1-2-deterministic-review-hardening, brain-os-v0.2-8-1-3-wal-startup-contention, e4-4-adversarial-abstention, e5-open-world-learning]
   workflow_dispatch:
 
 permissions:
@@ -244,5 +244,28 @@ jobs:
         with:
           name: e5-independent-evaluation-report
           path: e5-evaluation-report.json
+          if-no-files-found: error
+          retention-days: 90
+
+  e6-unfamiliar-environment-validation:
+    name: E6 unfamiliar-environment generalisation and adaptation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run E6 invariance, distribution-shift and sequential tests
+        run: npm --prefix e6 test
+      - name: Generate deterministic multi-seed E6 evaluation report
+        run: npm --prefix e6 run evaluate > e6-evaluation-report.json
+      - name: Retain E6 independent evaluation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e6-unfamiliar-environment-report
+          path: e6-evaluation-report.json
           if-no-files-found: error
           retention-days: 90
