@@ -14,7 +14,7 @@ async function fixture(t) {
   await store.addMany([{id:"k-observation",content:"Measured response latency after idle period"},{id:"k-rule",content:"Provisioned concurrency reduces measured cold-start latency"}]);
   await store.addRelation({id:"r-supports",from:"k-observation",to:"k-rule",type:"supports",status:"proposed",confidence:0.8,provenance:{sourceType:"experiment",sourceRef:"exp-001",recordedAt:"2026-12-18T10:00:00.000Z"},evidenceRefs:[]});
   const ledger = await new SqliteEvidenceLedger({filePath}).open();
-  t.after(async()=>{ await ledger.close(); await store.close(); await rm(directory,{recursive:true,force:true}); });
+  t.after(async()=>{ await ledger.close().catch(()=>{}); await store.close().catch(()=>{}); await rm(directory,{recursive:true,force:true}); });
   return {filePath,store,ledger};
 }
 
