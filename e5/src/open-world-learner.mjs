@@ -119,7 +119,7 @@ export class OpenWorldLearner {
       const insufficientFeatureEvidence = signature.length < 2;
       const matchedExisting = Boolean(best) && !insufficientFeatureEvidence && bestScore >= this.#similarityThreshold &&
         similarityMargin >= this.#minimumSimilarityMargin;
-      if (!best || bestScore < this.#similarityThreshold) {
+      if (!matchedExisting) {
         const id = `family-${String(this.#families.size + 1).padStart(4, "0")}`;
         best = { id, observationIds: new Set(), entityCount: 0, prototypeTokens: structuralTokens, prototypeVariants: [structuralTokens], featureCounts: new Map(), featureObservationIds: new Map(), featureValues: new Map() };
         this.#families.set(id, best);
