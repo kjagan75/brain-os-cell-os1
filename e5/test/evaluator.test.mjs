@@ -23,6 +23,8 @@ test("held-out evaluation uses disjoint identities and reports baselines with de
     assert.ok(Number.isInteger(metric.actualPositivePairs));
   }
   assert.ok(result.metrics.learner.recall > 0);
+  assert.ok(result.metrics.learnerRelationPatterns.recall > 0);
+  assert.equal(result.metrics.learnerRelationPatterns.expectedPatterns, 2);
 });
 
 test("same seed and protocol produce reproducible evaluation metrics", () => {
