@@ -123,3 +123,11 @@ test("distinct observation IDs mature recurring families and relations", () => {
   assert.equal(result.relationPatterns[0].mature, true);
   assert.equal(result.relationPatterns[0].independentObservationSupport, 2);
 });
+
+test("partial feature evidence creates a separate uncertain candidate rather than a false mature merge", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  learner.observe({ entities: [{ id: "complete-1", features: { "feature-a": 1, "feature-b": 2 } }], relations: [] });
+  const result = learner.observe({ entities: [{ id: "partial-2", features: { "feature-a": 3 } }], relations: [] });
+  assert.equal(result.families.length, 2);
+  assert.ok(result.families.every(family => family.mature === false));
+});
