@@ -4,12 +4,12 @@ import { runE719Benchmark } from "../src/e7-19-benchmark-integrity.mjs";
 
 test("E7.19 removes family-coded markers and uses reusable compositional attributes", () => {
   const result = runE719Benchmark();
-  assert.equal(result.split.trainingWorlds, 4);
-  assert.equal(result.split.validationWorlds, 4);
-  assert.equal(result.split.testWorlds, 4);
-  assert.equal(result.split.trainingEntities, 72);
-  assert.equal(result.split.validationEntities, 96);
-  assert.equal(result.split.testEntities, 96);
+  assert.equal(result.split.trainingWorlds, 8);
+  assert.equal(result.split.validationWorlds, 8);
+  assert.equal(result.split.testWorlds, 8);
+  assert.equal(result.split.trainingEntities, 144);
+  assert.equal(result.split.validationEntities, 192);
+  assert.equal(result.split.testEntities, 192);
   assert.equal(result.split.disjointWorlds, true);
   assert.equal(result.split.disjointEntities, true);
   assert.deepEqual(result.learnerInputContract, {
@@ -29,16 +29,16 @@ test("E7.19 transfers known compositions and abstains on an unseen composition",
   assert.equal(result.prototypeTransfer.falsePositive, 0);
   assert.equal(result.prototypeTransfer.precision, 1);
   assert.ok(result.prototypeTransfer.f1 > 0.9);
-  assert.equal(result.novelComposition.expected, 24);
-  assert.equal(result.novelComposition.abstained, 24);
+  assert.equal(result.novelComposition.expected, 48);
+  assert.equal(result.novelComposition.abstained, 48);
   assert.equal(result.novelComposition.rate, 1);
-  assert.equal(result.diagnostics.uninformativeEntities.expected, 4);
-  assert.equal(result.diagnostics.uninformativeEntities.abstained, 4);
+  assert.equal(result.diagnostics.uninformativeEntities.expected, 8);
+  assert.equal(result.diagnostics.uninformativeEntities.abstained, 8);
   assert.equal(result.gates.novelCompositionAbstained, true);
   assert.equal(result.gates.uninformativeEvidenceAbstained, true);
   assert.equal(result.gates.noFalseMergeOnKnownConcepts, true);
   assert.equal(result.gates.inputOrderInvariant, true);
-  assert.equal(result.perWorld.length, 4);
+  assert.equal(result.perWorld.length, 8);
   assert.ok(result.perWorld.every(world =>
     world.novelCompositionEntities === 6 && world.novelCompositionAbstained === 6));
 });
