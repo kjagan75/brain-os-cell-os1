@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { OpenWorldLearner } from "../src/open-world-learner.mjs";
 
 const snapshot = (suffix, featureToken = "f-x", relationToken = "r-q") => ({
+  observationId: "observation-" + suffix,
   entities: [
     { id: `a-${suffix}`, features: { [featureToken]: "v1", "f-y": true } },
     { id: `b-${suffix}`, features: { [featureToken]: "v2", "f-y": true } }
@@ -43,8 +44,8 @@ test("accepts new feature and relation tokens without a fixed vocabulary", () =>
 
 test("records feature regularities and observed alternatives rather than forcing one value", () => {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
-  learner.observe({ entities: [{ id: "x1", features: { "token-1": "red" } }], relations: [] });
-  const result = learner.observe({ entities: [{ id: "x2", features: { "token-1": "blue" } }], relations: [] });
+  learner.observe({ observationId: "red-frame", entities: [{ id: "x1", features: { "token-1": "red" } }], relations: [] });
+  const result = learner.observe({ observationId: "blue-frame", entities: [{ id: "x2", features: { "token-1": "blue" } }], relations: [] });
   const family = result.families[0];
   assert.equal(family.featureRegularities[0].support, 2);
   assert.equal(family.featureRegularities[0].observedValues.length, 2);
@@ -75,8 +76,8 @@ test("repeated observations are deterministic", () => {
 
 test("does not merge distinct same-shape entities without shared feature evidence", () => {
   const learner = new OpenWorldLearner();
-  learner.observe({ entities: [{ id: "first", features: { "opaque-a": 1, "opaque-b": 2 } }], relations: [] });
-  const result = learner.observe({ entities: [{ id: "second", features: { "opaque-x": 1, "opaque-y": 2 } }], relations: [] });
+  learner.observe({ observationId: "first-frame", entities: [{ id: "first", features: { "opaque-a": 1, "opaque-b": 2 } }], relations: [] });
+  const result = learner.observe({ observationId: "second-frame", entities: [{ id: "second", features: { "opaque-x": 1, "opaque-y": 2 } }], relations: [] });
   assert.equal(result.families.length, 2);
   assert.ok(result.families.every(family => family.support === 1));
 });
@@ -126,8 +127,8 @@ test("distinct observation IDs mature recurring families and relations", () => {
 
 test("partial feature evidence creates a separate uncertain candidate rather than a false mature merge", () => {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
-  learner.observe({ entities: [{ id: "complete-1", features: { "feature-a": 1, "feature-b": 2 } }], relations: [] });
-  const result = learner.observe({ entities: [{ id: "partial-2", features: { "feature-a": 3 } }], relations: [] });
+  learner.observe({ observationId: "complete-frame", entities: [{ id: "complete-1", features: { "feature-a": 1, "feature-b": 2 } }], relations: [] });
+  const result = learner.observe({ observationId: "partial-frame", entities: [{ id: "partial-2", features: { "feature-a": 3 } }], relations: [] });
   assert.equal(result.families.length, 2);
   assert.ok(result.families.every(family => family.mature === false));
 });
@@ -148,4 +149,9 @@ test("feature regularity and value support expose independent observations separ
   assert.equal(regularity.independentObservationSupport, 1);
   assert.equal(regularity.observedValues[0].support, 4);
   assert.equal(regularity.observedValues[0].independentObservationSupport, 1);
+});
+
+test("requires explicit provenance instead of inventing independent evidence IDs", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2 });
+  assert.throws(() => learner.observe({ entities: [{ id: "x", features: { f: 1 } }], relations: [] }), /observationId is required/);
 });
