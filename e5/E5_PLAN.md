@@ -1,6 +1,6 @@
 # E5 — Autonomous Knowledge Discovery, Abstraction and Open-World Learning
 
-**Status:** E5 prototype and staged evaluation implementation in progress on `e5-open-world-learning`, based on the E4 closure commit. Draft-only; no merge or protected-branch changes.
+**Status:** E5.6 corrective work in progress on `e5-open-world-learning`. Synthetic-world leakage, evidence provenance, baseline coverage, Bayesian probe scoring, abstention/novelty diagnostics and Release Validation dependency parity are being addressed. Draft-only; no merge or protected-branch changes.
 **Parent:** E4 scoped developmental-learning prototype.
 **Architecture:** Extend the shared BRAIN-OS knowledge lifecycle. No separate domain engine, external LLM, supplied ontology, or second persistent knowledge store.
 
@@ -46,9 +46,11 @@ The learner must not claim that co-occurrence proves causation or that an opaque
 ## Evaluation protocol
 
 Compare against:
-- no-abstraction memorisation;
-- exact-signature-only clustering;
-- shuffled-feature/relation negative control;
+- no-abstraction identity memorisation;
+- feature-key-only and key/value signature clustering;
+- graph-role-only and nearest-neighbour baselines;
+- a combined simple-structural-cues baseline;
+- shuffled-label negative control;
 - the E5 learner.
 
 Measure by gate and held-out world:
@@ -57,7 +59,8 @@ Measure by gate and held-out world:
 - transfer to unseen entity identities and novel token combinations;
 - discovery sample cost and useful abstraction reuse;
 - false merges and false splits;
-- abstention/unknown calibration and novelty detection;
+- abstention rate, selective accuracy, descriptive confidence calibration (Brier score / expected calibration error), and novelty detection;
+- false-merge and false-split pair counts;
 - evidence trace completeness and deterministic reproducibility.
 
 The evaluator owns latent classes and truth. Learner inputs must never include latent class IDs, hidden labels, future changes or scoring metadata. Publish raw counts and denominators; do not collapse results into one headline score.
@@ -81,8 +84,8 @@ The evaluator owns latent classes and truth. Learner inputs must never include l
 4. **E5.2 — Identity/vocabulary transfer:** unseen identities and held-out value combinations are tested. Complete feature-token replacement is an explicit stress case: the learner should discover new candidate families rather than falsely claim cross-vocabulary transfer. Missing-feature tests require conservative splitting rather than unsupported merging.
 5. **E5.3 — Relational/compositional abstraction:** relation patterns are grouped by discovered source/target families, not relation-token names; synthetic worlds vary opaque relation tokens across observations and evaluate relation-pattern transfer separately.
 6. **E5.4 — Reduced environmental hints:** no object labels, class names, semantic descriptions, task labels or ontology are passed to the learner. Opaque feature/relation tokens are the only evidence. Full token replacement is treated as an identifiability limit, not a solved semantic generalisation problem.
-7. **E5.5 — Active discovery and shared persistence:** a bounded information-gain probe selector proposes informative probes without executing them. SharedKnowledgeAdapter targets the existing E004.1P shared SQLite store and E005 append-only revision repository through injected interfaces; persisted items remain unvalidated hypotheses with observation provenance.
-8. **E5.6 — Independent closure:** run exact-head BRAIN-OS CI, Release Validation, multi-seed and adversarial evaluation, inspect raw denominators and evidence traces, and perform a separate protocol/code review. Close only if all predeclared gates pass; otherwise record the failure and continue correction.
+7. **E5.5 — Active discovery and shared persistence:** a Bayesian expected-information-gain probe selector uses explicit hypothesis priors and outcome likelihoods to propose informative probes without executing them. SharedKnowledgeAdapter targets the existing E004.1P shared SQLite store and E005 append-only revision repository through injected interfaces; persisted items remain unvalidated hypotheses with observation provenance.
+8. **E5.6 — Independent closure:** E5.6.1–E5.6.6 correct generator leakage, strengthen baselines, require explicit evidence provenance, implement Bayesian information gain, publish expanded diagnostics, and align Release Validation dependency setup. E5.6.7 must independently re-review the exact final commit, inspect raw denominators and evidence traces, and confirm exact-head CI plus Release Validation. Close only if all predeclared gates pass; otherwise record the failure and continue correction.
 
 ### Required closure gates
 
