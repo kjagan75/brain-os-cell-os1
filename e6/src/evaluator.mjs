@@ -65,6 +65,21 @@ function keyBaseline(world) {
 function identityBaseline(world) {
   return Object.fromEntries(world.snapshot.entities.map(entity => [entity.id, entity.id]));
 }
+function graphRoleBaseline(world) {
+  const degree = new Map(world.snapshot.entities.map(entity => [entity.id, { incoming: 0, outgoing: 0 }]));
+  for (const edge of world.snapshot.relations) {
+    degree.get(edge.source).outgoing += 1;
+    degree.get(edge.target).incoming += 1;
+  }
+  return Object.fromEntries([...degree].map(([id, value]) => [id, `in:${value.incoming}|out:${value.outgoing}`]));
+}
+function featureRoleBaseline(world) {
+  const roles = graphRoleBaseline(world);
+  return Object.fromEntries(world.snapshot.entities.map(entity => [
+    entity.id,
+    JSON.stringify({ features: Object.keys(entity.features).sort(), role: roles[entity.id] })
+  ]));
+}
 function keyValueBaseline(world) {
   return Object.fromEntries(world.snapshot.entities.map(entity => [
     entity.id,
@@ -131,6 +146,8 @@ export function evaluateShift({ seed = 701, transformId = "SHIFT-01", trainObser
   const prediction = predict(learner, shifted);
   const keyMetrics = pairMetrics(keyBaseline(shifted), shifted.evaluatorTruth.latentById);
   const keyValueMetrics = pairMetrics(keyValueBaseline(shifted), shifted.evaluatorTruth.latentById);
+  const graphRoleMetrics = pairMetrics(graphRoleBaseline(shifted), shifted.evaluatorTruth.latentById);
+  const featureRoleMetrics = pairMetrics(featureRoleBaseline(shifted), shifted.evaluatorTruth.latentById);
   const shuffledFeatureMetrics = pairMetrics(shuffledFeatureBaseline(shifted, seed + 29), shifted.evaluatorTruth.latentById);
   const identityMetrics = pairMetrics(identityBaseline(shifted), shifted.evaluatorTruth.latentById);
   const trainingTokens = new Set(Array.from({ length: trainObservations }, (_, observation) =>
@@ -144,21 +161,34 @@ export function evaluateShift({ seed = 701, transformId = "SHIFT-01", trainObser
   const truePositiveNovelTokens = novelTokens.filter(token => detectedTokens.has(token));
   const falseNegativeNovelTokens = novelTokens.filter(token => !detectedTokens.has(token));
   const knownTokensPresent = [...shiftedTokens].filter(token => trainingTokens.has(token));
-  const falsePositiveNovelTokens = knownTokensPresent.filter(token => detectedTokens.has(token));
+  // This is exact vocabulary-set accounting, not an independent semantic novelty classifier.
+  // Because the learner records a token only on first dictionary insertion, false positives
+  // are not estimable from this mechanism and are deliberately reported as null.
+  const detectedKnownTokens = knownTokensPresent.filter(token => detectedTokens.has(token));
   return {
     protocol: { seed, heldOutSeed: seed + 100003, trainObservations, entitiesPerFamily, transformId, learnerReceivedLatentTruth: false, disjointWorldSeeds: true },
     category: "distribution-shift",
     name: E6_TRANSFORMS[transformId],
     learner: prediction,
-    baselines: { featureKeyOnly: keyMetrics, keyValueSignature: keyValueMetrics, shuffledFeatureControl: shuffledFeatureMetrics, identity: identityMetrics },
+    baselines: {
+      featureKeyOnly: keyMetrics,
+      keyValueSignature: keyValueMetrics,
+      graphRoleOnly: graphRoleMetrics,
+      featureKeyPlusGraphRole: featureRoleMetrics,
+      shuffledFeatureControl: shuffledFeatureMetrics,
+      identity: identityMetrics
+    },
     novelty: {
+      measurement: "exact-feature-token-vocabulary-membership-only",
+      semanticNoveltyEvaluated: false,
       novelFeatureTokenCount: novelTokens.length,
       detectedNovelFeatureTokenCount: truePositiveNovelTokens.length,
-      falsePositiveNovelFeatureTokenCount: falsePositiveNovelTokens.length,
       falseNegativeNovelFeatureTokenCount: falseNegativeNovelTokens.length,
       knownFeatureTokenCount: knownTokensPresent.length,
+      knownTokensIncorrectlyFlagged: detectedKnownTokens.length,
       recall: novelTokens.length ? truePositiveNovelTokens.length / novelTokens.length : null,
-      falseNoveltyRate: knownTokensPresent.length ? falsePositiveNovelTokens.length / knownTokensPresent.length : 0
+      falsePositiveNovelFeatureTokenCount: null,
+      falseNoveltyRate: null
     },
     limitations: transformId === "SHIFT-03" ? "New feature combinations are not evidence of shared semantics; candidate family formation is not semantic transfer." : null
   };
@@ -221,10 +251,13 @@ export function evaluateE6Suite({ seeds = [13, 29, 47, 61, 83, 107, 131, 157] } 
         meanAbstentionRate: mean(runs.map(run => run.learner.abstentionRate)),
         meanFeatureKeyBaselineF1: mean(runs.map(run => run.baselines.featureKeyOnly.f1)),
         meanKeyValueSignatureBaselineF1: mean(runs.map(run => run.baselines.keyValueSignature.f1)),
+        meanGraphRoleBaselineF1: mean(runs.map(run => run.baselines.graphRoleOnly.f1)),
+        meanFeatureKeyPlusGraphRoleBaselineF1: mean(runs.map(run => run.baselines.featureKeyPlusGraphRole.f1)),
         meanShuffledFeatureControlF1: mean(runs.map(run => run.baselines.shuffledFeatureControl.f1)),
-        meanFalseNoveltyRate: mean(runs.map(run => run.novelty.falseNoveltyRate)),
-        totalFalsePositiveNovelFeatureTokens: runs.reduce((sum, run) => sum + run.novelty.falsePositiveNovelFeatureTokenCount, 0),
+        totalNovelFeatureTokens: runs.reduce((sum, run) => sum + run.novelty.novelFeatureTokenCount, 0),
+        totalDetectedNovelFeatureTokens: runs.reduce((sum, run) => sum + run.novelty.detectedNovelFeatureTokenCount, 0),
         totalFalseNegativeNovelFeatureTokens: runs.reduce((sum, run) => sum + run.novelty.falseNegativeNovelFeatureTokenCount, 0),
+        semanticNoveltyEvaluated: false,
         totalActualPositivePairs: runs.reduce((sum, run) => sum + run.learner.metrics.actualPositivePairs, 0),
         totalPredictedPositivePairs: runs.reduce((sum, run) => sum + run.learner.metrics.predictedPositivePairs, 0),
         totalTruePositivePairs: runs.reduce((sum, run) => sum + run.learner.metrics.truePositivePairs, 0),
