@@ -63,6 +63,7 @@ function relationProfile(entityId, relations) {
 export class OpenWorldLearner {
   #minimumSupport;
   #similarityThreshold;
+  #minimumSimilarityMargin;
   #observations = 0;
   #knownFeatureTokens = new Set();
   #knownRelationTokens = new Set();
@@ -70,11 +71,13 @@ export class OpenWorldLearner {
   #relationCounts = new Map();
   #novelty = [];
 
-  constructor({ minimumSupport = 2, similarityThreshold = 0.7 } = {}) {
+  constructor({ minimumSupport = 2, similarityThreshold = 0.7, minimumSimilarityMargin = 0.08 } = {}) {
     if (!Number.isInteger(minimumSupport) || minimumSupport < 1) throw new RangeError("minimumSupport must be a positive integer");
     if (typeof similarityThreshold !== "number" || similarityThreshold <= 0 || similarityThreshold > 1) throw new RangeError("similarityThreshold must be in (0, 1]");
+    if (typeof minimumSimilarityMargin !== "number" || minimumSimilarityMargin < 0 || minimumSimilarityMargin > 1) throw new RangeError("minimumSimilarityMargin must be in [0, 1]");
     this.#minimumSupport = minimumSupport;
     this.#similarityThreshold = similarityThreshold;
+    this.#minimumSimilarityMargin = minimumSimilarityMargin;
   }
 
   observe(snapshot) {
@@ -98,16 +101,21 @@ export class OpenWorldLearner {
           this.#novelty.push({ observation: this.#observations, kind: "new-feature-token", entityId: entity.id, token: key });
         }
       }
-      let best = null, bestScore = -1;
+      let best = null, bestScore = -1, secondBestScore = -1;
       for (const family of this.#families.values()) {
         const score = Math.max(...family.prototypeVariants.map(variant => similarity(structuralTokens, variant)));
         if (score > bestScore || (score === bestScore && family.id < (best?.id ?? "\uffff"))) {
+          secondBestScore = bestScore;
           best = family; bestScore = score;
+        } else if (score > secondBestScore) {
+          secondBestScore = score;
         }
       }
 
       const priorBestScore = best ? Math.max(0, bestScore) : 0;
-      const matchedExisting = Boolean(best) && bestScore >= this.#similarityThreshold;
+      const similarityMargin = best ? bestScore - secondBestScore : null;
+      const matchedExisting = Boolean(best) && bestScore >= this.#similarityThreshold &&
+        similarityMargin >= this.#minimumSimilarityMargin;
       if (!best || bestScore < this.#similarityThreshold) {
         const id = `family-${String(this.#families.size + 1).padStart(4, "0")}`;
         best = { id, observationIds: new Set(), entityCount: 0, prototypeTokens: structuralTokens, prototypeVariants: [structuralTokens], featureCounts: new Map(), featureObservationIds: new Map(), featureValues: new Map() };
@@ -140,7 +148,8 @@ export class OpenWorldLearner {
       assignmentDiagnostics[entity.id] = {
         decision: matchedExisting ? "matched-existing" : "new-candidate",
         abstainedFromExistingFamilies: !matchedExisting,
-        similarityConfidence: priorBestScore
+        similarityConfidence: priorBestScore,
+        similarityMargin
       };
     }
 
