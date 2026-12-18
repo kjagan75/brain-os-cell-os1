@@ -19,6 +19,7 @@ test("reports zero information gain when outcomes are independent of hypotheses"
 
 test("uses deterministic tie-breaking and rejects invalid priors or likelihood rows", () => {
   assert.equal(selectInformativeProbe([{ id: "z", ...informative }, { id: "a", ...informative }]).id, "a");
+  assert.throws(() => selectInformativeProbe([{ id: "one-hypothesis", hypothesisPriors: [1], outcomeLikelihoods: [[0.5, 0.5]] }]), /at least two/);
   assert.throws(() => selectInformativeProbe([{ id: "bad", hypothesisPriors: [0.2, 0.2], outcomeLikelihoods: [[0.5, 0.5], [0.5, 0.5]] }]), /hypothesisPriors/);
   assert.throws(() => selectInformativeProbe([{ id: "bad", hypothesisPriors: [0.5, 0.5], outcomeLikelihoods: [[0.2, 0.2], [0.5, 0.5]] }]), /likelihood row/);
 });
