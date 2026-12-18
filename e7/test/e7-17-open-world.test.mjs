@@ -34,6 +34,10 @@ test("E7.17 prototype transfer improves on exact signatures while abstaining on 
   assert.equal(result.gates.noFalseMergeOnAssignedPairs, true);
   assert.equal(result.gates.uninformativeEvidenceAbstained, true);
   assert.equal(result.validationTransfer.f1, 1);
+  assert.equal(result.perTestWorld.length, 4);
+  assert.ok(result.perTestWorld.every(world =>
+    world.entities === 18 && world.prototypeTransfer.precision === 1 &&
+    world.prototypeTransfer.falsePositive === 0 && world.exactSignatureBaseline.coverage === 0));
 });
 
 test("E7.17 prototype learning deduplicates repeated views and excludes contested evidence", () => {
