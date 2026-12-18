@@ -65,6 +65,26 @@ function keyBaseline(world) {
 function identityBaseline(world) {
   return Object.fromEntries(world.snapshot.entities.map(entity => [entity.id, entity.id]));
 }
+function keyValueBaseline(world) {
+  return Object.fromEntries(world.snapshot.entities.map(entity => [
+    entity.id,
+    JSON.stringify(Object.entries(entity.features).sort(([a], [b]) => a.localeCompare(b)))
+  ]));
+}
+function hashText(value) {
+  let hash = 2166136261;
+  for (const char of String(value)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return hash >>> 0;
+}
+function shuffledFeatureBaseline(world, seed) {
+  const ordered = [...world.snapshot.entities].sort((a, b) =>
+    hashText(`${seed}:${a.id}`) - hashText(`${seed}:${b.id}`) || a.id.localeCompare(b.id)
+  );
+  return Object.fromEntries(ordered.map((entity, index) => {
+    const donor = ordered[(index + 1) % ordered.length];
+    return [entity.id, JSON.stringify(Object.entries(donor.features).sort(([a], [b]) => a.localeCompare(b)))];
+  }));
+}
 
 export function evaluateInvariance({ seed = 601, trainObservations = 3, entitiesPerFamily = 3 } = {}) {
   const training = Array.from({ length: trainObservations }, (_, observation) => generateE6World({ seed, observation, entitiesPerFamily }));
@@ -110,20 +130,36 @@ export function evaluateShift({ seed = 701, transformId = "SHIFT-01", trainObser
   const shifted = transformE6World(target, transformId, seed + 11);
   const prediction = predict(learner, shifted);
   const keyMetrics = pairMetrics(keyBaseline(shifted), shifted.evaluatorTruth.latentById);
+  const keyValueMetrics = pairMetrics(keyValueBaseline(shifted), shifted.evaluatorTruth.latentById);
+  const shuffledFeatureMetrics = pairMetrics(shuffledFeatureBaseline(shifted, seed + 29), shifted.evaluatorTruth.latentById);
   const identityMetrics = pairMetrics(identityBaseline(shifted), shifted.evaluatorTruth.latentById);
   const trainingTokens = new Set(Array.from({ length: trainObservations }, (_, observation) =>
     generateE6World({ seed, observation, entitiesPerFamily }).snapshot.entities.flatMap(entity => Object.keys(entity.features))
   ).flat());
   const shiftedTokens = new Set(shifted.snapshot.entities.flatMap(entity => Object.keys(entity.features)));
   const novelTokens = [...shiftedTokens].filter(token => !trainingTokens.has(token));
-  const detectedTokens = new Set(learner.summary().novelty.filter(item => item.kind === "new-feature-token").map(item => item.token));
+  const detectedTokens = new Set(learner.summary().novelty
+    .filter(item => item.kind === "new-feature-token" && item.observation > trainObservations)
+    .map(item => item.token));
+  const truePositiveNovelTokens = novelTokens.filter(token => detectedTokens.has(token));
+  const falseNegativeNovelTokens = novelTokens.filter(token => !detectedTokens.has(token));
+  const knownTokensPresent = [...shiftedTokens].filter(token => trainingTokens.has(token));
+  const falsePositiveNovelTokens = knownTokensPresent.filter(token => detectedTokens.has(token));
   return {
     protocol: { seed, heldOutSeed: seed + 100003, trainObservations, entitiesPerFamily, transformId, learnerReceivedLatentTruth: false, disjointWorldSeeds: true },
     category: "distribution-shift",
     name: E6_TRANSFORMS[transformId],
     learner: prediction,
-    baselines: { featureKeyOnly: keyMetrics, identity: identityMetrics },
-    novelty: { novelFeatureTokenCount: novelTokens.length, detectedNovelFeatureTokenCount: novelTokens.filter(token => detectedTokens.has(token)).length, recall: novelTokens.length ? novelTokens.filter(token => detectedTokens.has(token)).length / novelTokens.length : null },
+    baselines: { featureKeyOnly: keyMetrics, keyValueSignature: keyValueMetrics, shuffledFeatureControl: shuffledFeatureMetrics, identity: identityMetrics },
+    novelty: {
+      novelFeatureTokenCount: novelTokens.length,
+      detectedNovelFeatureTokenCount: truePositiveNovelTokens.length,
+      falsePositiveNovelFeatureTokenCount: falsePositiveNovelTokens.length,
+      falseNegativeNovelFeatureTokenCount: falseNegativeNovelTokens.length,
+      knownFeatureTokenCount: knownTokensPresent.length,
+      recall: novelTokens.length ? truePositiveNovelTokens.length / novelTokens.length : null,
+      falseNoveltyRate: knownTokensPresent.length ? falsePositiveNovelTokens.length / knownTokensPresent.length : 0
+    },
     limitations: transformId === "SHIFT-03" ? "New feature combinations are not evidence of shared semantics; candidate family formation is not semantic transfer." : null
   };
 }
@@ -184,6 +220,11 @@ export function evaluateE6Suite({ seeds = [13, 29, 47, 61, 83, 107, 131, 157] } 
         meanCoverage: mean(runs.map(run => run.learner.coverage)),
         meanAbstentionRate: mean(runs.map(run => run.learner.abstentionRate)),
         meanFeatureKeyBaselineF1: mean(runs.map(run => run.baselines.featureKeyOnly.f1)),
+        meanKeyValueSignatureBaselineF1: mean(runs.map(run => run.baselines.keyValueSignature.f1)),
+        meanShuffledFeatureControlF1: mean(runs.map(run => run.baselines.shuffledFeatureControl.f1)),
+        meanFalseNoveltyRate: mean(runs.map(run => run.novelty.falseNoveltyRate)),
+        totalFalsePositiveNovelFeatureTokens: runs.reduce((sum, run) => sum + run.novelty.falsePositiveNovelFeatureTokenCount, 0),
+        totalFalseNegativeNovelFeatureTokens: runs.reduce((sum, run) => sum + run.novelty.falseNegativeNovelFeatureTokenCount, 0),
         totalActualPositivePairs: runs.reduce((sum, run) => sum + run.learner.metrics.actualPositivePairs, 0),
         totalPredictedPositivePairs: runs.reduce((sum, run) => sum + run.learner.metrics.predictedPositivePairs, 0),
         totalTruePositivePairs: runs.reduce((sum, run) => sum + run.learner.metrics.truePositivePairs, 0),
