@@ -178,8 +178,15 @@ export function runTemporalStateTransitionBenchmark() {
   };
 }
 
+function seededIndex(seed, upperBound) {
+  let state = seed >>> 0;
+  state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+  return state % upperBound;
+}
+
 export function compareDependentExploration() {
   const branchCount = 8;
+  const randomTrialsPerBranch = 128;
   const hypotheses = Array.from({ length: branchCount * 2 }, (_, index) => `branch-${Math.floor(index / 2)}-variant-${index % 2}`);
   const prior = hypotheses.map(hypothesis => ({ hypothesis, probability: 1 / hypotheses.length }));
   const context = {
@@ -207,17 +214,23 @@ export function compareDependentExploration() {
     });
     const ranked = rankObservations(candidates);
     activeDetailGain += ranked[0].informationGain;
-    // Deterministic random schedule: a permutation of all branch probes.
-    const randomIndex = [0, 2, 3, 4, 5, 6, 7, 1][branch];
-    randomDetailGain += ranked.find(item => item.id === `detail-${randomIndex}`).informationGain;
+    // Seeded random policy: independently sample a candidate over repeated
+    // trials for each observed branch, rather than relying on one hand-picked
+    // permutation that could accidentally favour or penalise the baseline.
+    for (let trial = 0; trial < randomTrialsPerBranch; trial += 1) {
+      const randomIndex = seededIndex(0xE715 + branch * 1009 + trial * 9176, branchCount);
+      randomDetailGain += ranked.find(item => item.id === `detail-${randomIndex}`).informationGain;
+    }
     fixedDetailGain += ranked.find(item => item.id === "detail-0").informationGain;
   }
   const activeMeanInformationGain = contextScore + activeDetailGain / branchCount;
-  const randomMeanInformationGain = contextScore + randomDetailGain / branchCount;
+  const randomMeanInformationGain = contextScore + randomDetailGain / (branchCount * randomTrialsPerBranch);
   const fixedOrderMeanInformationGain = contextScore + fixedDetailGain / branchCount;
   return {
     branchCount,
     conditionalQueriesPerBranch: branchCount,
+    randomTrialsPerBranch,
+    randomPolicy: "seeded independent candidate sampling",
     observationCost: 2,
     contextInformationGain: contextScore,
     activeMeanInformationGain,
@@ -226,7 +239,7 @@ export function compareDependentExploration() {
     activeBeatsRandom: activeMeanInformationGain > randomMeanInformationGain,
     activeBeatsFixedOrder: activeMeanInformationGain > fixedOrderMeanInformationGain,
     sameObservationBudget: true,
-    note: "The second query is branch-dependent; only the query matched to the observed branch resolves its remaining uncertainty."
+    note: "The second query is branch-dependent; only the query matched to the observed branch resolves its remaining uncertainty. Random baseline is averaged over seeded independent candidate draws for every branch."
   };
 }
 
