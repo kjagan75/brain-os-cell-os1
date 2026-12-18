@@ -319,7 +319,7 @@ function evaluateDisjointWorldTransfer(frames, truthByEntity) {
     e7FrozenPatternTransfer: pairMetrics(e7Assignments, truth),
     exactSignatureFrozenBaseline: pairMetrics(exactSignatureAssignments, truth),
     oracleUpperBound: pairMetrics(truth, truth),
-    allHeldOutSignaturesSeenInTraining: Object.keys(e7Assignments).every(ref => Object.values(e7Assignments).some(value => value !== `unmatched:${ref}`)),
+    allHeldOutSignaturesSeenInTraining: Object.keys(e7Assignments).every(ref => e7Assignments[ref] !== `unmatched:${ref}`),
     limitation: "The held-out worlds contain new world/entity identities but repeat the same feature keys and values. Transfer is by exact frozen signature matching; it does not demonstrate semantic abstraction or novel-property generalisation."
   };
 }
