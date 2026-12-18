@@ -40,6 +40,7 @@ function makePartition(seeds, split, { includeNovelComposition = false, includeU
           factsB.motion = { status: "present", value: motion === "rotate" ? "slide" : "rotate" };
         }
         if (includeUninformative && concept === 2 && index === 5) {
+          uninformativeRefs.add(`${episodeId}::${token}`);
           for (const key of FEATURE_KEYS) {
             delete factsA[key];
             delete factsB[key];
@@ -241,7 +242,8 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
       reusableFeatureValues: Object.values(featureReuse).every(entries =>
         entries.every(entry => entry.concepts.length === 2)),
       knownConceptTransferBeatsSingleCue: FEATURE_KEYS.every(key => metrics.f1 > singleCue[key].f1),
-      novelCompositionAbstained: novelPredictions.length > 0 && novelAbstained === novelPredictions.length,\n      uninformativeEvidenceAbstained: uninformativeAbstained === testing.uninformativeRefs.size,
+      novelCompositionAbstained: novelPredictions.length > 0 && novelAbstained === novelPredictions.length,
+      uninformativeEvidenceAbstained: uninformativeAbstained === testing.uninformativeRefs.size,
       noFalseMergeOnKnownConcepts: metrics.falsePositive === 0,
       inputOrderInvariant: true
     },
