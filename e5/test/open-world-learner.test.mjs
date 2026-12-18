@@ -80,3 +80,46 @@ test("does not merge distinct same-shape entities without shared feature evidenc
   assert.equal(result.families.length, 2);
   assert.ok(result.families.every(family => family.support === 1));
 });
+
+test("entities in one observation do not create independent family support", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  const result = learner.observe(snapshot("single-observation"));
+  assert.equal(result.families.length, 2);
+  assert.ok(result.families.every(family => family.entityCount === 1));
+  assert.ok(result.families.every(family => family.independentObservationSupport === 1));
+  assert.ok(result.families.every(family => family.mature === false));
+});
+
+test("duplicate relation edges in one observation do not mature a relation hypothesis", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  const one = snapshot("duplicate-edge");
+  one.relations = [
+    { source: "a-duplicate-edge", target: "b-duplicate-edge", type: "r-q" },
+    { source: "a-duplicate-edge", target: "b-duplicate-edge", type: "r-q" },
+    { source: "a-duplicate-edge", target: "b-duplicate-edge", type: "r-other" }
+  ];
+  const result = learner.observe(one);
+  assert.equal(result.relationPatterns.length, 1);
+  assert.equal(result.relationPatterns[0].edgeCount, 3);
+  assert.equal(result.relationPatterns[0].independentObservationSupport, 1);
+  assert.equal(result.relationPatterns[0].mature, false);
+});
+
+test("reused observation IDs cannot inflate independent evidence", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  learner.observe({ ...snapshot("same-a"), observationId: "world-frame-1" });
+  const result = learner.observe({ ...snapshot("same-b"), observationId: "world-frame-1" });
+  assert.ok(result.families.every(family => family.independentObservationSupport === 1));
+  assert.ok(result.families.every(family => family.mature === false));
+  assert.equal(result.relationPatterns[0].independentObservationSupport, 1);
+  assert.equal(result.relationPatterns[0].mature, false);
+});
+
+test("distinct observation IDs mature recurring families and relations", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  learner.observe({ ...snapshot("distinct-a"), observationId: "frame-a" });
+  const result = learner.observe({ ...snapshot("distinct-b"), observationId: "frame-b" });
+  assert.ok(result.families.every(family => family.mature));
+  assert.equal(result.relationPatterns[0].mature, true);
+  assert.equal(result.relationPatterns[0].independentObservationSupport, 2);
+});
