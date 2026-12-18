@@ -25,9 +25,9 @@ export function generateWorld({ seed = 1, observation = 0, entitiesPerFamily = 2
       const features = {};
       definition.keys.forEach((key, featureIndex) => {
         const keep = hash(seed + observation + vocabularyEpoch, familyIndex * 100 + index * 10 + featureIndex) / 0xffffffff >= omitFeatureRate;
-        if (keep) features[key] = hash(seed, observation * 1000 + familyIndex * 100 + index * 10 + featureIndex) % 5;
+        if (keep) features[`opaque-feature-${vocabularyEpoch}-${key.split("-").at(-1)}`] = hash(seed, observation * 1000 + familyIndex * 100 + index * 10 + featureIndex) % 5;
       });
-      if (Object.keys(features).length === 0) features[definition.keys[0]] = 0;
+      if (Object.keys(features).length === 0) features[`opaque-feature-${vocabularyEpoch}-${definition.keys[0].split("-").at(-1)}`] = 0;
       const entity = { id, features };
       entities.push(entity);
       groups[familyIndex].push(entity);
