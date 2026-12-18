@@ -300,6 +300,18 @@ export function runE717Benchmark() {
   const exact = exactSignaturePredictions(testing.frames);
   const modelMetrics = pairwiseMetrics(learned.predictions, testing.labels);
   const exactMetrics = pairwiseMetrics(exact, testing.labels);
+  const perTestWorld = testing.worldIds.map(worldId => {
+    const prefix = `${worldId}::`;
+    const worldLabels = new Map([...testing.labels.entries()].filter(([ref]) => ref.startsWith(prefix)));
+    const worldPrototype = learned.predictions.filter(item => item.entityRef.startsWith(prefix));
+    const worldExact = exact.filter(item => item.entityRef.startsWith(prefix));
+    return {
+      worldId,
+      entities: worldLabels.size,
+      prototypeTransfer: pairwiseMetrics(worldPrototype, worldLabels),
+      exactSignatureBaseline: pairwiseMetrics(worldExact, worldLabels)
+    };
+  });
   const validationModel = classifyAgainstAttributePrototypes(training.frames, validation.frames);
   const validationMetrics = pairwiseMetrics(validationModel.predictions, validation.labels);
   const allRefs = [
@@ -334,6 +346,7 @@ export function runE717Benchmark() {
     },
     prototypeTransfer: modelMetrics,
     exactSignatureBaseline: exactMetrics,
+    perTestWorld,
     validationTransfer: validationMetrics,
     uninformativeHeldOutEntities: {
       expected: 4,
