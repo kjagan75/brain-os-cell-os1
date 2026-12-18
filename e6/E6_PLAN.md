@@ -1,0 +1,72 @@
+# E6 — Unfamiliar-Environment Generalisation and Adaptation
+
+**Status:** E6.0 protocol established; implementation and adversarial evaluation in progress.
+**Parent:** E5.6 bounded open-world structural discovery prototype.
+**Base:** E5.6 final candidate `749ddb4cc04d4850e73f820284082924c9c7bdb5`.
+**Scope:** Separate E6 branch and stacked draft PR. No merge, protected-branch mutation, or change to `main`.
+
+## Objective
+
+Determine whether E5's learned structural hypotheses remain useful when an environment changes along dimensions that were not jointly represented in the training observations. E6 tests invariance, robustness, novelty detection, safe abstention, adaptation cost, catastrophic interference and recovery. It must identify where the current learner fails rather than tune away failures or relabel synthetic success as real-world understanding.
+
+## Evaluation principles
+
+1. Keep evaluator-only latent truth outside learner observations.
+2. Train and evaluate on disjoint entity identities and world seeds.
+3. Freeze the transformation protocol before inspecting the aggregate results.
+4. Use multi-seed results, raw counts and denominators; report each shift independently.
+5. Include simple baselines and negative controls; do not report F1 alone.
+6. Separate invariance tests (meaning-preserving changes) from genuine distribution shifts (changes to observation structure).
+7. A shift that cannot be identified from available evidence must remain unknown; do not invent semantic equivalence.
+8. No external actions, web dependency, LLM oracle, or parallel persistence store.
+9. Preserve E5 evidence and learner behaviour; E6 changes are isolated until a measured defect justifies a learner modification.
+
+## Frozen environment families
+
+| ID | Change | Expected behaviour | Category |
+|---|---|---|---|
+| INV-01 | Entity ID and entity-order permutation | Same structural assignments up to label permutation | Invariance |
+| INV-02 | Opaque relation-token renaming | Preserve family assignments | Invariance |
+| INV-03 | Feature-value bijection | Preserve key-structure assignments; disclose that values are not learned | Invariance |
+| INV-04 | Relation edge order permutation | Preserve assignments | Invariance |
+| SHIFT-01 | Feature dropout / partial observations | Avoid unsupported merges; quantify coverage and false merges/splits | Distribution shift |
+| SHIFT-02 | Graph degree/topology shift | Detect changed role statistics; report family assignment degradation | Distribution shift |
+| SHIFT-03 | Novel feature co-occurrence combinations | Detect novelty; abstain or form candidate families without asserting transfer | Distribution shift |
+| SHIFT-04 | Partial entity visibility | Preserve evidence provenance; quantify incomplete relation coverage | Distribution shift |
+| SHIFT-05 | Sequential environment change and return | Measure adaptation, retention and catastrophic interference | Non-stationarity |
+
+## Milestone sequence
+
+- **E6.0 — Protocol and threat model:** define transformations, invariants, shift cases, truth isolation and acceptance gates.
+- **E6.1 — Independent environment suite:** deterministic transformations with disjoint identities and seeds; test that invariance transforms preserve latent truth and shift transforms are explicitly labelled.
+- **E6.2 — Invariance evaluation:** measure assignment stability across ID/order/token/value/edge-order transformations; compare against E5 baseline.
+- **E6.3 — Adversarial distribution shifts:** feature dropout, topology changes, novel feature combinations and partial visibility; report pairwise metrics, coverage, novelty, false merges/splits and abstention.
+- **E6.4 — Sequential adaptation and retention:** train → shift → return; measure pre/post performance and evidence trace integrity; detect catastrophic interference.
+- **E6.5 — Failure analysis and bounded corrections:** correct only reproducible implementation defects; retain genuine identifiability limits as failures/unknowns.
+- **E6.6 — Multi-seed independent evaluation:** use frozen seeds and held-out seeds not used to tune learner; retain complete machine-readable report.
+- **E6.7 — Independent review and closure decision:** independent code/protocol/evidence review, exact-head CI and Release Validation. Close only the claims supported by evidence.
+
+## Metrics
+
+- Family pairwise precision, recall, F1, true/false merge and split pair counts.
+- Assignment coverage and abstention rate.
+- Novelty recall and false novelty rate.
+- Invariance assignment agreement after canonicalising cluster labels.
+- Adaptation cost (observations until a predeclared recovery threshold).
+- Retention delta before shift versus after return.
+- Evidence provenance consistency and deterministic reproducibility.
+- Baselines: E5 learner, feature-key-only, key/value signature, identity memorisation and shuffled-feature control.
+
+## Closure gates
+
+- Every invariance transformation must preserve evaluator latent truth and be reproducible.
+- The E5 learner should maintain high assignment agreement under meaning-preserving transformations; any failure must be explained and either fixed or retained as an explicit limitation.
+- Genuine shifts must not be mislabeled as invariances.
+- Metrics include raw denominators, coverage and false merge/split counts.
+- Sequential evaluation must quantify adaptation and retention; no hidden label leakage.
+- Any learner correction must have a regression test and be evaluated on untouched seeds.
+- E6 closure requires independent review and both existing BRAIN-OS CI and Release Validation on the exact final commit.
+
+## Honest completion statement
+
+E6 can establish bounded generalisation and adaptation properties in the explicitly generated environments. It cannot establish real-world transfer, semantic understanding, causal reasoning, autonomous agency, consciousness or AGI.
