@@ -34,7 +34,9 @@ test("transfers structural abstractions to unseen identities", () => {
 test("accepts new feature and relation tokens without a fixed vocabulary", () => {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
   learner.observe(snapshot("one"));
-  const result = learner.observe(snapshot("two", "opaque-feature-91", "opaque-relation-72"));
+  const changedVocabulary = snapshot("two", "opaque-feature-91", "opaque-relation-72");
+  for (const entity of changedVocabulary.entities) entity.features["f-x"] = "known-cue";
+  const result = learner.observe(changedVocabulary);
   assert.ok(result.novelty.some(item => item.kind === "new-feature-token"));
   assert.ok(result.novelty.some(item => item.kind === "new-relation-token"));
   assert.ok(result.relationPatterns.some(item => item.observedTypeTokens.includes("opaque-relation-72")));
