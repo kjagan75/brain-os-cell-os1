@@ -34,7 +34,6 @@ function predict(learner, world) {
     coverage: Object.values(result.assignmentDiagnostics).filter(item => item.decision === "matched-existing").length / world.snapshot.entities.length,
     abstentionRate: Object.values(result.assignmentDiagnostics).filter(item => item.abstainedFromExistingFamilies).length / world.snapshot.entities.length,
     familyCount: result.families.length,
-    newFamilyCount: result.families.length - (result.families.length - result.assignments.length),
     noveltyEvents: result.novelty.length,
     entityCount: world.snapshot.entities.length,
     relationCount: world.snapshot.relations.length,
@@ -74,20 +73,14 @@ export function evaluateInvariance({ seed = 601, trainObservations = 3, entities
     const changed = transformedLearner.observe(transformed.snapshot);
     const mapBack = {};
     if (transformId === "INV-01") {
-      const byLabelAndFeature = new Map(transformed.snapshot.entities.map(entity => [
-        JSON.stringify([transformed.evaluatorTruth.latentById[entity.id], Object.keys(entity.features).sort()]), entity.id
-      ]));
       for (const entity of target.snapshot.entities) {
-        const key = JSON.stringify([target.evaluatorTruth.latentById[entity.id], Object.keys(entity.features).sort()]);
-        const transformedId = byLabelAndFeature.get(key);
-        if (transformedId) mapBack[entity.id] = changed.assignments[transformedId];
+        const transformedId = transformed.idMap[entity.id];
+        mapBack[entity.id] = changed.assignments[transformedId];
       }
     } else {
       for (const entity of target.snapshot.entities) mapBack[entity.id] = changed.assignments[entity.id];
     }
-    const baseAssignments = transformId === "INV-01"
-      ? Object.fromEntries(target.snapshot.entities.filter(entity => mapBack[entity.id]).map(entity => [entity.id, base.assignments[entity.id]]))
-      : base.assignments;
+    const baseAssignments = base.assignments;
     const agreement = pairAgreement(baseAssignments, mapBack);
     results[transformId] = {
       name: E6_TRANSFORMS[transformId],
