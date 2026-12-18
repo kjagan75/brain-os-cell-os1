@@ -95,6 +95,8 @@ test("summary is deterministic and sorted", () => {
 test("invalid or ambiguous evidence records fail closed", () => {
   const ledger = new EvidenceLedger();
   assert.throws(() => ledger.observe({ observationId: "x", subjectRef: "s", factKey: "f", status: "present" }), /requires a scalar value/);
+  assert.throws(() => ledger.observe({ observationId: "x", subjectRef: "s", factKey: "f", status: "present", value: Number.NaN }), /requires a scalar value/);
+  assert.throws(() => ledger.observe({ observationId: "x", subjectRef: "s", factKey: "f", status: "present", value: Number.POSITIVE_INFINITY }), /requires a scalar value/);
   assert.throws(() => ledger.observe({ observationId: "x", subjectRef: "s", factKey: "f", status: "absent", value: false }), /only present evidence/);
   assert.throws(() => ledger.observe({ observationId: "", subjectRef: "s", factKey: "f", status: "unknown" }), /observationId must be/);
 });
