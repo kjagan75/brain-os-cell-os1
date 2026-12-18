@@ -59,6 +59,7 @@ function noisyValue(value) {
 export function observeWorld(world, {
   seed = 1,
   tick = 0,
+  episodeId = "episode-0",
   mechanism = "mcar",
   hideRate = 0.5,
   contextKey,
@@ -73,6 +74,7 @@ export function observeWorld(world, {
 } = {}) {
   validateWorld(world);
   if (!Number.isInteger(seed) || !Number.isInteger(tick) || tick < 0) throw new RangeError("seed and non-negative integer tick are required");
+  if (typeof episodeId !== "string" || !episodeId.trim()) throw new TypeError("episodeId must be a non-empty opaque provenance token");
   if (!["mcar", "mar", "mnar", "delayed", "intermittent", "contradictory"].includes(mechanism)) {
     throw new RangeError("unsupported observation mechanism");
   }
@@ -136,7 +138,7 @@ export function observeWorld(world, {
     }));
 
   return {
-    observationId: `observation-${tick}`,
+    observationId: `${episodeId}-observation-${tick}`,
     tick,
     entities,
     relations
