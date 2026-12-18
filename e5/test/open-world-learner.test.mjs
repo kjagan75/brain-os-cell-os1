@@ -71,3 +71,12 @@ test("repeated observations are deterministic", () => {
   };
   assert.deepEqual(run(), run());
 });
+
+
+test("does not merge distinct same-shape entities without shared feature evidence", () => {
+  const learner = new OpenWorldLearner();
+  learner.observe({ entities: [{ id: "first", features: { "opaque-a": 1, "opaque-b": 2 } }], relations: [] });
+  const result = learner.observe({ entities: [{ id: "second", features: { "opaque-x": 1, "opaque-y": 2 } }], relations: [] });
+  assert.equal(result.families.length, 2);
+  assert.ok(result.families.every(family => family.support === 1));
+});

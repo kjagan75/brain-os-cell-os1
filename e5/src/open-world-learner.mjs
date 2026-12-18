@@ -53,7 +53,7 @@ export class OpenWorldLearner {
   #relationCounts = new Map();
   #novelty = [];
 
-  constructor({ minimumSupport = 2, similarityThreshold = 0.75 } = {}) {
+  constructor({ minimumSupport = 2, similarityThreshold = 0.5 } = {}) {
     if (!Number.isInteger(minimumSupport) || minimumSupport < 1) throw new RangeError("minimumSupport must be a positive integer");
     if (typeof similarityThreshold !== "number" || similarityThreshold <= 0 || similarityThreshold > 1) throw new RangeError("similarityThreshold must be in (0, 1]");
     this.#minimumSupport = minimumSupport;
@@ -69,7 +69,7 @@ export class OpenWorldLearner {
     for (const entity of snapshot.entities) {
       const signature = featureSignature(entity);
       const profile = relationProfile(entity.id, snapshot.relations);
-      const structuralTokens = [`feature-count:${signature.length}`, ...profile.map(key => `role:${key}`)];
+      const structuralTokens = [...signature.map(key => `feature:${key}`), `feature-count:${signature.length}`, ...profile.map(key => `role:${key}`)];
       for (const key of signature) {
         if (!this.#knownFeatureTokens.has(key)) {
           this.#knownFeatureTokens.add(key);
