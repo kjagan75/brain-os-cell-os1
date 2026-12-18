@@ -31,6 +31,22 @@ test("abstraction discovery uses only observed properties and keeps distinct fam
   assert.equal(transfer.abstained, false);
 });
 
+test("abstraction discovery never joins reused tracking tokens across episodes", () => {
+  const frames = [
+    { episodeId: "episode-a", observationId: "a", entities: [
+      { id: "local-a", trackToken: "reused", facts: {
+        x: { status: "present", value: 1 }, y: { status: "present", value: 2 }
+      }}
+    ]},
+    { episodeId: "episode-b", observationId: "b", entities: [
+      { id: "local-b", trackToken: "reused", facts: {
+        x: { status: "present", value: 1 }, y: { status: "present", value: 2 }
+      }}
+    ]}
+  ];
+  assert.equal(discoverAbstractions(frames).length, 2);
+});
+
 test("abstraction discovery rejects underspecified one-cue merges", () => {
   const frame = { entities: [
     { id: "a", facts: { shared: { status: "present", value: 1 }, x: { status: "present", value: 2 } } },
