@@ -108,10 +108,11 @@ export function discoverRelationPatterns(frames) {
           (typeof entity.trackToken !== "string" || !entity.trackToken.trim())) {
         throw new TypeError("track tokens must be non-empty strings");
       }
-      const endpoint = entity.trackToken ?? entity.id;
-      if (local.has(endpoint)) throw new TypeError("relation endpoint tokens must be unique within a frame");
       const ref = identity(frame, entity, frameIndex);
-      local.set(endpoint, ref);
+      for (const endpoint of new Set([entity.id, entity.trackToken].filter(value => value !== undefined))) {
+        if (local.has(endpoint)) throw new TypeError("relation endpoint IDs and tracking tokens must be unique within a frame");
+        local.set(endpoint, ref);
+      }
       if (!nodes.has(ref)) nodes.set(ref, { ref, observedFrames: 0 });
       nodes.get(ref).observedFrames += 1;
     }
