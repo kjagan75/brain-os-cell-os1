@@ -1,0 +1,8 @@
+{
+  "name": "brain-os-e7-partial-observability",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
