@@ -1,6 +1,6 @@
 # E6 — Unfamiliar-Environment Generalisation and Adaptation
 
-**Status:** E6.0–E6.6 implemented and independently evaluated; E6.7 review and exact-final-head validation pending.
+**Status:** E6.0–E6.7 complete for bounded synthetic evaluation. Exact final-head BRAIN-OS CI and Release Validation passed.
 **Parent:** E5.6 bounded open-world structural discovery prototype.
 **Base:** E5.6 final candidate `749ddb4cc04d4850e73f820284082924c9c7bdb5`.
 **Scope:** Separate E6 branch and stacked draft PR. No merge, protected-branch mutation, or change to `main`.
@@ -44,7 +44,7 @@ Determine whether E5's learned structural hypotheses remain useful when an envir
 - **E6.4 — Sequential adaptation and retention:** train → shift → return; measure pre/post performance and evidence trace integrity; detect catastrophic interference.
 - **E6.5 — Failure analysis and bounded corrections:** implemented bounded multi-exemplar matching, missing-feature-as-unknown comparison for partial queries, known-cue matching separated from novel-token detection, a minimum two-known-cue rule, ambiguity margin and corrected abstention-to-candidate control flow. Regression tests cover the discovered false-merge/control-flow defects.
 - **E6.6 — Multi-seed independent evaluation:** completed on eight frozen seeds with held-out world identities. The retained report includes raw pair denominators, false merges/splits, assignment coverage, abstention, novelty diagnostics, adaptation/recovery and evidence traces.
-- **E6.7 — Independent review and closure decision:** independent code/protocol/evidence review and exact-head CI plus Release Validation are the remaining closure gates.
+- **E6.7 — Independent review and closure decision:** independent code/protocol/evidence review completed; exact final-head BRAIN-OS CI and Release Validation both passed.
 
 ## Metrics
 
@@ -110,3 +110,11 @@ Additional E6.6 controls:
 - Mean key/value-signature and shuffled-feature-control F1: 0.000 for each tested shift family.
 - Novel-feature detection on SHIFT-03: recall 1.000, false-novelty rate 0.000, zero false-positive and zero false-negative novel-token counts across the eight seeds.
 - The other shifts introduce no novel feature tokens, so novelty recall is not applicable; false-novelty rate remains 0.000.
+
+
+## Final exact-head validation
+
+- Final reviewed head: `b441f1ec204de6dfb0d8952c35afc3692f208c54`.
+- BRAIN-OS CI: [run 50276347772 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50276347772).
+- BRAIN-OS Release Validation: [run 50276347652 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50276347652).
+- Retained E6 report artifact ID: `17218205733`.
