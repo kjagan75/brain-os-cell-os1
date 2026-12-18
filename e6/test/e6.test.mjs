@@ -77,8 +77,10 @@ test("learner retains multiple observed structural exemplars for partial and rol
 
 test("sequential evaluation records adaptation and retention without losing evidence provenance", () => {
   const result = evaluateSequential({ seed: 801 });
-  assert.deepEqual(result.protocol.phases, ["train", "baseline-test", "topology-shift", "return-to-baseline"]);
+  assert.deepEqual(result.protocol.phases, ["train", "baseline-test", "repeated-topology-shift", "return-to-baseline"]);
   assert.ok(Number.isFinite(result.retention.delta));
+  assert.equal(result.shiftTrace.length, 3);
+  assert.equal(result.returnTrace.length, 2);
   assert.equal(result.evidenceTraceConsistent, true);
 });
 
