@@ -1,6 +1,6 @@
 # E5 — Autonomous Knowledge Discovery, Abstraction and Open-World Learning
 
-**Status:** E5.6.7 independent re-review passed for bounded prototype closure. Review record: `e5/E5_6_INDEPENDENT_REVIEW.md`. Exact-head CI and Release Validation passed on code candidate `217175fa0d53ed5b89665ba557e7cac2ac6876ad`; a documentation-only review commit follows. PR remains draft and unmerged; no protected-branch changes.
+**Status:** E5.6.7 independent re-review passed for bounded prototype closure. Review record: `e5/E5_6_INDEPENDENT_REVIEW.md`. Code review target: `217175fa0d53ed5b89665ba557e7cac2ac6876ad`. Documentation-only review/plan commits follow that code candidate; exact-head CI and Release Validation are being rerun on the final documentation head. PR remains draft and unmerged; no protected-branch changes.
 **Parent:** E4 scoped developmental-learning prototype.
 **Architecture:** Extend the shared BRAIN-OS knowledge lifecycle. No separate domain engine, external LLM, supplied ontology, or second persistent knowledge store.
 
