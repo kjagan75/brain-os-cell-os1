@@ -59,7 +59,7 @@ function identityBaseline(world) {
 
 export function evaluateInvariance({ seed = 601, trainObservations = 3, entitiesPerFamily = 3 } = {}) {
   const training = Array.from({ length: trainObservations }, (_, observation) => generateE6World({ seed, observation, entitiesPerFamily }));
-  const target = generateE6World({ seed: seed + 100003, observation: 0, entitiesPerFamily });
+  const target = generateE6World({ seed: seed + 100003, observation: 0, entitiesPerFamily, featurePermutationSeed: seed });
   const results = {};
   for (const transformId of ["INV-01", "INV-02", "INV-03", "INV-04"]) {
     const transformed = transformE6World(target, transformId, seed + 7);
@@ -122,11 +122,11 @@ export function evaluateShift({ seed = 701, transformId = "SHIFT-01", trainObser
 export function evaluateSequential({ seed = 801, trainObservations = 3, entitiesPerFamily = 3 } = {}) {
   const learner = trainLearner(seed, trainObservations, entitiesPerFamily);
   const targetSeed = seed + 100003;
-  const baseline = generateE6World({ seed: targetSeed, observation: 0, entitiesPerFamily });
+  const baseline = generateE6World({ seed: targetSeed, observation: 0, entitiesPerFamily, featurePermutationSeed: seed });
   const baselineResult = predict(learner, baseline);
-  const shifted = transformE6World(generateE6World({ seed: targetSeed + 1, observation: 0, entitiesPerFamily }), "SHIFT-02", seed + 17);
+  const shifted = transformE6World(generateE6World({ seed: targetSeed + 1, observation: 0, entitiesPerFamily, featurePermutationSeed: seed }), "SHIFT-02", seed + 17);
   const shiftResult = predict(learner, shifted);
-  const returned = generateE6World({ seed: targetSeed + 2, observation: 0, entitiesPerFamily });
+  const returned = generateE6World({ seed: targetSeed + 2, observation: 0, entitiesPerFamily, featurePermutationSeed: seed });
   const returnResult = predict(learner, returned);
   return {
     protocol: { seed, trainObservations, learnerReceivedLatentTruth: false, phases: ["train", "baseline-test", "topology-shift", "return-to-baseline"] },
