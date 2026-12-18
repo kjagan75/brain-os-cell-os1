@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "scope": "E001 through E004 cognitive foundation",
-  "note": "Workflow and artifact references are an auditable prerequisite manifest. CIV-001 CI does not fetch or independently re-verify remote GitHub artifacts. Audit checked the referenced runs on 2026-12-18; this manifest remains a traceability index and does not independently verify/download artifacts. E004.2B is recorded as passed because PR #6 merged and its exact-head CI passed. This manifest is a traceability index; CIV-001 does not independently fetch or verify remote GitHub artifacts.",
+  "note": "Workflow and artifact references are an auditable prerequisite manifest. CIV-001 CI does not fetch or independently re-verify remote GitHub artifacts. Audit checked the referenced runs on 2026-12-18; this manifest is a traceability index, not an automated remote-evidence verifier.",
   "stages": [
     {
       "stage": "E001",
@@ -102,7 +102,7 @@
       "pullRequest": "6",
       "url": "https://github.com/kjagan75/brain-os-cell-os1/pull/6",
       "mergeCommit": "43163e7dbaf71cc89c953a4a5bd0563b31e0628a",
-      "statusAsOf": "2026-12-07T12:59:53Z",
+      "historicalGateStatusAsOf": "2026-12-07T12:59:53Z",
       "statusAsOf": "2026-12-18T00:00:00Z"
     }
   ]
