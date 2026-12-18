@@ -1,0 +1,81 @@
+# E7 — Progressive Learning Under Partial Observability
+
+**Status:** E7.0 protocol freeze in progress. No performance claim until the frozen suite is implemented and independently evaluated.
+**Parent:** E6 bounded unfamiliar-environment generalisation and adaptation.
+**Base:** `e6-unfamiliar-environments` at E6 final head `3dc55d29961761ac0f1a4b433dbbb4bbd4f56ac0`.
+**Governance:** Stacked feature branch and draft PR only. No merge, no protected-branch mutation, no change to `main`.
+
+## Objective
+
+Test whether BRAIN-OS can progressively construct and revise useful beliefs about entities, properties and relations when each observation exposes only a subset of the environment. The learner must distinguish **unknown/not observed**, **observed absent**, and **observed present**; accumulate evidence over time; expose uncertainty; and choose safe observations that reduce uncertainty.
+
+This is a bounded synthetic research milestone, not an AGI claim.
+
+## Threat model and non-negotiable rules
+
+1. The evaluator alone owns the complete latent world and ground-truth labels. Learner inputs contain only partial observations and explicitly supplied provenance.
+2. Missing fields are unknown, never silently treated as false, absent, or negative evidence.
+3. An explicit observed-absence marker is distinct from a missing field. Null is not overloaded to mean both.
+4. No stable hidden entity IDs, future observations, evaluator labels, generator seeds, or observation masks may leak to the learner.
+5. Evidence must retain source observation IDs; repeated copies of one observation cannot count as independent support.
+6. Beliefs must include confidence/support and remain revisable. Contradictory evidence must lower confidence or preserve multiple hypotheses, not be overwritten silently.
+7. The learner must abstain when evidence is insufficient or competing hypotheses are indistinguishable. False merges and false discoveries are reported separately from abstention.
+8. Exploration recommendations may request only observations/actions declared available by the environment. The learner cannot inspect the hidden state or invoke external side effects.
+9. Freeze seeds, splits, observation mechanisms, metrics and acceptance thresholds before aggregate results are examined.
+10. Keep E5/E6 code and results unchanged except for explicit, regression-tested integration required by E7. No LLM oracle, web dependency, or extra workflow.
+
+## Frozen observation mechanisms
+
+- **PO-01 Random masking (MCAR):** feature observations are independently hidden at controlled rates.
+- **PO-02 Context-dependent masking (MAR):** visibility depends on other *observed* context, not the hidden value being predicted.
+- **PO-03 Value-dependent masking (MNAR):** visibility depends on the hidden value. This is a deliberately difficult case; report identifiability limits and do not claim unbiased recovery.
+- **PO-04 Delayed evidence:** facts become observable only in later frames.
+- **PO-05 Intermittent visibility:** entities and relations disappear and reappear; disappearance is not evidence of destruction.
+- **PO-06 Contradictory/noisy evidence:** observations can conflict; preserve provenance and uncertainty.
+- **PO-07 Progressive novelty:** new entities, properties and relation tokens appear after initial learning.
+- **PO-08 Observation-budget constraints:** each additional observation has a declared cost; evaluate information gain per cost and coverage.
+
+## Frozen train/test discipline
+
+- Use disjoint world seeds and entity identities between training, validation and held-out evaluation.
+- Use at least eight deterministic seeds for the initial report; publish every seed-level result and raw denominator.
+- Evaluator latent state and masks are stored separately from learner-visible observations.
+- Compare against: no-memory single-frame baseline, last-observation baseline, frequency/majority baseline, E5 open-world learner where input contracts permit, random exploration, and oracle-information upper bound (clearly labelled evaluator-only).
+- Include shuffled-observation and duplicated-evidence negative controls.
+- Report each observation mechanism separately; do not average away MNAR or sparse-evidence failures.
+
+## Milestone sequence and gates
+
+- **E7.0 — Protocol freeze:** this threat model, observation taxonomy, train/test split, baselines, metrics and acceptance gates are committed before implementation.
+- **E7.1 — Partial-observation generator:** deterministic world and observation generation; latent truth isolated; property tests prove masking does not mutate latent worlds and learner inputs contain no hidden labels/masks.
+- **E7.2 — Evidence and belief ledger:** tri-state fact semantics (unknown / observed absent / observed present), provenance, duplicate suppression, confidence and contradiction handling.
+- **E7.3 — Progressive abstraction:** update entity/family/relation hypotheses from incomplete observations; calibrate confidence and abstain under ambiguity; do not merge on a single shared cue.
+- **E7.4 — Active information gathering:** rank available observations by expected uncertainty reduction per cost; compare with random and fixed-order exploration; validate no hidden-state access.
+- **E7.5 — Temporal and changing visibility:** delayed/intermittent observations, contradictions, return observations and retention; distinguish unseen from changed.
+- **E7.6 — Adversarial held-out evaluation:** eight-seed frozen suite, baselines, negative controls, raw metrics, calibration and failure analysis.
+- **E7.7 — Independent review and exact-head validation:** independent code/protocol/evidence review, fixes, BRAIN-OS CI and Release Validation on the exact final commit.
+
+## Metrics
+
+- Fact-level precision/recall and coverage, separately for present and explicitly absent facts.
+- Unknown-state calibration (Brier score or a justified alternative), confidence calibration and selective risk/abstention.
+- Family pairwise precision/recall/F1, false merges and false splits with raw pair denominators.
+- Evidence provenance integrity, duplicate-evidence resistance and contradiction response.
+- Time-to-discovery / observations-to-threshold and retention after gaps or return.
+- Exploration information gain, gain per observation cost, and regret versus random/fixed-order baselines.
+- Per-mechanism results (MCAR/MAR/MNAR etc.); MNAR identifiability and unobservable facts must be reported as limitations, not scored as learner defects or successes without an identifiable target.
+
+## Acceptance gates
+
+- No hidden-state, label, mask, seed, or future-observation leakage in learner-visible objects.
+- Missing is never treated as negative evidence; explicit absence remains distinguishable from unknown.
+- Duplicate observations do not inflate independent evidence.
+- Contradictions are represented and cause confidence revision; no silent last-write-wins.
+- Held-out performance exceeds simple baselines on predeclared learnable tasks without exceeding false-merge/false-discovery safety limits.
+- Active exploration beats random exploration on information gain per cost on the frozen learnable suite, with honest uncertainty and no oracle access.
+- All failures, low-coverage cases and MNAR limits remain visible in the report.
+- Exact final-head BRAIN-OS CI and Release Validation pass; independent review has no unresolved critical/high findings.
+
+## Explicit non-claims
+
+Synthetic partial-observation success does not establish real-world perception, semantic grounding, causal understanding, arbitrary open-world generalisation, autonomous agency, consciousness or AGI. MNAR cases may be fundamentally unidentifiable without additional assumptions or interventions.
