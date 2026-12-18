@@ -30,4 +30,4 @@ The high scores for topology shift, novel feature addition and sequential return
 
 **PASS for bounded E6 synthetic unfamiliar-environment evaluation, with the feature-dropout limitation retained as an open research problem.** No blocking implementation defect was identified in the reviewed scope after the E6.5 corrections, including the final novel-token prototype-contamination fix. This does not close real-world generalisation.
 
-Exact final-head BRAIN-OS CI and Release Validation are still required before E6.7 can close. PR #285 remains draft and unmerged; no change to `main` or protected branches is authorised.
+Exact final-head BRAIN-OS CI and Release Validation passed on `b441f1ec204de6dfb0d8952c35afc3692f208c54`: [CI run 50276347772](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50276347772) and [Release Validation run 50276347652](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50276347652). PR #285 remains draft and unmerged; no change to `main` or protected branches is authorised.
