@@ -50,7 +50,7 @@ Determine whether E5's learned structural hypotheses remain useful when an envir
 
 - Family pairwise precision, recall, F1, true/false merge and split pair counts.
 - Assignment coverage and abstention rate.
-- Novelty recall and false novelty rate.
+- Exact feature-token vocabulary accounting only; semantic novelty precision and false-positive performance are not evaluated.
 - Invariance assignment agreement after canonicalising cluster labels.
 - Adaptation cost (observations until a predeclared recovery threshold).
 - Retention delta before shift versus after return.
@@ -110,8 +110,10 @@ Additional E6.6 controls:
 - Mean graph-role-only baseline F1 by shift: SHIFT-01 0.400; SHIFT-02 0.378; SHIFT-03 0.400; SHIFT-04 0.078.
 - Mean feature-key-plus-graph-role baseline F1 by shift: SHIFT-01 0.224; SHIFT-02 0.398; SHIFT-03 0.100; SHIFT-04 0.050.
 - Mean key/value-signature and shuffled-feature-control F1: 0.000 for each tested shift family.
-- Exact token-vocabulary accounting on SHIFT-03: all novel tokens were recorded (recall 1.000; zero false negatives) across the eight seeds.
-- False-positive novelty rate is **not estimable** from first-seen dictionary insertion and is reported as null. Semantic novelty detection (including synonymy, renamed concepts and false-positive semantic novelty) was not evaluated.
+- Mean graph-role-only baseline F1 by shift: SHIFT-01 0.400; SHIFT-02 0.378; SHIFT-03 0.400; SHIFT-04 0.078.
+- Mean feature-key-plus-graph-role baseline F1 by shift: SHIFT-01 0.224; SHIFT-02 0.398; SHIFT-03 0.100; SHIFT-04 0.050.
+- The learner's mean F1 exceeds both graph-role-only and combined feature-key-plus-graph-role baselines on all four frozen shifts.
+- SHIFT-03 exact vocabulary accounting: 40 of 40 novel feature tokens were recorded across eight seeds. This is dictionary-membership accounting, not an independent novelty classifier. Semantic novelty false-positive rate is **not estimable** and is reported as null; semantic novelty (including synonymy and renamed concepts) was not evaluated.
 
 
 ## Final exact-head validation
