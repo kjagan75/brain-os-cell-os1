@@ -12,7 +12,14 @@ test("world generator keeps latent truth outside the learner snapshot", () => {
   const roles = new Map(world.snapshot.entities.map(entity => [entity.id, { in: 0, out: 0 }]));
   for (const edge of world.snapshot.relations) { roles.get(edge.source).out += 1; roles.get(edge.target).in += 1; }
   assert.ok([...roles.values()].every(role => role.in === 1 && role.out === 1));
-  assert.equal(new Set(world.snapshot.entities.map(entity => Object.keys(entity.features).join("|"))).size, 3);
+  assert.equal(new Set(world.snapshot.entities.map(entity => Object.keys(entity.features).join("|"))).size, 6);
+  const tokenFamilies = new Map();
+  for (const entity of world.snapshot.entities) for (const key of Object.keys(entity.features)) {
+    const families = tokenFamilies.get(key) ?? new Set();
+    families.add(world.evaluatorTruth.latentById[entity.id]);
+    tokenFamilies.set(key, families);
+  }
+  assert.ok([...tokenFamilies.values()].every(families => families.size === 2), "each opaque feature token must occur in two latent families");
 });
 
 test("held-out evaluation uses disjoint identities and reports baselines with denominators", () => {
@@ -50,7 +57,7 @@ test("held-out evaluation uses disjoint identities and reports baselines with de
     assert.ok(Number.isInteger(result.metrics[key].actualPositivePairs), key + " must expose raw denominators");
     assert.ok(Number.isInteger(result.metrics[key].predictedPositivePairs), key + " must expose predicted pairs");
   }
-  assert.equal(result.metrics.featureKeyOnlyBaseline.f1, 1);
+  assert.ok(result.metrics.featureKeyOnlyBaseline.f1 < result.metrics.learner.f1);
   assert.ok(result.metrics.graphRoleOnlyBaseline.f1 < result.metrics.featureKeyOnlyBaseline.f1);
 });
 
@@ -66,7 +73,7 @@ test("multi-seed held-out suite reports separate learner and baseline aggregates
   assert.equal(suite.aggregate.learnerFamilyF1, 1);
   assert.equal(suite.aggregate.learnerRelationF1, 1);
   assert.equal(suite.aggregate.identityBaselineF1, 0);
-  assert.equal(suite.aggregate.featureKeyOnlyBaselineF1, 1);
+  assert.ok(suite.aggregate.featureKeyOnlyBaselineF1 < suite.aggregate.learnerFamilyF1);
   assert.ok(suite.aggregate.graphRoleOnlyBaselineF1 < suite.aggregate.featureKeyOnlyBaselineF1);
 });
 
