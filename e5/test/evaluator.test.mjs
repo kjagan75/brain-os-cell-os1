@@ -74,6 +74,7 @@ test("complete feature-token replacement causes conservative new-family discover
   const result = evaluateHeldOut({ seed: 31, trainObservations: 3, heldOutObservations: 2, entitiesPerFamily: 2, heldOutVocabularyEpoch: 1 });
   assert.equal(result.familyCountAfterTraining, 3);
   assert.equal(result.newFamiliesDuringHeldOut, 3);
+  console.log("E5_VOCAB_DIAGNOSTIC", JSON.stringify({ metrics: result.metrics.learner, families: result.learnerSummary.families.map(family => ({ id: family.id, tokens: family.prototypeTokens, refs: family.observationRefs })) }));
   assert.equal(result.metrics.learner.f1, 1, JSON.stringify({ metrics: result.metrics.learner, families: result.learnerSummary.families.map(family => ({ id: family.id, tokens: family.prototypeTokens, refs: family.observationRefs })) }));
   assert.equal(result.protocol.learnerReceivedLatentTruth, false);
   assert.equal(result.diagnostics.abstentionCalibration.abstentionRate, 1);
