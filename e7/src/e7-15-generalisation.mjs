@@ -279,7 +279,7 @@ function attributeSignature(entity) {
   return Object.entries(entity.facts)
     .filter(([, fact]) => fact?.status === "present" || fact?.status === "absent")
     .map(([key, fact]) => fact.status === "absent"
-      ? [key, "absent"] : [key, "present", fact.value])
+      ? [key, "absent"] : [key, `present:${JSON.stringify(fact.value)}`])
     .sort(([left], [right]) => left.localeCompare(right));
 }
 
