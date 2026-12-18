@@ -25,7 +25,7 @@ test("learner-visible frames contain no latent IDs, masks, seeds or evaluator la
 });
 
 test("unknown facts are omitted while explicitly absent facts have a distinct status", () => {
-  const frame = observeWorld(world(), { mechanism: "mcar", seed: 1, hideRate: 1 });
+  const frame = observeWorld(world(), { mechanism: "delayed", tick: 0, delayedFacts: { powered: 1 } });
   assert.equal(Object.hasOwn(frame.entities[0].facts, "powered"), false);
   assert.deepEqual(frame.entities[0].facts.damaged, { status: "absent" });
 });
