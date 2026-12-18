@@ -50,7 +50,7 @@ Compare against:
 - feature-key-only and key/value signature clustering;
 - graph-role-only and nearest-neighbour baselines;
 - a combined simple-structural-cues baseline;
-- shuffled-label negative control;
+- shuffled-label and shuffled-feature negative controls;
 - the E5 learner.
 
 Measure by gate and held-out world:
@@ -85,7 +85,7 @@ The evaluator owns latent classes and truth. Learner inputs must never include l
 5. **E5.3 — Relational/compositional abstraction:** relation patterns are grouped by discovered source/target families, not relation-token names; synthetic worlds vary opaque relation tokens across observations and evaluate relation-pattern transfer separately.
 6. **E5.4 — Reduced environmental hints:** no object labels, class names, semantic descriptions, task labels or ontology are passed to the learner. Opaque feature/relation tokens are the only evidence. Full token replacement is treated as an identifiability limit, not a solved semantic generalisation problem.
 7. **E5.5 — Active discovery and shared persistence:** a Bayesian expected-information-gain probe selector uses explicit hypothesis priors and outcome likelihoods to propose informative probes without executing them. SharedKnowledgeAdapter targets the existing E004.1P shared SQLite store and E005 append-only revision repository through injected interfaces; persisted items remain unvalidated hypotheses with observation provenance.
-8. **E5.6 — Independent closure:** E5.6.1–E5.6.6 correct generator leakage, strengthen baselines, require explicit evidence provenance, implement Bayesian information gain, publish expanded diagnostics, and align Release Validation dependency setup. E5.6.7 must independently re-review the exact final commit, inspect raw denominators and evidence traces, and confirm exact-head CI plus Release Validation. Close only if all predeclared gates pass; otherwise record the failure and continue correction.
+8. **E5.6 — Independent closure:** E5.6.1–E5.6.6 remove generator shortcuts and use overlapping compositional feature combinations, compare against stronger baselines and shuffled-feature controls, require explicit evidence provenance, implement Bayesian information gain, publish novelty/abstention/calibration/evidence diagnostics, and align Release Validation dependency setup. E5.6.7 must independently re-review the exact final commit, inspect raw denominators and evidence traces, and confirm exact-head CI plus Release Validation. Close only if all predeclared gates pass; otherwise record the failure and continue correction.
 
 ### Required closure gates
 
