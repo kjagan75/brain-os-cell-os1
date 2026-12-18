@@ -7,12 +7,22 @@ const jaccard = (a, b) => {
   for (const item of left) if (right.has(item)) intersection += 1;
   return intersection / (left.size + right.size - intersection);
 };
+const featureSimilarity = (left, right) => {
+  const a = new Set(left), b = new Set(right);
+  let intersection = 0;
+  for (const item of a) if (b.has(item)) intersection += 1;
+  if (!a.size || !b.size) return 0;
+  // With at least two observed features, treat missing query features as unknown
+  // rather than negative evidence. Single-feature matches remain conservative.
+  if (a.size !== b.size && Math.min(a.size, b.size) >= 2) return intersection / Math.min(a.size, b.size);
+  return intersection / (a.size + b.size - intersection);
+};
 const similarity = (a, b) => {
-  const featureSimilarity = jaccard(a.filter(item => item.startsWith("feature:")), b.filter(item => item.startsWith("feature:")));
+  const featureSimilarityScore = featureSimilarity(a.filter(item => item.startsWith("feature:")), b.filter(item => item.startsWith("feature:")));
   const roleSimilarity = jaccard(a.filter(item => item.startsWith("role:")), b.filter(item => item.startsWith("role:")));
   const countSimilarity = a.some(item => item.startsWith("feature-count:")) && b.some(item => item.startsWith("feature-count:")) &&
     a.find(item => item.startsWith("feature-count:")) === b.find(item => item.startsWith("feature-count:")) ? 1 : 0;
-  return 0.4 * featureSimilarity + 0.4 * roleSimilarity + 0.2 * countSimilarity;
+  return 0.4 * featureSimilarityScore + 0.4 * roleSimilarity + 0.2 * countSimilarity;
 };
 const stable = value => JSON.stringify(value);
 
@@ -90,7 +100,7 @@ export class OpenWorldLearner {
       }
       let best = null, bestScore = -1;
       for (const family of this.#families.values()) {
-        const score = similarity(structuralTokens, family.prototypeTokens);
+        const score = Math.max(...family.prototypeVariants.map(variant => similarity(structuralTokens, variant)));
         if (score > bestScore || (score === bestScore && family.id < (best?.id ?? "\uffff"))) {
           best = family; bestScore = score;
         }
@@ -100,7 +110,7 @@ export class OpenWorldLearner {
       const matchedExisting = Boolean(best) && bestScore >= this.#similarityThreshold;
       if (!best || bestScore < this.#similarityThreshold) {
         const id = `family-${String(this.#families.size + 1).padStart(4, "0")}`;
-        best = { id, observationIds: new Set(), entityCount: 0, prototypeTokens: structuralTokens, featureCounts: new Map(), featureObservationIds: new Map(), featureValues: new Map() };
+        best = { id, observationIds: new Set(), entityCount: 0, prototypeTokens: structuralTokens, prototypeVariants: [structuralTokens], featureCounts: new Map(), featureObservationIds: new Map(), featureValues: new Map() };
         this.#families.set(id, best);
         this.#novelty.push({ observation: this.#observations, kind: "new-structural-family", familyId: id, entityId: entity.id });
       } else {
@@ -108,6 +118,9 @@ export class OpenWorldLearner {
         if (newlySeen.length) this.#novelty.push({ observation: this.#observations, kind: "new-structural-features", familyId: best.id, entityId: entity.id, tokens: sorted(newlySeen) });
       }
 
+      if (!best.prototypeVariants.some(variant => stable(variant) === stable(structuralTokens)) && best.prototypeVariants.length < 32) {
+        best.prototypeVariants.push(structuralTokens);
+      }
       best.observationIds.add(observationId);
       best.entityCount += 1;
       for (const key of signature) {
@@ -161,6 +174,7 @@ export class OpenWorldLearner {
         entityCount: family.entityCount,
         mature: support >= this.#minimumSupport,
         prototypeTokens: sorted(family.prototypeTokens),
+        prototypeVariantCount: family.prototypeVariants.length,
         featureRegularities: [...family.featureCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, count]) => ({
           token: key, support: count,
           independentObservationSupport: (family.featureObservationIds.get(key) ?? new Set()).size,
