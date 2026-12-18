@@ -161,3 +161,16 @@ Synthetic partial-observation success does not establish real-world perception, 
 - PR #287 is the E7.17 draft follow-on against `e6-unfamiliar-environments`; it remains unmerged.
 - Exact-head full BRAIN-OS CI and Release Validation are still required after the final documentation update. The E7 job has passed on the code head above; the full workflows were still running at the time of this record.
 - **Formal E7 decision: NOT ACCEPTED.** Do not enter E8 until independent review, finding resolution, independent re-review and exact-head CI/Release Validation are complete.
+
+
+### E7.17 exact-head validation addendum (code head before this addendum)
+
+- Code head: `1bd64b908cbe03f3602657d35c70bbbe2dd7d5aa`.
+- BRAIN-OS CI push run [50326190619](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50326190619): success.
+- BRAIN-OS CI pull-request run [50326203178](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50326203178): success.
+- BRAIN-OS Release Validation [50326190702](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50326190702): success.
+- E7 progressive partial-observability job passed in both CI runs.
+- CI and Release E7 report JSON artifacts are byte-identical; SHA-256 `8fa866c1a8aecaeae2eb3a0129962783fbf963c094f67eb8c3d2e64c74877a2a`.
+- Final report retains per-world metrics: each of the four held-out worlds has prototype F1 0.941176, precision 1.0, coverage 0.944444, and zero false merges. Aggregate prototype F1 0.945223, recall 0.896135, coverage 0.944444, zero false merges; exact-signature baseline F1 0.0 and zero coverage; validation F1 1.0; uninformative abstentions 4/4.
+- These results validate code head `1bd64b9...`. This evidence addendum and any subsequent documentation changes advance the branch head and therefore require another exact-head CI and Release Validation before formal acceptance.
+- E7 remains **NOT ACCEPTED** because genuine independent human review and independent re-review are still outstanding.
