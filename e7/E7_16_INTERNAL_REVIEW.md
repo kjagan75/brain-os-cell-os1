@@ -52,3 +52,8 @@
 - E7 suite: 76 passed, 0 failed.
 - CI and Release E7 report artifacts matched byte-for-byte; SHA-256 `e342d91008e2786b917c34e074caad0156512839655058a111badd3c2d08a593`.
 - The next documentation-only commit changes the branch head and therefore requires a new exact-head validation before formal acceptance.
+
+
+## Status reconciliation (18 December 2026)
+
+The governance statements above were written before PR #286 was merged. PR #286 was subsequently merged into `e6-unfamiliar-environments` at merge commit `07fae8d72a4ca6b8aa1b78bbb5a7accc8e2b2637`. The merge does not change the recorded internal-review status: E7 is not formally accepted, no external independent review is recorded, and E8 remains blocked. E7.17 follow-on work is tracked separately in `E7_17_INTERNAL_REVIEW.md` and PR #287, which remains unmerged.

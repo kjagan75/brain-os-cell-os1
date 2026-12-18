@@ -137,3 +137,40 @@ Synthetic partial-observation success does not establish real-world perception, 
 - Added regression tests for strict evidence contracts and the corrected benchmark scope.
 - External independent review remains outstanding because no reviewer username/team slug has been supplied.
 - Exact-head validation passed on `d82ac83eb5b774e6d0fc94b0b1773970716d398d`: BRAIN-OS CI run `50318952646` succeeded; Release Validation run `50318952592` succeeded; E7 suite passed 76/76 tests; CI and Release E7 report artifacts were downloaded and their JSON bytes matched (SHA-256 `e342d91008e2786b917c34e074caad0156512839655058a111badd3c2d08a593`). This validation is for the code/documentation head before this final review-status update. E7 remains not accepted pending external independent review and the harder novel-combination/noisy generalisation evidence; PR #286 remains draft and unmerged.
+
+
+## Current status after E7.17 work (18 December 2026)
+
+### E7 merge verification
+- PR #286 was merged into `e6-unfamiliar-environments` at merge commit `07fae8d72a4ca6b8aa1b78bbb5a7accc8e2b2637`; the branch head resolves to that exact commit.
+- On the merged commit, BRAIN-OS CI run `50324022130` succeeded and BRAIN-OS Release Validation run `50324011173` succeeded. The Release Validation artifact includes the E7 report.
+- This verifies the E7 merge on E6; it does not constitute formal E7 acceptance.
+
+### E7.17 — Disjoint-world prototype transfer
+- Added `e7/src/e7-17-open-world.mjs`: aggregates stable facts across partial views, excludes contested facts, deduplicates identical observation replays, rejects altered replays, discovers complete-link attribute prototypes without evaluator labels, and classifies held-out entities with an explicit abstention threshold.
+- Added `e7/test/e7-17-open-world.test.mjs` and integrated the E7.17 report into `e7/src/run-evaluation.mjs`.
+- Frozen split: four training worlds, four validation worlds and four test worlds; 72 entities in each partition. World identities and entity tracking tokens are disjoint. Evaluator family labels are kept outside learner inputs. Test worlds include previously unseen feature keys.
+- Preliminary exact report from head `1c365a27d3e3e191ecb672c11c097f70de087a04`: prototype transfer F1 0.945223, precision 1.0, recall 0.896135, coverage 0.944444, false merges 0; exact-signature baseline F1 0.0 and coverage 0; validation F1 1.0; four deliberately uninformative held-out entities abstained (4/4).
+- The same E7.17 results were reproduced after altered-replay rejection was added, on code head `c69539d0bc4ac25d610f3e3fb7099da0a24d4b3e`; the E7 CI job passed and the report artifact was inspected.
+- Important limits: family marker rules are shared across disjoint worlds; the task is synthetic scalar-attribute transfer, not novel semantic concept invention. The prototype method is a bounded similarity heuristic, not a causal or relational learner. Exact-signature baseline has zero coverage on this deliberately compositional test, so the result shows benefit over that specific baseline, not universal superiority.
+- Replay contract: an identical observation replay is idempotent; reuse of an observation ID with altered content is rejected. Conflicting fact values remain contested and are excluded from stable prototypes.
+
+### Independent review and acceptance
+- An external independent reviewer has not yet reviewed E7.9–E7.17. The internal implementation-side review is not independent sign-off.
+- No repository CODEOWNERS file was found; PR #286 has no submitted reviews or requested reviewers. Recent inspected commit authors are the repository owner. A genuine independent human reviewer is therefore still a blocker.
+- PR #287 is the E7.17 draft follow-on against `e6-unfamiliar-environments`; it remains unmerged.
+- Exact-head full BRAIN-OS CI and Release Validation are still required after the final documentation update. The E7 job has passed on the code head above; the full workflows were still running at the time of this record.
+- **Formal E7 decision: NOT ACCEPTED.** Do not enter E8 until independent review, finding resolution, independent re-review and exact-head CI/Release Validation are complete.
+
+
+### E7.17 exact-head validation addendum (code head before this addendum)
+
+- Code head: `1bd64b908cbe03f3602657d35c70bbbe2dd7d5aa`.
+- BRAIN-OS CI push run [50326190619](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50326190619): success.
+- BRAIN-OS CI pull-request run [50326203178](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50326203178): success.
+- BRAIN-OS Release Validation [50326190702](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50326190702): success.
+- E7 progressive partial-observability job passed in both CI runs.
+- CI and Release E7 report JSON artifacts are byte-identical; SHA-256 `8fa866c1a8aecaeae2eb3a0129962783fbf963c094f67eb8c3d2e64c74877a2a`.
+- Final report retains per-world metrics: each of the four held-out worlds has prototype F1 0.941176, precision 1.0, coverage 0.944444, and zero false merges. Aggregate prototype F1 0.945223, recall 0.896135, coverage 0.944444, zero false merges; exact-signature baseline F1 0.0 and zero coverage; validation F1 1.0; uninformative abstentions 4/4.
+- These results validate code head `1bd64b9...`. This evidence addendum and any subsequent documentation changes advance the branch head and therefore require another exact-head CI and Release Validation before formal acceptance.
+- E7 remains **NOT ACCEPTED** because genuine independent human review and independent re-review are still outstanding.
