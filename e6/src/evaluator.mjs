@@ -97,7 +97,7 @@ export function evaluateInvariance({ seed = 601, trainObservations = 3, entities
 export function evaluateShift({ seed = 701, transformId = "SHIFT-01", trainObservations = 3, entitiesPerFamily = 3 } = {}) {
   if (!Object.hasOwn(E6_TRANSFORMS, transformId) || !transformId.startsWith("SHIFT")) throw new RangeError("evaluateShift requires a SHIFT transform");
   const learner = trainLearner(seed, trainObservations, entitiesPerFamily);
-  const target = generateE6World({ seed: seed + 100003, observation: 0, entitiesPerFamily });
+  const target = generateE6World({ seed: seed + 100003, observation: 0, entitiesPerFamily, featurePermutationSeed: seed });
   const shifted = transformE6World(target, transformId, seed + 11);
   const prediction = predict(learner, shifted);
   const keyMetrics = pairMetrics(keyBaseline(shifted), shifted.evaluatorTruth.latentById);
