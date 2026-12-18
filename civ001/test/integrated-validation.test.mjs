@@ -35,13 +35,13 @@ test("grounded retrieval excludes hypotheses and requires evidence plus activati
   assert.deepEqual(noActivation, []);
 });
 
-test("prerequisite manifest covers E001 through E004 and keeps E004.2B review-pending", async () => {
+test("prerequisite manifest covers E001 through E004 with accepted evidence", async () => {
   const manifest = await loadPrerequisiteManifest();
   const stages = new Map(manifest.stages.map(stage => [stage.stage, stage]));
   for (const stage of ["E001", "E002", "E003.1", "E003.2", "E003.3", "E003.4", "E003.5", "E004.1", "E004.1P", "E004.1G", "E004.2A", "E004.2B"]) {
     assert.ok(stages.has(stage), "missing " + stage);
   }
-  assert.equal(stages.get("E004.2B").status, "ci-passed-review-pending");
+  assert.equal(stages.get("E004.2B").status, "passed");
   assert.equal(stages.get("E004.1G").status, "passed");
 });
 
@@ -55,8 +55,8 @@ test("integrated cognitive path persists, restarts, activates and retrieves evid
     assert.equal(report.semanticRelations, 2);
     assert.equal(report.persistedRevision, 1);
     assert.equal(report.prerequisiteEvidenceEntries, 12);
-    assert.equal(report.prerequisiteGateStatus, "review-pending");
-    assert.equal(report.readinessBlockers.length, 1);
+    assert.equal(report.prerequisiteGateStatus, "passed");
+    assert.deepEqual(report.readinessBlockers, []);
     assert.ok(report.activationWaves >= 3);
     assert.deepEqual(report.groundedResultIds, ["rule-provisioned-concurrency"]);
     assert.ok(report.excludedFromGroundedOutput.includes("hypothesis-cold-start"));

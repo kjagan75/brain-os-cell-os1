@@ -1,5 +1,43 @@
 ## Current integration status — 2026-12-10 (authoritative)
 
+## E001–E004 evidence reconciliation — 2026-12-18 (latest audit; supersedes stale status notes below)
+
+Audit base: `main` at `65f32eacc8d9873a796dde29204ee2a527796f7b`. This was a read-only source/evidence inspection. No historical experiment was rerun and no claim of fresh reproduction is made. Current main BRAIN-OS CI run [#2454](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50241083908) passed on this exact commit; its jobs validate the current shared core and active milestone, but do not constitute a dedicated rerun of every E001–E004 historical benchmark.
+
+### Evidence-backed status
+
+| Stage | Audit finding | Status |
+|---|---|---|
+| E001 | Source and tests are present. The baseline uses 100 identical-genome cells; learning and communication are explicitly disabled. E001 test and baseline steps passed in [run #47825769849](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47825769849). | Historical baseline complete; synthetic scope only. |
+| E002 / E002.1–E002.18 | Source and tests are present. The historical workflow ran the base simulation plus all E002.1–E002.18 test/benchmark steps successfully in [run #47825769849](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47825769849). The implementation's evolution flag is disabled; do not describe this as evolutionary adaptation. | Historical experiment series complete within its documented controlled scope. |
+| E003.1 | [Run #47588950438](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47588950438), artifact 15961802402, source `dc6b30b4cc011279ac8087c1034c17087f28ebc8`. | Accepted within bounded synthetic scope. |
+| E003.2 | [Run #47589413020](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47589413020), artifact 15961318492. | Accepted within bounded synthetic scope. |
+| E003.3 | [Run #47590017357](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47590017357), artifact 15961943318. | Accepted within bounded synthetic scope. |
+| E003.4 | [Run #47591131251](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47591131251), artifact 15962219384, accepted source `e3304f186948996318ca3dfcfd49216f0d17bf2c`. | Accepted within bounded synthetic scope. |
+| E003.5 | [Run #47591684288](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47591684288), artifact 15963340672, source `a5df826d829add29732ac67cc68a58ca64d68a08`. | Accepted within bounded synthetic scope. |
+| E004.1 | [Run #47592239226](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47592239226), artifact 15963396452, source `2042a5f7521f421007237115ad903c0d70c3daab`; 100/100 records restored and integrity/revision tests passed. | Historical acceptance evidence present. |
+| E004.1P | SQLite/WAL validation workflow [#47825770150](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47825770150) completed successfully. The current main CI also passed its dedicated concurrent WAL startup regression. | Implementation integrated; current startup regression passed. |
+| E004.1G | Fair-comparison and summary/cache workflow [#47812196616](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47812196616), artifact 16056412105, passed. Backend selection remains explicitly inconclusive; SQLite is the embedded baseline and Neo4j remains an evaluated alternative. | Technical feasibility and cache gate complete; backend choice unresolved. |
+| E004.2A | Activation engine merge commit `9d4d9ade5e8c3f4e667db180f6eaf655119d0eef` is in the recorded history and source/tests are present. | Merged; do not conflate activation with knowledge classification. |
+| E004.2B | [PR #6](https://github.com/kjagan75/brain-os-cell-os1/pull/6) was merged to `main` on 2026-12-07 as `43163e7dbaf71cc89c953a4a5bd0563b31e0628a`. Its exact-head CI [#47825769590](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/47825769590) passed. | Merged and CI-passed; old “review-pending” status is stale. |
+| CIV-001 | The plan records an integration test/root regression pass: four knowledge records and two semantic relations restored after restart, four deterministic activation waves to quiescence, and only the validated evidence-backed rule returned. Its prerequisite manifest is a traceability index, not an automated independent verification of remote artifacts. | Historical bounded integration result recorded; not a substitute for E004.3–E004.5 closure. |
+| E004.3–E004.5 | Canonical roadmap defines Evidence and Provenance, Retrieval and Updating, and Memory Validation as separate gates. This audit found no evidence that these three formal milestones have been independently closed. | Remain open / not accepted. |
+
+### Corrections and boundaries
+
+- E004.2A is the activation substrate; E004.2B is knowledge classification. Both are distinct and both are present in the merged codebase.
+- The E004.2B “PR #6 still needs review and merge” note is obsolete: PR #6 is merged. Its prerequisite manifest now records the current merged state separately from the historical gate status consumed by the original CIV-001 run.
+- CIV-001 is a cross-milestone integration exercise. It does not merge E001–E003 algorithms into one learner, does not run a live graph-database transaction, and does not complete the separate E004.3–E004.5 milestones.
+- E001–E003 results are historical, bounded synthetic experiments. They do not establish open-ended discovery, real-world transfer, general intelligence or AGI.
+- The current green main CI is a shared-core regression signal, not a substitute for rerunning all historical benchmark suites on the current main tree.
+
+### Next audit gates
+
+1. Reconcile E004.3 evidence/provenance, E004.4 retrieval/updating and E004.5 memory validation as separate acceptance gates.
+2. Check CIV-001 source/tests and its report against the merged main tree; keep its result labelled historical unless rerun on an exact current commit.
+3. Only after the evidence review, propose any required documentation or implementation follow-up. No experiment expansion, E8 start or merge is authorised by this audit.
+
+
 - **Merged to `main`:** PRs #85–#90 were integrated in dependency order into `brain-os-v0.2-6-execution-authorization-v2`; integration PR [#92](https://github.com/kjagan75/brain-os-cell-os1/pull/92) then merged that complete stack into `main`.
 - **Main commit:** `1c815265d9da6866d6eef485a93df53a26a64d42`.
 - **Validation:** integration PR CI [#1162](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48548253363) passed its shared-core and execution-authorization jobs. Main push CI [#1163](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/48548394297) passed shared-core and active-milestone validation. The durable-ledger and reconciliation jobs were conditionally skipped on the integration/main events; their dedicated tests were covered by the exact-head component PR CI, including PR #90's concurrent WAL startup regression.
@@ -64,7 +102,7 @@ Verified current project state for this plan:
 - E001–E003 experiments are retained as historical baselines; E003.1–E003.5 are accepted within their documented synthetic limits.
 - E004.1 persistence and E004.1P SQLite shared persistence are implemented.
 - E004.1G graph adapter and summary/cache evaluation is closed with evidence; SQLite remains the embedded reference baseline, Neo4j remains an evaluated alternative rather than a mandatory runtime dependency.
-- E004.2A activation substrate and E004.2B knowledge classification are merged.
+- E004.2A activation substrate and E004.2B knowledge classification are merged; E004.3–E004.5 remain separate open gates.
 - CIV-001 integrated cognitive validation and the Thirukkural application foundation are merged.
 - A1.3/A1.4 web research and claim-level evidence work are deferred; neither is an E005 prerequisite. Live Brave-provider verification is not part of the active sprint.
 - E005 design and append-only revision ADR are merged via plan-only PR #52. Sprint S1 implementation is open in draft PR #53. Earlier CI runs included legacy/application workflows and are superseded by the consolidated workflow configuration now being added to PR #53; the consolidated BRAIN-OS CI passed on commit `926371449c6ac4e91d0348d940edd7b9b09988ab` (run #48221315871). The latest E005.1 baseline artifact is #16244344611. Runtime E005 learning/revision implementation has not yet been accepted.
@@ -80,7 +118,7 @@ See [Experiment Roadmap](EXPERIMENT_ROADMAP.md) and [E005 plan](../e005/E005_PLA
 | E001 | Establish baseline collective | Identical cells, bounded execution, baseline measurement | Reproducible baseline | Complete |
 | E002 | Adaptive collective foundations | Local learning, communication, resilience, selective acquisition | E002.1–E002.18 experiment evidence | Complete as historical experiment series |
 | E003 | Independent learning | Hypotheses, experiments, prediction, evidence accumulation, adaptation | E003.1–E003.5 accepted benchmark reports | Accepted within bounded synthetic scope |
-| E004 | Knowledge retention and cognitive substrate | Persistent shared memory, graph/relations, activation, classification, provenance and retrieval | E004.1/E004.1P/E004.1G/E004.2A/E004.2B and CIV-001 evidence | Foundation integrated; revision lifecycle is E005 |
+| E004 | Knowledge retention and cognitive substrate | Persistent shared memory, graph/relations, activation and classification | E004.1/E004.1P/E004.1G/E004.2A/E004.2B and CIV-001 evidence | Core components integrated; E004.3–E004.5 remain open/not accepted |
 | E005 | Knowledge improvement | Prediction-error detection, evidence-based contradiction handling, belief revision and calibration | Six-scenario held-out benchmark, append-only revision history, integration evidence | **Active** |
 | E006 | Collective intelligence | Selective knowledge sharing, local verification, complementary discovery, conflict reconciliation | Compare isolated, blind-sharing and evidence-gated collaboration | Planned |
 | E007 | Autonomous Agent OS | Goal interpretation, decomposition, planning, knowledge-gap analysis, action, observation and adaptation | End-to-end task completion with trace, recovery and human-approval boundaries | Planned |
