@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "scope": "E001 through E004 cognitive foundation",
-  "note": "Workflow and artifact references are an auditable prerequisite manifest. CIV-001 CI does not fetch or independently re-verify remote GitHub artifacts. Audit checked the referenced runs on 2026-12-18; this manifest remains a traceability index and does not independently verify/download artifacts.",
+  "note": "Workflow and artifact references are an auditable prerequisite manifest. CIV-001 CI does not fetch or independently re-verify remote GitHub artifacts. Audit checked the referenced runs on 2026-12-18; this manifest remains a traceability index and does not independently verify/download artifacts. E004.2B status preserves the historical status observed by the original CIV-001 gate; currentStatus records the later merge and successful exact-head CI. The CIV-001 source/tests still assert the historical status and require a separately reviewed code/test contract update before a fresh CIV-001 run.",
   "stages": [
     {
       "stage": "E001",
@@ -96,12 +96,14 @@
     },
     {
       "stage": "E004.2B",
-      "status": "merged-and-ci-passed",
+      "status": "ci-passed-review-pending",
       "evidenceType": "merged-commit",
       "workflowRun": "47825769590",
       "pullRequest": "6",
       "url": "https://github.com/kjagan75/brain-os-cell-os1/pull/6",
-      "mergeCommit": "43163e7dbaf71cc89c953a4a5bd0563b31e0628a"
+      "mergeCommit": "43163e7dbaf71cc89c953a4a5bd0563b31e0628a",
+      "statusAsOf": "2026-12-07T12:59:53Z",
+      "currentStatus": "merged-and-ci-passed"
     }
   ]
 }
