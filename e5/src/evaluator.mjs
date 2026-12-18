@@ -102,16 +102,23 @@ function relationMetrics(patterns, assignments, truth) {
 export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObservations = 2, entitiesPerFamily = 3, heldOutVocabularyEpoch = 0, heldOutSeed = seed + 100003 } = {}) {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
   const heldSnapshots = [], heldTruth = { latentById: {}, relationKinds: [] };
-  const trainingFeatureTokens = new Set(), familyCountTrace = [];
+  const trainingFeatureTokens = new Set(), familyCountTrace = [], trainingFamilyCounts = new Map();
   for (let observation = 0; observation < trainObservations; observation += 1) {
     const world = generateWorld({ seed, observation, entitiesPerFamily });
     for (const entity of world.snapshot.entities) for (const key of Object.keys(entity.features)) trainingFeatureTokens.add(key);
-    learner.observe(world.snapshot);
+    const trainingResult = learner.observe(world.snapshot);
+    for (const [entityId, familyId] of Object.entries(trainingResult.assignments)) {
+      const latent = world.evaluatorTruth.latentById[entityId];
+      const counts = trainingFamilyCounts.get(familyId) ?? new Map();
+      counts.set(latent, (counts.get(latent) ?? 0) + 1);
+      trainingFamilyCounts.set(familyId, counts);
+    }
     familyCountTrace.push({ phase: 'training', observation: world.snapshot.observationId, familyCount: learner.summary().families.length });
   }
   const familyCountAfterTraining = learner.summary().families.length;
+  const trainingFamilyTruth = new Map([...trainingFamilyCounts].map(([familyId, counts]) => [familyId, [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]]));
   let finalResult;
-  const assignments = {};
+  const assignments = {}, assignmentDiagnostics = {};
   for (let offset = 0; offset < heldOutObservations; offset += 1) {
     const world = generateWorld({ seed: heldOutSeed, observation: offset, entitiesPerFamily, vocabularyEpoch: heldOutVocabularyEpoch });
     heldSnapshots.push(world.snapshot);
@@ -119,6 +126,7 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
     heldTruth.relationKinds.push(...world.evaluatorTruth.relationKinds);
     finalResult = learner.observe(world.snapshot);
     Object.assign(assignments, finalResult.assignments);
+    Object.assign(assignmentDiagnostics, finalResult.assignmentDiagnostics);
     familyCountTrace.push({ phase: 'held-out', observation: world.snapshot.observationId, familyCount: finalResult.families.length });
   }
   const learnerMetrics = pairCounts(assignments, heldTruth.latentById);
@@ -137,6 +145,20 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
   const detectedNovelTokens = new Set(learner.summary().novelty.filter(item => item.kind === 'new-feature-token').map(item => item.token));
   const detectedNovelCount = novelHeldOutTokens.filter(key => detectedNovelTokens.has(key)).length;
   const summary = learner.summary();
+  const heldOutIds = Object.keys(heldTruth.latentById);
+  const abstainedCount = heldOutIds.filter(id => assignmentDiagnostics[id]?.abstainedFromExistingFamilies).length;
+  const scoredAssignments = heldOutIds.filter(id => !assignmentDiagnostics[id]?.abstainedFromExistingFamilies);
+  const scoredOutcomes = scoredAssignments.map(id => ({
+    confidence: assignmentDiagnostics[id].similarityConfidence,
+    correct: trainingFamilyTruth.get(assignments[id]) === heldTruth.latentById[id] ? 1 : 0
+  }));
+  const calibrationBins = Array.from({ length: 5 }, (_, index) => {
+    const lower = index / 5, upper = (index + 1) / 5;
+    const members = scoredOutcomes.filter(item => item.confidence >= lower && (index === 4 ? item.confidence <= upper : item.confidence < upper));
+    return { lower, upper, count: members.length, meanConfidence: members.length ? members.reduce((n, item) => n + item.confidence, 0) / members.length : null, accuracy: members.length ? members.reduce((n, item) => n + item.correct, 0) / members.length : null };
+  });
+  const expectedCalibrationError = scoredOutcomes.length ? calibrationBins.reduce((n, bin) => n + (bin.count / scoredOutcomes.length) * Math.abs(bin.meanConfidence - bin.accuracy), 0) : null;
+  const brierScore = scoredOutcomes.length ? scoredOutcomes.reduce((n, item) => n + (item.confidence - item.correct) ** 2, 0) / scoredOutcomes.length : null;
   const evidenceTrace = {
     familyHypotheses: summary.families.length,
     familyObservationReferences: summary.families.reduce((n, family) => n + family.observationRefs.length, 0),
@@ -157,7 +179,7 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
       detectedHeldOutNovelFeatureTokenCount: detectedNovelCount,
       noveltyRecall: novelHeldOutTokens.length ? detectedNovelCount / novelHeldOutTokens.length : null,
       evidenceTrace,
-      abstentionCalibration: { status: 'not-yet-implemented', note: 'Current learner emits candidate families but no calibrated abstention probabilities; not a closure claim.' }
+      abstentionCalibration: { totalHeldOutEntities: heldOutIds.length, abstainedEntities: abstainedCount, abstentionRate: heldOutIds.length ? abstainedCount / heldOutIds.length : 0, assignedEntities: scoredOutcomes.length, selectiveAccuracy: scoredOutcomes.length ? scoredOutcomes.reduce((n, item) => n + item.correct, 0) / scoredOutcomes.length : null, brierScore, expectedCalibrationError, bins: calibrationBins, confidenceInterpretation: 'Similarity score is a diagnostic confidence proxy, not a probability; calibration statistics are descriptive and require external calibration before probabilistic use.' }
     },
     learnerSummary: summary,
     heldOutEntityCount: Object.keys(heldTruth.latentById).length
