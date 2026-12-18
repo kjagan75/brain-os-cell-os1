@@ -131,9 +131,9 @@ Synthetic partial-observation success does not establish real-world perception, 
 ## E7.16 internal review and corrective hardening (in progress)
 
 - Internal implementation-side review recorded in `e7/E7_16_INTERNAL_REVIEW.md`; it is not external independent sign-off.
-- Corrected E7.15 benchmark language and output fields: the eight-world comparison is explicitly a multi-world synthetic consistency task, not a held-out train/test generalisation result. A disjoint split remains an acceptance blocker.
+- Corrected E7.15 benchmark language and output fields: the pooled eight-world comparison is explicitly a multi-world synthetic consistency task, not a held-out train/test result. Added a separate frozen 4-world training / 4-world held-out transfer check across 24 test entities. The test worlds repeat the same feature keys/values; E7 and exact-signature baseline both score F1 1.0, so this is signature transfer, not evidence of novel-property or semantic generalisation. Harder noisy/novel-combination split remains an acceptance blocker.
 - Relation evidence now rejects malformed/unknown statuses instead of silently treating them as present. Attribute evidence validates tri-state status and scalar/value semantics; explicit unknown facts are excluded from signatures.
-- Active exploration random control now averages 128 seeded independent candidate draws per branch rather than one hand-authored permutation.
+- Active exploration random control now averages 128 seeded independent candidate draws per branch rather than one hand-authored permutation. CI exposed and prompted correction of an initial seed-stride defect.
 - Added regression tests for strict evidence contracts and the corrected benchmark scope.
 - External independent review remains outstanding because no reviewer username/team slug has been supplied.
-- Final exact-head BRAIN-OS CI, Release Validation and artifact inspection are pending on the corrective head. E7 is not accepted; PR #286 remains draft and unmerged.
+- Current exact-head BRAIN-OS CI, Release Validation and artifact inspection are pending on the latest review/documentation head. E7 is not accepted; PR #286 remains draft and unmerged.
