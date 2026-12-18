@@ -1,6 +1,6 @@
 // Evaluator-only synthetic worlds. Latent truth never enters learner snapshots.
-// Feature tokens are opaque and randomly permuted across latent families. Graph roles
-// are balanced so no family is identifiable from entity order or graph position.
+// Feature tokens are opaque and randomly permuted across latent families. Entity order
+// and identifiers are independently shuffled; graph roles are balanced across families.
 function hash(seed, value) {
   let x = (seed ^ value) >>> 0;
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
@@ -25,7 +25,8 @@ export function generateWorld({ seed = 1, observation = 0, entitiesPerFamily = 2
   const entities = [], latentById = {};
   let ordinal = 0;
   for (const familyIndex of familyOrder) for (let index = 0; index < entitiesPerFamily; index += 1) {
-    const id = 'w' + hash(seed, observation * 1009 + ordinal + 1).toString(36) + '-e' + ordinal;
+    const entityKey = observation * 1009 + ordinal + 1;
+    const id = 'entity-' + hash(seed, entityKey).toString(36) + '-' + hash(seed ^ 0x27d4eb2d, entityKey).toString(36);
     // Every token is shared by two latent families. Family identity is encoded only
     // by overlapping co-occurrence structure; each family has two feature variants.
     const familyPatterns = [
@@ -44,12 +45,14 @@ export function generateWorld({ seed = 1, observation = 0, entitiesPerFamily = 2
     latentById[id] = 'latent-' + String.fromCharCode(65 + familyIndex);
     ordinal += 1;
   }
-  // A shuffled directed ring gives every entity one incoming and one outgoing edge.
-  const ring = shuffled(entities, hash(seed ^ 0x5f3759df, observation + 73));
+  // Shuffle the exposed entity array independently of the latent family construction order.
+  const shuffledEntities = shuffled(entities, hash(seed ^ 0x27d4eb2d, observation + 51));
+  // A separately shuffled directed ring gives every entity one incoming and one outgoing edge.
+  const ring = shuffled(shuffledEntities, hash(seed ^ 0x5f3759df, observation + 73));
   const relationType = 'opaque-rel-' + hash(seed + vocabularyEpoch, observation + 5).toString(36);
   const relations = ring.map((entity, index) => ({ source: entity.id, target: ring[(index + 1) % ring.length].id, type: relationType }));
   return {
-    snapshot: { observationId: 'seed-' + seed + '-observation-' + observation, entities, relations },
+    snapshot: { observationId: 'seed-' + seed + '-observation-' + observation, entities: shuffledEntities, relations },
     evaluatorTruth: {
       latentById,
       relationKinds: relations.map(relation => ({ source: relation.source, target: relation.target, kind: latentById[relation.source] + '-to-' + latentById[relation.target] }))
