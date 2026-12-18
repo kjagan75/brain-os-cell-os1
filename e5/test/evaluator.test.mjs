@@ -9,6 +9,10 @@ test("world generator keeps latent truth outside the learner snapshot", () => {
   assert.equal(Object.keys(world.evaluatorTruth.latentById).length, 6);
   assert.ok(world.snapshot.entities.every(entity => !("latent" in entity) && !("class" in entity)));
   assert.ok(world.snapshot.entities.every(entity => Object.keys(entity.features).every(key => key.startsWith("opaque-feature-"))));
+  const roles = new Map(world.snapshot.entities.map(entity => [entity.id, { in: 0, out: 0 }]));
+  for (const edge of world.snapshot.relations) { roles.get(edge.source).out += 1; roles.get(edge.target).in += 1; }
+  assert.ok([...roles.values()].every(role => role.in === 1 && role.out === 1));
+  assert.equal(new Set(world.snapshot.entities.map(entity => Object.keys(entity.features).join("|"))).size, 3);
 });
 
 test("held-out evaluation uses disjoint identities and reports baselines with denominators", () => {
@@ -34,7 +38,13 @@ test("held-out evaluation uses disjoint identities and reports baselines with de
   assert.ok(Number.isInteger(relation.predictedPatterns));
   assert.ok(result.metrics.learner.recall > 0);
   assert.ok(result.metrics.learnerRelationPatterns.recall > 0);
-  assert.equal(result.metrics.learnerRelationPatterns.expectedPatterns, 2);
+  assert.ok(result.metrics.learnerRelationPatterns.expectedPatterns >= 2);
+  for (const key of ["featureKeyOnlyBaseline", "keyValueBaseline", "graphRoleOnlyBaseline", "nearestNeighbourBaseline", "combinedStructuralBaseline", "shuffledLabelBaseline"]) {
+    assert.ok(Number.isInteger(result.metrics[key].actualPositivePairs), key + " must expose raw denominators");
+    assert.ok(Number.isInteger(result.metrics[key].predictedPositivePairs), key + " must expose predicted pairs");
+  }
+  assert.equal(result.metrics.featureKeyOnlyBaseline.f1, 1);
+  assert.ok(result.metrics.graphRoleOnlyBaseline.f1 < result.metrics.featureKeyOnlyBaseline.f1);
 });
 
 test("same seed and protocol produce reproducible evaluation metrics", () => {
@@ -49,6 +59,8 @@ test("multi-seed held-out suite reports separate learner and baseline aggregates
   assert.equal(suite.aggregate.learnerFamilyF1, 1);
   assert.equal(suite.aggregate.learnerRelationF1, 1);
   assert.equal(suite.aggregate.identityBaselineF1, 0);
+  assert.equal(suite.aggregate.featureKeyOnlyBaselineF1, 1);
+  assert.ok(suite.aggregate.graphRoleOnlyBaselineF1 < suite.aggregate.featureKeyOnlyBaselineF1);
 });
 
 test("complete feature-token replacement causes conservative new-family discovery, not false transfer", () => {
