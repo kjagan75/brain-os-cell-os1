@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { observeWorld } from "../src/observation-generator.mjs";
+
+const world = () => ({
+  entities: [
+    { id: "latent-A", facts: { kind: "sensor", powered: true, zone: "north" }, absentFacts: ["damaged"] },
+    { id: "latent-B", facts: { kind: "actuator", powered: false, zone: "south" } }
+  ],
+  relations: [{ source: "latent-A", target: "latent-B", type: "controls" }]
+});
+
+test("observation generation is deterministic for the same seed and frame", () => {
+  const first = observeWorld(world(), { seed: 17, tick: 2, mechanism: "mcar", hideRate: 0.4 });
+  const second = observeWorld(world(), { seed: 17, tick: 2, mechanism: "mcar", hideRate: 0.4 });
+  assert.deepEqual(first, second);
+});
+
+test("learner-visible frames contain no latent IDs, masks, seeds or evaluator labels", () => {
+  const frame = observeWorld(world(), { mechanism: "mcar", hideRate: 0 });
+  const serialized = JSON.stringify(frame);
+  assert.doesNotMatch(serialized, /latent-A|latent-B|mask|seed|groundTruth|evaluator|worldId/);
+  assert.equal(frame.entities[0].id, "frame-0-entity-0");
+  assert.notEqual(frame.entities[0].id, "latent-A");
+});
+
+test("unknown facts are omitted while explicitly absent facts have a distinct status", () => {
+  const frame = observeWorld(world(), { mechanism: "mcar", seed: 1, hideRate: 1 });
+  assert.equal(Object.hasOwn(frame.entities[0].facts, "powered"), false);
+  assert.deepEqual(frame.entities[0].facts.damaged, { status: "absent" });
+});
+
+test("MAR masking depends on the declared observed context, not the target value", () => {
+  const frame = observeWorld(world(), {
+    mechanism: "mar", seed: 3, hideRate: 1, contextKey: "zone", contextValue: "north"
+  });
+  const north = frame.entities[0];
+  const south = frame.entities[1];
+  assert.deepEqual(north.facts.zone, { status: "present", value: "north" });
+  assert.equal(Object.hasOwn(north.facts, "powered"), false);
+  assert.deepEqual(south.facts.powered, { status: "present", value: false });
+});
+
+test("MNAR masking can hide a selected value without exposing the mask to the learner", () => {
+  const frame = observeWorld(world(), {
+    mechanism: "mnar", seed: 5, hideRate: 1, mnarKey: "powered", mnarValue: true
+  });
+  assert.equal(Object.hasOwn(frame.entities[0].facts, "powered"), false);
+  assert.deepEqual(frame.entities[1].facts.powered, { status: "present", value: false });
+});
+
+test("delayed facts become visible only at and after their declared tick", () => {
+  const early = observeWorld(world(), { mechanism: "delayed", tick: 1, delayedFacts: { powered: 3 } });
+  const later = observeWorld(world(), { mechanism: "delayed", tick: 3, delayedFacts: { powered: 3 } });
+  assert.equal(Object.hasOwn(early.entities[0].facts, "powered"), false);
+  assert.deepEqual(later.entities[0].facts.powered, { status: "present", value: true });
+});
+
+test("intermittent disappearance is represented by omission, not explicit destruction", () => {
+  const frame = observeWorld(world(), {
+    mechanism: "intermittent", seed: 9, entityVisibility: 0, relationVisibility: 0
+  });
+  assert.deepEqual(frame.entities, []);
+  assert.deepEqual(frame.relations, []);
+});
+
+test("visible relations are remapped to frame-local observation IDs only", () => {
+  const frame = observeWorld(world(), { mechanism: "mcar", hideRate: 0 });
+  assert.equal(frame.relations.length, 1);
+  assert.equal(frame.relations[0].source, frame.entities[0].id);
+  assert.equal(frame.relations[0].target, frame.entities[1].id);
+  assert.doesNotMatch(JSON.stringify(frame.relations), /latent-A|latent-B/);
+});
+
+test("invalid worlds and observation rates fail closed", () => {
+  assert.throws(() => observeWorld({ entities: [], relations: [{ source: "x", target: "y", type: "r" }] }), /relations must reference/);
+  assert.throws(() => observeWorld(world(), { hideRate: 1.2 }), /hideRate must be/);
+});
