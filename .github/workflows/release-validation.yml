@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - e5-open-world-learning
+      - e6-unfamiliar-environments
     tags:
       - "v*"
 
@@ -39,6 +40,18 @@ jobs:
         with:
           name: e5-independent-evaluation-report-${{ github.sha }}
           path: e5-evaluation-report.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Run E6 unfamiliar-environment generalisation and adaptation tests
+        run: npm --prefix e6 test
+      - name: Generate independent E6 multi-seed evaluation report
+        run: npm --prefix e6 run evaluate > e6-evaluation-report.json
+      - name: Retain E6 independent evaluation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e6-unfamiliar-environment-report-${{ github.sha }}
+          path: e6-evaluation-report.json
           if-no-files-found: error
           retention-days: 90
       - name: Generate deterministic E005.1 benchmark evidence
