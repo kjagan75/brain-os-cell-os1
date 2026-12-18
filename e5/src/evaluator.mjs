@@ -137,8 +137,8 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
   const combinedMetrics = pairCounts(structuralSignatureAssignments(heldSnapshots), heldTruth.latentById);
   const shuffledMetrics = pairCounts(shuffledLabelAssignments(heldSnapshots), heldTruth.latentById);
   const identityMetrics = pairCounts(identityAssignments(heldSnapshots), heldTruth.latentById);
-  const heldOutIds = new Set(heldSnapshots.map(snapshot => snapshot.observationId));
-  const heldOutPatterns = (finalResult?.relationPatterns ?? []).filter(pattern => pattern.observationRefs.some(id => heldOutIds.has(id)));
+  const heldOutObservationIds = new Set(heldSnapshots.map(snapshot => snapshot.observationId));
+  const heldOutPatterns = (finalResult?.relationPatterns ?? []).filter(pattern => pattern.observationRefs.some(id => heldOutObservationIds.has(id)));
   const relation = relationMetrics(heldOutPatterns, assignments, heldTruth);
   const heldOutFeatureTokens = new Set(heldSnapshots.flatMap(snapshot => snapshot.entities.flatMap(entity => Object.keys(entity.features))));
   const novelHeldOutTokens = [...heldOutFeatureTokens].filter(key => !trainingFeatureTokens.has(key));
