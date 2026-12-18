@@ -1,4 +1,4 @@
-const scalar = value => value === null || ["string", "number", "boolean"].includes(typeof value);
+const scalar = value => value === null || typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value));
 const stable = value => JSON.stringify(value);
 const ordered = values => [...values].sort((a, b) => a.localeCompare(b));
 
