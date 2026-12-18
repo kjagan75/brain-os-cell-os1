@@ -7,7 +7,7 @@ function validateDistribution(distribution, name) {
   const seen = new Set();
   let total = 0;
   for (const item of distribution) {
-    if (!item || typeof item.hypothesis !== "string" || !item.hypothesis ||
+    if (!item || Object.keys(item).some(key => !["hypothesis", "probability"].includes(key)) || typeof item.hypothesis !== "string" || !item.hypothesis ||
       typeof item.probability !== "number" || !Number.isFinite(item.probability) ||
       item.probability < 0 || item.probability > 1 || seen.has(item.hypothesis)) {
       throw new TypeError(`${name} contains an invalid or duplicate hypothesis`);
@@ -25,7 +25,10 @@ function entropy(distribution) {
 }
 
 function scoreCandidate(candidate) {
-  if (!candidate || typeof candidate.id !== "string" || !candidate.id.trim()) {
+  if (!candidate || Object.keys(candidate).some(key => !["id", "cost", "prior", "outcomes"].includes(key))) {
+    throw new TypeError("candidate contains undeclared fields");
+  }
+  if (typeof candidate.id !== "string" || !candidate.id.trim()) {
     throw new TypeError("candidate id must be a non-empty string");
   }
   if (typeof candidate.cost !== "number" || !Number.isFinite(candidate.cost) || candidate.cost <= 0) {
@@ -41,7 +44,8 @@ function scoreCandidate(candidate) {
   const priorMass = new Map(candidate.prior.map(item => [item.hypothesis, item.probability]));
   const expectedMass = new Map(candidate.prior.map(item => [item.hypothesis, 0]));
   for (const outcome of candidate.outcomes) {
-    if (!outcome || typeof outcome.id !== "string" || !outcome.id || outcomeIds.has(outcome.id) ||
+    if (!outcome || Object.keys(outcome).some(key => !["id", "probability", "posterior"].includes(key)) ||
+      typeof outcome.id !== "string" || !outcome.id || outcomeIds.has(outcome.id) ||
       typeof outcome.probability !== "number" || !Number.isFinite(outcome.probability) ||
       outcome.probability < 0 || outcome.probability > 1) {
       throw new TypeError(`candidate ${candidate.id} contains an invalid outcome`);
