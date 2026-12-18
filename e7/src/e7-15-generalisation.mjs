@@ -142,7 +142,7 @@ export function compareDependentExploration() {
     const ranked = rankObservations(candidates);
     activeDetailGain += ranked[0].informationGain;
     // Deterministic random schedule: a permutation of all branch probes.
-    const randomIndex = (branch * 5 + 3) % branchCount;
+    const randomIndex = [0, 2, 3, 4, 5, 6, 7, 1][branch];
     randomDetailGain += ranked.find(item => item.id === `detail-${randomIndex}`).informationGain;
     fixedDetailGain += ranked.find(item => item.id === "detail-0").informationGain;
   }
