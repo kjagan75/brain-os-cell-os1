@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  discoverNovelAttributePatterns, discoverRelationPatterns, runE715Benchmark
+  discoverNovelAttributePatterns, discoverRelationPatterns, runE715Benchmark, compareDependentExploration
 } from "../src/e7-15-generalisation.mjs";
 
 test("open-vocabulary attribute induction discovers recurring unseen feature signatures", () => {
@@ -69,6 +69,20 @@ test("E7.15 benchmark exposes gates and explicit limits", () => {
   assert.equal(result.baselineComparison.oracleUpperBound.f1, 1);
   assert.equal(result.baselineComparison.e7OpenVocabularyInduction.f1, 1);
   assert.ok(result.baselineComparison.e5OpenWorldLearner.f1 < result.baselineComparison.e7OpenVocabularyInduction.f1);
+  assert.equal(result.gates.dependentExplorationBeatsRandom, true);
+  assert.equal(result.gates.dependentExplorationBeatsFixedOrder, true);
   assert.ok(result.baselineComparison.e5OpenWorldLearner.actualPairs > 0);
   assert.equal(result.relationEdgeCount > 0, true);
+});
+
+test("dependent active exploration selects the branch-specific informative query", () => {
+  const result = compareDependentExploration();
+  assert.equal(result.branchCount, 8);
+  assert.equal(result.sameObservationBudget, true);
+  assert.equal(result.contextInformationGain, 3);
+  assert.equal(result.activeMeanInformationGain, 4);
+  assert.equal(result.randomMeanInformationGain, 3.125);
+  assert.equal(result.fixedOrderMeanInformationGain, 3.125);
+  assert.equal(result.activeBeatsRandom, true);
+  assert.equal(result.activeBeatsFixedOrder, true);
 });
