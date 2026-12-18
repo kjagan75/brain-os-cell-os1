@@ -1,4 +1,4 @@
-const scalar = value => value === null || ["string", "number", "boolean"].includes(typeof value);
+const scalar = value => value === null || typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value));
 
 function validateWorld(world) {
   if (!world || typeof world !== "object" || !Array.isArray(world.entities) || !Array.isArray(world.relations)) {
