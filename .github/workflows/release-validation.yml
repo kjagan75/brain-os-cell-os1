@@ -5,6 +5,7 @@ on:
     branches:
       - e5-open-world-learning
       - e6-unfamiliar-environments
+      - e7-progressive-partial-observability
     tags:
       - "v*"
 
@@ -54,6 +55,10 @@ jobs:
           path: e6-evaluation-report.json
           if-no-files-found: error
           retention-days: 90
+
+      - name: Run E7 frozen protocol contract tests
+        run: npm --prefix e7 test
+
       - name: Generate deterministic E005.1 benchmark evidence
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
