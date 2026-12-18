@@ -65,5 +65,8 @@ test("E7.15 benchmark exposes gates and explicit limits", () => {
   assert.equal(result.gates.relationTypesDiscovered, true);
   assert.equal(result.gates.noContestedEdges, true);
   assert.equal(result.gates.heldOutWorldsEvaluated, true);
+  assert.equal(result.baselineComparison.sameHeldOutEntities, true);
+  assert.equal(result.baselineComparison.oracleUpperBound.f1, 1);
+  assert.ok(result.baselineComparison.e5OpenWorldLearner.actualPairs > 0);
   assert.equal(result.relationEdgeCount > 0, true);
 });
