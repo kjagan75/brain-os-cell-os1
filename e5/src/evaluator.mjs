@@ -104,7 +104,7 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
   const heldSnapshots = [], heldTruth = { latentById: {}, relationKinds: [] };
   const trainingFeatureTokens = new Set(), familyCountTrace = [], trainingFamilyCounts = new Map();
   for (let observation = 0; observation < trainObservations; observation += 1) {
-    const world = generateWorld({ seed, observation, entitiesPerFamily });
+    const world = generateWorld({ seed, observation, entitiesPerFamily, featurePermutationSeed: seed });
     for (const entity of world.snapshot.entities) for (const key of Object.keys(entity.features)) trainingFeatureTokens.add(key);
     const trainingResult = learner.observe(world.snapshot);
     for (const [entityId, familyId] of Object.entries(trainingResult.assignments)) {
@@ -120,7 +120,7 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
   let finalResult;
   const assignments = {}, assignmentDiagnostics = {};
   for (let offset = 0; offset < heldOutObservations; offset += 1) {
-    const world = generateWorld({ seed: heldOutSeed, observation: offset, entitiesPerFamily, vocabularyEpoch: heldOutVocabularyEpoch });
+    const world = generateWorld({ seed: heldOutSeed, observation: offset, entitiesPerFamily, vocabularyEpoch: heldOutVocabularyEpoch, featurePermutationSeed: seed });
     heldSnapshots.push(world.snapshot);
     Object.assign(heldTruth.latentById, world.evaluatorTruth.latentById);
     heldTruth.relationKinds.push(...world.evaluatorTruth.relationKinds);
