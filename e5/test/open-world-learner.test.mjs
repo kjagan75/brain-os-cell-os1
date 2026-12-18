@@ -126,6 +126,15 @@ test("distinct observation IDs mature recurring families and relations", () => {
 });
 
 
+
+test("new feature tokens are recorded without erasing a match on two known cues", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  learner.observe({ observationId: "known-cues", entities: [{ id: "known-entity", features: { "feature-a": 1, "feature-b": 2 } }], relations: [] });
+  const result = learner.observe({ observationId: "extended-cues", entities: [{ id: "extended-entity", features: { "feature-a": 3, "feature-b": 4, "feature-new": 5 } }], relations: [] });
+  assert.equal(result.assignmentDiagnostics["extended-entity"].decision, "matched-existing");
+  assert.ok(result.novelty.some(item => item.kind === "new-feature-token" && item.token === "feature-new"));
+});
+
 test("single-feature abstention creates a separate candidate even when similarity is high", () => {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
   learner.observe({ observationId: "single-feature-a", entities: [{ id: "single-a", features: { "shared-token": "red" } }], relations: [] });
