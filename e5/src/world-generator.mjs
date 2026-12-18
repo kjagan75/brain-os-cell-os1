@@ -1,54 +1,50 @@
-// Evaluator-only synthetic world. Latent class IDs are returned separately and never enter learner snapshots.
-const definitions = [
-  { latent: "latent-A", keys: ["opaque-feature-11", "opaque-feature-12"] },
-  { latent: "latent-B", keys: ["opaque-feature-21", "opaque-feature-22"] },
-  { latent: "latent-C", keys: ["opaque-feature-31", "opaque-feature-32"] }
-];
-
+// Evaluator-only synthetic worlds. Latent truth never enters learner snapshots.
+// Feature tokens are opaque and randomly permuted across latent families. Graph roles
+// are balanced so no family is identifiable from entity order or graph position.
 function hash(seed, value) {
   let x = (seed ^ value) >>> 0;
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
   return (x ^ (x >>> 16)) >>> 0;
 }
-
+function shuffled(values, seed) {
+  const result = [...values];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = hash(seed, i) % (i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
 export function generateWorld({ seed = 1, observation = 0, entitiesPerFamily = 2, vocabularyEpoch = 0, omitFeatureRate = 0 } = {}) {
-  if (!Number.isInteger(seed) || !Number.isInteger(observation) || !Number.isInteger(entitiesPerFamily) || entitiesPerFamily < 1) {
-    throw new TypeError("seed/observation must be integers and entitiesPerFamily must be a positive integer");
+  if (!Number.isInteger(seed) || !Number.isInteger(observation) || !Number.isInteger(entitiesPerFamily) || entitiesPerFamily < 1) throw new TypeError('seed/observation must be integers and entitiesPerFamily must be a positive integer');
+  if (!Number.isInteger(vocabularyEpoch) || vocabularyEpoch < 0) throw new RangeError('vocabularyEpoch must be a non-negative integer');
+  if (typeof omitFeatureRate !== 'number' || omitFeatureRate < 0 || omitFeatureRate >= 1) throw new RangeError('omitFeatureRate must be in [0, 1)');
+  const familyOrder = shuffled([0, 1, 2], hash(seed, observation + 17));
+  const tokenPool = shuffled(Array.from({ length: 64 }, (_, i) => 'opaque-feature-' + hash(vocabularyEpoch + 101, i + 1).toString(36)), vocabularyEpoch + 991);
+  const entities = [], latentById = {};
+  let ordinal = 0;
+  for (const familyIndex of familyOrder) for (let index = 0; index < entitiesPerFamily; index += 1) {
+    const id = 'w' + hash(seed, observation * 1009 + ordinal + 1).toString(36) + '-e' + ordinal;
+    const featureStart = (familyIndex * 7 + vocabularyEpoch * 13) % (tokenPool.length - 1);
+    const featureKeys = [tokenPool[featureStart], tokenPool[(featureStart + 1 + familyIndex * 3) % tokenPool.length]];
+    const features = {};
+    featureKeys.forEach((key, featureIndex) => {
+      if (hash(seed + observation, ordinal * 31 + featureIndex + 1) / 0xffffffff >= omitFeatureRate) features[key] = hash(seed ^ vocabularyEpoch, ordinal * 101 + featureIndex + 3) % 5;
+    });
+    if (Object.keys(features).length === 0) features[featureKeys[0]] = 0;
+    entities.push({ id, features });
+    latentById[id] = 'latent-' + String.fromCharCode(65 + familyIndex);
+    ordinal += 1;
   }
-  if (omitFeatureRate < 0 || omitFeatureRate >= 1) throw new RangeError("omitFeatureRate must be in [0, 1)");
-  const entities = [], latentById = {}, groups = definitions.map(() => []);
-  for (let familyIndex = 0; familyIndex < definitions.length; familyIndex += 1) {
-    const definition = definitions[familyIndex];
-    for (let index = 0; index < entitiesPerFamily; index += 1) {
-      const id = `w${seed}-o${observation}-f${familyIndex}-e${index}`;
-      const features = {};
-      definition.keys.forEach((key, featureIndex) => {
-        const keep = hash(seed + observation + vocabularyEpoch, familyIndex * 100 + index * 10 + featureIndex) / 0xffffffff >= omitFeatureRate;
-        if (keep) features[`opaque-feature-${vocabularyEpoch}-${key.split("-").at(-1)}`] = hash(seed, observation * 1000 + familyIndex * 100 + index * 10 + featureIndex) % 5;
-      });
-      if (Object.keys(features).length === 0) features[`opaque-feature-${vocabularyEpoch}-${definition.keys[0].split("-").at(-1)}`] = 0;
-      const entity = { id, features };
-      entities.push(entity);
-      groups[familyIndex].push(entity);
-      latentById[id] = definition.latent;
-    }
-  }
-  const relationA = `opaque-rel-${(seed + observation) % 7}-x`;
-  const relationB = `opaque-rel-${(seed * 3 + observation) % 11}-y`;
-  const relations = [];
-  for (let index = 0; index < entitiesPerFamily; index += 1) {
-    relations.push({ source: groups[0][index].id, target: groups[1][index].id, type: relationA });
-    relations.push({ source: groups[1][index].id, target: groups[2][index].id, type: relationB });
-  }
+  // A shuffled directed ring gives every entity one incoming and one outgoing edge.
+  const ring = shuffled(entities, hash(seed ^ 0x5f3759df, observation + 73));
+  const relationType = 'opaque-rel-' + hash(seed + vocabularyEpoch, observation + 5).toString(36);
+  const relations = ring.map((entity, index) => ({ source: entity.id, target: ring[(index + 1) % ring.length].id, type: relationType }));
   return {
-    snapshot: { observationId: `seed-${seed}-observation-${observation}`, entities, relations },
+    snapshot: { observationId: 'seed-' + seed + '-observation-' + observation, entities, relations },
     evaluatorTruth: {
       latentById,
-      relationKinds: relations.map(relation => ({
-        source: relation.source, target: relation.target,
-        kind: `${latentById[relation.source]}-to-${latentById[relation.target]}`
-      }))
+      relationKinds: relations.map(relation => ({ source: relation.source, target: relation.target, kind: latentById[relation.source] + '-to-' + latentById[relation.target] }))
     }
   };
 }
