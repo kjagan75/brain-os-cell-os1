@@ -267,6 +267,143 @@ export function compareActiveExploration({ episodes = 64, budget = 3 } = {}) {
   };
 }
 
+
+function majorityValue(counts) {
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1] ||
+    String(a[0]).localeCompare(String(b[0])));
+  if (!ranked.length || (ranked[1] && ranked[0][1] === ranked[1][1])) return null;
+  return ranked[0][0];
+}
+
+function metricForAnswers(records, field) {
+  const answered = records.filter(item => item[field] !== null);
+  const correct = answered.filter(item => Object.is(item[field], item.truth)).length;
+  const wrong = answered.length - correct;
+  return {
+    correct, wrong, answered: answered.length, total: records.length,
+    accuracyWhenAnswered: answered.length ? correct / answered.length : null,
+    coverage: records.length ? answered.length / records.length : 0,
+    falseConclusionRate: answered.length ? wrong / answered.length : 0
+  };
+}
+
+/**
+ * Evaluates temporal memory and simple baselines against intermittent,
+ * replay-amplified noise and a genuine state transition. Truth is evaluator-only.
+ */
+export function runTemporalEvidenceBenchmark() {
+  const seeds = [101, 211, 307, 401, 503, 601, 701, 809];
+  const scenarios = ["intermittent-stable", "duplicate-noise-replay", "state-drift"];
+  const records = [];
+  let replayProtectionPassed = true;
+  let replayAmplifiedRawMajorityErrors = 0;
+
+  for (const seed of seeds) for (const scenario of scenarios) {
+    const episodeId = `temporal-eval-episode-${seeds.indexOf(seed) + 1}-${scenario}`;
+    const memory = new TemporalBeliefMemory({ staleAfterTicks: 2 });
+    const rawCounts = new Map(), deduplicatedCounts = new Map(), seenIds = new Set();
+    let lastValue = null, lastTick = 0, duplicateReplayProtected = true;
+    const frame = (tick, value, observationId) => ({
+      observationId, tick,
+      entities: value === null ? [] : [{
+        id: `frame-local-${tick}`, trackToken: "opaque-sensor",
+        facts: { state: { status: "present", value } }
+      }]
+    });
+    let sequence = [];
+    let truth = "A";
+    if (scenario === "intermittent-stable") {
+      sequence = [
+        frame(0, "A", "stable-0"), frame(1, null, "stable-gap-1"),
+        frame(2, "A", "stable-2"), frame(3, null, "stable-gap-3"),
+        frame(4, "A", "stable-4")
+      ];
+      truth = "A";
+    } else if (scenario === "duplicate-noise-replay") {
+      const first = frame(0, "A", "noise-a-0");
+      const second = frame(1, "A", "noise-a-1");
+      const noisy = frame(2, "B", "noise-b-2");
+      sequence = [first, second, noisy, noisy, noisy, noisy, noisy];
+      truth = "A";
+    } else {
+      sequence = [
+        frame(0, "A", "drift-a-0"), frame(1, "A", "drift-a-1"),
+        frame(2, "B", "drift-b-2"), frame(3, "B", "drift-b-3"),
+        frame(4, "B", "drift-b-4")
+      ];
+      truth = "B";
+    }
+
+    for (const observation of sequence) {
+      const result = memory.observe(observation, { episodeId, tick: observation.tick });
+      if (scenario === "duplicate-noise-replay" && observation.observationId === "noise-b-2" &&
+          result.duplicateFrame !== true && seenIds.has(observation.observationId)) {
+        duplicateReplayProtected = false;
+      }
+      if (result.duplicateFrame !== true && scenario === "duplicate-noise-replay" &&
+          observation.observationId === "noise-b-2" && seenIds.has(observation.observationId)) {
+        duplicateReplayProtected = false;
+      }
+      if (observation.entities.length) {
+        const value = observation.entities[0].facts.state.value;
+        lastValue = value;
+        rawCounts.set(value, (rawCounts.get(value) ?? 0) + 1);
+        if (!seenIds.has(observation.observationId)) {
+          deduplicatedCounts.set(value, (deduplicatedCounts.get(value) ?? 0) + 1);
+        }
+      }
+      seenIds.add(observation.observationId);
+      lastTick = observation.tick;
+    }
+    replayProtectionPassed &&= duplicateReplayProtected;
+    const belief = memory.belief("tracked:opaque-sensor", "state", { episodeId, tick: lastTick });
+    const temporalValue = belief.state === "present" ? belief.hypotheses[0].value : null;
+    const rawMajority = majorityValue(rawCounts);
+    if (scenario === "duplicate-noise-replay" && rawMajority !== truth && temporalValue === null) {
+      replayAmplifiedRawMajorityErrors += 1;
+    }
+    records.push({
+      seed, scenario, truth,
+      temporal: temporalValue,
+      lastObservation: lastValue,
+      finalSingleFrame: lastValue,
+      frequencyMajorityRaw: rawMajority,
+      frequencyMajorityDeduplicated: majorityValue(deduplicatedCounts),
+      temporalState: belief.state,
+      duplicateReplayProtected
+    });
+  }
+
+  const metrics = {
+    temporalMemory: metricForAnswers(records, "temporal"),
+    lastObservation: metricForAnswers(records, "lastObservation"),
+    finalSingleFrame: metricForAnswers(records, "finalSingleFrame"),
+    frequencyMajorityRaw: metricForAnswers(records, "frequencyMajorityRaw"),
+    frequencyMajorityDeduplicated: metricForAnswers(records, "frequencyMajorityDeduplicated")
+  };
+  return {
+    seeds,
+    scenarios,
+    records,
+    metrics,
+    controls: {
+      duplicateReplayProtected: replayProtectionPassed,
+      rawMajorityErrorsCausedByDuplicateReplay: replayAmplifiedRawMajorityErrors,
+      temporalMemoryAbstainsOnReplayConflict: records
+        .filter(item => item.scenario === "duplicate-noise-replay")
+        .every(item => item.temporal === null && item.temporalState === "contested"),
+      temporalMemoryAbstainsOnStateDrift: records
+        .filter(item => item.scenario === "state-drift")
+        .every(item => item.temporal === null && item.temporalState === "contested")
+    },
+    limitations: [
+      "Controlled synthetic scalar observations; not a naturalistic sensor or causal-change benchmark.",
+      "Temporal memory conservatively abstains on any contradictory evidence; it does not yet infer concept drift or decide which hypothesis is current.",
+      "Deduplicated majority remains a strong baseline; the demonstrated temporal benefit is replay-safe abstention, not universal accuracy superiority."
+    ]
+  };
+}
+
 /** Runs separate adversarial cases; evaluator truth never enters learner APIs. */
 export function runAdversarialScenarios() {
   const world = {
@@ -449,8 +586,9 @@ export function runE79ToE712Benchmark() {
   };
   const exploration = compareActiveExploration();
   const adversarial = runAdversarialScenarios();
+  const temporalEvidence = runTemporalEvidenceBenchmark();
   return {
-    protocol: "E7.9-E7.12 benchmark v2",
+    protocol: "E7.9-E7.12 benchmark v3",
     benchmarkRedesign: {
       heldOutSeeds,
       entitiesPerSeed: 12,
@@ -462,6 +600,7 @@ export function runE79ToE712Benchmark() {
       unseenEntityTransfer: transferResults,
       unseenEntityTransferAccuracy: transferResults.filter(item => item.correct).length / transferResults.length
     },
+    temporalEvidence,
     adversarial,
     activeExploration: exploration,
     gates: {
@@ -476,7 +615,11 @@ export function runE79ToE712Benchmark() {
         adversarial.controls.shuffledEvidenceOrderInvariant &&
         adversarial.controls.explicitAbsenceDistinctFromUnknown,
       contradictionRemainsContested: adversarial.contradiction.state === "contested" &&
-        adversarial.contradiction.retainedHypotheses === 2
+        adversarial.contradiction.retainedHypotheses === 2,
+      replayNoiseAbstentionPass: temporalEvidence.controls.duplicateReplayProtected &&
+        temporalEvidence.controls.temporalMemoryAbstainsOnReplayConflict &&
+        temporalEvidence.controls.rawMajorityErrorsCausedByDuplicateReplay > 0,
+      driftIsDetectedAsContestedNotResolved: temporalEvidence.controls.temporalMemoryAbstainsOnStateDrift
     },
     limitations: [
       "Synthetic scalar attributes and opaque sensor track tokens; no visual or semantic identity inference.",
