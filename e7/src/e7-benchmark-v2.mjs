@@ -136,10 +136,10 @@ export function compareActiveExploration({ episodes = 64, budget = 2 } = {}) {
     throw new RangeError("episodes must be >= 8 and budget must be positive");
   }
   const tasks = [
+    candidate("x-no-value", 0.5, 1, false),
     candidate("z-low-value", 0.99, 1),
     candidate("y-medium-value", 0.8, 2),
-    candidate("a-high-value", 0.5, 1),
-    candidate("x-no-value", 0.5, 1, false)
+    candidate("a-high-value", 0.5, 1)
   ];
   const scorePolicy = ids => {
     let remaining = budget, gain = 0, selected = [];
