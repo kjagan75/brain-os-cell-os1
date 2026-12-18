@@ -61,14 +61,15 @@ export function evaluateHeldOut({ seed = 41, trainObservations = 4, heldOutObser
     learner.observe(world.snapshot);
   }
   let finalResult;
+  const assignments = {};
   for (let offset = 0; offset < heldOutObservations; offset += 1) {
     const world = generateWorld({ seed, observation: trainObservations + offset, entitiesPerFamily });
     heldSnapshots.push(world.snapshot);
     Object.assign(heldTruth.latentById, world.evaluatorTruth.latentById);
     heldTruth.relationKinds.push(...world.evaluatorTruth.relationKinds);
     finalResult = learner.observe(world.snapshot);
+    Object.assign(assignments, finalResult.assignments);
   }
-  const assignments = finalResult?.assignments ?? {};
   const learnerMetrics = pairCounts(assignments, heldTruth.latentById);
   const exactMetrics = pairCounts(exactSignatureAssignments(heldSnapshots), heldTruth.latentById);
   const identityMetrics = pairCounts(identityAssignments(heldSnapshots), heldTruth.latentById);
