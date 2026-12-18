@@ -67,7 +67,7 @@ test("E7.15 benchmark exposes gates and explicit limits", () => {
   assert.equal(result.gates.multiWorldSyntheticCasesEvaluated, true);
   assert.equal(result.baselineComparison.sameEvaluationEntities, true);
   assert.match(result.baselineComparison.note, /not a held-out train\/test comparison/);
-  assert.ok(result.limitations.some(item => item.includes("not disjoint train/validation/test partitions")));
+  assert.ok(result.limitations.some(item => item.includes("pooled eight-world comparison is not a train/test experiment")));
   assert.equal(result.heldOutWorldTransfer.trainingWorlds.length, 4);
   assert.equal(result.heldOutWorldTransfer.heldOutWorlds.length, 4);
   assert.equal(result.heldOutWorldTransfer.trainingEntityCount, 24);
