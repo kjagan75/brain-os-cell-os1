@@ -7,6 +7,9 @@ const CONCEPT_CODES = Object.freeze([
   ["square", "slide", "steady"]
 ]);
 const FEATURE_KEYS = Object.freeze(["geometry", "motion", "response"]);
+const TRAIN_SEEDS = Object.freeze([3109, 3203, 3301, 3407, 3413, 3511, 3613, 3709]);
+const VALIDATION_SEEDS = Object.freeze([3803, 3907, 4001, 4103, 4201, 4211, 4217, 4303]);
+const TEST_SEEDS = Object.freeze([4409, 4507, 4603, 4703, 4801, 4903, 5003, 5107]);
 
 function opaque(value) {
   let hash = 2166136261;
@@ -152,9 +155,9 @@ function exactSignatureBaseline(frames) {
  * the nearest known class.
  */
 export function runE719Benchmark({ reverseFrames = false } = {}) {
-  const training = makePartition([3109, 3203, 3301, 3407], "train");
-  const validation = makePartition([3509, 3607, 3701, 3803], "validation", { includeNovelComposition: true });
-  const testing = makePartition([3907, 4001, 4103, 4201], "test", {
+  const training = makePartition(TRAIN_SEEDS, "train");
+  const validation = makePartition(VALIDATION_SEEDS, "validation", { includeNovelComposition: true });
+  const testing = makePartition(TEST_SEEDS, "test", {
     includeNovelComposition: true, includeUninformative: true
   });
   const ordered = frames => reverseFrames ? [...frames].reverse() : frames;
@@ -194,7 +197,9 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
   }));
   const framesText = JSON.stringify([...trainFrames, ...validationFrames, ...testFrames]);
   const noLabelLeakage = !/concept-[0-3]|family-[0-3]|marker-[0-9]/.test(framesText);
-  const noSeedOrSplitLeakage = !/3109|3203|3301|3407|3509|3607|3701|3803|3907|4001|4103|4201|train|validation|test/.test(framesText);
+  const allSeeds = [...TRAIN_SEEDS, ...VALIDATION_SEEDS, ...TEST_SEEDS];
+  const noSeedOrSplitLeakage = !allSeeds.some(seed => framesText.includes(String(seed))) &&
+    !/train|validation|test/.test(framesText);
   const prototypeCount = discoverAttributePrototypes(trainFrames).length;
   const singleCue = Object.fromEntries(FEATURE_KEYS.map(key => [
     key, pairwiseMetrics(singleFeatureBaseline(testFrames, key), testing.labels)
@@ -245,7 +250,7 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
     baselines: { singleCue, exactSignature: exact, allAbstain },
     perWorld,
     gates: {
-      splitDisjointness: new Set([...training.worldIds, ...validation.worldIds, ...testing.worldIds]).size === 12 &&
+      splitDisjointness: new Set([...training.worldIds, ...validation.worldIds, ...testing.worldIds]).size === 24 &&
         disjointEntities,
       noEvaluatorLabelLeakage: noLabelLeakage,
       familySpecificMarkersRemoved: !/marker-[0-9]|family-[0-3]/.test(framesText),
