@@ -50,7 +50,7 @@ class AIKnowledgeEnvironment:
                 ", support research, and automate repetitive work.",
             ),
             "known_limitations": Proposition(
-                "AI systems", "can also make", "mistakes",
+                "Yet AI systems", "can also make", "mistakes",
                 " when information is incomplete, outdated, or biased.",
             ),
             "human_checking": Proposition(
