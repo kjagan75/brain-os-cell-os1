@@ -1,5 +1,6 @@
 import { observeWorld } from "./observation-generator.mjs";
 import { TemporalBeliefMemory } from "./temporal-belief-memory.mjs";
+import { runE79ToE712Benchmark } from "./e7-benchmark-v2.mjs";
 
 const SEEDS = Object.freeze([101, 211, 307, 401, 503, 601, 701, 809]);
 const TICKS = 12;
@@ -161,4 +162,5 @@ const report = {
   ]
 };
 
+report.e7_9_to_e7_12 = runE79ToE712Benchmark();
 process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);

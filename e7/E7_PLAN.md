@@ -80,3 +80,12 @@ This is a bounded synthetic research milestone, not an AGI claim.
 ## Explicit non-claims
 
 Synthetic partial-observation success does not establish real-world perception, semantic grounding, causal understanding, arbitrary open-world generalisation, autonomous agency, consciousness or AGI. MNAR cases may be fundamentally unidentifiable without additional assumptions or interventions.
+
+
+## E7.9-E7.12 benchmark v2 extension (implementation candidate)
+
+- Adds conservative complete-link abstraction induction from partial observed attributes; family labels are evaluator-only and never accepted by the learner API.
+- Adds pairwise family precision/recall, false-merge and false-split counts.
+- Adds an active information-gain versus random and fixed-order policy comparison under an identical observation budget.
+- Adds explicit MCAR, MAR, MNAR, delayed and contradictory observation cases plus duplicate, altered-replay and temporal-order controls.
+- The extension report is emitted alongside the original E7.6 report. Its results are synthetic and bounded; independent review and exact-head CI/Release Validation remain mandatory.

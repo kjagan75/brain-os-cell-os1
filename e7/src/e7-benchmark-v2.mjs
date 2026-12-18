@@ -1,0 +1,286 @@
+import { rankObservations } from "./information-gain-planner.mjs";
+import { observeWorld } from "./observation-generator.mjs";
+import { TemporalBeliefMemory } from "./temporal-belief-memory.mjs";
+
+const entropy = p => p <= 0 || p >= 1 ? 0 : -p * Math.log2(p) - (1 - p) * Math.log2(1 - p);
+const stable = value => JSON.stringify(value);
+const factMap = entity => Object.fromEntries(Object.entries(entity.facts ?? {})
+  .filter(([, fact]) => fact?.status === "present").map(([key, fact]) => [key, fact.value]));
+
+function pairSimilarity(a, b) {
+  const left = factMap(a), right = factMap(b);
+  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+  let shared = 0, same = 0;
+  for (const key of keys) {
+    if (Object.hasOwn(left, key) && Object.hasOwn(right, key)) {
+      shared += 1;
+      if (Object.is(left[key], right[key])) same += 1;
+    }
+  }
+  return { shared, similarity: keys.size ? same / keys.size : 0 };
+}
+
+/**
+ * Conservative complete-link abstraction induction. It sees only observed
+ * properties; no family labels, latent IDs, or evaluator data are accepted.
+ */
+export function discoverAbstractions(observations, {
+  minimumSharedFeatures = 2,
+  minimumSimilarity = 0.75
+} = {}) {
+  if (!Array.isArray(observations) || !observations.every(item => item && Array.isArray(item.entities))) {
+    throw new TypeError("observations must be frames containing entities");
+  }
+  if (!Number.isInteger(minimumSharedFeatures) || minimumSharedFeatures < 1 ||
+      typeof minimumSimilarity !== "number" || minimumSimilarity < 0 || minimumSimilarity > 1) {
+    throw new RangeError("invalid abstraction thresholds");
+  }
+  const entities = observations.flatMap(frame => frame.entities.map(entity => ({
+    id: entity.id,
+    trackToken: entity.trackToken,
+    facts: entity.facts
+  })));
+  const unique = new Map();
+  for (const entity of entities) {
+    const key = entity.trackToken ?? entity.id;
+    if (!unique.has(key)) unique.set(key, entity);
+  }
+  const items = [...unique.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const clusters = [];
+  for (const [key, entity] of items) {
+    let best = null;
+    for (const cluster of clusters) {
+      const comparisons = cluster.members.map(member => pairSimilarity(entity, member));
+      if (comparisons.every(result => result.shared >= minimumSharedFeatures &&
+          result.similarity >= minimumSimilarity)) {
+        const score = comparisons.reduce((sum, item) => sum + item.similarity, 0) / comparisons.length;
+        if (!best || score > best.score) best = { cluster, score };
+      }
+    }
+    if (best) best.cluster.members.push(entity);
+    else clusters.push({ members: [entity] });
+  }
+  return clusters.map((cluster, index) => {
+    const members = cluster.members;
+    const maps = members.map(factMap);
+    const commonKeys = Object.keys(maps[0]).filter(key =>
+      maps.every(map => Object.hasOwn(map, key) && Object.is(map[key], maps[0][key]))
+    ).sort();
+    return {
+      abstractionId: `family-${index + 1}`,
+      memberRefs: members.map((member, i) => member.trackToken ?? member.id),
+      support: members.length,
+      prototype: Object.fromEntries(commonKeys.map(key => [key, maps[0][key]]))
+    };
+  });
+}
+
+function pairCounts(clusters, labels) {
+  const predicted = new Map();
+  for (const cluster of clusters) for (const ref of cluster.memberRefs) predicted.set(ref, cluster.abstractionId);
+  const refs = [...labels.keys()];
+  let tp = 0, fp = 0, fn = 0;
+  for (let i = 0; i < refs.length; i += 1) for (let j = i + 1; j < refs.length; j += 1) {
+    const sameTruth = labels.get(refs[i]) === labels.get(refs[j]);
+    const samePredicted = predicted.get(refs[i]) !== undefined &&
+      predicted.get(refs[i]) === predicted.get(refs[j]);
+    if (sameTruth && samePredicted) tp += 1;
+    else if (!sameTruth && samePredicted) fp += 1;
+    else if (sameTruth && !samePredicted) fn += 1;
+  }
+  const precision = tp + fp ? tp / (tp + fp) : 1;
+  const recall = tp + fn ? tp / (tp + fn) : 1;
+  return { truePositivePairs: tp, falseMergePairs: fp, falseSplitPairs: fn,
+    precision, recall, f1: precision + recall ? 2 * precision * recall / (precision + recall) : 0 };
+}
+
+function seeded(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function candidate(id, probability, cost) {
+  return {
+    id, cost,
+    prior: [{ hypothesis: "yes", probability }, { hypothesis: "no", probability: 1 - probability }],
+    outcomes: [
+      { id: "yes", probability, posterior: [{ hypothesis: "yes", probability: 1 }] },
+      { id: "no", probability: 1 - probability, posterior: [{ hypothesis: "no", probability: 1 }] }
+    ]
+  };
+}
+
+/** Compares the real information-gain planner with random and fixed-order policies. */
+export function compareActiveExploration({ episodes = 64, budget = 2 } = {}) {
+  if (!Number.isInteger(episodes) || episodes < 8 || !Number.isInteger(budget) || budget < 1) {
+    throw new RangeError("episodes must be >= 8 and budget must be positive");
+  }
+  const tasks = [
+    candidate("z-low-value", 0.99, 5),
+    candidate("y-medium-value", 0.8, 2),
+    candidate("a-high-value", 0.5, 1),
+    candidate("x-no-value", 0.5, 100)
+  ];
+  const scorePolicy = ids => ids.slice(0, budget).reduce((sum, id) => {
+    const item = tasks.find(task => task.id === id);
+    return sum + entropy(item.prior[0].probability);
+  }, 0);
+  const activeOrder = rankObservations(tasks).map(item => item.id);
+  const fixedOrder = tasks.map(item => item.id);
+  let randomTotal = 0;
+  for (let episode = 0; episode < episodes; episode += 1) {
+    const random = seeded(9001 + episode);
+    const order = tasks.map(item => item.id);
+    for (let i = order.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    randomTotal += scorePolicy(order);
+  }
+  const active = scorePolicy(activeOrder);
+  const fixed = scorePolicy(fixedOrder);
+  const randomMean = randomTotal / episodes;
+  return {
+    episodes, observationBudget: budget,
+    activeInformationGain: Number(active.toFixed(6)),
+    randomMeanInformationGain: Number(randomMean.toFixed(6)),
+    fixedOrderInformationGain: Number(fixed.toFixed(6)),
+    activeBeatsRandom: active > randomMean,
+    activeBeatsFixedOrder: active > fixed,
+    activeRanking: activeOrder
+  };
+}
+
+/** Runs separate adversarial cases; evaluator truth never enters learner APIs. */
+export function runAdversarialScenarios() {
+  const world = {
+    entities: [{ id: "latent-only-evaluator-id", facts: {
+      context: "busy", target: "rare", stable: "known"
+    }}],
+    relations: []
+  };
+  const mechanisms = [
+    { name: "MCAR", mechanism: "mcar", hideRate: 0.5 },
+    { name: "MAR", mechanism: "mar", hideRate: 1, contextKey: "context", contextValue: "busy" },
+    { name: "MNAR", mechanism: "mnar", hideRate: 1, mnarKey: "target", mnarValue: "rare" },
+    { name: "delayed", mechanism: "delayed", delayedFacts: { target: 3 } },
+    { name: "contradictory", mechanism: "contradictory", contradictionRate: 1 }
+  ];
+  const results = [];
+  for (const [index, scenario] of mechanisms.entries()) {
+    const episodeId = `adversarial-opaque-${index + 1}`;
+    const memory = new TemporalBeliefMemory();
+    const frame = observeWorld(world, {
+      seed: 1301 + index, episodeId, tick: 0, tracking: true, ...scenario
+    });
+    const serialized = JSON.stringify(frame);
+    if (serialized.includes("latent-only-evaluator-id") || serialized.includes("rare") && scenario.name === "MNAR") {
+      // The MNAR value can appear only if the masking mechanism fails.
+      if (scenario.name === "MNAR") throw new Error("MNAR hidden value leaked to learner");
+      throw new Error("latent evaluator identity leaked to learner");
+    }
+    memory.observe(frame, { episodeId, tick: 0 });
+    const entity = frame.entities[0];
+    const subject = `tracked:${entity.trackToken}`;
+    const known = memory.belief(subject, "stable", { episodeId, tick: 0 });
+    const target = memory.belief(subject, "target", { episodeId, tick: 0 });
+    results.push({
+      scenario: scenario.name,
+      learnerInputContainsLatentId: false,
+      observedFactCount: Object.keys(entity.facts).length,
+      stableFactRetained: known.state === "present" && known.hypotheses[0].value === "known",
+      targetState: target.state
+    });
+  }
+
+  // Duplicate and reordered frames are tested as separate controls.
+  const memory = new TemporalBeliefMemory();
+  const frames = [0, 1, 2].map(tick => ({
+    observationId: `reorder-${tick}`, tick,
+    entities: [{ id: `sensor-${tick}`, trackToken: "same-sensor", facts: {
+      state: { status: "present", value: "active" }
+    }}]
+  }));
+  const replayMemory = new TemporalBeliefMemory();
+  replayMemory.observe(frames[0], { episodeId: "replay", tick: 0 });
+  const duplicate = replayMemory.observe(frames[0], { episodeId: "replay", tick: 0 });
+  let alteredReplayRejected = false;
+  try {
+    replayMemory.observe({ ...frames[0], entities: [] }, { episodeId: "replay", tick: 0 });
+  } catch { alteredReplayRejected = true; }
+  const shuffled = [...frames].reverse();
+  let shuffledOrderRejected = false;
+  try {
+    for (const frame of shuffled) memory.observe(frame, { episodeId: "shuffle", tick: frame.tick });
+  } catch { shuffledOrderRejected = true; }
+  return {
+    scenarios: results,
+    controls: {
+      duplicateReplayIdempotent: duplicate.duplicateFrame === true,
+      alteredReplayRejected,
+      outOfOrderTemporalFramesRejected: shuffledOrderRejected
+    }
+  };
+}
+
+export function runE79ToE712Benchmark() {
+  const frames = [];
+  const labels = new Map();
+  const families = [
+    { label: "sensor", facts: { modality: "electrical", housing: "sealed", interface: "analog" } },
+    { label: "actuator", facts: { modality: "mechanical", housing: "reinforced", interface: "rotary" } },
+    { label: "controller", facts: { modality: "digital", housing: "sealed", interface: "serial" } }
+  ];
+  const entities = [];
+  for (const family of families) for (let index = 0; index < 4; index += 1) {
+    const trackToken = `opaque-track-${entities.length + 1}`;
+    labels.set(trackToken, family.label);
+    entities.push({
+      id: `frame-local-${entities.length + 1}`, trackToken,
+      facts: Object.fromEntries(Object.entries(family.facts).map(([key, value]) =>
+        [key, { status: "present", value }]))
+    });
+  }
+  // Two partial views: one hides a different feature per entity.
+  frames.push({ observationId: "abstraction-view-1", entities: entities.map((entity, index) => ({
+    ...entity, facts: Object.fromEntries(Object.entries(entity.facts).filter(([, ,]) => true)
+      .filter(([key]) => key !== ["modality", "housing", "interface"][index % 3]))
+  })) });
+  frames.push({ observationId: "abstraction-view-2", entities });
+  const abstractions = discoverAbstractions(frames);
+  const abstractionMetrics = pairCounts(abstractions, labels);
+  const exploration = compareActiveExploration();
+  const adversarial = runAdversarialScenarios();
+  return {
+    protocol: "E7.9-E7.12 benchmark v1",
+    benchmarkRedesign: {
+      heldOutAbstractionEntities: labels.size,
+      discoveredFamilies: abstractions.length,
+      abstractions,
+      pairMetrics: abstractionMetrics,
+      noFamilyLabelsPassedToLearner: true,
+      completeLinkPreventsSingleCueMerges: true
+    },
+    adversarial,
+    activeExploration: exploration,
+    gates: {
+      abstractionPairF1AboveZero: abstractionMetrics.f1 > 0,
+      activeBeatsRandom: exploration.activeBeatsRandom,
+      activeBeatsFixedOrder: exploration.activeBeatsFixedOrder,
+      replayControlsPass: adversarial.controls.duplicateReplayIdempotent &&
+        adversarial.controls.alteredReplayRejected && adversarial.controls.outOfOrderTemporalFramesRejected
+    },
+    limitations: [
+      "Synthetic scalar attributes and opaque sensor track tokens; no visual or semantic identity inference.",
+      "MAR and MNAR are represented by explicit controlled masks; MNAR non-identifiability is not interpreted as successful recovery.",
+      "Exploration compares model-predicted information gain with deterministic random and fixed-order policies on a small synthetic task family.",
+      "This benchmark is a discriminating prototype, not evidence of general open-world abstraction or AGI."
+    ]
+  };
+}

@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  discoverAbstractions, compareActiveExploration, runAdversarialScenarios,
+  runE79ToE712Benchmark
+} from "../src/e7-benchmark-v2.mjs";
+
+test("abstraction discovery uses only observed properties and keeps distinct families apart", () => {
+  const frame = { observationId: "heldout", entities: [
+    { id: "a1", trackToken: "a1", familyLabel: "DO-NOT-USE", facts: {
+      modality: { status: "present", value: "electrical" },
+      interface: { status: "present", value: "analog" }
+    }},
+    { id: "a2", trackToken: "a2", familyLabel: "DO-NOT-USE", facts: {
+      modality: { status: "present", value: "electrical" },
+      interface: { status: "present", value: "analog" }
+    }},
+    { id: "b1", trackToken: "b1", familyLabel: "DO-NOT-USE", facts: {
+      modality: { status: "present", value: "mechanical" },
+      interface: { status: "present", value: "rotary" }
+    }}
+  ]};
+  const result = discoverAbstractions([frame]);
+  assert.equal(result.length, 2);
+  assert.equal(result.reduce((sum, item) => sum + item.support, 0), 3);
+  assert.ok(result.every(item => !Object.hasOwn(item, "familyLabel")));
+});
+
+test("abstraction discovery rejects underspecified one-cue merges", () => {
+  const frame = { entities: [
+    { id: "a", facts: { shared: { status: "present", value: 1 }, x: { status: "present", value: 2 } } },
+    { id: "b", facts: { shared: { status: "present", value: 1 }, y: { status: "present", value: 3 } } }
+  ]};
+  assert.equal(discoverAbstractions([frame]).length, 2);
+});
+
+test("active information gain beats random and fixed order on the frozen benchmark", () => {
+  const result = compareActiveExploration({ episodes: 64, budget: 2 });
+  assert.equal(result.activeBeatsRandom, true);
+  assert.equal(result.activeBeatsFixedOrder, true);
+});
+
+test("adversarial suite protects replay, ordering and learner/evaluator boundary", () => {
+  const result = runAdversarialScenarios();
+  assert.equal(result.controls.duplicateReplayIdempotent, true);
+  assert.equal(result.controls.alteredReplayRejected, true);
+  assert.equal(result.controls.outOfOrderTemporalFramesRejected, true);
+  assert.ok(result.scenarios.every(item => item.learnerInputContainsLatentId === false));
+});
+
+test("combined E7.9-E7.12 benchmark reports explicit acceptance gates", () => {
+  const result = runE79ToE712Benchmark();
+  assert.equal(result.gates.activeBeatsRandom, true);
+  assert.equal(result.gates.replayControlsPass, true);
+  assert.ok(result.benchmarkRedesign.pairMetrics.truePositivePairs > 0);
+});
