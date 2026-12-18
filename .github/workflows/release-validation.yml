@@ -26,6 +26,8 @@ jobs:
           node-version: 20
       - name: Run active shared-core regression suite
         run: npm run test:core
+      - name: Install existing shared SQLite dependency for E5 integration tests
+        run: npm install --prefix e0041p --no-audit --no-fund
       - name: Run E5 autonomous open-world discovery prototype tests
         run: npm --prefix e5 test
       - name: Generate independent E5 evaluation report
