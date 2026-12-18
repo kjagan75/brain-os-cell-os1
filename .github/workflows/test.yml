@@ -261,7 +261,7 @@ jobs:
       - name: Run E6 invariance, distribution-shift and sequential tests
         run: npm --prefix e6 test
       - name: Generate deterministic multi-seed E6 evaluation report
-        run: npm --prefix e6 run evaluate > e6-evaluation-report.json
+        run: node e6/src/run-evaluation.mjs > e6-evaluation-report.json
       - name: Retain E6 independent evaluation evidence
         uses: actions/upload-artifact@v4
         with:
