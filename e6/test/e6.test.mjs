@@ -63,6 +63,18 @@ test("shift evaluation publishes denominators, coverage and evidence trace", () 
   }
 });
 
+
+test("learner retains multiple observed structural exemplars for partial and role-shift matching", async () => {
+  const { OpenWorldLearner } = await import("../../e5/src/open-world-learner.mjs");
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  for (let observation = 0; observation < 3; observation += 1) {
+    learner.observe(generateE6World({ seed: 911, observation, entitiesPerFamily: 3 }).snapshot);
+  }
+  const families = learner.summary().families;
+  assert.equal(families.length, 3);
+  assert.ok(families.every(family => family.prototypeVariantCount >= 2));
+});
+
 test("sequential evaluation records adaptation and retention without losing evidence provenance", () => {
   const result = evaluateSequential({ seed: 801 });
   assert.deepEqual(result.protocol.phases, ["train", "baseline-test", "topology-shift", "return-to-baseline"]);
