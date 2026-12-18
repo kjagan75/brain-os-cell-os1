@@ -78,13 +78,13 @@ export function classifyWord(input, model) {
     ["verb-third-person", model.inflections.thirdPerson, model.learnedPatterns.thirdPersonSuffix]
   ]) {
     const pair = pairs.find(([,form]) => form === word);
-    if (pair) return { word, lemma: pair[0], category, confidence: 0.95, source: "learned-inflection" };
+    if (pair) return { word, lemma: pair[0], category: category === "noun" ? "noun-plural" : category, confidence: 0.95, source: "learned-inflection" };
     if (suffix && word.endsWith(suffix)) {
       const lemma = word.slice(0, -suffix.length);
       if (model.lexicon[lemma]) {
         const expectedCategory = category === "noun" ? "noun" : "verb";
         if (model.lexicon[lemma].category === expectedCategory) {
-          return { word, lemma, category, confidence: 0.7, source: "generalised-suffix" };
+          return { word, lemma, category: category === "noun" ? "noun-plural" : category, confidence: 0.7, source: "generalised-suffix" };
         }
       }
     }
@@ -95,10 +95,10 @@ export function classifyWord(input, model) {
 export function analyseSentence(sentence, model) {
   const tokens = words(sentence).map((surface, index) => ({ surface, index, ...classifyWord(surface, model) }));
   const content = tokens.filter(token => !["article","determiner","preposition","conjunction","adverb","auxiliary"].includes(token.category));
-  const subject = content.find(token => token.category === "pronoun" || token.category === "noun");
+  const subject = content.find(token => token.category === "pronoun" || token.category === "noun" || token.category === "noun-plural");
   const verb = content.find(token => token.category === "verb" || token.category.startsWith("verb-"));
   const object = content.find(token => token.index > (verb?.index ?? -1) && token !== subject &&
-    (token.category === "noun" || token.category === "verb-third-person" || token.category === "verb-past"));
+    (token.category === "noun" || token.category === "noun-plural" || token.category === "verb-third-person" || token.category === "verb-past"));
   return {
     text: sentence,
     tokens,
@@ -116,7 +116,7 @@ export function inflectVerb(lemma, tense, model, subject = "I") {
   const base = clean(lemma);
   if (tense === "past") return model.inflections.past.find(([from]) => from === base)?.[1] ??
     (model.learnedPatterns.pastSuffix ? base + model.learnedPatterns.pastSuffix : base);
-  if (tense === "present" && !["i","you","we","they"].includes(clean(subject))) {
+  const subjectWords = words(subject);\n  const finalSubjectWord = subjectWords.at(-1) ?? "";\n  const pluralSubject = classifyWord(finalSubjectWord, model).category === "noun-plural";\n  if (tense === "present" && !["i","you","we","they"].includes(clean(subject)) && !pluralSubject) {
     return model.inflections.thirdPerson.find(([from]) => from === base)?.[1] ??
       (model.learnedPatterns.thirdPersonSuffix ? base + model.learnedPatterns.thirdPersonSuffix : base);
   }
