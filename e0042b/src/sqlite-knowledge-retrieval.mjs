@@ -49,9 +49,11 @@ export class SqliteKnowledgeRetrieval {
         return [normalizeKnowledgeRecord({ id: stored.id, content: stored.content, ...metadata })];
       });
       const ids = new Set(records.map(record => record.id));
-      const relations = this.#store.listRelations().flatMap(stored => {
-        if (!ids.has(stored.from) || !ids.has(stored.to)) return [];
-        return [normalizeKnowledgeRelation(stored)];
+      const relations = this.#store.listRelations().map(stored => {
+        if (!ids.has(stored.from) || !ids.has(stored.to)) {
+          throw new Error("stored semantic relation references an unclassified knowledge record: " + stored.id);
+        }
+        return normalizeKnowledgeRelation(stored);
       });
       const after = this.#store.revision;
       if (before !== after) continue;
