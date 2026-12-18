@@ -18,12 +18,20 @@ test("held-out evaluation uses disjoint identities and reports baselines with de
   assert.equal(result.protocol.disjointWorldSeeds, true);
   assert.notEqual(result.protocol.seed, result.protocol.heldOutSeed);
   assert.equal(result.heldOutEntityCount, 12);
-  for (const metric of Object.values(result.metrics)) {
+  for (const key of ["learner", "exactSignatureBaseline", "identityMemorisationBaseline"]) {
+    const metric = result.metrics[key];
     assert.ok(metric.precision >= 0 && metric.precision <= 1);
     assert.ok(metric.recall >= 0 && metric.recall <= 1);
     assert.ok(metric.f1 >= 0 && metric.f1 <= 1);
     assert.ok(Number.isInteger(metric.actualPositivePairs));
+    assert.ok(Number.isInteger(metric.predictedPositivePairs));
   }
+  const relation = result.metrics.learnerRelationPatterns;
+  assert.ok(relation.precision >= 0 && relation.precision <= 1);
+  assert.ok(relation.recall >= 0 && relation.recall <= 1);
+  assert.ok(relation.f1 >= 0 && relation.f1 <= 1);
+  assert.ok(Number.isInteger(relation.expectedPatterns));
+  assert.ok(Number.isInteger(relation.predictedPatterns));
   assert.ok(result.metrics.learner.recall > 0);
   assert.ok(result.metrics.learnerRelationPatterns.recall > 0);
   assert.equal(result.metrics.learnerRelationPatterns.expectedPatterns, 2);
