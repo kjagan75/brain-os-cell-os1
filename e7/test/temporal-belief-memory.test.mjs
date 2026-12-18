@@ -34,7 +34,7 @@ test("reappearing tracked entity refreshes freshness without erasing old provena
   const returned = memory.belief("tracked:track-a", "colour", { episodeId: "ep", tick: 4 });
   assert.equal(returned.freshness, "fresh");
   assert.equal(returned.evidenceCount, 2);
-  assert.deepEqual(returned.observationRefs, ["return-4", "seen-0"]);
+  assert.deepEqual(returned.observationRefs, ["ep::return-4", "ep::seen-0"]);
 });
 
 test("delayed facts stay unknown until observed and receive their own freshness clock", () => {
@@ -83,4 +83,16 @@ test("frame replay is idempotent and altered temporal replay is rejected", () =>
   assert.equal(memory.observe(f, { episodeId: "ep", tick: 0 }).duplicateFrame, true);
   assert.throws(() => memory.observe(f, { episodeId: "ep", tick: 1 }), /different temporal frame/);
   assert.equal(memory.summary().observationCount, 1);
+});
+
+test("reused upstream tracking tokens cannot leak evidence across episodes", () => {
+  const memory = new TemporalBeliefMemory();
+  memory.observe(frame("same-observation", [{ id: "a", trackToken: "reused", facts: {
+    state: { status: "present", value: "A" }
+  }}]), { episodeId: "episode-a", tick: 0 });
+  memory.observe(frame("same-observation", [{ id: "b", trackToken: "reused", facts: {
+    state: { status: "present", value: "B" }
+  }}]), { episodeId: "episode-b", tick: 0 });
+  assert.equal(memory.belief("tracked:reused", "state", { episodeId: "episode-a", tick: 0 }).hypotheses[0].value, "A");
+  assert.equal(memory.belief("tracked:reused", "state", { episodeId: "episode-b", tick: 0 }).hypotheses[0].value, "B");
 });
