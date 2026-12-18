@@ -76,6 +76,12 @@ test("adversarial suite protects replay, ordering and learner/evaluator boundary
 test("combined E7.9-E7.12 benchmark reports explicit acceptance gates", () => {
   const result = runE79ToE712Benchmark();
   assert.equal(result.gates.activeBeatsRandom, true);
+  assert.equal(result.gates.activeBeatsFixedOrder, true);
   assert.equal(result.gates.replayControlsPass, true);
+  assert.equal(result.gates.allHeldOutSeedsDiscoveredThreeFamilies, true);
+  assert.equal(result.gates.noFalseMergeOrSplitPairs, true);
+  assert.equal(result.gates.unseenEntityTransferPass, true);
+  assert.equal(result.benchmarkRedesign.heldOutSeeds.length, 8);
+  assert.equal(result.benchmarkRedesign.unseenEntityTransferAccuracy, 1);
   assert.ok(result.benchmarkRedesign.pairMetrics.truePositivePairs > 0);
 });
