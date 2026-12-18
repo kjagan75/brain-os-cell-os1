@@ -13,7 +13,7 @@
 | E7-RV-02 | High | Relation evidence treated every status other than `absent` as `present`, silently converting malformed or unknown statuses into positive evidence. | Fixed: only `present` or `absent` are accepted when status is supplied; malformed statuses and non-array relation collections fail closed. Added regression tests. |
 | E7-RV-03 | Medium | Attribute induction silently ignored malformed fact objects/statuses and invalid present values, which could conceal corrupt evidence. | Fixed: fact states must be `unknown`, `present` or `absent`; present values must be scalar; absent facts cannot carry values. Added regression tests. |
 | E7-RV-04 | Medium | The active exploration comparison used one fixed hand-authored candidate permutation as its "random" baseline. | Replaced with 128 seeded independent candidate draws per branch. The first seed-stride choice accidentally repeated the same candidate per branch; CI exposed it, and the stride was corrected so trial indices vary. The rerun must confirm the corrected distribution. This remains a narrow synthetic task. |
-| E7-RV-05 | Medium | E7.15 relation patterns group nodes by outgoing relation-type multisets; they do not establish semantic relation understanding or rich graph-isomorphism discovery. | Not a defect in the bounded implementation; explicitly retained as a limitation. Broader graph-structure evaluation remains open. |
+| E7-RV-05 | Medium | E7.15 relation patterns group nodes by outgoing relation-type multisets; they do not establish semantic relation understanding or rich graph-isomorphism discovery. | Limitation retained. A code-path defect was also found: relations addressed by frame-local entity IDs were dropped whenever the entity had a tracking token. Fixed by resolving both local IDs and opaque tokens; regression test added. Broader graph-structure evaluation remains open. |
 | E7-RV-06 | High | The attribute inducer ties an exact key-value signature baseline (F1 1.0); no evidence shows it outperforms this simpler method. | No superiority claim is made. A harder benchmark with partial/noisy evidence and held-out novel combinations remains required before claiming useful abstraction advantage. |
 | E7-RV-07 | High | Temporal memory's conservative abstention has low coverage in the earlier drift/replay benchmark, while deduplicated majority performs strongly. | Existing results and caveat retained. Coverage/risk trade-off needs broader calibration and baselines before closure. |
 
@@ -24,6 +24,7 @@
 - `ce80dca` — repeated seeded random exploration baseline.
 - `9f96db2` — assertions for the new exploration baseline and corrected benchmark contract.
 - `7ee6f61` — corrected a seed-stride defect exposed by CI; the prior stride was a multiple of eight and therefore did not vary the sampled candidate across trials.
+- `d3c5a07` / `f4b0156` — fixed and tested relation lookup by frame-local entity ID when opaque tracking tokens are also present.
 
 ## Remaining acceptance blockers
 
