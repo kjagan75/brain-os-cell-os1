@@ -12,9 +12,9 @@ const featureSimilarity = (left, right) => {
   let intersection = 0;
   for (const item of a) if (b.has(item)) intersection += 1;
   if (!a.size || !b.size) return 0;
-  // With at least two observed features, treat missing query features as unknown
-  // rather than negative evidence. Single-feature matches remain conservative.
-  if (a.size !== b.size && Math.min(a.size, b.size) >= 2) return intersection / Math.min(a.size, b.size);
+  // Only a smaller query is allowed to treat absent prototype features as unknown.
+  // Extra query features are positive evidence and therefore retain Jaccard penalties.
+  if (a.size < b.size && a.size >= 2) return intersection / a.size;
   return intersection / (a.size + b.size - intersection);
 };
 const similarity = (a, b) => {
