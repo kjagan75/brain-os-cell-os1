@@ -114,12 +114,10 @@ export class OpenWorldLearner {
 
       const priorBestScore = best ? Math.max(0, bestScore) : 0;
       const similarityMargin = best ? bestScore - secondBestScore : null;
-      const singleFeatureToken = signature.length === 1 ? `feature:${signature[0]}` : null;
-      const singleTokenFamilyCount = singleFeatureToken ? [...this.#families.values()].filter(family =>
-        family.prototypeVariants.some(variant => variant.includes(singleFeatureToken))
-      ).length : 0;
-      const singleTokenAmbiguous = Boolean(singleFeatureToken) && singleTokenFamilyCount > 1;
-      const matchedExisting = Boolean(best) && !singleTokenAmbiguous && bestScore >= this.#similarityThreshold &&
+      // One opaque feature token cannot identify a family: the same token may
+      // legitimately occur in several latent families, even before that overlap is observed.
+      const insufficientFeatureEvidence = signature.length < 2;
+      const matchedExisting = Boolean(best) && !insufficientFeatureEvidence && bestScore >= this.#similarityThreshold &&
         similarityMargin >= this.#minimumSimilarityMargin;
       if (!best || bestScore < this.#similarityThreshold) {
         const id = `family-${String(this.#families.size + 1).padStart(4, "0")}`;
@@ -155,7 +153,7 @@ export class OpenWorldLearner {
         abstainedFromExistingFamilies: !matchedExisting,
         similarityConfidence: priorBestScore,
         similarityMargin,
-        abstentionReason: matchedExisting ? null : singleTokenAmbiguous ? "single-feature-token-shared-across-families" :
+        abstentionReason: matchedExisting ? null : insufficientFeatureEvidence ? "insufficient-distinctive-feature-evidence" :
           best && bestScore >= this.#similarityThreshold && similarityMargin < this.#minimumSimilarityMargin ? "ambiguous-family-similarity" :
           "insufficient-similarity-evidence"
       };
