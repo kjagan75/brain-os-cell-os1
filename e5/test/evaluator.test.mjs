@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateHeldOut } from "../src/evaluator.mjs";
+import { evaluateHeldOut, evaluateSeedSuite } from "../src/evaluator.mjs";
 import { generateWorld } from "../src/world-generator.mjs";
 
 test("world generator keeps latent truth outside the learner snapshot", () => {
@@ -31,4 +31,20 @@ test("same seed and protocol produce reproducible evaluation metrics", () => {
   const a = evaluateHeldOut({ seed: 23 });
   const b = evaluateHeldOut({ seed: 23 });
   assert.deepEqual(a.metrics, b.metrics);
+});
+
+test("multi-seed held-out suite reports separate learner and baseline aggregates", () => {
+  const suite = evaluateSeedSuite({ seeds: [3, 5, 7] });
+  assert.equal(suite.runCount, 3);
+  assert.equal(suite.aggregate.learnerFamilyF1, 1);
+  assert.equal(suite.aggregate.learnerRelationF1, 1);
+  assert.equal(suite.aggregate.identityBaselineF1, 0);
+});
+
+test("complete feature-token replacement causes conservative new-family discovery, not false transfer", () => {
+  const result = evaluateHeldOut({ seed: 31, trainObservations: 3, heldOutObservations: 2, entitiesPerFamily: 2, heldOutVocabularyEpoch: 1 });
+  assert.equal(result.familyCountAfterTraining, 3);
+  assert.equal(result.newFamiliesDuringHeldOut, 3);
+  assert.equal(result.metrics.learner.f1, 1);
+  assert.equal(result.protocol.learnerReceivedLatentTruth, false);
 });
