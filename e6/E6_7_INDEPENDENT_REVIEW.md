@@ -2,7 +2,7 @@
 
 ## Review scope
 
-Reviewed the E6 environment transformations, evaluator, test suite, E5 learner changes introduced on the E6 branch, multi-seed report and workflow integration. Code/test review target: `730ffc923b194fcff18f68d8a7663f5acf7c304a`. The E6 plan and review record are documentation commits after this code/test target.
+Reviewed the E6 environment transformations, evaluator, test suite, E5 learner changes introduced on the E6 branch, multi-seed report and workflow integration. Code/test review target: `ca1ce249bbd45d3b4168dd5d57a50beb8ced71e9`. The E6 plan and review record are documentation commits after this code/test target.
 
 ## Findings
 
@@ -16,6 +16,7 @@ Reviewed the E6 environment transformations, evaluator, test suite, E5 learner c
 | Partial entity visibility | Pass with residual errors | Mean family F1 0.908, coverage 0.938, no false merges and five false-split pairs across eight seeds. |
 | Feature dropout | Limitation retained | Mean family F1 0.447, coverage 0.472, abstention 0.528, zero false merges and 48 false-split pairs. The learner is conservative but does not yet recover abstractions reliably from sparse feature evidence. |
 | Sequential retention/recovery | Pass for tested topology shift | Mean baseline/shift/return F1 all 1.00, retention delta 0.00; adaptation and return recovery each reached threshold in one observation across eight seeds. |
+| Baselines and novelty controls | Pass | Feature-key-only, key/value-signature, shuffled-feature and identity baselines are reported. SHIFT-03 novelty recall is 1.00 with 0.00 false-novelty rate; no false-positive or false-negative novel-token counts across eight seeds. |
 | Evidence and reproducibility | Pass | Deterministic eight-seed report, raw pair denominators, false merge/split counts, coverage, abstention, novelty diagnostics and evidence-trace checks are retained. |
 | Workflow governance | Pass | E6 is integrated into the existing BRAIN-OS CI and Release Validation workflows; no new workflow was added. |
 
