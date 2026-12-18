@@ -232,7 +232,7 @@ export function compareDependentExploration() {
     // trials for each observed branch, rather than relying on one hand-picked
     // permutation that could accidentally favour or penalise the baseline.
     for (let trial = 0; trial < randomTrialsPerBranch; trial += 1) {
-      const randomIndex = seededIndex(0xE715 + branch * 1009 + trial * 9176, branchCount);
+      const randomIndex = seededIndex(0xE715 + branch * 1009 + trial * 9173, branchCount);
       randomDetailGain += ranked.find(item => item.id === `detail-${randomIndex}`).informationGain;
     }
     fixedDetailGain += ranked.find(item => item.id === "detail-0").informationGain;
