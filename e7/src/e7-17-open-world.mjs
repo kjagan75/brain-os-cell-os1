@@ -260,13 +260,19 @@ function pairwiseMetrics(predictions, labels) {
       }
     }
   }
-  const precision = truePositive + falsePositive ? truePositive / (truePositive + falsePositive) : 1;
-  const recall = truePositive + falseNegative ? truePositive / (truePositive + falseNegative) : 0;
+  const predictedPositivePairs = truePositive + falsePositive;
+  const actualPositivePairs = truePositive + falseNegative;
+  // Precision is undefined when the system predicts no positive pairs. Do not
+  // award a vacuous precision of 1.0 to a zero-coverage baseline.
+  const precision = predictedPositivePairs ? truePositive / predictedPositivePairs : null;
+  const recall = actualPositivePairs ? truePositive / actualPositivePairs : 0;
+  const f1 = predictedPositivePairs && actualPositivePairs
+    ? 2 * truePositive / (predictedPositivePairs + actualPositivePairs) : 0;
   return {
     truePositive, falsePositive, falseNegative,
-    precision: Number(precision.toFixed(6)),
+    precision: precision === null ? null : Number(precision.toFixed(6)),
     recall: Number(recall.toFixed(6)),
-    f1: Number((precision + recall ? 2 * precision * recall / (precision + recall) : 0).toFixed(6)),
+    f1: Number(f1.toFixed(6)),
     assigned: assigned.length,
     coverage: Number((predictions.length ? assigned.length / predictions.length : 0).toFixed(6))
   };

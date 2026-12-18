@@ -37,15 +37,17 @@ export class TemporalBeliefMemory {
       throw new TypeError("frame requires an observationId");
     }
     const previous = this.#episodes.get(episodeId);
-    if (previous !== undefined && tick < previous) throw new RangeError("episode ticks must be monotonic");
     const frameKey = JSON.stringify([episodeId, frame.observationId]);
     const fingerprint = JSON.stringify([episodeId, tick, frame]);
+    // Check exact replay before monotonicity: an old, identical delivery is
+    // idempotent and must not be mistaken for a new out-of-order observation.
     if (this.#frames.has(frameKey)) {
       if (this.#frames.get(frameKey) !== fingerprint) {
         throw new Error("observationId cannot be reused with different temporal frame content");
       }
       return { recorded: false, duplicateFrame: true, episodeId, tick, subjects: [] };
     }
+    if (previous !== undefined && tick < previous) throw new RangeError("episode ticks must be monotonic");
 
     // A current-state view is updated only by an explicitly authoritative
     // snapshot/transition. Mere later contradictory observations remain contested.
@@ -121,6 +123,13 @@ export class TemporalBeliefMemory {
       throw new TypeError("episodeId must be a non-empty opaque token");
     }
     if (!Number.isInteger(tick) || tick < 0) throw new RangeError("tick must be a non-negative integer");
+    const latestEpisodeTick = this.#episodes.get(episodeId);
+    // The learner retains aggregate evidence, not historical snapshots. Refuse
+    // a query before the latest ingested tick rather than leaking future facts
+    // into an apparent historical view.
+    if (latestEpisodeTick !== undefined && tick < latestEpisodeTick) {
+      throw new RangeError("historical belief queries are unsupported; tick precedes latest observed episode tick");
+    }
     const scopedSubjectRef = subjectRef.startsWith("tracked:")
       ? `tracked:${episodeId}::${subjectRef.slice("tracked:".length)}`
       : subjectRef;
