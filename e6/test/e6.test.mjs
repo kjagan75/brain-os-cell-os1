@@ -70,7 +70,7 @@ test("shift evaluation publishes denominators, coverage and evidence trace", () 
     assert.ok(Number.isInteger(result.novelty.falseNegativeNovelFeatureTokenCount));
   }
   const novel = evaluateShift({ seed: 701, transformId: "SHIFT-03" });
-  assert.equal(novel.novelty.recall, 1);
+  assert.equal(novel.novelty.exactVocabularyAccountingCoverage, 1);
   assert.equal(novel.novelty.semanticNoveltyEvaluated, false);
   assert.equal(novel.novelty.falseNoveltyRate, null);
   assert.equal(novel.novelty.measurement, "exact-feature-token-vocabulary-membership-only");
@@ -136,6 +136,12 @@ test("multi-seed E6 report contains all frozen gates and deterministic results",
     assert.ok(Number.isFinite(shift.meanGraphRoleBaselineF1));
     assert.ok(Number.isFinite(shift.meanFeatureKeyPlusGraphRoleBaselineF1));
     assert.ok(Number.isFinite(shift.meanShuffledFeatureControlF1));
+    assert.ok(shift.meanFamilyF1 > shift.meanGraphRoleBaselineF1,
+      "learner must beat the graph-role-only baseline on the frozen seed suite");
+    assert.ok(shift.meanFamilyF1 > shift.meanFeatureKeyPlusGraphRoleBaselineF1,
+      "learner must beat the combined simple-cue baseline on the frozen seed suite");
     assert.equal(shift.semanticNoveltyEvaluated, false);
+    assert.ok(shift.meanExactVocabularyAccountingCoverage === null ||
+      (shift.meanExactVocabularyAccountingCoverage >= 0 && shift.meanExactVocabularyAccountingCoverage <= 1));
   }
 });
