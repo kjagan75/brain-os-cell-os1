@@ -44,6 +44,13 @@ function validateRate(value, name) {
   if (typeof value !== "number" || value < 0 || value > 1) throw new RangeError(`${name} must be in [0, 1]`);
 }
 
+function opaqueTrackToken(seed, episodeId, latentId) {
+  const input = `${seed}:${episodeId}:${latentId}`;
+  let hash = 2166136261;
+  for (let index = 0; index < input.length; index += 1) hash = Math.imul(hash ^ input.charCodeAt(index), 16777619);
+  return `sensor-track-${(hash >>> 0).toString(36)}`;
+}
+
 function noisyValue(value) {
   if (typeof value === "boolean") return !value;
   if (typeof value === "number") return value + 1;
@@ -70,6 +77,7 @@ export function observeWorld(world, {
   entityVisibility = 1,
   relationVisibility = 1,
   contradictionRate = 0,
+  tracking = false,
   visibleEntityIds
 } = {}) {
   validateWorld(world);
@@ -82,6 +90,7 @@ export function observeWorld(world, {
   validateRate(entityVisibility, "entityVisibility");
   validateRate(relationVisibility, "relationVisibility");
   validateRate(contradictionRate, "contradictionRate");
+  if (typeof tracking !== "boolean") throw new TypeError("tracking must be boolean");
   if (mechanism === "mar" && (typeof contextKey !== "string" || !contextKey)) throw new TypeError("MAR requires contextKey");
   if (mechanism === "mnar" && (typeof mnarKey !== "string" || !mnarKey)) throw new TypeError("MNAR requires mnarKey");
 
@@ -124,7 +133,9 @@ export function observeWorld(world, {
         facts[key] = { status: "present", value: observedValue };
       }
     }
-    return { id: observationId, facts };
+    return tracking
+      ? { id: observationId, trackToken: opaqueTrackToken(seed, episodeId, entity.id), facts }
+      : { id: observationId, facts };
   });
 
   const relations = world.relations
