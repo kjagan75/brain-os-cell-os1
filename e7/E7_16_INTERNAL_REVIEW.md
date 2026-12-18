@@ -9,7 +9,7 @@
 
 | ID | Severity | Finding | Action / status |
 |---|---|---|---|
-| E7-RV-01 | High | E7.15 called eight repeated synthetic worlds "held-out" even though it trained/evaluated over the same population; E5 was also updated online across that population. This did not constitute a disjoint train/test generalisation experiment. | Corrected the report field names, gate and limitations. The result is now explicitly described as a multi-world synthetic consistency benchmark, not held-out generalisation. A genuinely disjoint train/validation/test benchmark remains open. |
+| E7-RV-01 | High | E7.15 called eight repeated synthetic worlds "held-out" even though it trained/evaluated over the same population; E5 was also updated online across that population. This did not constitute a disjoint train/test generalisation experiment. | Corrected the pooled benchmark field names, gate and limitations. Added a separate 4-world training / 4-world held-out transfer check with frozen training signatures and explicit disjointness. It transfers to 24 unseen entity instances across four unseen world identities, but the test repeats the same feature keys/values and E7 ties exact-signature baseline F1=1.0; this is limited signature transfer, not novel-property or semantic generalisation. |
 | E7-RV-02 | High | Relation evidence treated every status other than `absent` as `present`, silently converting malformed or unknown statuses into positive evidence. | Fixed: only `present` or `absent` are accepted when status is supplied; malformed statuses and non-array relation collections fail closed. Added regression tests. |
 | E7-RV-03 | Medium | Attribute induction silently ignored malformed fact objects/statuses and invalid present values, which could conceal corrupt evidence. | Fixed: fact states must be `unknown`, `present` or `absent`; present values must be scalar; absent facts cannot carry values. Added regression tests. |
 | E7-RV-04 | Medium | The active exploration comparison used one fixed hand-authored candidate permutation as its "random" baseline. | Replaced with 128 seeded independent candidate draws per branch. The first seed-stride choice accidentally repeated the same candidate per branch; CI exposed it, and the stride was corrected so trial indices vary. The rerun must confirm the corrected distribution. This remains a narrow synthetic task. |
@@ -25,11 +25,12 @@
 - `9f96db2` — assertions for the new exploration baseline and corrected benchmark contract.
 - `7ee6f61` — corrected a seed-stride defect exposed by CI; the prior stride was a multiple of eight and therefore did not vary the sampled candidate across trials.
 - `d3c5a07` / `f4b0156` — fixed and tested relation lookup by frame-local entity ID when opaque tracking tokens are also present.
+- `a1e587e` / `e4058bc` / `61bc8f0` — added a disjoint 4-world/4-world frozen-signature transfer evaluation and regression assertions; it explicitly reports parity with the exact-signature baseline.
 
 ## Remaining acceptance blockers
 
 1. External independent review of E7.9–E7.15 is still outstanding. Internal review is not independent sign-off.
-2. A genuinely disjoint train/validation/test generalisation experiment is still needed; E7.15's prior "held-out" label was corrected rather than preserving an unsupported claim.
+2. A genuine disjoint train/validation/test experiment for novel feature combinations, missing/noisy attributes and distribution shift is still needed. The new 4/4 split only tests transfer of repeated exact signatures.
 3. E7 abstraction still ties the exact-signature baseline on its current task.
 4. Temporal selective coverage and state-drift resolution need stronger evaluation.
 5. Relation induction and active exploration remain narrow synthetic demonstrations.
