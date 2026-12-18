@@ -82,6 +82,20 @@ test("sensor labels are frame-scoped and do not preserve latent entity ordering"
 
 
 
+
+test("persistent sensor tracking is opt-in, opaque and stable only within its episode", () => {
+  const hidden = observeWorld(world(), { seed: 19, episodeId: "ep-track", tick: 0, hideRate: 0 });
+  assert.equal(Object.hasOwn(hidden.entities[0], "trackToken"), false);
+  const first = observeWorld(world(), { seed: 19, episodeId: "ep-track", tick: 0, hideRate: 0, tracking: true });
+  const second = observeWorld(world(), { seed: 19, episodeId: "ep-track", tick: 1, hideRate: 0, tracking: true });
+  const firstByToken = new Map(first.entities.map(entity => [entity.trackToken, entity]));
+  const secondByToken = new Map(second.entities.map(entity => [entity.trackToken, entity]));
+  assert.deepEqual([...firstByToken.keys()].sort(), [...secondByToken.keys()].sort());
+  assert.ok([...firstByToken.keys()].every(token => token.startsWith("sensor-track-")));
+  assert.ok([...firstByToken.values()].every(entity => !["latent-A", "latent-B"].includes(entity.trackToken)));
+  assert.ok([...secondByToken.values()].every(entity => !/frame-[0-9]+-sensor-[0-9]+/.test(entity.trackToken)));
+});
+
 test("observation generation never mutates evaluator-owned latent truth", () => {
   const latent = world();
   const before = structuredClone(latent);
