@@ -70,6 +70,8 @@ export class OpenWorldLearner {
   observe(snapshot) {
     validateSnapshot(snapshot);
     this.#observations += 1;
+    const observationId = typeof snapshot.observationId === "string" && snapshot.observationId.length
+      ? snapshot.observationId : `observation-${this.#observations}`;
     const entityIds = new Set(snapshot.entities.map(entity => entity.id));
     const localFamilies = new Map();
 
@@ -86,14 +88,14 @@ export class OpenWorldLearner {
       let best = null, bestScore = -1;
       for (const family of this.#families.values()) {
         const score = similarity(structuralTokens, family.prototypeTokens);
-        if (score > bestScore || (score === bestScore && family.id < (best?.id ?? "\uffff"))) {
+        if (score > bestScore || (score === bestScore && family.id < (best?.id ?? "\\uffff"))) {
           best = family; bestScore = score;
         }
       }
 
       if (!best || bestScore < this.#similarityThreshold) {
         const id = `family-${String(this.#families.size + 1).padStart(4, "0")}`;
-        best = { id, support: 0, prototypeTokens: structuralTokens, featureCounts: new Map(), featureValues: new Map() };
+        best = { id, observationIds: new Set(), entityCount: 0, prototypeTokens: structuralTokens, featureCounts: new Map(), featureValues: new Map() };
         this.#families.set(id, best);
         this.#novelty.push({ observation: this.#observations, kind: "new-structural-family", familyId: id, entityId: entity.id });
       } else {
@@ -101,7 +103,8 @@ export class OpenWorldLearner {
         if (newlySeen.length) this.#novelty.push({ observation: this.#observations, kind: "new-structural-features", familyId: best.id, entityId: entity.id, tokens: sorted(newlySeen) });
       }
 
-      best.support += 1;
+      best.observationIds.add(observationId);
+      best.entityCount += 1;
       for (const key of signature) {
         best.featureCounts.set(key, (best.featureCounts.get(key) ?? 0) + 1);
         const valueKey = stable(entity.features[key]);
@@ -121,8 +124,9 @@ export class OpenWorldLearner {
       const sourceFamily = localFamilies.get(relation.source);
       const targetFamily = localFamilies.get(relation.target);
       const key = JSON.stringify([sourceFamily, targetFamily]);
-      const prior = this.#relationCounts.get(key) ?? { sourceFamily, targetFamily, support: 0, typeTokens: new Map() };
-      prior.support += 1;
+      const prior = this.#relationCounts.get(key) ?? { sourceFamily, targetFamily, observationIds: new Set(), edgeCount: 0, typeTokens: new Map() };
+      prior.observationIds.add(observationId);
+      prior.edgeCount += 1;
       prior.typeTokens.set(relation.type, (prior.typeTokens.get(relation.type) ?? 0) + 1);
       this.#relationCounts.set(key, prior);
     }
@@ -132,19 +136,29 @@ export class OpenWorldLearner {
   }
 
   summary({ observedEntityIds = [] } = {}) {
-    const families = [...this.#families.values()].map(family => ({
-      id: family.id,
-      support: family.support,
-      mature: family.support >= this.#minimumSupport,
-      prototypeTokens: sorted(family.prototypeTokens),
-      featureRegularities: [...family.featureCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, count]) => ({
-        token: key, support: count, prevalence: count / family.support,
-        observedValues: [...(family.featureValues.get(key) ?? new Map()).values()].map(item => ({ ...item }))
-      }))
-    })).sort((a, b) => a.id.localeCompare(b.id));
+    const families = [...this.#families.values()].map(family => {
+      const support = family.observationIds.size;
+      return {
+        id: family.id,
+        support,
+        independentObservationSupport: support,
+        entityCount: family.entityCount,
+        mature: support >= this.#minimumSupport,
+        prototypeTokens: sorted(family.prototypeTokens),
+        featureRegularities: [...family.featureCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, count]) => ({
+          token: key, support: count, prevalence: count / family.entityCount,
+          observedValues: [...(family.featureValues.get(key) ?? new Map()).values()].map(item => ({ ...item }))
+        }))
+      };
+    }).sort((a, b) => a.id.localeCompare(b.id));
 
     const relationPatterns = [...this.#relationCounts.values()]
-      .map(item => ({ sourceFamily: item.sourceFamily, targetFamily: item.targetFamily, support: item.support, mature: item.support >= this.#minimumSupport, observedTypeTokens: [...item.typeTokens.keys()].sort() }))
+      .map(item => ({
+        sourceFamily: item.sourceFamily, targetFamily: item.targetFamily,
+        support: item.observationIds.size, independentObservationSupport: item.observationIds.size,
+        edgeCount: item.edgeCount, mature: item.observationIds.size >= this.#minimumSupport,
+        observedTypeTokens: [...item.typeTokens.keys()].sort()
+      }))
       .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
 
     return {
@@ -153,7 +167,7 @@ export class OpenWorldLearner {
       families,
       relationPatterns,
       novelty: this.#novelty.map(item => ({ ...item, tokens: item.tokens ? [...item.tokens] : undefined })),
-      epistemicNote: "Families and relation patterns are structural hypotheses over opaque tokens; they do not establish human semantics or causality."
+      epistemicNote: "Families and relation patterns are structural hypotheses over opaque tokens; they do not establish human semantics or causality. Maturity counts distinct observation IDs, not entities or edges."
     };
   }
 }
