@@ -94,3 +94,23 @@ test("E7.17 rejects malformed evidence and invalid prototype thresholds", () => 
   ]}]), /unknown facts cannot carry a value/);
   assert.throws(() => discoverAttributePrototypes([], { minSharedFeatures: 0 }), /thresholds are invalid/);
 });
+
+
+test("E7.17 replayed observations are idempotent and altered replays fail closed", () => {
+  const frame = { episodeId: "replay", observationId: "observation-1", entities: [
+    { id: "a", trackToken: "a", facts: {
+      markerA: { status: "present", value: "A" },
+      markerB: { status: "present", value: "B" }
+    }},
+    { id: "b", trackToken: "b", facts: {
+      markerA: { status: "present", value: "A" },
+      markerB: { status: "present", value: "B" }
+    }}
+  ]};
+  const once = discoverAttributePrototypes([frame]);
+  const replayed = discoverAttributePrototypes([frame, structuredClone(frame)]);
+  assert.deepEqual(replayed, once);
+  const altered = structuredClone(frame);
+  altered.entities[0].facts.markerA.value = "changed";
+  assert.throws(() => discoverAttributePrototypes([frame, altered]), /altered observation replay rejected/);
+});
