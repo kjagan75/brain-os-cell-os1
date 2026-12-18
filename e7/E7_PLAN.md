@@ -113,3 +113,13 @@ Synthetic partial-observation success does not establish real-world perception, 
 ### E7.13-E7.14 closure status
 
 - Independent review and exact-head acceptance are not complete until the final commit has passing BRAIN-OS CI and Release Validation, the artifact is inspected, and a reviewer independent of the implementation confirms the protocol, code and evidence. This assistant's self-review is not represented as an external independent review.
+
+
+## E7.15 generalisation and relational induction (implementation candidate)
+
+- Added `e7/src/e7-15-generalisation.mjs` with open-vocabulary scalar-attribute pattern induction. The learner discovers recurring signatures from observed feature names and values rather than using the E7.9 family-template list.
+- Added relation-graph induction over observed source/target tracking tokens and relation types. Repeated edges are idempotent; present/absent conflicts are represented as contested.
+- Added a deterministic eight-world synthetic benchmark and tests. The evaluator reports discovered attribute patterns, within-pattern pair coverage, relation types/edges and explicit gates.
+- The benchmark uses new synthetic attribute names and relation labels. It does **not** establish semantic invention of unseen concepts or relation meanings; the environment supplies the observed symbols.
+- E7.15 work is not accepted until exact-head CI and Release Validation pass and the resulting report is inspected.
+- Still open: temporal state-drift resolution, E5 learner baseline integration, oracle upper-bound comparison, and broader dependent/noisy active exploration. These remain explicit acceptance gaps; this implementation does not close them.
