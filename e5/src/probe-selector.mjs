@@ -9,8 +9,8 @@ const validDistribution = values => Array.isArray(values) && values.length > 0 &
 export function selectInformativeProbe(candidates = []) {
   if (!Array.isArray(candidates)) throw new TypeError('candidates must be an array');
   const scored = candidates.map(candidate => {
-    if (!candidate || typeof candidate.id !== 'string' || !candidate.id || !validDistribution(candidate.hypothesisPriors) || !Array.isArray(candidate.outcomeLikelihoods) || candidate.outcomeLikelihoods.length !== candidate.hypothesisPriors.length) {
-      throw new TypeError('each probe needs an id, a valid hypothesisPriors distribution, and one likelihood row per hypothesis');
+    if (!candidate || typeof candidate.id !== 'string' || !candidate.id || !validDistribution(candidate.hypothesisPriors) || candidate.hypothesisPriors.length < 2 || !Array.isArray(candidate.outcomeLikelihoods) || candidate.outcomeLikelihoods.length !== candidate.hypothesisPriors.length) {
+      throw new TypeError('each probe needs an id, at least two valid hypothesisPriors, and one likelihood row per hypothesis');
     }
     const outcomeCount = candidate.outcomeLikelihoods[0]?.length;
     if (!Number.isInteger(outcomeCount) || outcomeCount < 2) throw new TypeError('each probe needs at least two possible outcomes');
