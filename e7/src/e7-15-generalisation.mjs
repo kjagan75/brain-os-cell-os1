@@ -136,7 +136,8 @@ export function runE715Benchmark() {
   const attributes = discoverNovelAttributePatterns(frames);
   const graph = discoverRelationPatterns(frames);
   const pairCount = attributes.reduce((sum, group) => sum + group.support * (group.support - 1) / 2, 0);
-  const expectedPairs = 8 * 2 * 3;
+  const membersPerFamily = 8 * 3;
+  const expectedPairs = 2 * (membersPerFamily * (membersPerFamily - 1) / 2);
   const relationTypes = [...new Set(graph.edges.filter(edge => edge.state === "present").map(edge => edge.type))].sort();
   const contestedEdges = graph.edges.filter(edge => edge.state === "contested").length;
   return {
