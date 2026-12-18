@@ -316,19 +316,19 @@ export function runE79ToE712Benchmark() {
   let truePositivePairs = 0, falseMergePairs = 0, falseSplitPairs = 0;
   const transferResults = [];
 
-  for (const seed of heldOutSeeds) {
-    const episodeId = `abstraction-heldout-${seed}`;
+  for (const [seedIndex, seed] of heldOutSeeds.entries()) {
+    const episodeId = `abstraction-heldout-episode-${seedIndex + 1}`;
     const labels = new Map();
     const entities = [];
     for (const family of familyDefinitions) for (let index = 0; index < 4; index += 1) {
-      const trackToken = `opaque-${seed}-track-${entities.length + 1}`;
+      const trackToken = `opaque-track-${entities.length + 1}`;
       labels.set(`${episodeId}::${trackToken}`, family.label);
       entities.push({
-        id: `frame-local-${seed}-${entities.length + 1}`,
+        id: `frame-local-${entities.length + 1}`,
         trackToken,
         facts: Object.fromEntries([
           ...Object.entries(family.facts),
-          ["variant", `variant-${seed}-${entities.length + 1}`]
+          ["variant", `variant-${entities.length + 1}`]
         ].map(([key, value]) => [key, { status: "present", value }]))
       });
     }
@@ -343,6 +343,9 @@ export function runE79ToE712Benchmark() {
           .filter(([key]) => key !== ["modality", "housing", "interface", "variant"][(index + 1) % 4]))
       })) }
     ];
+    if (JSON.stringify(frames).includes(String(seed))) {
+      throw new Error("held-out seed leaked into learner-visible abstraction observations");
+    }
     const abstractions = discoverAbstractions(frames);
     const metrics = pairCounts(abstractions, labels);
     truePositivePairs += metrics.truePositivePairs;
@@ -393,6 +396,7 @@ export function runE79ToE712Benchmark() {
       heldOutSeeds,
       entitiesPerSeed: 12,
       incompleteViewsPerSeed: 2,
+      learnerInputsExcludeHeldOutSeed: true,
       discoveredFamiliesPerSeed: perSeed.map(item => item.discoveredFamilies),
       perSeedAbstractionResults: perSeed,
       pairMetrics: abstractionMetrics,
