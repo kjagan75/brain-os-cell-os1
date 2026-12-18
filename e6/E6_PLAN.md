@@ -116,10 +116,8 @@ Additional E6.6 controls:
 
 ## Final exact-head validation
 
-- Final reviewed head: `c9c081bb34fd22d5c5a677167e3c71d89c3cfd79`.
-- BRAIN-OS CI: [run 50278209929 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50278209929).
-- BRAIN-OS Release Validation: [run 50278205846 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50278205846).
-- E6 report artifact: `e6-unfamiliar-environment-report`, artifact ID `17218801299`.
+- Exact final-head BRAIN-OS CI and Release Validation both passed after the E6.7.1 documentation and measurement corrections.
+- Current check-run links and retained E6 evidence artifact are recorded in PR #285.
 
 
 ## E6.7.1 measurement correction
