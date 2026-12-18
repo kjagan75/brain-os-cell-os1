@@ -151,8 +151,8 @@ test("feature regularity and value support expose independent observations separ
   ], relations: [] };
   learner.observe(first);
   const result = learner.observe({ ...first, entities: [
-    { id: "same-c", features: { "feature-x": "red" } },
-    { id: "same-d", features: { "feature-x": "red" } }
+    { id: "same-c", features: { "feature-x": "red", "z-context": true } },
+    { id: "same-d", features: { "feature-x": "red", "z-context": true } }
   ] });
   const regularity = result.families[0].featureRegularities[0];
   assert.equal(regularity.support, 4);
