@@ -38,6 +38,8 @@ function scoreCandidate(candidate) {
   let outcomeTotal = 0;
   let expectedPosteriorEntropy = 0;
   const outcomeIds = new Set();
+  const priorMass = new Map(candidate.prior.map(item => [item.hypothesis, item.probability]));
+  const expectedMass = new Map(candidate.prior.map(item => [item.hypothesis, 0]));
   for (const outcome of candidate.outcomes) {
     if (!outcome || typeof outcome.id !== "string" || !outcome.id || outcomeIds.has(outcome.id) ||
       typeof outcome.probability !== "number" || !Number.isFinite(outcome.probability) ||
@@ -46,11 +48,20 @@ function scoreCandidate(candidate) {
     }
     outcomeIds.add(outcome.id);
     validateDistribution(outcome.posterior, `candidate ${candidate.id} posterior ${outcome.id}`);
+    for (const item of outcome.posterior) {
+      if (!priorMass.has(item.hypothesis)) throw new RangeError(`candidate ${candidate.id} posterior introduces an unmodelled hypothesis`);
+      expectedMass.set(item.hypothesis, expectedMass.get(item.hypothesis) + outcome.probability * item.probability);
+    }
     outcomeTotal += outcome.probability;
     expectedPosteriorEntropy += outcome.probability * entropy(outcome.posterior);
   }
   if (Math.abs(outcomeTotal - 1) > EPSILON) {
     throw new RangeError(`candidate ${candidate.id} outcome probabilities must sum to 1`);
+  }
+  for (const [hypothesis, probability] of priorMass) {
+    if (Math.abs(expectedMass.get(hypothesis) - probability) > EPSILON) {
+      throw new RangeError(`candidate ${candidate.id} posterior probabilities must average back to the prior`);
+    }
   }
   const informationGain = entropy(candidate.prior) - expectedPosteriorEntropy;
   if (informationGain < -EPSILON) {
