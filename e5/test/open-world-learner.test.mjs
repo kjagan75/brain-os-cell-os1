@@ -125,6 +125,16 @@ test("distinct observation IDs mature recurring families and relations", () => {
   assert.equal(result.relationPatterns[0].independentObservationSupport, 2);
 });
 
+
+test("single-feature abstention creates a separate candidate even when similarity is high", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  learner.observe({ observationId: "single-feature-a", entities: [{ id: "single-a", features: { "shared-token": "red" } }], relations: [] });
+  const result = learner.observe({ observationId: "single-feature-b", entities: [{ id: "single-b", features: { "shared-token": "blue" } }], relations: [] });
+  assert.equal(result.families.length, 2);
+  assert.notEqual(result.assignments["single-a"], result.assignments["single-b"]);
+  assert.equal(result.assignmentDiagnostics["single-b"].abstentionReason, "insufficient-distinctive-feature-evidence");
+});
+
 test("partial feature evidence creates a separate uncertain candidate rather than a false mature merge", () => {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
   learner.observe({ observationId: "complete-frame", entities: [{ id: "complete-1", features: { "feature-a": 1, "feature-b": 2 } }], relations: [] });
