@@ -39,8 +39,8 @@ export const E6_TRANSFORMS = Object.freeze({
   "SHIFT-04": "partial-entity-visibility"
 });
 
-export function generateE6World({ seed = 401, observation = 0, entitiesPerFamily = 3 } = {}) {
-  const world = generateWorld({ seed, observation, entitiesPerFamily, featurePermutationSeed: seed });
+export function generateE6World({ seed = 401, observation = 0, entitiesPerFamily = 3, featurePermutationSeed = seed } = {}) {
+  const world = generateWorld({ seed, observation, entitiesPerFamily, featurePermutationSeed });
   return { ...world, transformId: "BASE", category: "baseline" };
 }
 
