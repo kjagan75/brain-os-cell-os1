@@ -260,7 +260,9 @@ export function runE715Benchmark() {
       novelAttributesDiscovered: attributes.length === 2,
       relationTypesDiscovered: relationTypes.includes("feeds") && relationTypes.includes("monitors"),
       noContestedEdges: contestedEdges === 0,
-      heldOutWorldsEvaluated: frames.length === 8,\n      dependentExplorationBeatsRandom: dependentExploration.activeBeatsRandom,\n      dependentExplorationBeatsFixedOrder: dependentExploration.activeBeatsFixedOrder
+      heldOutWorldsEvaluated: frames.length === 8,
+      dependentExplorationBeatsRandom: dependentExploration.activeBeatsRandom,
+      dependentExplorationBeatsFixedOrder: dependentExploration.activeBeatsFixedOrder
     },
     limitations: [
       "Synthetic relation labels are supplied by the observation environment; this tests graph-structure induction, not semantic invention of relation meanings.",
