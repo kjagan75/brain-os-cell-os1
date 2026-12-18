@@ -7,12 +7,22 @@ const jaccard = (a, b) => {
   for (const item of left) if (right.has(item)) intersection += 1;
   return intersection / (left.size + right.size - intersection);
 };
+const featureSimilarity = (left, right) => {
+  const a = new Set(left), b = new Set(right);
+  let intersection = 0;
+  for (const item of a) if (b.has(item)) intersection += 1;
+  if (!a.size || !b.size) return 0;
+  // Only a smaller query is allowed to treat absent prototype features as unknown.
+  // Extra query features are positive evidence and therefore retain Jaccard penalties.
+  if (a.size < b.size && a.size >= 2) return intersection / a.size;
+  return intersection / (a.size + b.size - intersection);
+};
 const similarity = (a, b) => {
-  const featureSimilarity = jaccard(a.filter(item => item.startsWith("feature:")), b.filter(item => item.startsWith("feature:")));
+  const featureSimilarityScore = featureSimilarity(a.filter(item => item.startsWith("feature:")), b.filter(item => item.startsWith("feature:")));
   const roleSimilarity = jaccard(a.filter(item => item.startsWith("role:")), b.filter(item => item.startsWith("role:")));
   const countSimilarity = a.some(item => item.startsWith("feature-count:")) && b.some(item => item.startsWith("feature-count:")) &&
     a.find(item => item.startsWith("feature-count:")) === b.find(item => item.startsWith("feature-count:")) ? 1 : 0;
-  return 0.4 * featureSimilarity + 0.4 * roleSimilarity + 0.2 * countSimilarity;
+  return 0.4 * featureSimilarityScore + 0.4 * roleSimilarity + 0.2 * countSimilarity;
 };
 const stable = value => JSON.stringify(value);
 
@@ -53,6 +63,7 @@ function relationProfile(entityId, relations) {
 export class OpenWorldLearner {
   #minimumSupport;
   #similarityThreshold;
+  #minimumSimilarityMargin;
   #observations = 0;
   #knownFeatureTokens = new Set();
   #knownRelationTokens = new Set();
@@ -60,11 +71,13 @@ export class OpenWorldLearner {
   #relationCounts = new Map();
   #novelty = [];
 
-  constructor({ minimumSupport = 2, similarityThreshold = 0.7 } = {}) {
+  constructor({ minimumSupport = 2, similarityThreshold = 0.7, minimumSimilarityMargin = 0.08 } = {}) {
     if (!Number.isInteger(minimumSupport) || minimumSupport < 1) throw new RangeError("minimumSupport must be a positive integer");
     if (typeof similarityThreshold !== "number" || similarityThreshold <= 0 || similarityThreshold > 1) throw new RangeError("similarityThreshold must be in (0, 1]");
+    if (typeof minimumSimilarityMargin !== "number" || minimumSimilarityMargin < 0 || minimumSimilarityMargin > 1) throw new RangeError("minimumSimilarityMargin must be in [0, 1]");
     this.#minimumSupport = minimumSupport;
     this.#similarityThreshold = similarityThreshold;
+    this.#minimumSimilarityMargin = minimumSimilarityMargin;
   }
 
   observe(snapshot) {
@@ -88,19 +101,35 @@ export class OpenWorldLearner {
           this.#novelty.push({ observation: this.#observations, kind: "new-feature-token", entityId: entity.id, token: key });
         }
       }
-      let best = null, bestScore = -1;
+      let best = null, bestScore = -1, secondBestScore = -1, bestMatchingFeatureKeys = [];
       for (const family of this.#families.values()) {
-        const score = similarity(structuralTokens, family.prototypeTokens);
-        if (score > bestScore || (score === bestScore && family.id < (best?.id ?? "\uffff"))) {
-          best = family; bestScore = score;
+        // Matching evidence is family-local: a token learned in one family
+        // must not become a cue for every other family.
+        const familyKnownFeatureKeys = signature.filter(key =>
+          family.prototypeVariants.some(variant => variant.includes(`feature:${key}`))
+        );
+        const familyMatchingTokens = [
+          ...familyKnownFeatureKeys.map(key => `feature:${key}`),
+          `feature-count:${familyKnownFeatureKeys.length}`,
+          ...profile.map(key => `role:${key}`)
+        ];
+        const score = Math.max(...family.prototypeVariants.map(variant => similarity(familyMatchingTokens, variant)));
+        if (score > bestScore || (score === bestScore && family.id < (best?.id ?? "\\uffff"))) {
+          secondBestScore = bestScore;
+          best = family; bestScore = score; bestMatchingFeatureKeys = familyKnownFeatureKeys;
+        } else if (score > secondBestScore) {
+          secondBestScore = score;
         }
       }
 
       const priorBestScore = best ? Math.max(0, bestScore) : 0;
-      const matchedExisting = Boolean(best) && bestScore >= this.#similarityThreshold;
-      if (!best || bestScore < this.#similarityThreshold) {
+      const similarityMargin = best ? bestScore - secondBestScore : null;
+      const insufficientFeatureEvidence = bestMatchingFeatureKeys.length < 2;
+      const matchedExisting = Boolean(best) && !insufficientFeatureEvidence && bestScore >= this.#similarityThreshold &&
+        similarityMargin >= this.#minimumSimilarityMargin;
+      if (!matchedExisting) {
         const id = `family-${String(this.#families.size + 1).padStart(4, "0")}`;
-        best = { id, observationIds: new Set(), entityCount: 0, prototypeTokens: structuralTokens, featureCounts: new Map(), featureObservationIds: new Map(), featureValues: new Map() };
+        best = { id, observationIds: new Set(), entityCount: 0, prototypeTokens: structuralTokens, prototypeVariants: [structuralTokens], featureCounts: new Map(), featureObservationIds: new Map(), featureValues: new Map() };
         this.#families.set(id, best);
         this.#novelty.push({ observation: this.#observations, kind: "new-structural-family", familyId: id, entityId: entity.id });
       } else {
@@ -123,11 +152,29 @@ export class OpenWorldLearner {
         values.set(valueKey, priorValue);
         best.featureValues.set(key, values);
       }
+
+      // Promote a new feature cue only after independent support across frames.
+      const evidenceBackedFeatureKeys = signature.filter(key =>
+        (best.featureObservationIds.get(key)?.size ?? 0) >= this.#minimumSupport ||
+        best.prototypeVariants.some(variant => variant.includes(`feature:${key}`))
+      );
+      const evidenceBackedVariant = [
+        ...evidenceBackedFeatureKeys.map(key => `feature:${key}`),
+        `feature-count:${evidenceBackedFeatureKeys.length}`,
+        ...profile.map(key => `role:${key}`)
+      ];
+      if (!best.prototypeVariants.some(variant => stable(variant) === stable(evidenceBackedVariant)) && best.prototypeVariants.length < 32) {
+        best.prototypeVariants.push(evidenceBackedVariant);
+      }
       localFamilies.set(entity.id, best.id);
       assignmentDiagnostics[entity.id] = {
         decision: matchedExisting ? "matched-existing" : "new-candidate",
         abstainedFromExistingFamilies: !matchedExisting,
-        similarityConfidence: priorBestScore
+        similarityConfidence: priorBestScore,
+        similarityMargin,
+        abstentionReason: matchedExisting ? null : insufficientFeatureEvidence ? "insufficient-distinctive-feature-evidence" :
+          best && bestScore >= this.#similarityThreshold && similarityMargin < this.#minimumSimilarityMargin ? "ambiguous-family-similarity" :
+          "insufficient-similarity-evidence"
       };
     }
 
@@ -161,6 +208,7 @@ export class OpenWorldLearner {
         entityCount: family.entityCount,
         mature: support >= this.#minimumSupport,
         prototypeTokens: sorted(family.prototypeTokens),
+        prototypeVariantCount: family.prototypeVariants.length,
         featureRegularities: [...family.featureCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, count]) => ({
           token: key, support: count,
           independentObservationSupport: (family.featureObservationIds.get(key) ?? new Set()).size,

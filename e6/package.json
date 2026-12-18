@@ -1,0 +1,9 @@
+{
+  "name": "brain-os-e6-unfamiliar-environments",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "evaluate": "node src/run-evaluation.mjs"
+  }
+}

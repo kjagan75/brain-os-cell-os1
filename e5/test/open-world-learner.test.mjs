@@ -34,7 +34,9 @@ test("transfers structural abstractions to unseen identities", () => {
 test("accepts new feature and relation tokens without a fixed vocabulary", () => {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
   learner.observe(snapshot("one"));
-  const result = learner.observe(snapshot("two", "opaque-feature-91", "opaque-relation-72"));
+  const changedVocabulary = snapshot("two", "opaque-feature-91", "opaque-relation-72");
+  for (const entity of changedVocabulary.entities) entity.features["f-x"] = "known-cue";
+  const result = learner.observe(changedVocabulary);
   assert.ok(result.novelty.some(item => item.kind === "new-feature-token"));
   assert.ok(result.novelty.some(item => item.kind === "new-relation-token"));
   assert.ok(result.relationPatterns.some(item => item.observedTypeTokens.includes("opaque-relation-72")));
@@ -44,8 +46,8 @@ test("accepts new feature and relation tokens without a fixed vocabulary", () =>
 
 test("records feature regularities and observed alternatives rather than forcing one value", () => {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
-  learner.observe({ observationId: "red-frame", entities: [{ id: "x1", features: { "token-1": "red" } }], relations: [] });
-  const result = learner.observe({ observationId: "blue-frame", entities: [{ id: "x2", features: { "token-1": "blue" } }], relations: [] });
+  learner.observe({ observationId: "red-frame", entities: [{ id: "x1", features: { "token-1": "red", "z-context": true } }], relations: [] });
+  const result = learner.observe({ observationId: "blue-frame", entities: [{ id: "x2", features: { "token-1": "blue", "z-context": true } }], relations: [] });
   const family = result.families[0];
   assert.equal(family.featureRegularities[0].support, 2);
   assert.equal(family.featureRegularities[0].observedValues.length, 2);
@@ -125,6 +127,25 @@ test("distinct observation IDs mature recurring families and relations", () => {
   assert.equal(result.relationPatterns[0].independentObservationSupport, 2);
 });
 
+
+
+test("new feature tokens are recorded without erasing a match on two known cues", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  learner.observe({ observationId: "known-cues", entities: [{ id: "known-entity", features: { "feature-a": 1, "feature-b": 2 } }], relations: [] });
+  const result = learner.observe({ observationId: "extended-cues", entities: [{ id: "extended-entity", features: { "feature-a": 3, "feature-b": 4, "feature-new": 5 } }], relations: [] });
+  assert.equal(result.assignmentDiagnostics["extended-entity"].decision, "matched-existing");
+  assert.ok(result.novelty.some(item => item.kind === "new-feature-token" && item.token === "feature-new"));
+});
+
+test("single-feature abstention creates a separate candidate even when similarity is high", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  learner.observe({ observationId: "single-feature-a", entities: [{ id: "single-a", features: { "shared-token": "red" } }], relations: [] });
+  const result = learner.observe({ observationId: "single-feature-b", entities: [{ id: "single-b", features: { "shared-token": "blue" } }], relations: [] });
+  assert.equal(result.families.length, 2);
+  assert.notEqual(result.assignments["single-a"], result.assignments["single-b"]);
+  assert.equal(result.assignmentDiagnostics["single-b"].abstentionReason, "insufficient-distinctive-feature-evidence");
+});
+
 test("partial feature evidence creates a separate uncertain candidate rather than a false mature merge", () => {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
   learner.observe({ observationId: "complete-frame", entities: [{ id: "complete-1", features: { "feature-a": 1, "feature-b": 2 } }], relations: [] });
@@ -136,19 +157,50 @@ test("partial feature evidence creates a separate uncertain candidate rather tha
 test("feature regularity and value support expose independent observations separately from entity counts", () => {
   const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
   const first = { observationId: "same-frame", entities: [
-    { id: "same-a", features: { "feature-x": "red" } },
-    { id: "same-b", features: { "feature-x": "red" } }
+    { id: "same-a", features: { "feature-x": "red", "z-context": true } },
+    { id: "same-b", features: { "feature-x": "red", "z-context": true } }
   ], relations: [] };
   learner.observe(first);
   const result = learner.observe({ ...first, entities: [
-    { id: "same-c", features: { "feature-x": "red" } },
-    { id: "same-d", features: { "feature-x": "red" } }
+    { id: "same-c", features: { "feature-x": "red", "z-context": true } },
+    { id: "same-d", features: { "feature-x": "red", "z-context": true } }
   ] });
   const regularity = result.families[0].featureRegularities[0];
   assert.equal(regularity.support, 4);
   assert.equal(regularity.independentObservationSupport, 1);
   assert.equal(regularity.observedValues[0].support, 4);
   assert.equal(regularity.observedValues[0].independentObservationSupport, 1);
+});
+
+test("novel feature tokens do not change another entity's matching cues within the same observation", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  learner.observe(snapshot("one"));
+  const changedVocabulary = snapshot("two", "opaque-feature-91", "opaque-relation-72");
+  for (const entity of changedVocabulary.entities) entity.features["f-x"] = "known-cue";
+  const result = learner.observe(changedVocabulary);
+  assert.equal(result.relationPatterns.length, 1);
+  assert.equal(result.relationPatterns[0].support, 2);
+  assert.equal(result.relationPatterns[0].mature, true);
+});
+
+test("novel feature cues are promoted only after distinct-observation support", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  const base = { entities: [{ id: "base", features: { "known-a": 1, "known-b": 2 } }], relations: [] };
+  learner.observe({ ...base, observationId: "base-frame" });
+  const first = learner.observe({
+    observationId: "novel-frame-one",
+    entities: [{ id: "novel-one", features: { "known-a": 1, "known-b": 2, "new-cue": 3 } }],
+    relations: []
+  });
+  assert.equal(first.assignmentDiagnostics["novel-one"].decision, "matched-existing");
+  assert.equal(first.families[0].prototypeVariantCount, 1);
+  const second = learner.observe({
+    observationId: "novel-frame-two",
+    entities: [{ id: "novel-two", features: { "known-a": 1, "known-b": 2, "new-cue": 3 } }],
+    relations: []
+  });
+  assert.equal(second.assignmentDiagnostics["novel-two"].decision, "matched-existing");
+  assert.equal(second.families[0].prototypeVariantCount, 2);
 });
 
 test("requires explicit provenance instead of inventing independent evidence IDs", () => {

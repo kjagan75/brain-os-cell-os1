@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - e5-open-world-learning
+      - e6-unfamiliar-environments
+      - e7-progressive-partial-observability
     tags:
       - "v*"
 
@@ -41,6 +43,31 @@ jobs:
           path: e5-evaluation-report.json
           if-no-files-found: error
           retention-days: 90
+
+      - name: Run E6 unfamiliar-environment generalisation and adaptation tests
+        run: npm --prefix e6 test
+      - name: Generate independent E6 multi-seed evaluation report
+        run: node e6/src/run-evaluation.mjs > e6-evaluation-report.json
+      - name: Retain E6 independent evaluation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e6-unfamiliar-environment-report-${{ github.sha }}
+          path: e6-evaluation-report.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Run E7 temporal and held-out evaluation tests
+        run: npm --prefix e7 test
+      - name: Generate E7 held-out temporal evaluation report
+        run: node e7/src/run-evaluation.mjs > e7-evaluation-report.json
+      - name: Retain E7 independent evaluation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: e7-heldout-evaluation-report-${{ github.sha }}
+          path: e7-evaluation-report.json
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Generate deterministic E005.1 benchmark evidence
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.sha }}
