@@ -89,7 +89,7 @@ Eight-seed evaluation results (mean family F1; all raw pair counts remain in the
 | INV-02 relation-token rename | 1.00 agreement | — | — | — | — |
 | INV-03 feature-value bijection | 1.00 agreement | — | — | — | — |
 | INV-04 relation-edge reorder | 1.00 agreement | — | — | — | — |
-| SHIFT-01 feature dropout | 0.418 | 0.486 | 0.514 | 0 | 51 |
+| SHIFT-01 feature dropout | 0.443 | 0.486 | 0.514 | 0 | 50 |
 | SHIFT-02 directed-star topology | 1.000 | 1.000 | 0.000 | 0 | 0 |
 | SHIFT-03 novel feature co-occurrence | 1.000 | 1.000 | 0.000 | 0 | 0 |
 | SHIFT-04 partial entity visibility | 0.908 | 0.938 | 0.062 | 0 | 5 |
