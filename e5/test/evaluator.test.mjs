@@ -92,6 +92,13 @@ test("complete feature-token replacement causes conservative new-family discover
   assert.equal(result.diagnostics.abstentionCalibration.brierScore, null);
 });
 
+test("entity order and identifiers do not expose latent family blocks", () => {
+  const world = generateWorld({ seed: 11, observation: 0, entitiesPerFamily: 3 });
+  const labels = world.snapshot.entities.map(entity => world.evaluatorTruth.latentById[entity.id]);
+  const transitions = labels.slice(1).filter((label, index) => label !== labels[index]).length;
+  assert.ok(transitions >= 4, "entity order must interleave latent families");
+  assert.ok(world.snapshot.entities.every(entity => !/-e\\d+$/.test(entity.id)), "entity IDs must not expose generation ordinals");
+});
 test("complete vocabulary epochs use disjoint opaque token sets", () => {
   const original = generateWorld({ seed: 31, featurePermutationSeed: 31, vocabularyEpoch: 0 });
   const shifted = generateWorld({ seed: 100034, featurePermutationSeed: 31, vocabularyEpoch: 1 });
