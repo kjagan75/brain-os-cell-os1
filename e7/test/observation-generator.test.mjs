@@ -80,6 +80,14 @@ test("sensor labels are frame-scoped and do not preserve latent entity ordering"
   assert.ok(first.entities.every(entity => !/entity-[0-9]+$/.test(entity.id)));
 });
 
+
+test("observation provenance is unique across caller-declared episodes", () => {
+  const first = observeWorld(world(), { episodeId: "episode-alpha", tick: 0, hideRate: 0 });
+  const second = observeWorld(world(), { episodeId: "episode-beta", tick: 0, hideRate: 0 });
+  assert.notEqual(first.observationId, second.observationId);
+  assert.throws(() => observeWorld(world(), { episodeId: "" }), /episodeId must be/);
+});
+
 test("invalid worlds and observation rates fail closed", () => {
   assert.throws(() => observeWorld({ entities: [], relations: [{ source: "x", target: "y", type: "r" }] }), /relations must reference/);
   assert.throws(() => observeWorld(world(), { hideRate: 1.2 }), /hideRate must be/);
