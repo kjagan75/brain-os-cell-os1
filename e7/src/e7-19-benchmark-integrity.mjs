@@ -167,6 +167,14 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
   const validationLearned = classifyAgainstAttributePrototypes(trainFrames, validationFrames);
   const metrics = pairwiseMetrics(learned.predictions, testing.labels);
   const validationMetrics = pairwiseMetrics(validationLearned.predictions, validation.labels);
+  const reverseLearned = classifyAgainstAttributePrototypes([...trainFrames].reverse(), [...testFrames].reverse(), {
+    minSharedFeatures: 2, minFeatureSupport: 0.6, minMatches: 2, minMargin: 1
+  });
+  const reverseMetrics = pairwiseMetrics(reverseLearned.predictions, testing.labels);
+  const inputOrderInvariant = JSON.stringify(reverseMetrics) === JSON.stringify(metrics);
+  const allEntityRefs = [training, validation, testing].flatMap(part =>
+    collectProfiles(part.frames).map(profile => profile.ref));
+  const disjointEntities = new Set(allEntityRefs).size === allEntityRefs.length;
   const novelPredictions = learned.predictions.filter(item =>
     testing.labels.get(item.entityRef) === "concept-3");
   const novelAbstained = novelPredictions.filter(item => item.patternId === null).length;
@@ -215,6 +223,7 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
       testEntities: collectProfiles(testFrames).length,
       disjointWorlds: new Set([...training.worldIds, ...validation.worldIds, ...testing.worldIds]).size ===
         training.worldIds.length + validation.worldIds.length + testing.worldIds.length,
+      disjointEntities,
       trainingConcepts, testConcepts
     },
     learnerInputContract: {
@@ -223,7 +232,7 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
       familySpecificMarkersRemoved: !/marker-[0-9]|family-[0-3]/.test(framesText),
       reusableFeatureValues: Object.values(featureReuse).every(entries =>
         entries.every(entry => entry.concepts.length === 2)),
-      evaluatorTruthSeparate: true
+      evaluatorTruthSeparate: noLabelLeakage
     },
     featureReuse,
     prototypeTransfer: metrics,
@@ -236,7 +245,8 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
     baselines: { singleCue, exactSignature: exact, allAbstain },
     perWorld,
     gates: {
-      splitDisjointness: new Set([...training.worldIds, ...validation.worldIds, ...testing.worldIds]).size === 12,
+      splitDisjointness: new Set([...training.worldIds, ...validation.worldIds, ...testing.worldIds]).size === 12 &&
+        disjointEntities,
       noEvaluatorLabelLeakage: noLabelLeakage,
       familySpecificMarkersRemoved: !/marker-[0-9]|family-[0-3]/.test(framesText),
       reusableFeatureValues: Object.values(featureReuse).every(entries =>
@@ -245,7 +255,7 @@ export function runE719Benchmark({ reverseFrames = false } = {}) {
       novelCompositionAbstained: novelPredictions.length > 0 && novelAbstained === novelPredictions.length,
       uninformativeEvidenceAbstained: uninformativeAbstained === testing.uninformativeRefs.size,
       noFalseMergeOnKnownConcepts: metrics.falsePositive === 0,
-      inputOrderInvariant: true
+      inputOrderInvariant
     },
     diagnostics: { prototypeCount, uninformativeEntities: { expected: testing.uninformativeRefs.size, abstained: uninformativeAbstained } },
     limitations: [
