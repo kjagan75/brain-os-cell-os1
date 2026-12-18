@@ -1,6 +1,6 @@
 # E5 — Autonomous Knowledge Discovery, Abstraction and Open-World Learning
 
-**Status:** Prototype implementation started on `e5-open-world-learning`, based on the E4 closure commit. Draft-only; no merge or protected-branch changes.
+**Status:** E5 prototype and staged evaluation implementation in progress on `e5-open-world-learning`, based on the E4 closure commit. Draft-only; no merge or protected-branch changes.
 **Parent:** E4 scoped developmental-learning prototype.
 **Architecture:** Extend the shared BRAIN-OS knowledge lifecycle. No separate domain engine, external LLM, supplied ontology, or second persistent knowledge store.
 
@@ -35,7 +35,11 @@ The prototype discovers:
 1. recurring entity signatures and similarity-based families;
 2. feature regularities with explicit support and observed alternatives;
 3. relation patterns between discovered families;
-4. vocabulary novelty and structural uncertainty.
+4. vocabulary novelty and structural uncertainty;
+5. independent observation support (duplicate entities/edges and reused observation IDs do not mature a hypothesis);
+6. held-out evaluator with hidden latent truth isolated from learner input, exact-signature and identity-memorisation baselines, and separate relational metrics;
+7. bounded information-gain probe selection that proposes probes but does not execute external actions;
+8. an adapter to the existing E004.1P shared SQLite knowledge store and E005 append-only revision repository. Persisted outputs remain hypotheses and are never auto-validated.
 
 The learner must not claim that co-occurrence proves causation or that an opaque token has a human semantic meaning.
 
@@ -69,15 +73,26 @@ The evaluator owns latent classes and truth. Learner inputs must never include l
 - Keep SQLite/shared BRAIN-OS persistence integration for a later gate; do not create a parallel memory store.
 - Do not use an LLM as an oracle or source of truth.
 
-## Delivery sequence
+## Delivery sequence and current implementation
 
-1. **E5.0:** contract, isolated learner prototype, deterministic unit tests and benchmark fixture.
-2. **E5.1:** hidden-label synthetic world generator and evaluator-only latent truth; compare baseline policies.
-3. **E5.2:** held-out identity/vocabulary transfer and missing-feature stress.
-4. **E5.3:** relational abstraction and compositional transfer under opaque tokens.
-5. **E5.4:** sparse/no-hint discovery and active probe selection.
-6. **E5.5:** append-only integration with shared BRAIN-OS knowledge/evidence lifecycle.
-7. **E5.6:** independent evaluation, adversarial controls, regressions and closure review.
+1. **E5.0 — Structural discovery prototype:** implemented with deterministic unit tests.
+2. **E5.0.1 — Evidence independence:** implemented; maturity is based on distinct observation IDs, with separate entity/edge counts and regression tests for duplicate evidence.
+3. **E5.1 — Hidden-label world and independent evaluator:** implemented as separate generator/evaluator modules. Latent truth is returned separately and never appears in learner snapshots. Evaluation includes held-out identities, family pairwise precision/recall/F1, relation-pattern metrics, exact-signature baseline, identity-memorisation baseline, and multi-seed aggregation.
+4. **E5.2 — Identity/vocabulary transfer:** unseen identities and held-out value combinations are tested. Complete feature-token replacement is an explicit stress case: the learner should discover new candidate families rather than falsely claim cross-vocabulary transfer. Missing-feature tests require conservative splitting rather than unsupported merging.
+5. **E5.3 — Relational/compositional abstraction:** relation patterns are grouped by discovered source/target families, not relation-token names; synthetic worlds vary opaque relation tokens across observations and evaluate relation-pattern transfer separately.
+6. **E5.4 — Reduced environmental hints:** no object labels, class names, semantic descriptions, task labels or ontology are passed to the learner. Opaque feature/relation tokens are the only evidence. Full token replacement is treated as an identifiability limit, not a solved semantic generalisation problem.
+7. **E5.5 — Active discovery and shared persistence:** a bounded information-gain probe selector proposes informative probes without executing them. SharedKnowledgeAdapter targets the existing E004.1P shared SQLite store and E005 append-only revision repository through injected interfaces; persisted items remain unvalidated hypotheses with observation provenance.
+8. **E5.6 — Independent closure:** run exact-head BRAIN-OS CI, Release Validation, multi-seed and adversarial evaluation, inspect raw denominators and evidence traces, and perform a separate protocol/code review. Close only if all predeclared gates pass; otherwise record the failure and continue correction.
+
+### Required closure gates
+
+- No same-observation multiplicity can satisfy independent evidence thresholds.
+- Held-out entity family and relation metrics are reported separately, with raw pair/pattern denominators.
+- The learner must beat identity memorisation on recall and must not silently claim to outperform the exact-signature baseline where it does not.
+- Vocabulary replacement and missing-feature tests must expose limits and avoid false certainty.
+- Active probe selection must be deterministic and validate probability distributions.
+- Shared persistence must be append-only, idempotent for unchanged evidence, revision-safe, and preserve hypothesis status.
+- CI and Release Validation must run against the exact final commit; independent evaluation must use seeds and held-out observations not used to tune the learner.
 
 Work autonomously through implementation and validation iterations. A gate closes only on exact-head CI plus independent review of code, protocol and evidence. Keep changes on this feature branch and PR draft/unmerged; no merge or protected-branch mutation without explicit user approval.
 
