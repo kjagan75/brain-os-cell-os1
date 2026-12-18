@@ -241,8 +241,8 @@ export function runAdversarialScenarios() {
       observedFactCount: Object.keys(entity.facts).length,
       targetState: target.state,
       explicitAbsenceState: absence.state,
-      absenceDistinctFromUnknown: scenario.name === "explicit-absence"
-        ? absence.state === "absent" : absence.state === "unknown"
+      absenceDistinctFromUnknown: (scenario.name === "MCAR" || scenario.name === "MAR")
+        ? absence.state === "unknown" : absence.state === "absent"
     });
   }
 
