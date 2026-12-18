@@ -15,7 +15,7 @@ function required(value, label) {
 }
 function timestamp(value, label) {
   const input = required(value, label);
-  if (!Number.isFinite(Date.parse(input)) || !/^\\d{4}-\\d{2}-\\d{2}T/.test(input)) {
+  if (!Number.isFinite(Date.parse(input)) || !/^\d{4}-\d{2}-\d{2}T/.test(input)) {
     throw new Error(label + " must be an ISO-8601 timestamp");
   }
   return new Date(input).toISOString();
