@@ -107,6 +107,8 @@ Sequential train → topology shift → return-to-baseline:
 
 Additional E6.6 controls:
 - Mean feature-key-only baseline F1 by shift: SHIFT-01 0.224; SHIFT-02 0.500; SHIFT-03 0.100; SHIFT-04 0.529.
+- Mean graph-role-only baseline F1 by shift: SHIFT-01 0.400; SHIFT-02 0.378; SHIFT-03 0.400; SHIFT-04 0.078.
+- Mean feature-key-plus-graph-role baseline F1 by shift: SHIFT-01 0.224; SHIFT-02 0.398; SHIFT-03 0.100; SHIFT-04 0.050.
 - Mean key/value-signature and shuffled-feature-control F1: 0.000 for each tested shift family.
 - Exact token-vocabulary accounting on SHIFT-03: all novel tokens were recorded (recall 1.000; zero false negatives) across the eight seeds.
 - False-positive novelty rate is **not estimable** from first-seen dictionary insertion and is reported as null. Semantic novelty detection (including synonymy, renamed concepts and false-positive semantic novelty) was not evaluated.
@@ -114,10 +116,7 @@ Additional E6.6 controls:
 
 ## Final exact-head validation
 
-- Final reviewed head: `b441f1ec204de6dfb0d8952c35afc3692f208c54`.
-- BRAIN-OS CI: [run 50276347772 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50276347772).
-- BRAIN-OS Release Validation: [run 50276347652 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50276347652).
-- Retained E6 report artifact ID: `17218205733`.
+- Exact-head validation for the E6.7.1 measurement-correction candidate is pending; the prior b441 validation is not treated as final.
 
 
 ## E6.7.1 measurement correction
