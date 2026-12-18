@@ -87,7 +87,9 @@ test("dependent active exploration selects the branch-specific informative query
   assert.equal(result.sameObservationBudget, true);
   assert.equal(result.contextInformationGain, 3);
   assert.equal(result.activeMeanInformationGain, 4);
-  assert.equal(result.randomMeanInformationGain, 3.125);
+  assert.equal(result.randomTrialsPerBranch, 128);
+  assert.equal(result.randomPolicy, "seeded independent candidate sampling");
+  assert.ok(result.randomMeanInformationGain > 3 && result.randomMeanInformationGain < 3.25);
   assert.equal(result.fixedOrderMeanInformationGain, 3.125);
   assert.equal(result.activeBeatsRandom, true);
   assert.equal(result.activeBeatsFixedOrder, true);
