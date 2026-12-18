@@ -55,6 +55,8 @@ test("breaks exact ties deterministically by request ID", () => {
 
 test("rejects invalid priors, outcomes, costs and inconsistent posterior distributions", () => {
   assert.throws(() => rankObservations([{ ...candidates()[0], cost: 0 }]), /positive finite/);
+  assert.throws(() => rankObservations([{ ...candidates()[0], latentTruth: "A" }]), /undeclared fields/);
+  assert.throws(() => rankObservations([{ ...candidates()[0], outcomes: [{ ...candidates()[0].outcomes[0], evaluatorLabel: "A" }] }]), /invalid outcome/);
   assert.throws(() => rankObservations([{ ...candidates()[0], prior: [{ hypothesis: "A", probability: 0.4 }] }]), /sum to 1/);
   assert.throws(() => rankObservations([{ ...candidates()[0], outcomes: [] }]), /requires predicted outcomes/);
   assert.throws(() => rankObservations([{
