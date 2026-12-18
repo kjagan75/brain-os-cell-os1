@@ -108,8 +108,8 @@ Sequential train → topology shift → return-to-baseline:
 Additional E6.6 controls:
 - Mean feature-key-only baseline F1 by shift: SHIFT-01 0.224; SHIFT-02 0.500; SHIFT-03 0.100; SHIFT-04 0.529.
 - Mean key/value-signature and shuffled-feature-control F1: 0.000 for each tested shift family.
-- Novel-feature detection on SHIFT-03: recall 1.000, false-novelty rate 0.000, zero false-positive and zero false-negative novel-token counts across the eight seeds.
-- The other shifts introduce no novel feature tokens, so novelty recall is not applicable; false-novelty rate remains 0.000.
+- Exact token-vocabulary accounting on SHIFT-03: all novel tokens were recorded (recall 1.000; zero false negatives) across the eight seeds.
+- False-positive novelty rate is **not estimable** from first-seen dictionary insertion and is reported as null. Semantic novelty detection (including synonymy, renamed concepts and false-positive semantic novelty) was not evaluated.
 
 
 ## Final exact-head validation
