@@ -46,7 +46,7 @@ jobs:
       - name: Run E6 unfamiliar-environment generalisation and adaptation tests
         run: npm --prefix e6 test
       - name: Generate independent E6 multi-seed evaluation report
-        run: npm --prefix e6 run evaluate > e6-evaluation-report.json
+        run: node e6/src/run-evaluation.mjs > e6-evaluation-report.json
       - name: Retain E6 independent evaluation evidence
         uses: actions/upload-artifact@v4
         with:
