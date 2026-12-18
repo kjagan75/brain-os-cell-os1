@@ -86,7 +86,7 @@ Synthetic partial-observation success does not establish real-world perception, 
 
 - Adds conservative complete-link abstraction induction across two incomplete views in each of eight held-out synthetic worlds (12 entities per world); it excludes contested attributes and scopes opaque tracking tokens by episode.
 - Evaluates discovered families with pairwise precision/recall/F1, false-merge/false-split denominators, and transfer to unseen entities; evaluator-only family labels never enter the learner API.
-- Compares the existing information-gain planner against deterministic random and fixed-order policies under the same three-unit observation-cost budget across 64 deterministic episodes.
+- Integrates planner-selected observations into the progressive belief learner and compares actual posterior-entropy reduction against deterministic random and fixed-order policies under the same three-unit observation-cost budget across 64 episodes.
 - Exercises MCAR, MAR, MNAR, delayed evidence, explicit absence, contradictory evidence, shuffled evidence order, duplicate replay, altered replay and out-of-order temporal frames.
 - The extension report is emitted as valid machine-readable JSON alongside E7.6 results. Results remain synthetic and bounded; independent review and exact-head CI/Release Validation remain mandatory.
 
