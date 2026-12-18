@@ -1,4 +1,5 @@
 import { OpenWorldLearner } from "../../e5/src/open-world-learner.mjs";
+import { rankObservations } from "./information-gain-planner.mjs";
 
 const scalar = value => value === null || typeof value === "string" ||
   typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value));
@@ -111,6 +112,58 @@ export function discoverRelationPatterns(frames) {
 }
 
 /** A compact deterministic E7.15 synthetic benchmark, with held-out graph motifs. */
+export function compareDependentExploration() {
+  const branchCount = 8;
+  const hypotheses = Array.from({ length: branchCount * 2 }, (_, index) => `branch-${Math.floor(index / 2)}-variant-${index % 2}`);
+  const prior = hypotheses.map(hypothesis => ({ hypothesis, probability: 1 / hypotheses.length }));
+  const context = {
+    id: "context-probe", cost: 1, prior,
+    outcomes: Array.from({ length: branchCount }, (_, branch) => ({
+      id: `branch-${branch}`, probability: 1 / branchCount,
+      posterior: [0, 1].map(variant => ({ hypothesis: `branch-${branch}-variant-${variant}`, probability: 0.5 }))
+    }))
+  };
+  const contextScore = rankObservations([context])[0].informationGain;
+  let activeDetailGain = 0, randomDetailGain = 0, fixedDetailGain = 0;
+  for (let branch = 0; branch < branchCount; branch += 1) {
+    const conditionalPrior = [0, 1].map(variant => ({
+      hypothesis: `branch-${branch}-variant-${variant}`, probability: 0.5
+    }));
+    const candidates = Array.from({ length: branchCount }, (_, candidateBranch) => {
+      const informative = candidateBranch === branch;
+      const outcomes = [0, 1].map(variant => ({
+        id: `outcome-${variant}`, probability: 0.5,
+        posterior: informative
+          ? conditionalPrior.map((item, index) => ({ hypothesis: item.hypothesis, probability: index === variant ? 1 : 0 }))
+          : conditionalPrior
+      }));
+      return { id: `detail-${candidateBranch}`, cost: 1, prior: conditionalPrior, outcomes };
+    });
+    const ranked = rankObservations(candidates);
+    activeDetailGain += ranked[0].informationGain;
+    // Deterministic random schedule: a permutation of all branch probes.
+    const randomIndex = (branch * 5 + 3) % branchCount;
+    randomDetailGain += ranked.find(item => item.id === `detail-${randomIndex}`).informationGain;
+    fixedDetailGain += ranked.find(item => item.id === "detail-0").informationGain;
+  }
+  const activeMeanInformationGain = contextScore + activeDetailGain / branchCount;
+  const randomMeanInformationGain = contextScore + randomDetailGain / branchCount;
+  const fixedOrderMeanInformationGain = contextScore + fixedDetailGain / branchCount;
+  return {
+    branchCount,
+    conditionalQueriesPerBranch: branchCount,
+    observationCost: 2,
+    contextInformationGain: contextScore,
+    activeMeanInformationGain,
+    randomMeanInformationGain,
+    fixedOrderMeanInformationGain,
+    activeBeatsRandom: activeMeanInformationGain > randomMeanInformationGain,
+    activeBeatsFixedOrder: activeMeanInformationGain > fixedOrderMeanInformationGain,
+    sameObservationBudget: true,
+    note: "The second query is branch-dependent; only the query matched to the observed branch resolves its remaining uncertainty."
+  };
+}
+
 function pairMetrics(assignments, truth) {
   const ids = Object.keys(truth);
   let predictedPairs = 0, actualPairs = 0, truePositivePairs = 0;
@@ -184,6 +237,7 @@ export function runE715Benchmark() {
   const expectedPairs = 2 * (membersPerFamily * (membersPerFamily - 1) / 2);
   const relationTypes = [...new Set(graph.edges.filter(edge => edge.state === "present").map(edge => edge.type))].sort();
   const contestedEdges = graph.edges.filter(edge => edge.state === "contested").length;
+  const dependentExploration = compareDependentExploration();
   return {
     worlds: frames.length,
     entities: expected.size,
@@ -206,7 +260,7 @@ export function runE715Benchmark() {
       novelAttributesDiscovered: attributes.length === 2,
       relationTypesDiscovered: relationTypes.includes("feeds") && relationTypes.includes("monitors"),
       noContestedEdges: contestedEdges === 0,
-      heldOutWorldsEvaluated: frames.length === 8
+      heldOutWorldsEvaluated: frames.length === 8,\n      dependentExplorationBeatsRandom: dependentExploration.activeBeatsRandom,\n      dependentExplorationBeatsFixedOrder: dependentExploration.activeBeatsFixedOrder
     },
     limitations: [
       "Synthetic relation labels are supplied by the observation environment; this tests graph-structure induction, not semantic invention of relation meanings.",
