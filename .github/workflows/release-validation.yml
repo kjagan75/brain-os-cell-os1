@@ -2,6 +2,8 @@ name: BRAIN-OS Release Validation
 on:
   workflow_dispatch:
   push:
+    branches:
+      - e5-open-world-learning
     tags:
       - "v*"
 
