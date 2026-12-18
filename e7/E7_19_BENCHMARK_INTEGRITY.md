@@ -18,7 +18,7 @@ E7.19 retains the E7.17 learner unchanged and adds an adversarial benchmark that
 - Each world has six entities per concept and two partial observations per entity. Stable evidence is aggregated by opaque episode-scoped tracking tokens.
 - Test evidence includes a controlled contradictory motion observation; contested evidence is excluded by the existing learner.
 - Four deliberately uninformative known-concept test entities have all three semantic cues removed. They must be abstained from.
-- Training, validation and test use disjoint world identities. World seeds, split names and evaluator concept labels are not included in learner-visible frames.
+- Eight deterministic worlds are used in each of training, validation and test (24 disjoint worlds total). World seeds, split names and evaluator concept labels are not included in learner-visible frames.
 
 ## Comparators and reporting
 
