@@ -103,3 +103,10 @@ Sequential train → topology shift → return-to-baseline:
 - Evidence provenance remained consistent.
 
 **Known limitation:** feature dropout remains difficult. The learner abstains on underdetermined observations, yielding low coverage and false splits rather than false merges. This is not claimed as robust completion of arbitrary partial-observation generalisation. Results are synthetic and limited to these frozen transformations and seeds.
+
+
+Additional E6.6 controls:
+- Mean feature-key-only baseline F1 by shift: SHIFT-01 0.224; SHIFT-02 0.500; SHIFT-03 0.100; SHIFT-04 0.529.
+- Mean key/value-signature and shuffled-feature-control F1: 0.000 for each tested shift family.
+- Novel-feature detection on SHIFT-03: recall 1.000, false-novelty rate 0.000, zero false-positive and zero false-negative novel-token counts across the eight seeds.
+- The other shifts introduce no novel feature tokens, so novelty recall is not applicable; false-novelty rate remains 0.000.
