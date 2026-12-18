@@ -119,22 +119,36 @@ export function evaluateShift({ seed = 701, transformId = "SHIFT-01", trainObser
   };
 }
 
-export function evaluateSequential({ seed = 801, trainObservations = 3, entitiesPerFamily = 3 } = {}) {
+export function evaluateSequential({ seed = 801, trainObservations = 3, entitiesPerFamily = 3, shiftObservations = 3, returnObservations = 2 } = {}) {
   const learner = trainLearner(seed, trainObservations, entitiesPerFamily);
   const targetSeed = seed + 100003;
   const baseline = generateE6World({ seed: targetSeed, observation: 0, entitiesPerFamily, featurePermutationSeed: seed });
   const baselineResult = predict(learner, baseline);
-  const shifted = transformE6World(generateE6World({ seed: targetSeed + 1, observation: 0, entitiesPerFamily, featurePermutationSeed: seed }), "SHIFT-02", seed + 17);
-  const shiftResult = predict(learner, shifted);
-  const returned = generateE6World({ seed: targetSeed + 2, observation: 0, entitiesPerFamily, featurePermutationSeed: seed });
-  const returnResult = predict(learner, returned);
+  const shiftTrace = [];
+  for (let observation = 0; observation < shiftObservations; observation += 1) {
+    const world = generateE6World({ seed: targetSeed + 1, observation, entitiesPerFamily, featurePermutationSeed: seed });
+    shiftTrace.push(predict(learner, transformE6World(world, "SHIFT-02", seed + 17 + observation)));
+  }
+  const returnTrace = [];
+  for (let observation = 0; observation < returnObservations; observation += 1) {
+    const world = generateE6World({ seed: targetSeed + 2, observation, entitiesPerFamily, featurePermutationSeed: seed });
+    returnTrace.push(predict(learner, world));
+  }
+  const shiftResult = shiftTrace[shiftTrace.length - 1];
+  const returnResult = returnTrace[returnTrace.length - 1];
+  const recoveryIndex = returnTrace.findIndex(item => item.metrics.f1 >= 0.9);
+  const adaptationIndex = shiftTrace.findIndex(item => item.metrics.f1 >= 0.9);
   return {
-    protocol: { seed, trainObservations, learnerReceivedLatentTruth: false, phases: ["train", "baseline-test", "topology-shift", "return-to-baseline"] },
+    protocol: { seed, trainObservations, shiftObservations, returnObservations, learnerReceivedLatentTruth: false, phases: ["train", "baseline-test", "repeated-topology-shift", "return-to-baseline"] },
     baseline: baselineResult,
     shifted: shiftResult,
+    shiftTrace,
     returnToBaseline: returnResult,
+    returnTrace,
+    adaptation: { observationsToStableShiftPerformance: adaptationIndex >= 0 ? adaptationIndex + 1 : null, thresholdF1: 0.9 },
+    recovery: { observationsToBaselineRecovery: recoveryIndex >= 0 ? recoveryIndex + 1 : null, thresholdF1: 0.9 },
     retention: { f1BeforeShift: baselineResult.metrics.f1, f1AfterReturn: returnResult.metrics.f1, delta: returnResult.metrics.f1 - baselineResult.metrics.f1 },
-    evidenceTraceConsistent: baselineResult.evidenceTrace && shiftResult.evidenceTrace && returnResult.evidenceTrace
+    evidenceTraceConsistent: baselineResult.evidenceTrace && shiftTrace.every(item => item.evidenceTrace) && returnTrace.every(item => item.evidenceTrace)
   };
 }
 
