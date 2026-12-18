@@ -68,6 +68,8 @@ test("E7.15 benchmark exposes gates and explicit limits", () => {
   assert.equal(result.baselineComparison.sameHeldOutEntities, true);
   assert.equal(result.baselineComparison.oracleUpperBound.f1, 1);
   assert.equal(result.baselineComparison.e7OpenVocabularyInduction.f1, 1);
+  assert.equal(result.baselineComparison.exactKeyValueSignatureBaseline.f1, 1);
+  assert.equal(result.baselineComparison.exactKeyValueSignatureBaseline.f1, result.baselineComparison.e7OpenVocabularyInduction.f1);
   assert.ok(result.baselineComparison.e5OpenWorldLearner.f1 < result.baselineComparison.e7OpenVocabularyInduction.f1);
   assert.equal(result.gates.dependentExplorationBeatsRandom, true);
   assert.equal(result.gates.dependentExplorationBeatsFixedOrder, true);
