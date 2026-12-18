@@ -275,6 +275,55 @@ function pairMetrics(assignments, truth) {
     falseSplitPairs: actualPairs - truePositivePairs };
 }
 
+function attributeSignature(entity) {
+  return Object.entries(entity.facts)
+    .filter(([, fact]) => fact?.status === "present" || fact?.status === "absent")
+    .map(([key, fact]) => fact.status === "absent"
+      ? [key, "absent"] : [key, "present", fact.value])
+    .sort(([left], [right]) => left.localeCompare(right));
+}
+
+/**
+ * Disjoint-world transfer check. Patterns are induced only on the first half
+ * of worlds; held-out assignments are made by matching against those frozen
+ * training signatures. This tests transfer to unseen world/entity identities,
+ * not invention of new feature semantics or generalisation beyond signatures.
+ */
+function evaluateDisjointWorldTransfer(frames, truthByEntity) {
+  const trainingFrames = frames.slice(0, Math.floor(frames.length / 2));
+  const heldOutFrames = frames.slice(Math.floor(frames.length / 2));
+  const trainingPatterns = discoverNovelAttributePatterns(trainingFrames);
+  const patternBySignature = new Map(trainingPatterns.map(pattern => [
+    JSON.stringify(pattern.signature), pattern.patternId
+  ]));
+  const truth = {};
+  const e7Assignments = {};
+  const exactSignatureAssignments = {};
+  for (const frame of heldOutFrames) {
+    for (const entity of frame.entities) {
+      const ref = identity(frame, entity, 0);
+      const signature = attributeSignature(entity);
+      const key = JSON.stringify(signature);
+      truth[ref] = truthByEntity.get(ref);
+      const knownPattern = patternBySignature.get(key);
+      e7Assignments[ref] = knownPattern ?? `unmatched:${ref}`;
+      exactSignatureAssignments[ref] = knownPattern ? key : `unmatched:${ref}`;
+    }
+  }
+  return {
+    trainingWorlds: trainingFrames.map(frame => frame.episodeId),
+    heldOutWorlds: heldOutFrames.map(frame => frame.episodeId),
+    trainingEntityCount: trainingFrames.reduce((sum, frame) => sum + frame.entities.length, 0),
+    heldOutEntityCount: Object.keys(truth).length,
+    disjointWorlds: trainingFrames.every(frame => !heldOutFrames.some(test => test.episodeId === frame.episodeId)),
+    e7FrozenPatternTransfer: pairMetrics(e7Assignments, truth),
+    exactSignatureFrozenBaseline: pairMetrics(exactSignatureAssignments, truth),
+    oracleUpperBound: pairMetrics(truth, truth),
+    allHeldOutSignaturesSeenInTraining: Object.keys(e7Assignments).every(ref => Object.values(e7Assignments).some(value => value !== `unmatched:${ref}`)),
+    limitation: "The held-out worlds contain new world/entity identities but repeat the same feature keys and values. Transfer is by exact frozen signature matching; it does not demonstrate semantic abstraction or novel-property generalisation."
+  };
+}
+
 export function runE715Benchmark() {
   const frames = [];
   const expected = new Map();
@@ -301,6 +350,7 @@ export function runE715Benchmark() {
   }
   const attributes = discoverNovelAttributePatterns(frames);
   const graph = discoverRelationPatterns(frames);
+  const heldOutWorldTransfer = evaluateDisjointWorldTransfer(frames, expected);
 
   // Compare the existing E5 learner on exactly the same observed facts and edges.
   const e5Learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
@@ -355,6 +405,7 @@ export function runE715Benchmark() {
     contestedEdges,
     dependentExploration,
     temporalStateTransitions,
+    heldOutWorldTransfer,
     baselineComparison: {
       e7OpenVocabularyInduction: e7PairMetrics,
       exactKeyValueSignatureBaseline: exactSignaturePairMetrics,
@@ -368,6 +419,10 @@ export function runE715Benchmark() {
       relationTypesDiscovered: relationTypes.includes("feeds") && relationTypes.includes("monitors"),
       noContestedEdges: contestedEdges === 0,
       multiWorldSyntheticCasesEvaluated: frames.length === 8,
+      disjointWorldTransferEvaluated: heldOutWorldTransfer.disjointWorlds &&
+        heldOutWorldTransfer.trainingWorlds.length === 4 && heldOutWorldTransfer.heldOutWorlds.length === 4,
+      heldOutTransferBeatsExactSignature: heldOutWorldTransfer.e7FrozenPatternTransfer.f1 >
+        heldOutWorldTransfer.exactSignatureFrozenBaseline.f1,
       dependentExplorationBeatsRandom: dependentExploration.activeBeatsRandom,
       dependentExplorationBeatsFixedOrder: dependentExploration.activeBeatsFixedOrder,
       temporalStateTransitionsPass: temporalStateTransitions.gatePassed
@@ -376,7 +431,7 @@ export function runE715Benchmark() {
       "Synthetic relation labels are supplied by the observation environment; this tests graph-structure induction, not semantic invention of relation meanings.",
       "Novel attribute keys and values are introduced by the evaluator; the learner discovers recurring signatures but does not invent unobserved properties.",
       "The exact key-value signature baseline ties the E7 attribute inducer on this deliberately separable synthetic task; the E7 score does not demonstrate superiority over this simpler method.",
-      "The eight worlds are repeated synthetic instances, not disjoint train/validation/test partitions. E5 is updated online across the evaluated stream; these results do not establish held-out-world generalisation."
+      "The pooled eight-world comparison is not a train/test experiment. A separate four-world/four-world transfer check now freezes training signatures before held-out assignment, but test worlds repeat the same feature keys and values and therefore test exact-signature transfer rather than semantic or novel-property generalisation. E5 remains an online baseline updated across the evaluated stream."
     ]
   };
 }
