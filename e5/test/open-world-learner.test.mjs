@@ -36,7 +36,9 @@ test("accepts new feature and relation tokens without a fixed vocabulary", () =>
   const result = learner.observe(snapshot("two", "opaque-feature-91", "opaque-relation-72"));
   assert.ok(result.novelty.some(item => item.kind === "new-feature-token"));
   assert.ok(result.novelty.some(item => item.kind === "new-relation-token"));
-  assert.ok(result.relationPatterns.some(item => item.typeToken === "opaque-relation-72"));
+  assert.ok(result.relationPatterns.some(item => item.observedTypeTokens.includes("opaque-relation-72")));
+  assert.equal(result.relationPatterns[0].support, 2);
+  assert.equal(result.relationPatterns[0].mature, true);
 });
 
 test("records feature regularities and observed alternatives rather than forcing one value", () => {

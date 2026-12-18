@@ -113,9 +113,10 @@ export class OpenWorldLearner {
       }
       const sourceFamily = localFamilies.get(relation.source);
       const targetFamily = localFamilies.get(relation.target);
-      const key = JSON.stringify([relation.type, sourceFamily, targetFamily]);
-      const prior = this.#relationCounts.get(key) ?? { typeToken: relation.type, sourceFamily, targetFamily, support: 0 };
+      const key = JSON.stringify([sourceFamily, targetFamily]);
+      const prior = this.#relationCounts.get(key) ?? { sourceFamily, targetFamily, support: 0, typeTokens: new Map() };
       prior.support += 1;
+      prior.typeTokens.set(relation.type, (prior.typeTokens.get(relation.type) ?? 0) + 1);
       this.#relationCounts.set(key, prior);
     }
 
@@ -136,7 +137,7 @@ export class OpenWorldLearner {
     })).sort((a, b) => a.id.localeCompare(b.id));
 
     const relationPatterns = [...this.#relationCounts.values()]
-      .map(item => ({ typeToken: item.typeToken, sourceFamily: item.sourceFamily, targetFamily: item.targetFamily, support: item.support, mature: item.support >= this.#minimumSupport }))
+      .map(item => ({ sourceFamily: item.sourceFamily, targetFamily: item.targetFamily, support: item.support, mature: item.support >= this.#minimumSupport, observedTypeTokens: [...item.typeTokens.keys()].sort() }))
       .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
 
     return {
