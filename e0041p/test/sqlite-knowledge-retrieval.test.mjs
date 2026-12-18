@@ -24,7 +24,7 @@ async function fixture(t) {
   t.after(() => rm(dir, { recursive: true, force: true }));
   const filePath = join(dir, "knowledge.sqlite");
   const store = await new SqliteKnowledgeStore({ filePath }).open();
-  t.after(() => store.close());
+  t.after(() => store.close().catch(() => {}));
   return { filePath, store };
 }
 
@@ -38,7 +38,7 @@ test("classified records and semantic relations hydrate from SQLite after restar
   await store.close();
 
   const reopened = await new SqliteKnowledgeStore({ filePath }).open();
-  t.after(() => reopened.close());
+  t.after(() => reopened.close().catch(() => {}));
   const restored = new SqliteKnowledgeRetrieval({ store: reopened });
   assert.equal(restored.revision, expectedRevision);
   assert.equal(restored.listRecords().length, 2);
