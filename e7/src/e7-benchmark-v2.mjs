@@ -334,7 +334,14 @@ export function runE79ToE712Benchmark() {
       interface: { status: "present", value: "serial" }
     }}
   ];
-  const transfer = novelEntities.map(entity => classifyAbstraction(entity, abstractions, { minimumSimilarity: 0.6 }));
+  const expectedTransferFamilies = ["sensor", "controller"];
+  const transfer = novelEntities.map((entity, index) => {
+    const prediction = classifyAbstraction(entity, abstractions, { minimumSimilarity: 0.6 });
+    const predictedFamily = abstractions.find(item => item.abstractionId === prediction.abstractionId)
+      ?.memberRefs.map(ref => labels.get(ref)).find(Boolean) ?? null;
+    return { ...prediction, expectedFamily: expectedTransferFamilies[index],
+      predictedFamily, correct: !prediction.abstained && predictedFamily === expectedTransferFamilies[index] };
+  });
   const exploration = compareActiveExploration();
   const adversarial = runAdversarialScenarios();
   return {
@@ -347,8 +354,7 @@ export function runE79ToE712Benchmark() {
       noFamilyLabelsPassedToLearner: true,
       completeLinkPreventsSingleCueMerges: true,
       unseenEntityTransfer: transfer,
-      unseenEntityTransferAccuracy: transfer.every((item, index) =>
-        !item.abstained && item.abstractionId === abstractions[index === 0 ? 0 : 2]?.abstractionId)
+      unseenEntityTransferAccuracy: transfer.every(item => item.correct)
     },
     adversarial,
     activeExploration: exploration,
@@ -362,7 +368,7 @@ export function runE79ToE712Benchmark() {
         adversarial.controls.explicitAbsenceDistinctFromUnknown,
       contradictionRemainsContested: adversarial.contradiction.state === "contested" &&
         adversarial.contradiction.retainedHypotheses === 2,
-      unseenEntityTransferPass: transfer.every(item => !item.abstained)
+      unseenEntityTransferPass: transfer.every(item => item.correct)
     },
     limitations: [
       "Synthetic scalar attributes and opaque sensor track tokens; no visual or semantic identity inference.",
