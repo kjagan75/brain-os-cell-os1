@@ -42,8 +42,12 @@ export function discoverAbstractions(observations, {
   const unique = new Map();
   observations.forEach((frame, frameIndex) => {
     for (const entity of frame.entities) {
-    const key = entity.trackToken ?? `${frame.observationId ?? `frame-${frameIndex}`}::${entity.id}`;
-    if (!unique.has(key)) unique.set(key, { id: entity.id, trackToken: entity.trackToken, values: new Map() });
+    const episodeScope = frame.episodeId ?? (observations.length === 1
+      ? "single-frame-episode" : (frame.observationId ?? `frame-${frameIndex}`));
+    const key = entity.trackToken
+      ? `${episodeScope}::${entity.trackToken}`
+      : `${frame.observationId ?? `frame-${frameIndex}`}::${entity.id}`;
+    if (!unique.has(key)) unique.set(key, { id: entity.id, trackToken: entity.trackToken, identityRef: key, values: new Map() });
     const item = unique.get(key);
     for (const [factKey, fact] of Object.entries(entity.facts ?? {})) {
       if (fact?.status !== "present") continue;
@@ -57,6 +61,7 @@ export function discoverAbstractions(observations, {
   const entities = [...unique.values()].map(item => ({
     id: item.id,
     trackToken: item.trackToken,
+    identityRef: item.identityRef,
     facts: Object.fromEntries([...item.values.entries()]
       .filter(([, values]) => values.size === 1)
       .map(([key, values]) => [key, { status: "present", value: [...values.values()][0] }]))
@@ -85,7 +90,7 @@ export function discoverAbstractions(observations, {
     ).sort();
     return {
       abstractionId: `family-${index + 1}`,
-      memberRefs: members.map((member, i) => member.trackToken ?? member.id),
+      memberRefs: members.map(member => member.identityRef),
       support: members.length,
       prototype: Object.fromEntries(commonKeys.map(key => [key, maps[0][key]]))
     };
@@ -311,7 +316,7 @@ export function runE79ToE712Benchmark() {
   const entities = [];
   for (const family of families) for (let index = 0; index < 4; index += 1) {
     const trackToken = `opaque-track-${entities.length + 1}`;
-    labels.set(trackToken, family.label);
+    labels.set(`abstraction-heldout::${trackToken}`, family.label);
     entities.push({
       id: `frame-local-${entities.length + 1}`, trackToken,
       facts: Object.fromEntries(Object.entries(family.facts).map(([key, value]) =>
@@ -319,11 +324,11 @@ export function runE79ToE712Benchmark() {
     });
   }
   // Two partial views: one hides a different feature per entity.
-  frames.push({ observationId: "abstraction-view-1", entities: entities.map((entity, index) => ({
+  frames.push({ episodeId: "abstraction-heldout", observationId: "abstraction-view-1", entities: entities.map((entity, index) => ({
     ...entity, facts: Object.fromEntries(Object.entries(entity.facts)
       .filter(([key]) => key !== ["modality", "housing", "interface"][index % 3]))
   })) });
-  frames.push({ observationId: "abstraction-view-2", entities });
+  frames.push({ episodeId: "abstraction-heldout", observationId: "abstraction-view-2", entities });
   const abstractions = discoverAbstractions(frames);
   const abstractionMetrics = pairCounts(abstractions, labels);
   const novelEntities = [
