@@ -31,6 +31,15 @@ function predict(learner, world) {
   return {
     metrics: pairMetrics(result.assignments, world.evaluatorTruth.latentById),
     assignments: result.assignments,
+    entityEvidence: world.snapshot.entities.map(entity => ({
+      entityId: entity.id,
+      evaluatorOnlyLatentFamily: world.evaluatorTruth.latentById[entity.id],
+      observedFeatureTokens: Object.keys(entity.features).sort(),
+      assignedFamily: result.assignments[entity.id],
+      decision: result.assignmentDiagnostics[entity.id].decision,
+      similarityConfidence: result.assignmentDiagnostics[entity.id].similarityConfidence,
+      similarityMargin: result.assignmentDiagnostics[entity.id].similarityMargin
+    })),
     coverage: Object.values(result.assignmentDiagnostics).filter(item => item.decision === "matched-existing").length / world.snapshot.entities.length,
     abstentionRate: Object.values(result.assignmentDiagnostics).filter(item => item.abstainedFromExistingFamilies).length / world.snapshot.entities.length,
     familyCount: result.families.length,
