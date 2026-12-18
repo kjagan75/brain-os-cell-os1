@@ -168,6 +168,7 @@ export function evaluateE6Suite({ seeds = [13, 29, 47, 61, 83, 107, 131, 157] } 
   const shifts = Object.fromEntries(shiftIds.map(id => [id, seeds.map(seed => evaluateShift({ seed, transformId: id }))]));
   const sequentialRuns = seeds.map(seed => evaluateSequential({ seed }));
   const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const meanOrNull = values => values.length ? mean(values) : null;
   return {
     schemaVersion: 1,
     protocol: { seeds: [...seeds], runCount: seeds.length, trainHeldOutSeedsDisjoint: true, learnerReceivedLatentTruth: false },
@@ -188,7 +189,7 @@ export function evaluateE6Suite({ seeds = [13, 29, 47, 61, 83, 107, 131, 157] } 
         totalTruePositivePairs: runs.reduce((sum, run) => sum + run.learner.metrics.truePositivePairs, 0),
         totalFalseMergePairs: runs.reduce((sum, run) => sum + run.learner.metrics.falseMergePairs, 0),
         totalFalseSplitPairs: runs.reduce((sum, run) => sum + run.learner.metrics.falseSplitPairs, 0),
-        meanNoveltyRecall: mean(runs.map(run => run.novelty.recall ?? 0)),
+        meanNoveltyRecall: meanOrNull(runs.map(run => run.novelty.recall).filter(value => value !== null)),
         runs
       }];
     })),
@@ -198,9 +199,9 @@ export function evaluateE6Suite({ seeds = [13, 29, 47, 61, 83, 107, 131, 157] } 
       meanReturnF1: mean(sequentialRuns.map(run => run.returnToBaseline.metrics.f1)),
       meanRetentionDelta: mean(sequentialRuns.map(run => run.retention.delta)),
       shiftAdaptationSuccessRate: sequentialRuns.filter(run => run.adaptation.observationsToStableShiftPerformance !== null).length / sequentialRuns.length,
-      meanShiftAdaptationObservations: mean(sequentialRuns.filter(run => run.adaptation.observationsToStableShiftPerformance !== null).map(run => run.adaptation.observationsToStableShiftPerformance)),
+      meanShiftAdaptationObservations: meanOrNull(sequentialRuns.filter(run => run.adaptation.observationsToStableShiftPerformance !== null).map(run => run.adaptation.observationsToStableShiftPerformance)),
       baselineRecoverySuccessRate: sequentialRuns.filter(run => run.recovery.observationsToBaselineRecovery !== null).length / sequentialRuns.length,
-      meanBaselineRecoveryObservations: mean(sequentialRuns.filter(run => run.recovery.observationsToBaselineRecovery !== null).map(run => run.recovery.observationsToBaselineRecovery)),
+      meanBaselineRecoveryObservations: meanOrNull(sequentialRuns.filter(run => run.recovery.observationsToBaselineRecovery !== null).map(run => run.recovery.observationsToBaselineRecovery)),
       evidenceTraceConsistent: sequentialRuns.every(run => run.evidenceTraceConsistent),
       runs: sequentialRuns
     }
