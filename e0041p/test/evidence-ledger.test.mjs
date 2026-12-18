@@ -71,3 +71,15 @@ test("requires E004.1P knowledge schema before opening", async t => {
   const ledger=new SqliteEvidenceLedger({filePath});
   await assert.rejects(ledger.open(),/knowledge_records and knowledge_relations/);
 });
+
+test("evidence metadata is returned defensively and duplicate IDs or links are rejected", async t => {
+  const {ledger}=await fixture(t);
+  const added=await ledger.addEvidence({id:"ev-copy",sourceType:"external_reference",sourceRef:"https://example.invalid/ref",capturedAt:"2026-12-18T00:00:00Z",content:"reference excerpt",metadata:{label:"original"}});
+  added.metadata.label="caller mutation";
+  assert.equal(ledger.getEvidence("ev-copy").metadata.label,"original");
+  await assert.rejects(ledger.addEvidence({id:"ev-copy",sourceType:"external_reference",sourceRef:"https://example.invalid/ref",capturedAt:"2026-12-18T00:00:00Z",content:"duplicate"}));
+  await ledger.linkEvidenceToKnowledge("k-observation","ev-copy");
+  await assert.rejects(ledger.linkEvidenceToKnowledge("k-observation","ev-copy"));
+  await assert.rejects(ledger.linkEvidenceToKnowledge("k-observation","no-such-evidence"),/evidence not found/);
+  assert.equal(ledger.listEvidence({sourceRef:"https://example.invalid/ref"}).length,1);
+});
