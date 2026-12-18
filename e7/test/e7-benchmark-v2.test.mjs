@@ -40,11 +40,14 @@ test("abstraction discovery never joins reused tracking tokens across episodes",
     ]},
     { episodeId: "episode-b", observationId: "b", entities: [
       { id: "local-b", trackToken: "reused", facts: {
-        x: { status: "present", value: 1 }, y: { status: "present", value: 2 }
+        x: { status: "present", value: 9 }, y: { status: "present", value: 10 }
       }}
     ]}
   ];
-  assert.equal(discoverAbstractions(frames).length, 2);
+  const abstractions = discoverAbstractions(frames);
+  assert.equal(abstractions.length, 2);
+  assert.deepEqual(abstractions.map(item => item.prototype.x).sort(), [1, 9]);
+  assert.ok(abstractions.every(item => item.support === 1));
 });
 
 test("abstraction discovery rejects underspecified one-cue merges", () => {
