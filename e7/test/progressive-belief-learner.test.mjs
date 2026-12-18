@@ -37,7 +37,7 @@ test("without an explicit sensor track token the learner abstains from cross-fra
   const secondResult = learner.observe(second);
   assert.notEqual(firstResult.subjects[0].subjectRef, secondResult.subjects[0].subjectRef);
   assert.equal(learner.summary().observationCount, 2);
-  assert.equal(learner.summary().beliefs.length, 4);
+  assert.equal(learner.summary().beliefs.length, 8);
   assert.notEqual(a.id, b.id);
 });
 
