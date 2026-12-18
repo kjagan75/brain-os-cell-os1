@@ -53,12 +53,13 @@ test("held-out evaluation uses disjoint identities and reports baselines with de
   assert.ok(result.metrics.learner.recall > 0);
   assert.ok(result.metrics.learnerRelationPatterns.recall > 0);
   assert.ok(result.metrics.learnerRelationPatterns.expectedPatterns >= 2);
-  for (const key of ["featureKeyOnlyBaseline", "keyValueBaseline", "graphRoleOnlyBaseline", "nearestNeighbourBaseline", "combinedStructuralBaseline", "shuffledLabelBaseline"]) {
+  for (const key of ["featureKeyOnlyBaseline", "keyValueBaseline", "graphRoleOnlyBaseline", "nearestNeighbourBaseline", "combinedStructuralBaseline", "shuffledLabelBaseline", "shuffledFeatureControl"]) {
     assert.ok(Number.isInteger(result.metrics[key].actualPositivePairs), key + " must expose raw denominators");
     assert.ok(Number.isInteger(result.metrics[key].predictedPositivePairs), key + " must expose predicted pairs");
   }
   assert.ok(result.metrics.featureKeyOnlyBaseline.f1 < result.metrics.learner.f1);
   assert.ok(result.metrics.graphRoleOnlyBaseline.f1 < result.metrics.featureKeyOnlyBaseline.f1);
+  assert.ok(result.metrics.shuffledFeatureControl.f1 < result.metrics.learner.f1);
 });
 
 test("same seed and protocol produce reproducible evaluation metrics", () => {
@@ -75,6 +76,7 @@ test("multi-seed held-out suite reports separate learner and baseline aggregates
   assert.equal(suite.aggregate.identityBaselineF1, 0);
   assert.ok(suite.aggregate.featureKeyOnlyBaselineF1 < suite.aggregate.learnerFamilyF1);
   assert.ok(suite.aggregate.graphRoleOnlyBaselineF1 < suite.aggregate.featureKeyOnlyBaselineF1);
+  assert.ok(suite.aggregate.shuffledFeatureControlF1 < suite.aggregate.learnerFamilyF1);
 });
 
 test("complete feature-token replacement causes conservative new-family discovery, not false transfer", () => {
