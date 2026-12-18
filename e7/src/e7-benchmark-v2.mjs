@@ -334,7 +334,7 @@ export function runE79ToE712Benchmark() {
       interface: { status: "present", value: "serial" }
     }}
   ];
-  const transfer = novelEntities.map(entity => classifyAbstraction(entity, abstractions));
+  const transfer = novelEntities.map(entity => classifyAbstraction(entity, abstractions, { minimumSimilarity: 0.6 }));
   const exploration = compareActiveExploration();
   const adversarial = runAdversarialScenarios();
   return {
