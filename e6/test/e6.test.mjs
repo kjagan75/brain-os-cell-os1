@@ -61,14 +61,19 @@ test("shift evaluation publishes denominators, coverage and evidence trace", () 
     assert.equal(typeof result.learner.evidenceTrace, "boolean");
     assert.ok(Number.isInteger(result.baselines.identity.actualPositivePairs));
     assert.ok(Number.isFinite(result.baselines.keyValueSignature.f1));
+    assert.ok(Number.isFinite(result.baselines.graphRoleOnly.f1));
+    assert.ok(Number.isFinite(result.baselines.featureKeyPlusGraphRole.f1));
     assert.ok(Number.isFinite(result.baselines.shuffledFeatureControl.f1));
-    assert.ok(result.novelty.falseNoveltyRate >= 0 && result.novelty.falseNoveltyRate <= 1);
-    assert.ok(Number.isInteger(result.novelty.falsePositiveNovelFeatureTokenCount));
+    assert.equal(result.novelty.semanticNoveltyEvaluated, false);
+    assert.equal(result.novelty.falseNoveltyRate, null);
+    assert.equal(result.novelty.falsePositiveNovelFeatureTokenCount, null);
     assert.ok(Number.isInteger(result.novelty.falseNegativeNovelFeatureTokenCount));
   }
   const novel = evaluateShift({ seed: 701, transformId: "SHIFT-03" });
   assert.equal(novel.novelty.recall, 1);
-  assert.equal(novel.novelty.falseNoveltyRate, 0);
+  assert.equal(novel.novelty.semanticNoveltyEvaluated, false);
+  assert.equal(novel.novelty.falseNoveltyRate, null);
+  assert.equal(novel.novelty.measurement, "exact-feature-token-vocabulary-membership-only");
 });
 
 
@@ -128,7 +133,9 @@ test("multi-seed E6 report contains all frozen gates and deterministic results",
     assert.ok(shift.totalActualPositivePairs >= shift.totalTruePositivePairs);
     assert.ok(shift.totalPredictedPositivePairs >= shift.totalTruePositivePairs);
     assert.ok(Number.isFinite(shift.meanKeyValueSignatureBaselineF1));
+    assert.ok(Number.isFinite(shift.meanGraphRoleBaselineF1));
+    assert.ok(Number.isFinite(shift.meanFeatureKeyPlusGraphRoleBaselineF1));
     assert.ok(Number.isFinite(shift.meanShuffledFeatureControlF1));
-    assert.ok(shift.meanFalseNoveltyRate >= 0 && shift.meanFalseNoveltyRate <= 1);
+    assert.equal(shift.semanticNoveltyEvaluated, false);
   }
 });
