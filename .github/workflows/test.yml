@@ -52,8 +52,6 @@ jobs:
         run: npm install --prefix e0041p --no-audit --no-fund
       - name: Run dedicated E004.1P concurrent WAL startup regression
         run: node --test e0041p/test/concurrent-wal-startup.test.mjs
-      - name: Run E5 autonomous open-world discovery prototype tests
-        run: npm --prefix e5 test
       - name: Run E005.1 deterministic baseline benchmark
         env:
           BRAIN_OS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -223,3 +221,19 @@ jobs:
           path: key-lock-report.json
           if-no-files-found: error
           retention-days: 90
+
+  e5-open-world-validation:
+    name: E5 open-world discovery and independent evaluation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install existing shared SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run E5 unit, adversarial and shared-SQLite integration tests
+        run: npm --prefix e5 test
