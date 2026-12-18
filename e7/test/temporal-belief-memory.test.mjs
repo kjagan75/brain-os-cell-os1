@@ -96,3 +96,11 @@ test("reused upstream tracking tokens cannot leak evidence across episodes", () 
   assert.equal(memory.belief("tracked:reused", "state", { episodeId: "episode-a", tick: 0 }).hypotheses[0].value, "A");
   assert.equal(memory.belief("tracked:reused", "state", { episodeId: "episode-b", tick: 0 }).hypotheses[0].value, "B");
 });
+
+test("frame and temporal context ticks must agree when the frame declares a tick", () => {
+  const memory = new TemporalBeliefMemory();
+  assert.throws(() => memory.observe({
+    observationId: "tick-mismatch", tick: 2, entities: []
+  }, { episodeId: "ep", tick: 3 }), /must match/);
+  assert.equal(memory.summary().observationCount, 0);
+});
