@@ -1,0 +1,25 @@
+name: E4-E7.1 English Level 1 pilot
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "e4-e7.1/**"
+      - "e0041p/src/sqlite-knowledge-store.mjs"
+      - "e0042b/src/sqlite-knowledge-retrieval.mjs"
+      - ".github/workflows/e4-e7-1-english-level1.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  english-level1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install pinned E004.1P SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run E4-backed English Level 1 persistence and transfer tests
+        run: node --test e4-e7.1/test/*.test.mjs
