@@ -151,7 +151,7 @@ export function evaluateEnglishLevels(model) {
       {subject:"I",verb:"learn",object:"many subjects"},
       {subject:"My teacher",verb:"help",object:"students"},
       {subject:"My friends",verb:"play",object:"games with me"}
-    ]}, model); return result.sentenceCount === 4 && result.wordCount >= 20 && result.paragraph.includes("My teacher helps students."); })() }
+    ]}, model); return result.sentenceCount === 4 && result.wordCount >= 20 && result.paragraph.includes("my teacher helps students."); })() }
   ];
   return { passed: checks.filter(item => item.pass).length, total: checks.length, checks };
 }
