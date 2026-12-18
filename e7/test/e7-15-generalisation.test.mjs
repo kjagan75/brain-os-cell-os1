@@ -60,6 +60,7 @@ test("relation evidence conflicts remain contested rather than last-write-wins",
 test("E7.15 benchmark exposes gates and explicit limits", () => {
   const result = runE715Benchmark();
   assert.equal(result.worlds, 8);
+  assert.equal(result.attributePairCoverage, 1);
   assert.equal(result.gates.novelAttributesDiscovered, true);
   assert.equal(result.gates.relationTypesDiscovered, true);
   assert.equal(result.gates.noContestedEdges, true);
