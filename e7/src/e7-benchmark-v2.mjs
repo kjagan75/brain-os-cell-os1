@@ -40,8 +40,9 @@ export function discoverAbstractions(observations, {
   // Conflicting values are marked contested and excluded from the prototype;
   // they are never resolved by last-write-wins.
   const unique = new Map();
-  for (const frame of observations) for (const entity of frame.entities) {
-    const key = entity.trackToken ?? entity.id;
+  observations.forEach((frame, frameIndex) => {
+    for (const entity of frame.entities) {
+    const key = entity.trackToken ?? `${frame.observationId ?? `frame-${frameIndex}`}::${entity.id}`;
     if (!unique.has(key)) unique.set(key, { id: entity.id, trackToken: entity.trackToken, values: new Map() });
     const item = unique.get(key);
     for (const [factKey, fact] of Object.entries(entity.facts ?? {})) {
@@ -51,7 +52,8 @@ export function discoverAbstractions(observations, {
       values.set(valueKey, fact.value);
       item.values.set(factKey, values);
     }
-  }
+    }
+  });
   const entities = [...unique.values()].map(item => ({
     id: item.id,
     trackToken: item.trackToken,
