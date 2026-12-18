@@ -1,0 +1,178 @@
+import { OpenWorldLearner } from "../../e5/src/open-world-learner.mjs";
+import { generateE6World, transformE6World, E6_TRANSFORMS } from "./environment-suite.mjs";
+
+function pairMetrics(assignments, truth) {
+  const ids = Object.keys(truth);
+  let predicted = 0, actual = 0, correct = 0;
+  for (let i = 0; i < ids.length; i += 1) for (let j = i + 1; j < ids.length; j += 1) {
+    const sameTruth = truth[ids[i]] === truth[ids[j]];
+    const samePrediction = assignments[ids[i]] === assignments[ids[j]];
+    if (sameTruth) actual += 1;
+    if (samePrediction) predicted += 1;
+    if (sameTruth && samePrediction) correct += 1;
+  }
+  const precision = predicted ? correct / predicted : 0;
+  const recall = actual ? correct / actual : 0;
+  return {
+    precision, recall, f1: precision + recall ? 2 * precision * recall / (precision + recall) : 0,
+    actualPositivePairs: actual, predictedPositivePairs: predicted, truePositivePairs: correct,
+    falseMergePairs: predicted - correct, falseSplitPairs: actual - correct
+  };
+}
+function trainLearner(seed, observations, entitiesPerFamily) {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  for (let observation = 0; observation < observations; observation += 1) {
+    learner.observe(generateE6World({ seed, observation, entitiesPerFamily }).snapshot);
+  }
+  return learner;
+}
+function predict(learner, world) {
+  const result = learner.observe(world.snapshot);
+  return {
+    metrics: pairMetrics(result.assignments, world.evaluatorTruth.latentById),
+    assignments: result.assignments,
+    coverage: Object.values(result.assignmentDiagnostics).filter(item => item.decision === "matched-existing").length / world.snapshot.entities.length,
+    abstentionRate: Object.values(result.assignmentDiagnostics).filter(item => item.abstainedFromExistingFamilies).length / world.snapshot.entities.length,
+    familyCount: result.families.length,
+    newFamilyCount: result.families.length - (result.families.length - result.assignments.length),
+    noveltyEvents: result.novelty.length,
+    entityCount: world.snapshot.entities.length,
+    relationCount: world.snapshot.relations.length,
+    evidenceTrace: result.families.every(family => family.support === family.observationRefs.length) &&
+      result.relationPatterns.every(pattern => pattern.support === pattern.observationRefs.length)
+  };
+}
+function pairAgreement(left, right) {
+  const ids = Object.keys(left);
+  let agreed = 0, total = 0;
+  for (let i = 0; i < ids.length; i += 1) for (let j = i + 1; j < ids.length; j += 1) {
+    if ((left[ids[i]] === left[ids[j]]) === (right[ids[i]] === right[ids[j]])) agreed += 1;
+    total += 1;
+  }
+  return { agreedPairs: agreed, totalPairs: total, agreement: total ? agreed / total : 1 };
+}
+function keyBaseline(world) {
+  return Object.fromEntries(world.snapshot.entities.map(entity => [entity.id, Object.keys(entity.features).sort().join("|")]));
+}
+function identityBaseline(world) {
+  return Object.fromEntries(world.snapshot.entities.map(entity => [entity.id, entity.id]));
+}
+
+export function evaluateInvariance({ seed = 601, trainObservations = 3, entitiesPerFamily = 3 } = {}) {
+  const training = Array.from({ length: trainObservations }, (_, observation) => generateE6World({ seed, observation, entitiesPerFamily }));
+  const target = generateE6World({ seed: seed + 100003, observation: 0, entitiesPerFamily });
+  const results = {};
+  for (const transformId of ["INV-01", "INV-02", "INV-03", "INV-04"]) {
+    const transformed = transformE6World(target, transformId, seed + 7);
+    const baseLearner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+    const transformedLearner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+    for (const world of training) {
+      baseLearner.observe(world.snapshot);
+      transformedLearner.observe(world.snapshot);
+    }
+    const base = baseLearner.observe(target.snapshot);
+    const changed = transformedLearner.observe(transformed.snapshot);
+    const mapBack = {};
+    if (transformId === "INV-01") {
+      const byLabelAndFeature = new Map(transformed.snapshot.entities.map(entity => [
+        JSON.stringify([transformed.evaluatorTruth.latentById[entity.id], Object.keys(entity.features).sort()]), entity.id
+      ]));
+      for (const entity of target.snapshot.entities) {
+        const key = JSON.stringify([target.evaluatorTruth.latentById[entity.id], Object.keys(entity.features).sort()]);
+        const transformedId = byLabelAndFeature.get(key);
+        if (transformedId) mapBack[entity.id] = changed.assignments[transformedId];
+      }
+    } else {
+      for (const entity of target.snapshot.entities) mapBack[entity.id] = changed.assignments[entity.id];
+    }
+    const baseAssignments = transformId === "INV-01"
+      ? Object.fromEntries(target.snapshot.entities.filter(entity => mapBack[entity.id]).map(entity => [entity.id, base.assignments[entity.id]]))
+      : base.assignments;
+    const agreement = pairAgreement(baseAssignments, mapBack);
+    results[transformId] = {
+      name: E6_TRANSFORMS[transformId],
+      category: "invariance",
+      assignmentAgreement: agreement,
+      baseMetrics: pairMetrics(base.assignments, target.evaluatorTruth.latentById),
+      transformedMetrics: pairMetrics(changed.assignments, transformed.evaluatorTruth.latentById),
+      entityCount: target.snapshot.entities.length
+    };
+  }
+  return results;
+}
+
+export function evaluateShift({ seed = 701, transformId = "SHIFT-01", trainObservations = 3, entitiesPerFamily = 3 } = {}) {
+  if (!Object.hasOwn(E6_TRANSFORMS, transformId) || !transformId.startsWith("SHIFT")) throw new RangeError("evaluateShift requires a SHIFT transform");
+  const learner = trainLearner(seed, trainObservations, entitiesPerFamily);
+  const target = generateE6World({ seed: seed + 100003, observation: 0, entitiesPerFamily });
+  const shifted = transformE6World(target, transformId, seed + 11);
+  const prediction = predict(learner, shifted);
+  const keyMetrics = pairMetrics(keyBaseline(shifted), shifted.evaluatorTruth.latentById);
+  const identityMetrics = pairMetrics(identityBaseline(shifted), shifted.evaluatorTruth.latentById);
+  const trainingTokens = new Set(Array.from({ length: trainObservations }, (_, observation) =>
+    generateE6World({ seed, observation, entitiesPerFamily }).snapshot.entities.flatMap(entity => Object.keys(entity.features))
+  ).flat());
+  const shiftedTokens = new Set(shifted.snapshot.entities.flatMap(entity => Object.keys(entity.features)));
+  const novelTokens = [...shiftedTokens].filter(token => !trainingTokens.has(token));
+  const detectedTokens = new Set(learner.summary().novelty.filter(item => item.kind === "new-feature-token").map(item => item.token));
+  return {
+    protocol: { seed, heldOutSeed: seed + 100003, trainObservations, entitiesPerFamily, transformId, learnerReceivedLatentTruth: false, disjointWorldSeeds: true },
+    category: "distribution-shift",
+    name: E6_TRANSFORMS[transformId],
+    learner: prediction,
+    baselines: { featureKeyOnly: keyMetrics, identity: identityMetrics },
+    novelty: { novelFeatureTokenCount: novelTokens.length, detectedNovelFeatureTokenCount: novelTokens.filter(token => detectedTokens.has(token)).length, recall: novelTokens.length ? novelTokens.filter(token => detectedTokens.has(token)).length / novelTokens.length : null },
+    limitations: transformId === "SHIFT-03" ? "New feature combinations are not evidence of shared semantics; candidate family formation is not semantic transfer." : null
+  };
+}
+
+export function evaluateSequential({ seed = 801, trainObservations = 3, entitiesPerFamily = 3 } = {}) {
+  const learner = trainLearner(seed, trainObservations, entitiesPerFamily);
+  const targetSeed = seed + 100003;
+  const baseline = generateE6World({ seed: targetSeed, observation: 0, entitiesPerFamily });
+  const baselineResult = predict(learner, baseline);
+  const shifted = transformE6World(generateE6World({ seed: targetSeed + 1, observation: 0, entitiesPerFamily }), "SHIFT-02", seed + 17);
+  const shiftResult = predict(learner, shifted);
+  const returned = generateE6World({ seed: targetSeed + 2, observation: 0, entitiesPerFamily });
+  const returnResult = predict(learner, returned);
+  return {
+    protocol: { seed, trainObservations, learnerReceivedLatentTruth: false, phases: ["train", "baseline-test", "topology-shift", "return-to-baseline"] },
+    baseline: baselineResult,
+    shifted: shiftResult,
+    returnToBaseline: returnResult,
+    retention: { f1BeforeShift: baselineResult.metrics.f1, f1AfterReturn: returnResult.metrics.f1, delta: returnResult.metrics.f1 - baselineResult.metrics.f1 },
+    evidenceTraceConsistent: baselineResult.evidenceTrace && shiftResult.evidenceTrace && returnResult.evidenceTrace
+  };
+}
+
+export function evaluateE6Suite({ seeds = [13, 29, 47, 61, 83, 107, 131, 157] } = {}) {
+  if (!Array.isArray(seeds) || !seeds.length || seeds.some(seed => !Number.isInteger(seed))) throw new TypeError("seeds must be a non-empty array of integers");
+  const invarianceRuns = seeds.map(seed => evaluateInvariance({ seed }));
+  const shiftIds = ["SHIFT-01", "SHIFT-02", "SHIFT-03", "SHIFT-04"];
+  const shifts = Object.fromEntries(shiftIds.map(id => [id, seeds.map(seed => evaluateShift({ seed, transformId: id }))]));
+  const sequentialRuns = seeds.map(seed => evaluateSequential({ seed }));
+  const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+  return {
+    schemaVersion: 1,
+    protocol: { seeds: [...seeds], runCount: seeds.length, trainHeldOutSeedsDisjoint: true, learnerReceivedLatentTruth: false },
+    invariance: Object.fromEntries(["INV-01", "INV-02", "INV-03", "INV-04"].map(id => [id, {
+      meanPairAgreement: mean(invarianceRuns.map(run => run[id].assignmentAgreement.agreement)),
+      meanTransformedF1: mean(invarianceRuns.map(run => run[id].transformedMetrics.f1)),
+      runs: invarianceRuns.map(run => run[id])
+    }])),
+    distributionShifts: Object.fromEntries(shiftIds.map(id => [id, {
+      meanFamilyF1: mean(shifts[id].map(run => run.learner.metrics.f1)),
+      meanCoverage: mean(shifts[id].map(run => run.learner.coverage)),
+      meanAbstentionRate: mean(shifts[id].map(run => run.learner.abstentionRate)),
+      runs: shifts[id]
+    }])),
+    sequential: {
+      meanBaselineF1: mean(sequentialRuns.map(run => run.baseline.metrics.f1)),
+      meanShiftF1: mean(sequentialRuns.map(run => run.shifted.metrics.f1)),
+      meanReturnF1: mean(sequentialRuns.map(run => run.returnToBaseline.metrics.f1)),
+      meanRetentionDelta: mean(sequentialRuns.map(run => run.retention.delta)),
+      evidenceTraceConsistent: sequentialRuns.every(run => run.evidenceTraceConsistent),
+      runs: sequentialRuns
+    }
+  };
+}
