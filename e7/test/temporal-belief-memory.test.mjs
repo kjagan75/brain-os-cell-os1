@@ -104,3 +104,36 @@ test("frame and temporal context ticks must agree when the frame declares a tick
   }, { episodeId: "ep", tick: 3 }), /must match/);
   assert.equal(memory.summary().observationCount, 0);
 });
+
+test("explicit authoritative transition exposes current state while preserving contradictory history", () => {
+  const memory = new TemporalBeliefMemory();
+  memory.observe(frame("state-0", [{ id: "a", trackToken: "track-state", facts: {
+    mode: { status: "present", value: "idle", temporal: { kind: "authoritative-snapshot" } }
+  }}]), { episodeId: "ep-state", tick: 0 });
+  memory.observe(frame("state-1", [{ id: "a2", trackToken: "track-state", facts: {
+    mode: { status: "present", value: "active", temporal: {
+      kind: "authoritative-transition", supersedesObservationId: "state-0"
+    } }
+  }}]), { episodeId: "ep-state", tick: 1 });
+  const belief = memory.belief("tracked:track-state", "mode", { episodeId: "ep-state", tick: 1 });
+  assert.equal(belief.state, "contested");
+  assert.equal(belief.hypotheses.length, 2);
+  assert.equal(belief.currentStateIsAuthoritative, true);
+  assert.deepEqual(belief.currentState, {
+    state: "present", value: "active", tick: 1, observationId: "state-1"
+  });
+});
+
+test("authoritative transition cannot skip or misidentify the evidence it supersedes", () => {
+  const memory = new TemporalBeliefMemory();
+  memory.observe(frame("state-0", [{ id: "a", trackToken: "track-state", facts: {
+    mode: { status: "present", value: "idle", temporal: { kind: "authoritative-snapshot" } }
+  }}]), { episodeId: "ep-state", tick: 0 });
+  assert.throws(() => memory.observe(frame("state-1", [{ id: "a2", trackToken: "track-state", facts: {
+    mode: { status: "present", value: "active", temporal: {
+      kind: "authoritative-transition", supersedesObservationId: "not-state-0"
+    } }
+  }}]), { episodeId: "ep-state", tick: 1 }), /must supersede the latest/);
+  assert.equal(memory.summary().observationCount, 1);
+  assert.equal(memory.belief("tracked:track-state", "mode", { episodeId: "ep-state", tick: 0 }).currentState.value, "idle");
+});
