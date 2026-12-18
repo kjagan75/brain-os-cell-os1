@@ -139,8 +139,9 @@ export class OpenWorldLearner {
         if (newlySeen.length) this.#novelty.push({ observation: this.#observations, kind: "new-structural-features", familyId: best.id, entityId: entity.id, tokens: sorted(newlySeen) });
       }
 
-      if (!best.prototypeVariants.some(variant => stable(variant) === stable(structuralTokens)) && best.prototypeVariants.length < 32) {
-        best.prototypeVariants.push(structuralTokens);
+      const variantToStore = matchedExisting ? matchingTokens : structuralTokens;
+      if (!best.prototypeVariants.some(variant => stable(variant) === stable(variantToStore)) && best.prototypeVariants.length < 32) {
+        best.prototypeVariants.push(variantToStore);
       }
       best.observationIds.add(observationId);
       best.entityCount += 1;
