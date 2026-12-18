@@ -131,7 +131,7 @@ function candidate(id, probability, cost, informative = true) {
 }
 
 /** Compares the real information-gain planner with random and fixed-order policies. */
-export function compareActiveExploration({ episodes = 64, budget = 2 } = {}) {
+export function compareActiveExploration({ episodes = 64, budget = 3 } = {}) {
   if (!Number.isInteger(episodes) || episodes < 8 || !Number.isInteger(budget) || budget < 1) {
     throw new RangeError("episodes must be >= 8 and budget must be positive");
   }
