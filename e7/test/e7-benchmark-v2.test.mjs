@@ -52,6 +52,7 @@ test("adversarial suite protects replay, ordering and learner/evaluator boundary
   assert.equal(result.controls.outOfOrderTemporalFramesRejected, true);
   assert.equal(result.controls.shuffledEvidenceOrderInvariant, true);
   assert.equal(result.controls.explicitAbsenceDistinctFromUnknown, true);
+  assert.ok(result.scenarios.every(item => item.absenceDistinctFromUnknown));
   assert.equal(result.contradiction.state, "contested");
   assert.ok(result.scenarios.every(item => item.learnerInputContainsLatentId === false));
 });
