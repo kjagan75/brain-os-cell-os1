@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { evaluateHeldOut } from "../src/evaluator.mjs";
+import { generateWorld } from "../src/world-generator.mjs";
+
+test("world generator keeps latent truth outside the learner snapshot", () => {
+  const world = generateWorld({ seed: 9, observation: 0 });
+  assert.equal(world.snapshot.entities.length, 6);
+  assert.equal(Object.keys(world.evaluatorTruth.latentById).length, 6);
+  assert.ok(world.snapshot.entities.every(entity => !("latent" in entity) && !("class" in entity)));
+  assert.ok(world.snapshot.entities.every(entity => Object.keys(entity.features).every(key => key.startsWith("opaque-feature-"))));
+});
+
+test("held-out evaluation uses disjoint identities and reports baselines with denominators", () => {
+  const result = evaluateHeldOut({ seed: 17, trainObservations: 3, heldOutObservations: 2, entitiesPerFamily: 2 });
+  assert.equal(result.protocol.learnerReceivedLatentTruth, false);
+  assert.equal(result.protocol.disjointEntityIdentities, true);
+  assert.equal(result.heldOutEntityCount, 12);
+  for (const metric of Object.values(result.metrics)) {
+    assert.ok(metric.precision >= 0 && metric.precision <= 1);
+    assert.ok(metric.recall >= 0 && metric.recall <= 1);
+    assert.ok(metric.f1 >= 0 && metric.f1 <= 1);
+    assert.ok(Number.isInteger(metric.actualPositivePairs));
+  }
+  assert.ok(result.metrics.learner.recall > 0);
+});
+
+test("same seed and protocol produce reproducible evaluation metrics", () => {
+  const a = evaluateHeldOut({ seed: 23 });
+  const b = evaluateHeldOut({ seed: 23 });
+  assert.deepEqual(a.metrics, b.metrics);
+});
