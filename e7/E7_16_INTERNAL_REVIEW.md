@@ -35,7 +35,7 @@
 3. E7 abstraction still ties the exact-signature baseline on its current task.
 4. Temporal selective coverage and state-drift resolution need stronger evaluation.
 5. Relation induction and active exploration remain narrow synthetic demonstrations.
-6. Final exact-head BRAIN-OS CI, Release Validation, and artifact equivalence checks must run after all corrective commits.
+6. Exact-head BRAIN-OS CI and Release Validation passed on `d82ac83eb5b774e6d0fc94b0b1773970716d398d` (runs `50318952646` and `50318952592`); E7 suite passed 76/76; CI/Release report JSON matched byte-for-byte (SHA-256 `e342d91008e2786b917c34e074caad0156512839655058a111badd3c2d08a593`). The subsequent review-status documentation commit requires a fresh exact-head validation.
 
 ## Governance
 
@@ -43,3 +43,12 @@
 - Do not merge PR #286, change protected branches, or modify `main`.
 - Request an external review only after the user supplies an independent GitHub username or team slug.
 - E7 acceptance and E8 entry remain blocked until the review, fixes, re-review and exact-head validation gates pass.
+
+
+## Validation evidence (pre-final documentation update)
+
+- BRAIN-OS CI: [run 50318952646](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50318952646) — success on `d82ac83eb5b774e6d0fc94b0b1773970716d398d`.
+- BRAIN-OS Release Validation: [run 50318952592](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50318952592) — success on the same head.
+- E7 suite: 76 passed, 0 failed.
+- CI and Release E7 report artifacts matched byte-for-byte; SHA-256 `e342d91008e2786b917c34e074caad0156512839655058a111badd3c2d08a593`.
+- The next documentation-only commit changes the branch head and therefore requires a new exact-head validation before formal acceptance.
