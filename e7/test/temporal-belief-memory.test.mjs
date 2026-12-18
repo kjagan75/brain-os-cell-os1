@@ -137,3 +137,35 @@ test("authoritative transition cannot skip or misidentify the evidence it supers
   assert.equal(memory.summary().observationCount, 1);
   assert.equal(memory.belief("tracked:track-state", "mode", { episodeId: "ep-state", tick: 0 }).currentState.value, "idle");
 });
+
+
+test("identical replay remains idempotent after later episode ticks", () => {
+  const memory = new TemporalBeliefMemory();
+  const original = frame("replay-old", [{ id: "a", trackToken: "track-a", facts: {
+    x: { status: "present", value: 1 }
+  }}]);
+  memory.observe(original, { episodeId: "ep", tick: 1 });
+  memory.observe(frame("later", []), { episodeId: "ep", tick: 3 });
+  assert.deepEqual(memory.observe(original, { episodeId: "ep", tick: 1 }), {
+    recorded: false, duplicateFrame: true, episodeId: "ep", tick: 1, subjects: []
+  });
+  assert.equal(memory.summary().observationCount, 2);
+});
+
+test("historical belief queries are rejected instead of exposing later aggregate evidence", () => {
+  const memory = new TemporalBeliefMemory();
+  memory.observe(frame("first", [{ id: "a", trackToken: "track-a", facts: {
+    mode: { status: "present", value: "old", temporal: { kind: "authoritative-snapshot" } }
+  }}]), { episodeId: "ep", tick: 1 });
+  memory.observe(frame("second", [{ id: "a2", trackToken: "track-a", facts: {
+    mode: { status: "present", value: "new", temporal: {
+      kind: "authoritative-transition", supersedesObservationId: "first"
+    } }
+  }}]), { episodeId: "ep", tick: 3 });
+  assert.throws(() => memory.belief("tracked:track-a", "mode", {
+    episodeId: "ep", tick: 2
+  }), /historical belief queries are unsupported/);
+  const current = memory.belief("tracked:track-a", "mode", { episodeId: "ep", tick: 3 });
+  assert.equal(current.currentState.value, "new");
+  assert.equal(current.ageTicks, 0);
+});
