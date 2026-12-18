@@ -3,6 +3,7 @@ import { TemporalBeliefMemory } from "./temporal-belief-memory.mjs";
 import { runE79ToE712Benchmark } from "./e7-benchmark-v2.mjs";
 import { runE715Benchmark } from "./e7-15-generalisation.mjs";
 import { runE717Benchmark } from "./e7-17-open-world.mjs";
+import { runE719Benchmark } from "./e7-19-benchmark-integrity.mjs";
 
 const SEEDS = Object.freeze([101, 211, 307, 401, 503, 601, 701, 809]);
 const TICKS = 12;
@@ -167,4 +168,5 @@ const report = {
 report.e7_9_to_e7_12 = runE79ToE712Benchmark();
 report.e7_15 = runE715Benchmark();
 report.e7_17 = runE717Benchmark();
+report.e7_19 = runE719Benchmark();
 process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
