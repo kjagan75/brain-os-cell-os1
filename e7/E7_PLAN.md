@@ -1,6 +1,6 @@
 # E7 — Progressive Learning Under Partial Observability
 
-**Status:** E7.0–E7.5 implementation committed; E7.6 held-out evaluator and E7.8 opt-in integration seam added. Final acceptance remains gated on exact-head CI, artifact inspection and independent review.
+**Status:** E7.0–E7.15 implementation candidate committed. Exact-head BRAIN-OS CI and Release Validation passed on `fa70e74b2a5d247384078c459a1d3669ceb2a22d`; CI/Release E7 report JSON were inspected and matched. Formal E7 closure remains gated on external independent review.
 **Parent:** E6 bounded unfamiliar-environment generalisation and adaptation.
 **Base:** `e6-unfamiliar-environments` at E6 final head `3dc55d29961761ac0f1a4b433dbbb4bbd4f56ac0`.
 **Governance:** Stacked feature branch and draft PR only. No merge, no protected-branch mutation, no change to `main`.
@@ -112,7 +112,8 @@ Synthetic partial-observation success does not establish real-world perception, 
 
 ### E7.13-E7.14 closure status
 
-- Independent review and exact-head acceptance are not complete until the final commit has passing BRAIN-OS CI and Release Validation, the artifact is inspected, and a reviewer independent of the implementation confirms the protocol, code and evidence. This assistant's self-review is not represented as an external independent review.
+- E7.14 exact-head validation passed on `fa70e74b2a5d247384078c459a1d3669ceb2a22d`: BRAIN-OS CI and Release Validation succeeded; the two E7 report artifacts were inspected and their JSON contents matched.
+- E7.13 external independent review remains outstanding. The implementation-side review is not represented as independent sign-off. Formal E7 closure remains blocked until a reviewer independent of the implementation confirms the protocol, code and evidence and any findings are resolved.
 
 
 ## E7.15 generalisation and relational induction (implementation candidate)
