@@ -28,6 +28,9 @@ export class TemporalBeliefMemory {
       throw new TypeError("episodeId must be a non-empty opaque token");
     }
     if (!Number.isInteger(tick) || tick < 0) throw new RangeError("tick must be a non-negative integer");
+    if (frame?.tick !== undefined && frame.tick !== tick) {
+      throw new RangeError("temporal context tick must match the observation frame tick");
+    }
     if (!frame || typeof frame.observationId !== "string" || !frame.observationId.trim()) {
       throw new TypeError("frame requires an observationId");
     }
