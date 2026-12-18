@@ -22,8 +22,8 @@ async function fixture(t) {
 async function addEvidence(ledger, id, content = "measured Lambda cold start latency") {
   return ledger.addEvidence({ id, sourceType: "experiment", sourceRef: "experiment://e00442/run-1", capturedAt: "2026-12-18T09:00:00.000Z", recordedAt: "2026-12-18T09:05:00.000Z", content });
 }
-async function addRecord(retrieval, id, evidenceRefs = ["ev-1"]) {
-  return retrieval.addRecord({ id, content: "AWS Lambda cold start latency", kind: "concept", status: "observed", confidence: 0.8, tags: [], provenance, evidenceRefs });
+async function addRecord(retrieval, id, evidenceRefs = ["ev-1"], content = "AWS Lambda cold start latency") {
+  return retrieval.addRecord({ id, content, kind: "concept", status: "observed", confidence: 0.8, tags: [], provenance, evidenceRefs });
 }
 
 test("search reports verified, linked evidence for direct knowledge matches", async t => {
@@ -53,7 +53,7 @@ test("unregistered and registered-but-unlinked references are explicitly disting
 test("digest mismatch is surfaced and does not suppress the knowledge result", async t => {
   const { filePath, ledger, retrieval, aware } = await fixture(t);
   await addEvidence(ledger, "ev-tamper");
-  await addRecord(retrieval, "tamper");
+  await addRecord(retrieval, "tamper", ["ev-tamper"]);
   await ledger.linkEvidenceToKnowledge("tamper", "ev-tamper");
   const db = new Database(filePath);
   try {
@@ -70,8 +70,8 @@ test("relation-path evidence is independently assessed against relation links", 
   const { ledger, retrieval, aware } = await fixture(t);
   await addEvidence(ledger, "ev-record");
   await addEvidence(ledger, "ev-edge", "observed relationship between Lambda and latency");
-  await addRecord(retrieval, "lambda", ["ev-record"]);
-  await addRecord(retrieval, "latency", ["ev-record"]);
+  await addRecord(retrieval, "lambda", ["ev-record"], "AWS Lambda");
+  await addRecord(retrieval, "latency", ["ev-record"], "request latency");
   await ledger.linkEvidenceToKnowledge("lambda", "ev-record");
   await ledger.linkEvidenceToKnowledge("latency", "ev-record");
   await retrieval.addRelation({ id: "r-latency", from: "lambda", to: "latency", type: "causes", status: "validated", confidence: 0.9, provenance, evidenceRefs: ["ev-edge"] });
@@ -84,7 +84,7 @@ test("relation-path evidence is independently assessed against relation links", 
 
 test("knowledge with no evidence references remains visible but is marked accordingly", async t => {
   const { retrieval, aware } = await fixture(t);
-  await addRecord(retrieval, "no-evidence", []);
+  await addRecord(retrieval, "no-evidence", [], "AWS Lambda");
   const result = aware.search("Lambda");
   assert.equal(result.directMatches[0].record.evidenceStatus, "no_references");
   assert.equal(result.evidenceSummary.withoutReferences, 1);
