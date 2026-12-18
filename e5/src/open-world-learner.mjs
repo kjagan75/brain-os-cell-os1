@@ -114,7 +114,12 @@ export class OpenWorldLearner {
 
       const priorBestScore = best ? Math.max(0, bestScore) : 0;
       const similarityMargin = best ? bestScore - secondBestScore : null;
-      const matchedExisting = Boolean(best) && bestScore >= this.#similarityThreshold &&
+      const singleFeatureToken = signature.length === 1 ? `feature:${signature[0]}` : null;
+      const singleTokenFamilyCount = singleFeatureToken ? [...this.#families.values()].filter(family =>
+        family.prototypeVariants.some(variant => variant.includes(singleFeatureToken))
+      ).length : 0;
+      const singleTokenAmbiguous = Boolean(singleFeatureToken) && singleTokenFamilyCount > 1;
+      const matchedExisting = Boolean(best) && !singleTokenAmbiguous && bestScore >= this.#similarityThreshold &&
         similarityMargin >= this.#minimumSimilarityMargin;
       if (!best || bestScore < this.#similarityThreshold) {
         const id = `family-${String(this.#families.size + 1).padStart(4, "0")}`;
@@ -149,7 +154,10 @@ export class OpenWorldLearner {
         decision: matchedExisting ? "matched-existing" : "new-candidate",
         abstainedFromExistingFamilies: !matchedExisting,
         similarityConfidence: priorBestScore,
-        similarityMargin
+        similarityMargin,
+        abstentionReason: matchedExisting ? null : singleTokenAmbiguous ? "single-feature-token-shared-across-families" :
+          best && bestScore >= this.#similarityThreshold && similarityMargin < this.#minimumSimilarityMargin ? "ambiguous-family-similarity" :
+          "insufficient-similarity-evidence"
       };
     }
 
