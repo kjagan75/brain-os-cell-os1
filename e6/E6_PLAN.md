@@ -55,7 +55,7 @@ Determine whether E5's learned structural hypotheses remain useful when an envir
 - Adaptation cost (observations until a predeclared recovery threshold).
 - Retention delta before shift versus after return.
 - Evidence provenance consistency and deterministic reproducibility.
-- Baselines: E5 learner, feature-key-only, key/value signature, identity memorisation and shuffled-feature control.
+- Baselines: feature-key-only, key/value signature, graph-role-only, combined feature-key plus graph-role, identity memorisation and shuffled-feature control. Exact feature-token novelty is vocabulary-membership accounting only; semantic novelty precision/false-positive performance is not claimed.
 
 ## Closure gates
 
@@ -118,3 +118,8 @@ Additional E6.6 controls:
 - BRAIN-OS CI: [run 50276347772 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50276347772).
 - BRAIN-OS Release Validation: [run 50276347652 — success](https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50276347652).
 - Retained E6 report artifact ID: `17218205733`.
+
+
+## E6.7.1 measurement correction
+
+The evaluator now distinguishes exact token-vocabulary change from semantic novelty. Since first-seen-token logging is dictionary membership, false-positive novelty is not an independently measurable outcome and is reported as null. The report explicitly marks semantic novelty evaluation as not performed. Added graph-role-only and feature-key-plus-graph-role baselines to strengthen the simple-cue comparisons. E6.7 closure requires the exact-head report and both workflows to pass.
