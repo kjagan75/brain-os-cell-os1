@@ -30,10 +30,19 @@ export function discoverNovelAttributePatterns(frames) {
       if (!entities.has(ref)) entities.set(ref, { ref, values: new Map() });
       const record = entities.get(ref);
       for (const [key, fact] of Object.entries(entity.facts)) {
-        if (!fact || !["present", "absent"].includes(fact.status)) continue;
+        if (!fact || typeof fact !== "object" || Array.isArray(fact) ||
+            !["unknown", "present", "absent"].includes(fact.status)) {
+          throw new TypeError("attribute facts must declare unknown, present or absent status");
+        }
+        if (fact.status === "unknown") continue;
+        if (fact.status === "present" && !scalar(fact.value)) {
+          throw new TypeError("present attribute facts require a scalar value");
+        }
+        if (fact.status === "absent" && Object.hasOwn(fact, "value")) {
+          throw new TypeError("absent attribute facts cannot carry a value");
+        }
         const value = fact.status === "absent" ? "absent" :
-          scalar(fact.value) ? `present:${JSON.stringify(fact.value)}` : null;
-        if (value === null) continue;
+          `present:${JSON.stringify(fact.value)}`;
         const values = record.values.get(key) ?? new Set();
         values.add(value);
         record.values.set(key, values);
@@ -68,23 +77,41 @@ export function discoverRelationPatterns(frames) {
   const edges = new Map();
   for (const [frameIndex, frame] of frames.entries()) {
     const episode = frame.episodeId ?? "single-episode";
+    if (typeof episode !== "string" || !episode.trim()) throw new TypeError("episodeId must be a non-empty string");
+    if (frame.relations !== undefined && !Array.isArray(frame.relations)) {
+      throw new TypeError("frame relations must be an array when supplied");
+    }
     const local = new Map();
+    const localEntityIds = new Set();
     for (const entity of frame.entities) {
+      if (!entity || typeof entity.id !== "string" || !entity.id.trim() ||
+          (entity.facts !== undefined && (!entity.facts || typeof entity.facts !== "object" || Array.isArray(entity.facts)))) {
+        throw new TypeError("relation graph entities require a non-empty id and optional facts object");
+      }
+      if (localEntityIds.has(entity.id)) throw new TypeError("entity IDs must be unique within a frame");
+      localEntityIds.add(entity.id);
+      if (entity.trackToken !== undefined &&
+          (typeof entity.trackToken !== "string" || !entity.trackToken.trim())) {
+        throw new TypeError("track tokens must be non-empty strings");
+      }
+      const endpoint = entity.trackToken ?? entity.id;
+      if (local.has(endpoint)) throw new TypeError("relation endpoint tokens must be unique within a frame");
       const ref = identity(frame, entity, frameIndex);
-      local.set(entity.trackToken ?? entity.id, ref);
+      local.set(endpoint, ref);
       if (!nodes.has(ref)) nodes.set(ref, { ref, observedFrames: 0 });
       nodes.get(ref).observedFrames += 1;
     }
     for (const relation of frame.relations ?? []) {
       if (!relation || typeof relation.source !== "string" || typeof relation.target !== "string" ||
-          typeof relation.type !== "string" || !relation.type.trim()) {
-        throw new TypeError("relations require source, target and type");
+          typeof relation.type !== "string" || !relation.type.trim() ||
+          (relation.status !== undefined && !["present", "absent"].includes(relation.status))) {
+        throw new TypeError("relations require source, target, type and an optional present/absent status");
       }
       const source = local.get(relation.source), target = local.get(relation.target);
       if (!source || !target) continue;
       const key = JSON.stringify([episode, source, relation.type, target]);
       const prior = edges.get(key) ?? { source, target, type: relation.type, evidence: new Set() };
-      prior.evidence.add(relation.status === "absent" ? "absent" : "present");
+      prior.evidence.add(relation.status ?? "present");
       edges.set(key, prior);
     }
   }
@@ -112,7 +139,7 @@ export function discoverRelationPatterns(frames) {
   };
 }
 
-/** A compact deterministic E7.15 synthetic benchmark, with held-out graph motifs. */
+/** A compact deterministic E7.15 multi-world synthetic consistency benchmark; it is not a train/test generalisation split. */
 export function runTemporalStateTransitionBenchmark() {
   const seeds = [101, 211, 307, 401, 503, 601, 701, 809];
   const results = seeds.map((seed, index) => {
@@ -305,14 +332,14 @@ export function runE715Benchmark() {
       exactKeyValueSignatureBaseline: exactSignaturePairMetrics,
       e5OpenWorldLearner: e5PairMetrics,
       oracleUpperBound: oraclePairMetrics,
-      sameHeldOutEntities: Object.keys(e5Assignments).length === expected.size,
-      note: "E5 and exact-signature baselines receive the same held-out observations; oracle uses evaluator-only family labels and is not learner-accessible."
+      sameEvaluationEntities: Object.keys(e5Assignments).length === expected.size,
+      note: "E5 processes the same synthetic stream online; exact-signature and E7 scores are measured on the same population. This is not a held-out train/test comparison. Oracle uses evaluator-only family labels and is not learner-accessible."
     },
     gates: {
       novelAttributesDiscovered: attributes.length === 2,
       relationTypesDiscovered: relationTypes.includes("feeds") && relationTypes.includes("monitors"),
       noContestedEdges: contestedEdges === 0,
-      heldOutWorldsEvaluated: frames.length === 8,
+      multiWorldSyntheticCasesEvaluated: frames.length === 8,
       dependentExplorationBeatsRandom: dependentExploration.activeBeatsRandom,
       dependentExplorationBeatsFixedOrder: dependentExploration.activeBeatsFixedOrder,
       temporalStateTransitionsPass: temporalStateTransitions.gatePassed
@@ -320,7 +347,8 @@ export function runE715Benchmark() {
     limitations: [
       "Synthetic relation labels are supplied by the observation environment; this tests graph-structure induction, not semantic invention of relation meanings.",
       "Novel attribute keys and values are introduced by the evaluator; the learner discovers recurring signatures but does not invent unobserved properties.",
-      "The exact key-value signature baseline ties the E7 attribute inducer on this deliberately separable synthetic task; the E7 score does not demonstrate superiority over this simpler method. E5 and oracle are also measured on the same held-out entities."
+      "The exact key-value signature baseline ties the E7 attribute inducer on this deliberately separable synthetic task; the E7 score does not demonstrate superiority over this simpler method.",
+      "The eight worlds are repeated synthetic instances, not disjoint train/validation/test partitions. E5 is updated online across the evaluated stream; these results do not establish held-out-world generalisation."
     ]
   };
 }
