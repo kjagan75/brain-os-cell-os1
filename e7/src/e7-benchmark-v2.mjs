@@ -35,17 +35,31 @@ export function discoverAbstractions(observations, {
       typeof minimumSimilarity !== "number" || minimumSimilarity < 0 || minimumSimilarity > 1) {
     throw new RangeError("invalid abstraction thresholds");
   }
-  const entities = observations.flatMap(frame => frame.entities.map(entity => ({
-    id: entity.id,
-    trackToken: entity.trackToken,
-    facts: entity.facts
-  })));
+  // Accumulate partial evidence across frames for the same opaque sensor token.
+  // Conflicting values are marked contested and excluded from the prototype;
+  // they are never resolved by last-write-wins.
   const unique = new Map();
-  for (const entity of entities) {
+  for (const frame of observations) for (const entity of frame.entities) {
     const key = entity.trackToken ?? entity.id;
-    if (!unique.has(key)) unique.set(key, entity);
+    if (!unique.has(key)) unique.set(key, { id: entity.id, trackToken: entity.trackToken, values: new Map() });
+    const item = unique.get(key);
+    for (const [factKey, fact] of Object.entries(entity.facts ?? {})) {
+      if (fact?.status !== "present") continue;
+      const values = item.values.get(factKey) ?? new Map();
+      const valueKey = stable(fact.value);
+      values.set(valueKey, fact.value);
+      item.values.set(factKey, values);
+    }
   }
-  const items = [...unique.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const entities = [...unique.values()].map(item => ({
+    id: item.id,
+    trackToken: item.trackToken,
+    facts: Object.fromEntries([...item.values.entries()]
+      .filter(([, values]) => values.size === 1)
+      .map(([key, values]) => [key, { status: "present", value: [...values.values()][0] }]))
+  }));
+  const items = entities.map(entity => [entity.trackToken ?? entity.id, entity])
+    .sort(([a], [b]) => a.localeCompare(b));
   const clusters = [];
   for (const [key, entity] of items) {
     let best = null;
@@ -105,13 +119,13 @@ function seeded(seed) {
   };
 }
 
-function candidate(id, probability, cost) {
+function candidate(id, probability, cost, informative = true) {
+  const prior = [{ hypothesis: "yes", probability }, { hypothesis: "no", probability: 1 - probability }];
   return {
-    id, cost,
-    prior: [{ hypothesis: "yes", probability }, { hypothesis: "no", probability: 1 - probability }],
+    id, cost, prior,
     outcomes: [
-      { id: "yes", probability, posterior: [{ hypothesis: "yes", probability: 1 }] },
-      { id: "no", probability: 1 - probability, posterior: [{ hypothesis: "no", probability: 1 }] }
+      { id: "yes", probability, posterior: informative ? [{ hypothesis: "yes", probability: 1 }] : prior },
+      { id: "no", probability: 1 - probability, posterior: informative ? [{ hypothesis: "no", probability: 1 }] : prior }
     ]
   };
 }
@@ -122,15 +136,23 @@ export function compareActiveExploration({ episodes = 64, budget = 2 } = {}) {
     throw new RangeError("episodes must be >= 8 and budget must be positive");
   }
   const tasks = [
-    candidate("z-low-value", 0.99, 5),
+    candidate("z-low-value", 0.99, 1),
     candidate("y-medium-value", 0.8, 2),
     candidate("a-high-value", 0.5, 1),
-    candidate("x-no-value", 0.5, 100)
+    candidate("x-no-value", 0.5, 1, false)
   ];
-  const scorePolicy = ids => ids.slice(0, budget).reduce((sum, id) => {
-    const item = tasks.find(task => task.id === id);
-    return sum + entropy(item.prior[0].probability);
-  }, 0);
+  const scorePolicy = ids => {
+    let remaining = budget, gain = 0, selected = [];
+    for (const id of ids) {
+      const item = tasks.find(task => task.id === id);
+      if (item.cost > remaining) continue;
+      remaining -= item.cost;
+      selected.push(id);
+      const ranked = rankObservations([item])[0];
+      gain += ranked.informationGain;
+    }
+    return { gain, selected };
+  };
   const activeOrder = rankObservations(tasks).map(item => item.id);
   const fixedOrder = tasks.map(item => item.id);
   let randomTotal = 0;
@@ -141,10 +163,12 @@ export function compareActiveExploration({ episodes = 64, budget = 2 } = {}) {
       const j = Math.floor(random() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
-    randomTotal += scorePolicy(order);
+    randomTotal += scorePolicy(order).gain;
   }
-  const active = scorePolicy(activeOrder);
-  const fixed = scorePolicy(fixedOrder);
+  const activeResult = scorePolicy(activeOrder);
+  const fixedResult = scorePolicy(fixedOrder);
+  const active = activeResult.gain;
+  const fixed = fixedResult.gain;
   const randomMean = randomTotal / episodes;
   return {
     episodes, observationBudget: budget,
@@ -249,7 +273,7 @@ export function runE79ToE712Benchmark() {
   }
   // Two partial views: one hides a different feature per entity.
   frames.push({ observationId: "abstraction-view-1", entities: entities.map((entity, index) => ({
-    ...entity, facts: Object.fromEntries(Object.entries(entity.facts).filter(([, ,]) => true)
+    ...entity, facts: Object.fromEntries(Object.entries(entity.facts)
       .filter(([key]) => key !== ["modality", "housing", "interface"][index % 3]))
   })) });
   frames.push({ observationId: "abstraction-view-2", entities });
