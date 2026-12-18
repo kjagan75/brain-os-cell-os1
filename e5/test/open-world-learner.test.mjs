@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { OpenWorldLearner } from "../src/open-world-learner.mjs";
+
+const snapshot = (suffix, featureToken = "f-x", relationToken = "r-q") => ({
+  entities: [
+    { id: `a-${suffix}`, features: { [featureToken]: "v1", "f-y": true } },
+    { id: `b-${suffix}`, features: { [featureToken]: "v2", "f-y": true } }
+  ],
+  relations: [{ source: `a-${suffix}`, target: `b-${suffix}`, type: relationToken }]
+});
+
+test("discovers recurring structural families without supplied class labels", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  learner.observe(snapshot("one"));
+  const result = learner.observe(snapshot("two"));
+  assert.equal(result.families.length, 2);
+  assert.ok(result.families.every(family => family.mature));
+  assert.equal(result.relationPatterns.length, 1);
+  assert.equal(result.relationPatterns[0].mature, true);
+});
+
+test("transfers structural abstractions to unseen identities", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  learner.observe(snapshot("train-a"));
+  const result = learner.observe(snapshot("heldout-b"));
+  assert.deepEqual(result.observedEntityIds, ["a-heldout-b", "b-heldout-b"]);
+  assert.equal(result.families.length, 2);
+  assert.ok(result.families.every(family => family.support === 2));
+});
+
+test("accepts new feature and relation tokens without a fixed vocabulary", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.65 });
+  learner.observe(snapshot("one"));
+  const result = learner.observe(snapshot("two", "opaque-feature-91", "opaque-relation-72"));
+  assert.ok(result.novelty.some(item => item.kind === "new-structural-features"));
+  assert.ok(result.relationPatterns.some(item => item.typeToken === "opaque-relation-72"));
+});
+
+test("records feature regularities and observed alternatives rather than forcing one value", () => {
+  const learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  learner.observe({ entities: [{ id: "x1", features: { "token-1": "red" } }], relations: [] });
+  const result = learner.observe({ entities: [{ id: "x2", features: { "token-1": "blue" } }], relations: [] });
+  const family = result.families[0];
+  assert.equal(family.featureRegularities[0].support, 2);
+  assert.equal(family.featureRegularities[0].observedValues.length, 2);
+});
+
+test("does not claim semantic interpretation or causality", () => {
+  const learner = new OpenWorldLearner();
+  const result = learner.observe(snapshot("one"));
+  assert.match(result.epistemicNote, /do not establish human semantics or causality/);
+});
+
+test("rejects malformed observations and dangling relations", () => {
+  const learner = new OpenWorldLearner();
+  assert.throws(() => learner.observe({ entities: [], relations: "not-an-array" }), /arrays/);
+  assert.throws(() => learner.observe({ entities: [{ id: "x", features: {} }], relations: [{ source: "x", target: "missing", type: "r" }] }), /endpoints/);
+  assert.throws(() => learner.observe({ entities: [{ id: "x", features: { a: {} } }], relations: [] }), /scalar/);
+});
+
+test("repeated observations are deterministic", () => {
+  const run = () => {
+    const learner = new OpenWorldLearner({ minimumSupport: 2 });
+    learner.observe(snapshot("a")); return learner.observe(snapshot("b"));
+  };
+  assert.deepEqual(run(), run());
+});
