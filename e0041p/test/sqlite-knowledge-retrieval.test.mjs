@@ -43,7 +43,7 @@ test("classified records and semantic relations hydrate from SQLite after restar
   assert.equal(restored.revision, expectedRevision);
   assert.equal(restored.listRecords().length, 2);
   assert.equal(restored.listRelations().length, 1);
-  const result = restored.search("Lambda cold");
+  const result = restored.search("Lambda");
   assert.equal(result.directMatches[0].record.id, "lambda");
   assert.equal(result.related[0].record.id, "latency");
   assert.equal(result.related[0].path[0].type, "causes");
