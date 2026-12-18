@@ -58,3 +58,12 @@ The report was generated and inspected on code head `c69539d0bc4ac25d610f3e3fb70
 - Each of the four test worlds independently produced F1 0.941176, precision 1.0, coverage 0.944444 and zero false merges. Aggregate prototype F1 0.945223, recall 0.896135, coverage 0.944444, zero false merges; validation F1 1.0; exact-signature baseline F1 0.0 and zero coverage; uninformative abstentions 4/4.
 - This validates the code head above. This review-record update advances the branch head and requires a fresh exact-head CI and Release Validation.
 - Independent human review remains outstanding; this internal review is not an independent sign-off.
+
+
+## E7.19 benchmark-integrity addendum
+
+A subsequent adversarial review identified a material limitation in the E7.17 generator: recurring values of the form `class-<family>-marker-<n>` directly encoded family identity in learner-visible facts. The E7.17 result must therefore be interpreted as recognition of a family-coded synthetic signature, not as evidence of semantic concept discovery or strong open-world generalisation. The exact-signature baseline also had zero coverage and was not a sufficient comparator.
+
+E7.19 adds a separate corrected benchmark in `e7/src/e7-19-benchmark-integrity.mjs`, with tests in `e7/test/e7-19-benchmark-integrity.test.mjs` and protocol in `e7/E7_19_BENCHMARK_INTEGRITY.md`. It uses reusable compositional attributes, holds one combination out of training, includes single-cue and all-abstain controls, and reports unknown-composition abstention separately. The prior E7.17 metrics are retained as historical results but are not used to satisfy the E7.19 generalisation gate.
+
+This addendum is an internal correction record, not an independent review. Exact-head validation and genuine independent review remain mandatory.
