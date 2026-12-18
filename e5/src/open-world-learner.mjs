@@ -37,8 +37,8 @@ function featureSignature(entity) {
 function relationProfile(entityId, relations) {
   const profile = [];
   for (const relation of relations) {
-    if (relation.source === entityId) profile.push(`out:${relation.type}`);
-    if (relation.target === entityId) profile.push(`in:${relation.type}`);
+    if (relation.source === entityId) profile.push("out");
+    if (relation.target === entityId) profile.push("in");
   }
   return sorted(profile);
 }
@@ -52,7 +52,7 @@ export class OpenWorldLearner {
   #relationCounts = new Map();
   #novelty = [];
 
-  constructor({ minimumSupport = 2, similarityThreshold = 0.75 } = {}) {
+  constructor({ minimumSupport = 2, similarityThreshold = 0.5 } = {}) {
     if (!Number.isInteger(minimumSupport) || minimumSupport < 1) throw new RangeError("minimumSupport must be a positive integer");
     if (typeof similarityThreshold !== "number" || similarityThreshold <= 0 || similarityThreshold > 1) throw new RangeError("similarityThreshold must be in (0, 1]");
     this.#minimumSupport = minimumSupport;
