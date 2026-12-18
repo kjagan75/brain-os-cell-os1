@@ -118,7 +118,8 @@ export function inflectVerb(lemma, tense, model, subject = "I") {
     (model.learnedPatterns.pastSuffix ? base + model.learnedPatterns.pastSuffix : base);
   const subjectWords = words(subject);
   const finalSubjectWord = subjectWords.at(-1) ?? "";
-  const pluralSubject = classifyWord(finalSubjectWord, model).category === "noun-plural";\n  if (tense === "present" && !["i","you","we","they"].includes(clean(subject)) && !pluralSubject) {
+  const pluralSubject = classifyWord(finalSubjectWord, model).category === "noun-plural";
+  if (tense === "present" && !["i","you","we","they"].includes(clean(subject)) && !pluralSubject) {
     return model.inflections.thirdPerson.find(([from]) => from === base)?.[1] ??
       (model.learnedPatterns.thirdPersonSuffix ? base + model.learnedPatterns.thirdPersonSuffix : base);
   }
