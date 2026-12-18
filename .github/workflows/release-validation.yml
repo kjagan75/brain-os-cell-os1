@@ -59,7 +59,7 @@ jobs:
       - name: Run E7 temporal and held-out evaluation tests
         run: npm --prefix e7 test
       - name: Generate E7 held-out temporal evaluation report
-        run: npm --prefix e7 run evaluate > e7-evaluation-report.json
+        run: node e7/src/run-evaluation.mjs > e7-evaluation-report.json
       - name: Retain E7 independent evaluation evidence
         uses: actions/upload-artifact@v4
         with:
