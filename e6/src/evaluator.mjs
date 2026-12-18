@@ -182,7 +182,7 @@ export function evaluateShift({ seed = 701, transformId = "SHIFT-01", trainObser
       novelFeatureTokenCount: novelTokens.length,
       detectedNovelFeatureTokenCount: truePositiveNovelTokens.length,
       falseNegativeNovelFeatureTokenCount: falseNegativeNovelTokens.length,
-      recall: novelTokens.length ? truePositiveNovelTokens.length / novelTokens.length : null,
+      exactVocabularyAccountingCoverage: novelTokens.length ? truePositiveNovelTokens.length / novelTokens.length : null,
       falsePositiveNovelFeatureTokenCount: null,
       falseNoveltyRate: null
     },
@@ -259,7 +259,7 @@ export function evaluateE6Suite({ seeds = [13, 29, 47, 61, 83, 107, 131, 157] } 
         totalTruePositivePairs: runs.reduce((sum, run) => sum + run.learner.metrics.truePositivePairs, 0),
         totalFalseMergePairs: runs.reduce((sum, run) => sum + run.learner.metrics.falseMergePairs, 0),
         totalFalseSplitPairs: runs.reduce((sum, run) => sum + run.learner.metrics.falseSplitPairs, 0),
-        meanExactVocabularyAccountingCoverage: meanOrNull(runs.map(run => run.novelty.recall).filter(value => value !== null)),
+        meanExactVocabularyAccountingCoverage: meanOrNull(runs.map(run => run.novelty.exactVocabularyAccountingCoverage).filter(value => value !== null)),
         runs
       }];
     })),
