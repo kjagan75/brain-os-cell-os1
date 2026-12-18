@@ -129,4 +129,13 @@ test("attribute induction rejects malformed facts and keeps explicit unknown out
   assert.throws(() => discoverNovelAttributePatterns([{
     ...frame, entities: [{ id: "c", trackToken: "c", facts: { broken: { status: "present" } } }]
   }]), /scalar value/);
+  assert.throws(() => discoverNovelAttributePatterns([{
+    ...frame, entities: [
+      { id: "c", trackToken: "same", facts: { visible: { status: "present", value: "x" } } },
+      { id: "d", trackToken: "same", facts: { visible: { status: "present", value: "x" } } }
+    ]
+  }]), /track tokens must be unique/);
+  assert.throws(() => discoverNovelAttributePatterns([{
+    ...frame, entities: [{ id: "e", trackToken: "e", facts: { hidden: { status: "unknown", value: "leaked" } } }]
+  }]), /unknown attribute facts cannot carry a value/);
 });
