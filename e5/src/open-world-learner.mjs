@@ -1,11 +1,18 @@
 const token = value => String(value);
 const sorted = values => [...values].sort((a, b) => token(a).localeCompare(token(b)));
-const similarity = (a, b) => {
+const jaccard = (a, b) => {
   const left = new Set(a), right = new Set(b);
   if (left.size === 0 && right.size === 0) return 1;
   let intersection = 0;
   for (const item of left) if (right.has(item)) intersection += 1;
   return intersection / (left.size + right.size - intersection);
+};
+const similarity = (a, b) => {
+  const featureSimilarity = jaccard(a.filter(item => item.startsWith("feature:")), b.filter(item => item.startsWith("feature:")));
+  const roleSimilarity = jaccard(a.filter(item => item.startsWith("role:")), b.filter(item => item.startsWith("role:")));
+  const countSimilarity = a.some(item => item.startsWith("feature-count:")) && b.some(item => item.startsWith("feature-count:")) &&
+    a.find(item => item.startsWith("feature-count:")) === b.find(item => item.startsWith("feature-count:")) ? 1 : 0;
+  return 0.4 * featureSimilarity + 0.4 * roleSimilarity + 0.2 * countSimilarity;
 };
 const stable = value => JSON.stringify(value);
 
@@ -53,7 +60,7 @@ export class OpenWorldLearner {
   #relationCounts = new Map();
   #novelty = [];
 
-  constructor({ minimumSupport = 2, similarityThreshold = 0.5 } = {}) {
+  constructor({ minimumSupport = 2, similarityThreshold = 0.7 } = {}) {
     if (!Number.isInteger(minimumSupport) || minimumSupport < 1) throw new RangeError("minimumSupport must be a positive integer");
     if (typeof similarityThreshold !== "number" || similarityThreshold <= 0 || similarityThreshold > 1) throw new RangeError("similarityThreshold must be in (0, 1]");
     this.#minimumSupport = minimumSupport;
