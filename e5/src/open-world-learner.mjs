@@ -95,28 +95,28 @@ export class OpenWorldLearner {
       const signature = featureSignature(entity);
       const profile = relationProfile(entity.id, snapshot.relations);
       const structuralTokens = [...signature.map(key => `feature:${key}`), `feature-count:${signature.length}`, ...profile.map(key => `role:${key}`)];
-      // Only compare cues already represented by a learned family. Newly appearing
-      // tokens are recorded as novelty but cannot erase evidence from known cues.
-      const matchingFeatureKeys = signature.filter(key => [...this.#families.values()].some(family =>
-        family.prototypeVariants.some(variant => variant.includes(`feature:${key}`))
-      ));
-      const matchingTokens = [
-        ...matchingFeatureKeys.map(key => `feature:${key}`),
-        `feature-count:${matchingFeatureKeys.length}`,
-        ...profile.map(key => `role:${key}`)
-      ];
       for (const key of signature) {
         if (!this.#knownFeatureTokens.has(key)) {
           this.#knownFeatureTokens.add(key);
           this.#novelty.push({ observation: this.#observations, kind: "new-feature-token", entityId: entity.id, token: key });
         }
       }
-      let best = null, bestScore = -1, secondBestScore = -1;
+      let best = null, bestScore = -1, secondBestScore = -1, bestMatchingFeatureKeys = [];
       for (const family of this.#families.values()) {
-        const score = Math.max(...family.prototypeVariants.map(variant => similarity(matchingTokens, variant)));
-        if (score > bestScore || (score === bestScore && family.id < (best?.id ?? "\uffff"))) {
+        // Matching evidence is family-local: a token learned in one family
+        // must not become a cue for every other family.
+        const familyKnownFeatureKeys = signature.filter(key =>
+          family.prototypeVariants.some(variant => variant.includes(`feature:${key}`))
+        );
+        const familyMatchingTokens = [
+          ...familyKnownFeatureKeys.map(key => `feature:${key}`),
+          `feature-count:${familyKnownFeatureKeys.length}`,
+          ...profile.map(key => `role:${key}`)
+        ];
+        const score = Math.max(...family.prototypeVariants.map(variant => similarity(familyMatchingTokens, variant)));
+        if (score > bestScore || (score === bestScore && family.id < (best?.id ?? "\\uffff"))) {
           secondBestScore = bestScore;
-          best = family; bestScore = score;
+          best = family; bestScore = score; bestMatchingFeatureKeys = familyKnownFeatureKeys;
         } else if (score > secondBestScore) {
           secondBestScore = score;
         }
@@ -124,9 +124,7 @@ export class OpenWorldLearner {
 
       const priorBestScore = best ? Math.max(0, bestScore) : 0;
       const similarityMargin = best ? bestScore - secondBestScore : null;
-      // One opaque feature token cannot identify a family: the same token may
-      // legitimately occur in several latent families, even before that overlap is observed.
-      const insufficientFeatureEvidence = matchingFeatureKeys.length < 2;
+      const insufficientFeatureEvidence = bestMatchingFeatureKeys.length < 2;
       const matchedExisting = Boolean(best) && !insufficientFeatureEvidence && bestScore >= this.#similarityThreshold &&
         similarityMargin >= this.#minimumSimilarityMargin;
       if (!matchedExisting) {
@@ -139,10 +137,6 @@ export class OpenWorldLearner {
         if (newlySeen.length) this.#novelty.push({ observation: this.#observations, kind: "new-structural-features", familyId: best.id, entityId: entity.id, tokens: sorted(newlySeen) });
       }
 
-      const variantToStore = matchedExisting ? matchingTokens : structuralTokens;
-      if (!best.prototypeVariants.some(variant => stable(variant) === stable(variantToStore)) && best.prototypeVariants.length < 32) {
-        best.prototypeVariants.push(variantToStore);
-      }
       best.observationIds.add(observationId);
       best.entityCount += 1;
       for (const key of signature) {
@@ -157,6 +151,20 @@ export class OpenWorldLearner {
         priorValue.observationIds.add(observationId);
         values.set(valueKey, priorValue);
         best.featureValues.set(key, values);
+      }
+
+      // Promote a new feature cue only after independent support across frames.
+      const evidenceBackedFeatureKeys = signature.filter(key =>
+        (best.featureObservationIds.get(key)?.size ?? 0) >= this.#minimumSupport ||
+        best.prototypeVariants.some(variant => variant.includes(`feature:${key}`))
+      );
+      const evidenceBackedVariant = [
+        ...evidenceBackedFeatureKeys.map(key => `feature:${key}`),
+        `feature-count:${evidenceBackedFeatureKeys.length}`,
+        ...profile.map(key => `role:${key}`)
+      ];
+      if (!best.prototypeVariants.some(variant => stable(variant) === stable(evidenceBackedVariant)) && best.prototypeVariants.length < 32) {
+        best.prototypeVariants.push(evidenceBackedVariant);
       }
       localFamilies.set(entity.id, best.id);
       assignmentDiagnostics[entity.id] = {
