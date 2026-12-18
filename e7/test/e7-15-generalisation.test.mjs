@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  discoverNovelAttributePatterns, discoverRelationPatterns, runE715Benchmark, compareDependentExploration
+  discoverNovelAttributePatterns, discoverRelationPatterns, runE715Benchmark, compareDependentExploration, runTemporalStateTransitionBenchmark
 } from "../src/e7-15-generalisation.mjs";
 
 test("open-vocabulary attribute induction discovers recurring unseen feature signatures", () => {
@@ -71,6 +71,8 @@ test("E7.15 benchmark exposes gates and explicit limits", () => {
   assert.ok(result.baselineComparison.e5OpenWorldLearner.f1 < result.baselineComparison.e7OpenVocabularyInduction.f1);
   assert.equal(result.gates.dependentExplorationBeatsRandom, true);
   assert.equal(result.gates.dependentExplorationBeatsFixedOrder, true);
+  assert.equal(result.gates.temporalStateTransitionsPass, true);
+  assert.equal(result.temporalStateTransitions.currentStateResolutionRate, 1);
   assert.ok(result.baselineComparison.e5OpenWorldLearner.actualPairs > 0);
   assert.equal(result.relationEdgeCount > 0, true);
 });
@@ -85,4 +87,13 @@ test("dependent active exploration selects the branch-specific informative query
   assert.equal(result.fixedOrderMeanInformationGain, 3.125);
   assert.equal(result.activeBeatsRandom, true);
   assert.equal(result.activeBeatsFixedOrder, true);
+});
+
+test("temporal state transition benchmark resolves only explicit authoritative changes", () => {
+  const result = runTemporalStateTransitionBenchmark();
+  assert.equal(result.seeds.length, 8);
+  assert.equal(result.historyPreservationRate, 1);
+  assert.equal(result.currentStateResolutionRate, 1);
+  assert.equal(result.provenanceRetentionRate, 1);
+  assert.equal(result.gatePassed, true);
 });
