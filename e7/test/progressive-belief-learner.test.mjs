@@ -70,6 +70,38 @@ test("replaying an entire frame is idempotent", () => {
 });
 
 
+
+test("intermittent disappearance does not erase previously observed beliefs", () => {
+  const learner = new ProgressiveBeliefLearner();
+  learner.observe({
+    observationId: "visible-1",
+    entities: [{ id: "frame-1", trackToken: "track-x", facts: { powered: { status: "present", value: true } } }]
+  });
+  learner.observe({ observationId: "gap-2", entities: [] });
+  const duringGap = learner.belief("tracked:track-x", "powered");
+  assert.equal(duringGap.state, "present");
+  assert.equal(duringGap.evidenceCount, 1);
+  learner.observe({
+    observationId: "visible-3",
+    entities: [{ id: "frame-3", trackToken: "track-x", facts: { powered: { status: "absent" } } }]
+  });
+  assert.equal(learner.belief("tracked:track-x", "powered").state, "contested");
+});
+
+test("delayed facts remain unknown until a later frame actually observes them", () => {
+  const learner = new ProgressiveBeliefLearner();
+  learner.observe({
+    observationId: "early-frame",
+    entities: [{ id: "frame-a", trackToken: "track-a", facts: { kind: { status: "present", value: "sensor" } } }]
+  });
+  assert.equal(learner.belief("tracked:track-a", "powered").state, "unknown");
+  learner.observe({
+    observationId: "late-frame",
+    entities: [{ id: "frame-b", trackToken: "track-a", facts: { powered: { status: "present", value: true } } }]
+  });
+  assert.equal(learner.belief("tracked:track-a", "powered").state, "present");
+});
+
 test("malformed later entities cannot partially ingest an earlier entity", () => {
   const learner = new ProgressiveBeliefLearner();
   assert.throws(() => learner.observe({
