@@ -60,7 +60,15 @@ test("shift evaluation publishes denominators, coverage and evidence trace", () 
     assert.ok(result.learner.abstentionRate >= 0 && result.learner.abstentionRate <= 1);
     assert.equal(typeof result.learner.evidenceTrace, "boolean");
     assert.ok(Number.isInteger(result.baselines.identity.actualPositivePairs));
+    assert.ok(Number.isFinite(result.baselines.keyValueSignature.f1));
+    assert.ok(Number.isFinite(result.baselines.shuffledFeatureControl.f1));
+    assert.ok(result.novelty.falseNoveltyRate >= 0 && result.novelty.falseNoveltyRate <= 1);
+    assert.ok(Number.isInteger(result.novelty.falsePositiveNovelFeatureTokenCount));
+    assert.ok(Number.isInteger(result.novelty.falseNegativeNovelFeatureTokenCount));
   }
+  const novel = evaluateShift({ seed: 701, transformId: "SHIFT-03" });
+  assert.equal(novel.novelty.recall, 1);
+  assert.equal(novel.novelty.falseNoveltyRate, 0);
 });
 
 
@@ -119,5 +127,8 @@ test("multi-seed E6 report contains all frozen gates and deterministic results",
     assert.equal(shift.totalFalseMergePairs, 0, "E6 must not silently merge across tested shifts");
     assert.ok(shift.totalActualPositivePairs >= shift.totalTruePositivePairs);
     assert.ok(shift.totalPredictedPositivePairs >= shift.totalTruePositivePairs);
+    assert.ok(Number.isFinite(shift.meanKeyValueSignatureBaselineF1));
+    assert.ok(Number.isFinite(shift.meanShuffledFeatureControlF1));
+    assert.ok(shift.meanFalseNoveltyRate >= 0 && shift.meanFalseNoveltyRate <= 1);
   }
 });
