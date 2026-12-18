@@ -114,6 +114,22 @@ jobs:
       - name: Run V0.2-8.1 atomic reconciliation contract tests
         run: node --test brain-os/runtime/sqlite-execution-reconciliation.test.mjs
 
+  e0044-retrieval-integration:
+    name: E004.4 SQLite-backed knowledge retrieval integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install pinned E004.1P SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run E004.1P persistence and E004.2B classification/retrieval tests
+        run: node --test e0041p/test/*.test.mjs e0042b/test/*.test.mjs
+
   key-lock-mvp:
     name: Integrated Key-Lock MVP validation
     runs-on: ubuntu-latest
