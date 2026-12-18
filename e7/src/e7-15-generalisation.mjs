@@ -1,3 +1,5 @@
+import { OpenWorldLearner } from "../../e5/src/open-world-learner.mjs";
+
 const scalar = value => value === null || typeof value === "string" ||
   typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value));
 
@@ -109,6 +111,23 @@ export function discoverRelationPatterns(frames) {
 }
 
 /** A compact deterministic E7.15 synthetic benchmark, with held-out graph motifs. */
+function pairMetrics(assignments, truth) {
+  const ids = Object.keys(truth);
+  let predictedPairs = 0, actualPairs = 0, truePositivePairs = 0;
+  for (let i = 0; i < ids.length; i += 1) for (let j = i + 1; j < ids.length; j += 1) {
+    const sameTruth = truth[ids[i]] === truth[ids[j]];
+    const samePrediction = assignments[ids[i]] === assignments[ids[j]];
+    if (sameTruth) actualPairs += 1;
+    if (samePrediction) predictedPairs += 1;
+    if (sameTruth && samePrediction) truePositivePairs += 1;
+  }
+  const precision = predictedPairs ? truePositivePairs / predictedPairs : 0;
+  const recall = actualPairs ? truePositivePairs / actualPairs : 0;
+  return { precision, recall, f1: precision + recall ? 2 * precision * recall / (precision + recall) : 0,
+    predictedPairs, actualPairs, truePositivePairs, falseMergePairs: predictedPairs - truePositivePairs,
+    falseSplitPairs: actualPairs - truePositivePairs };
+}
+
 export function runE715Benchmark() {
   const frames = [];
   const expected = new Map();
@@ -135,6 +154,28 @@ export function runE715Benchmark() {
   }
   const attributes = discoverNovelAttributePatterns(frames);
   const graph = discoverRelationPatterns(frames);
+
+  // Compare the existing E5 learner on exactly the same observed facts and edges.
+  const e5Learner = new OpenWorldLearner({ minimumSupport: 2, similarityThreshold: 0.7 });
+  const e5Assignments = {};
+  for (const frame of frames) {
+    const idByToken = new Map();
+    const entities = frame.entities.map(entity => {
+      const id = identity(frame, entity, 0);
+      idByToken.set(entity.trackToken, id);
+      const features = Object.fromEntries(Object.entries(entity.facts)
+        .filter(([, fact]) => fact?.status === "present").map(([key, fact]) => [key, fact.value]));
+      return { id, features };
+    });
+    const relations = (frame.relations ?? []).map(edge => ({
+      source: idByToken.get(edge.source), target: idByToken.get(edge.target), type: edge.type
+    }));
+    const result = e5Learner.observe({ observationId: frame.observationId, entities, relations });
+    Object.assign(e5Assignments, result.assignments);
+  }
+  const e5Truth = Object.fromEntries(expected);
+  const e5PairMetrics = pairMetrics(e5Assignments, e5Truth);
+  const oraclePairMetrics = pairMetrics(e5Truth, e5Truth);
   const pairCount = attributes.reduce((sum, group) => sum + group.support * (group.support - 1) / 2, 0);
   const membersPerFamily = 8 * 3;
   const expectedPairs = 2 * (membersPerFamily * (membersPerFamily - 1) / 2);
@@ -151,6 +192,12 @@ export function runE715Benchmark() {
     relationEdgeCount: graph.edges.length,
     relationPatternCount: graph.patterns.length,
     contestedEdges,
+    baselineComparison: {
+      e5OpenWorldLearner: e5PairMetrics,
+      oracleUpperBound: oraclePairMetrics,
+      sameHeldOutEntities: Object.keys(e5Assignments).length === expected.size,
+      note: "E5 receives the same observed facts and graph edges; oracle uses evaluator-only family labels and is not learner-accessible."
+    },
     gates: {
       novelAttributesDiscovered: attributes.length === 2,
       relationTypesDiscovered: relationTypes.includes("feeds") && relationTypes.includes("monitors"),
