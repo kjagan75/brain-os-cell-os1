@@ -46,8 +46,8 @@ test("paragraph is composed from supplied facts rather than a stored essay", () 
     {subject:"My friends",verb:"play",object:"games with me"}
   ]}, model);
   assert.equal(result.sentenceCount, 4);
-  assert.match(result.paragraph, /My teacher helps students\./);
-  assert.match(result.paragraph, /My friends play games with me\./);
+  assert.match(result.paragraph, /my teacher helps students\./);
+  assert.match(result.paragraph, /Finally, my friends play games with me\./);
 });
 
 test("learned English knowledge survives SQLite close and reopen", async () => {
