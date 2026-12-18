@@ -17,7 +17,7 @@ E7.19 retains the E7.17 learner unchanged and adds an adversarial benchmark that
 - Only the first three combinations occur in training. The fourth combination is absent from training and appears in validation and test as an unknown composition.
 - Each world has six entities per concept and two partial observations per entity. Stable evidence is aggregated by opaque episode-scoped tracking tokens.
 - Test evidence includes a controlled contradictory motion observation; contested evidence is excluded by the existing learner.
-- Four deliberately uninformative known-concept test entities have all three semantic cues removed. They must be abstained from.
+- Eight deliberately uninformative known-concept test entities have all three semantic cues removed. They must be abstained from.
 - Eight deterministic worlds are used in each of training, validation and test (24 disjoint worlds total). World seeds, split names and evaluator concept labels are not included in learner-visible frames.
 
 ## Comparators and reporting
@@ -37,7 +37,7 @@ The report includes:
 3. Train/validation/test world identities are disjoint.
 4. Known-concept transfer has zero false merges and exceeds every single-cue baseline.
 5. The held-out fourth composition is abstained from in every test case; it is not misrepresented as successfully learned.
-6. All four uninformative known-concept examples are abstained from.
+6. All eight uninformative known-concept examples are abstained from.
 7. Forward and reversed frame orders produce identical metrics.
 8. E7 tests, BRAIN-OS CI and Release Validation pass on the exact final commit.
 9. A genuine independent reviewer assesses the benchmark design, code, tests and report. Author self-review is not independent approval.
