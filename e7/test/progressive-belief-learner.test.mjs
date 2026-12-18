@@ -69,6 +69,33 @@ test("replaying an entire frame is idempotent", () => {
   assert.equal(learner.belief("tracked:track-a", "kind").evidenceCount, 1);
 });
 
+
+test("malformed later entities cannot partially ingest an earlier entity", () => {
+  const learner = new ProgressiveBeliefLearner();
+  assert.throws(() => learner.observe({
+    observationId: "atomic-frame",
+    entities: [
+      { id: "a", trackToken: "track-a", facts: { powered: { status: "present", value: true } } },
+      { id: "b", trackToken: "track-a", facts: { kind: { status: "present", value: "sensor" } } }
+    ]
+  }), /track tokens must be unique/);
+  assert.equal(learner.summary().observationCount, 0);
+  assert.deepEqual(learner.summary().beliefs, []);
+});
+
+test("reusing an observation ID with altered content is rejected", () => {
+  const learner = new ProgressiveBeliefLearner();
+  learner.observe({
+    observationId: "immutable-frame",
+    entities: [{ id: "a", trackToken: "track-a", facts: { powered: { status: "present", value: true } } }]
+  });
+  assert.throws(() => learner.observe({
+    observationId: "immutable-frame",
+    entities: [{ id: "a", trackToken: "track-a", facts: { powered: { status: "present", value: false } } }]
+  }), /cannot be reused with different frame content/);
+  assert.equal(learner.belief("tracked:track-a", "powered").hypotheses[0].value, true);
+});
+
 test("invalid and duplicate tracking tokens fail closed", () => {
   const learner = new ProgressiveBeliefLearner();
   assert.throws(() => learner.observe({
