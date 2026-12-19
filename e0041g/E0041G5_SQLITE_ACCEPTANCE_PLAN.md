@@ -159,3 +159,21 @@ The reusable repository skill is now available at `.github/skills/brainos-stepwi
 ## Execution cadence adjustment
 
 Tracker updates trigger the repository's push workflow, including the optional long-running benchmark. To avoid multiplying identical benchmark runs, batch non-urgent tracker edits into a single checkpoint commit where practical. Do not change workflow triggers or cancel running jobs without first checking their exact scope and effects.
+
+### Step 7 start checkpoint — benchmark evidence
+
+- Started: 2026-12-19 (UTC; exact minute not independently established).
+- Branch: `e004-1g-fair-comparison`.
+- Starting HEAD: `6f739432869940b78ca7331ca9f0b00a6b4a525e`.
+- Objective: obtain 15-trial benchmark evidence with raw per-trial samples and metadata; distinguish graph writes/traversals/point reads and summary-cache cold build/warm hit/mutation/rebuild.
+- Current evidence: run #343 / ID `50482500666`, benchmark job `155767398307`, remains in progress. No artifact is available. The log endpoint returned a not-found response while the job was still running; this is not classified as a benchmark failure.
+- Run #343's required SQLite core and optional adapter jobs passed (20/20 and 29/29 respectively) on code commit `9b391b51122fba8871041d8dd100938ea7880334`.
+- Workflow efficiency correction: commit `6f739432869940b78ca7331ca9f0b00a6b4a525e` gates optional adapter and 15-trial benchmark jobs behind manual dispatch or an explicit `[run-e0041g-research]` commit tag. The required SQLite core job still runs on every push. This prevents tracker-only pushes from launching redundant expensive research jobs; the existing in-flight runs are not cancelled.
+- State: `IN PROGRESS`.
+
+## Stepwise skill / workflow operations record
+
+- Skill file created: `.github/skills/brainos-stepwise-execution/SKILL.md`, commit `97a1241665926628335a698bcd2c869360d4b853`. It defines mandatory start/end checkpoints, Git/evidence fields, autonomy rules, and E004.1G-specific controls.
+- The skill commit's workflow run #344 (ID `50483092646`) was still in progress at the last inspection; do not claim that commit is CI-validated yet.
+- Workflow research-job gating was introduced only after observing overlapping long-running benchmark jobs from routine tracker commits. Run #350 (ID `50483225096`) is queued on workflow commit `6f739432869940b78ca7331ca9f0b00a6b4a525e`; inspect its job conditions to confirm research jobs are skipped and core validation still runs.
+- Current branch head at step 7 start: `6f739432869940b78ca7331ca9f0b00a6b4a525e`. No local working-tree status is available through the connected GitHub API.
