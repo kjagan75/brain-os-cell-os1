@@ -1,35 +1,31 @@
-# E004.1G — Neo4j Community graph evaluation
+# E004.1G — SQLite-selected graph knowledge-store validation
 
 ## Local / Codespaces quick start
 
 1. Open this repository in GitHub Codespaces using `.devcontainer/devcontainer.json`.
-2. Start Neo4j Community Edition from the repository root:
+2. Install the SQLite-selected E004.1G package dependencies:
 
 ```bash
-docker compose -f infra/neo4j/docker-compose.yml up -d
+cd e0041g && npm install
 ```
 
-3. Install both benchmark packages:
+3. Run the core SQLite contract tests and benchmarks without starting an external database:
 
 ```bash
-cd e0041p && npm install
-cd ../e0041g && npm install
+npm test
+npm run benchmark
 ```
 
-4. Run tests and the comparison:
+SQLite is the selected BRAIN-OS persistence backend. The Neo4j service below is optional and must not be required by core install, startup or tests. If intentionally running historical comparison experiments, start it separately:
 
 ```bash
-NEO4J_PASSWORD=brainos-local-change-me npm test
-NEO4J_PASSWORD=brainos-local-change-me npm run benchmark
+docker compose -f ../infra/neo4j/docker-compose.yml up -d
 ```
 
-Neo4j Browser: http://localhost:7474  
-Bolt endpoint: bolt://localhost:7687
-
-The local compose file uses a named Docker volume for Neo4j data. Change the example password before exposing ports beyond your private development environment. Never commit real credentials.
+Never commit credentials or runtime database files.
 
 ## GitHub Actions
-The E004.1G workflow starts a temporary Neo4j Community Edition service, runs graph tests and compares a deterministic graph workload with the SQLite relational baseline. The service is ephemeral; benchmark artifacts are retained for 90 days.
+The E004.1G workflow validates the selected SQLite implementation. Optional Neo4j comparison jobs may run as research evidence, but they must not be a prerequisite for core SQLite validation. Benchmark and machine-readable validation artifacts are retained by the workflow.
 
 ## Scope
-This is an architecture and performance evaluation. It does not replace E004.1P, promote Neo4j to the production source of truth, or implement the later abstraction/cache stages.
+SQLite is the selected core backend. Neo4j is optional comparative research only. This milestone does not claim production readiness or authorise a merge to `main`; it validates contract correctness, durability, cache coherence and supported concurrency boundaries.
