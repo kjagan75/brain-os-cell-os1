@@ -1,0 +1,55 @@
+name: E0 Evolutionary Intelligence Validation
+
+on:
+  push:
+    paths:
+      - "e0-evolutionary-intelligence/**"
+      - ".github/workflows/e0-evolutionary-validation.yml"
+  pull_request:
+    paths:
+      - "e0-evolutionary-intelligence/**"
+      - ".github/workflows/e0-evolutionary-validation.yml"
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: e0-evolutionary-intelligence
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: e0-evolutionary-intelligence/pyproject.toml
+      - name: Install project
+        run: python -m pip install -e ".[dev]"
+      - name: Run tests
+        run: pytest
+      - name: Run deterministic demonstration
+        run: python -m e0_foundation
+      - name: Record evidence summary
+        if: always()
+        run: |
+          {
+            echo "# E0 validation evidence"
+            echo
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Event: $GITHUB_EVENT_NAME"
+            echo "- Python: $(python --version)"
+            echo "- Test command: pytest"
+            echo "- Demo command: python -m e0_foundation"
+          } > e0-validation-summary.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e0-validation-evidence
+          path: e0-evolutionary-intelligence/e0-validation-summary.md
+          if-no-files-found: warn
