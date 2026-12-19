@@ -245,3 +245,12 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - Compare against `main` confirms a 28-file review surface only; no unrelated paths are included. The branch is 2 commits ahead of its base and 563 commits behind current `main`, reflecting the historical base, not a 563-commit PR diff.
 - Adjusted the isolated workflow to run on pushes to `e004-1g-independent-review` and pull requests targeting `main`. Run #357 is queued on exact review HEAD `c8aaa3e7c06783cfdf161a0108fcc5b0d6347d8e`; its result must be checked before review acceptance.
 - No PR has been opened yet. No merge, E004.2 transition, or milestone closure is authorised. Next: finish exact-head CI, then open a draft PR for genuine independent review; do not self-certify the review.
+
+
+## Step 8.1 follow-through — draft review opened
+
+- Opened draft PR [#302](https://github.com/kjagan75/brain-os-cell-os1/pull/302) targeting `main`, from `e004-1g-independent-review`. It is draft-only and has not been merged.
+- The PR contains 28 files and 3,274 additions, all within the isolated E004.1G package, workflow and execution skill. E004.1P and unrelated paths are excluded.
+- Isolated-branch run #357 on `c8aaa3e7c06783cfdf161a0108fcc5b0d6347d8e`: SQLite core job `155867650174` passed; validation gate `155867769556` passed; optional research/benchmark jobs skipped as intended.
+- Latest tracker-bearing review HEAD `8e5cadf5940f332f179d5537fadbf15018cf2d82`, run #359: SQLite core job `155867752782` passed; validation gate `155867840000` passed; optional research/benchmark jobs skipped. The workflow run was still finalising when this checkpoint was written; recheck exact run conclusion.
+- Independent review has not yet been submitted. No reviewer identity or approval is assumed. Step 8 remains IN PROGRESS until genuine independent findings are recorded and any required corrections are validated.
