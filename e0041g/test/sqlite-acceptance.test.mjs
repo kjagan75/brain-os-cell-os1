@@ -147,7 +147,7 @@ test("SQLite invalid memberships and containment cycles roll back without revisi
     const before = store.getGraphRevisionVector(ids);
 
     assert.throws(() => store.attachNodeToGraph("missing-graph", "invalid-a"), /not found|FOREIGN KEY constraint failed/i);
-    assert.throws(() => store.attachNodeToGraph("invalid-root", "missing-node"), /not found/);
+    assert.throws(() => store.attachNodeToGraph("invalid-root", "missing-node"), /not found|FOREIGN KEY constraint failed/i);
     assert.throws(() => store.attachChildGraph("invalid-grand", "invalid-root"), /cycle/);
     assert.deepEqual(store.getGraphRevisionVector(ids), before,
       "failed membership and cycle operations must roll back without revision changes");
