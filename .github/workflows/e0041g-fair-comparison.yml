@@ -28,7 +28,7 @@ jobs:
 
   adapter-tests:
     # Optional Neo4j research tests run on manual dispatch, tagged commits, or this integration PR.
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-e0041g-research]') || (github.event_name == 'pull_request' && github.head_ref == 'e004-1g-mainline-conflict-resolution') || (github.event_name == 'pull_request' && github.head_ref == 'e004-1g-mainline-conflict-resolution')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-e0041g-research]') || (github.event_name == 'pull_request' && github.head_ref == 'e004-1g-mainline-conflict-resolution')
     continue-on-error: true
     runs-on: ubuntu-latest
     services:

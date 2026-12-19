@@ -254,3 +254,20 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - Isolated-branch run #357 on `c8aaa3e7c06783cfdf161a0108fcc5b0d6347d8e`: SQLite core job `155867650174` passed; validation gate `155867769556` passed; optional research/benchmark jobs skipped as intended.
 - Latest tracker-bearing review HEAD `8e5cadf5940f332f179d5537fadbf15018cf2d82`, run #359: SQLite core job `155867752782` passed; validation gate `155867840000` passed; optional research/benchmark jobs skipped. The workflow run was still finalising when this checkpoint was written; recheck exact run conclusion.
 - Independent review has not yet been submitted. No reviewer identity or approval is assumed. Step 8 remains IN PROGRESS until genuine independent findings are recorded and any required corrections are validated.
+
+
+## Step 8.2 — current-main conflict reconciliation and validation
+
+**State: IN PROGRESS — code reconciliation and core/adapter validation passed; fresh benchmark and independent review remain open.**
+
+- Working branch: `e004-1g-mainline-conflict-resolution`.
+- Reconciled PR: [#303](https://github.com/kjagan75/brain-os-cell-os1/pull/303), draft, open, unmerged; base `main` at `c24787b9356ed671c3d3a00d8c4f67ce80133b1b`.
+- Integration started from current `main` and preserved its full tree; only 11 E004.1G files were overlaid from the isolated review work. This avoids the historical-base add/add conflict in PR #302 without discarding current-main content.
+- Integration commit: `6e8f87e82d554d1aba53e10b408f3a264f258155`; tracker checkpoint commit: `2f076af7ce034f1ba77eebd6b6a26dd091c922c5`.
+- Workflow trigger commit: `0b14d15475a2d71868d53c11517a5bd3b8c9edee`, tagged `[run-e0041g-research]`; it successfully launched push run #365 / ID `50542374179`.
+- On run #365, exact tested HEAD `0b14d15475a2d71868d53c11517a5bd3b8c9edee`: SQLite core job `155952876765` succeeded; adapter job `155952876743` succeeded; benchmark job `155952876477` was still running at this checkpoint. The benchmark artifact is not yet available.
+- PR-triggered run #365 (same run ID in the workflow display) had skipped optional jobs because it is a separate PR event; the push-triggered run is the one executing adapter and benchmark.
+- PR #303 latest observed head before this checkpoint: `65d2fb65d0f3485a7ead1042b8665cb7a1649614`; 11 changed files; GitHub reported mergeable true / mergeable_state unstable while checks were settling.
+- Workflow was temporarily broadened to run research jobs on every PR update. This checkpoint restores the intended control: optional adapter/benchmark jobs run only on manual dispatch or an explicitly tagged push. The integration branch remains in the push branch filter. This avoids repeated expensive 15-trial runs for tracker-only PR updates.
+- No merge, E004.1G closure, or E004.2 transition is authorised.
+- Next: finish run #365; retrieve and inspect the raw artifact and compare both benchmark families with accepted baseline run #354; record exact artifact hash, sample counts, environment and findings. Then obtain a genuine independent review of the isolated E004.1G scope and correct any findings. Do not self-certify independence.
