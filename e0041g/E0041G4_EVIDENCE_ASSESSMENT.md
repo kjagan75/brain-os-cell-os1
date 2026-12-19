@@ -56,11 +56,11 @@ Both backends report zero stale reads in these five benchmark trials, and canoni
 
 ## 4. Evidence inconsistencies to correct
 
-1. The E004.1G.3 decision record's graph benchmark table does not match the retained artifact report. For example, its 1k sparse write p50 values are 37.8 ms (SQLite) and 503.9 ms (Neo4j), while the artifact report says 93.267 ms and 1,066.867 ms. Reconcile the table against the raw JSON and identify the correct source run before relying on those figures.
-2. The summary/cache report says 249 edges, while `summary-cache-benchmark.json` records 245 edges. Correct the fixture description or explain the discrepancy.
-3. The machine-readable validation artifact contains only milestone, commit, three success labels and `passed: true`; it does not encode the detailed acceptance matrix or prove each requirement independently.
+1. **Legacy E004.1G.3 graph table: unverified and superseded.** The listed figures do not match the later run #49775141955, and the linked earlier run #47812196616 does not reproduce the table either. The source run/provenance is not established. Preserve the values for audit, but do not use them as evidence for the selected SQLite decision.
+2. **Summary/cache edge count: explained, not a defect.** The benchmark generator creates 249 input edges across 250 nodes. The six-graph fixture assigns nodes to five separate 50-node child graphs; four edges cross child-group boundaries and are not present in any one child graph's contents. Therefore the canonical nested summary correctly reports 245 visible edges while the human report describes 249 input fixture edges. The report should explicitly distinguish input edges (249) from summary-visible edges (245).
+3. **Validation artifact: insufficiently granular.** The earlier machine-readable artifact contains only milestone, commit, three success labels and `passed: true`; it does not encode the detailed acceptance matrix or prove each requirement independently. The E004.1G.5 workflow now makes SQLite core tests a separate mandatory job and labels Neo4j/benchmark work as optional research.
 
-These are evidence/documentation integrity findings, not claims that the benchmark job failed.
+These are evidence-provenance and reporting-granularity findings, not claims that the benchmark job failed. The 249-versus-245 fixture/summary distinction is now explained by the benchmark's graph-membership scope.
 
 ## 5. Test coverage assessment
 
