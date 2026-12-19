@@ -58,7 +58,7 @@ Complete the acceptance evidence for the selected SQLite-backed knowledge graph 
 | 3. Snapshot safety | **PASSED — fresh latest-commit CI** | Tests cover successful retry and SQLite adapter mutation between read and revalidation. | Run #343 / job `155767398334` passed the deterministic mixed-revision retry test and bounded all-attempts-race fail-closed test on code commit `9b391b51122fba8871041d8dd100938ea7880334`. |
 | 4. Durability and reconstruction | **PASSED — fresh latest-commit CI** | Close/reopen test uses a real SQLite file and a newly constructed cache. | Run #343 / job `155767398334` passed test 15: SQLite graph survives close/reopen and reconstructs disposable summaries from durable state, on code commit `9b391b51122fba8871041d8dd100938ea7880334`. |
 | 5. Core integration boundary | **PARTIAL — E004.1G scope clarified** | Inspected E004.1G architecture decision and package boundaries. The E004.1G SQLiteGraphBaseline is the graph-adapter under evaluation; the separate E004.1P SqliteKnowledgeStore is not modified or silently replaced by this branch. | SQLite-only E004.1G CI job runs without a Neo4j service, and `neo4j-driver` is optional. Still need inspect package import graph / startup path and document that this experiment does not claim E004.1P production integration. |
-| 6. Concurrency boundary | **PARTIAL — two-connection lock/recovery test passed; broader process-model evidence pending** | Added two-connection writer-lock test with busy_timeout=0. | The test asserts a blocked write fails without changing content/revision and succeeds after lock release. Run #337 core job passed the two-connection lock/recovery test. This proves the tested same-process two-connection case only; multi-process deployment claims remain unmade. |
+| 6. Concurrency boundary | **PARTIAL — tested boundary documented; multi-process model unverified** | Added two-connection writer-lock test with busy_timeout=0. | Run #343 core job passed the two-connection lock/recovery test. README now documents WAL + synchronous=FULL + foreign keys and limits the claim to two connections in one process. Multi-process coordination, crash recovery under contention and production topology remain untested. |
 | 7. Benchmark evidence | **IN PROGRESS — run #343** | Increased measured repetitions to 15; inspect cold build, warm hit, mutation/invalidation and rebuild separately. | Run #343 (`50482500666`) benchmark job `155767398307` remains in progress. No artifact is available yet; log download returned a not-found response while the job was running. Do not reuse stale run #328 status as current evidence. Recheck job and artifacts after completion. |
 | 8. Fresh validation and review | **NOT STARTED** | — | Run full relevant suite against final commit, then obtain independent review. |
 
@@ -143,3 +143,19 @@ The reusable repository skill is now available at `.github/skills/brainos-stepwi
 - Objective: inspect the two-connection lock/recovery test and SQLite PRAGMA configuration; document exactly what concurrency behaviour is demonstrated and whether multi-process safety is supported or remains untested.
 - Scope: inspect existing implementation/tests and document tested boundary; add no broader guarantee.
 - State: `IN PROGRESS`.
+
+### Step 6 end checkpoint — concurrency boundary
+
+- Ended: 2026-12-19 (UTC; exact minute not independently established).
+- Branch: `e004-1g-fair-comparison`; step-start HEAD was `20678bc8486e6de72ee92e8d42409310346c4583`; documentation commit: `0f96c1ec41914186ae8d78802612ae3a5204614c`.
+- Inspected `e0041g/src/sqlite-baseline.mjs`, `e0041g/test/sqlite-acceptance.test.mjs`, workflow configuration and package scripts.
+- Exact test: two connections to the same SQLite file in one Node process. Writer A holds `BEGIN IMMEDIATE`; writer B sets `busy_timeout=0`; B's write fails with locked/busy; content and graph revision remain unchanged; after rollback B succeeds and A observes the write/revision.
+- Run #343 core job `155767398334` passed **20/20 tests** on code commit `9b391b51122fba8871041d8dd100938ea7880334`.
+- SQLite adapter configuration observed: WAL journal mode, `synchronous=FULL`, and `foreign_keys=ON`. The test's zero busy timeout is a deliberate contention setup, not evidence of the production timeout policy.
+- README updated in commit `0f96c1ec41914186ae8d78802612ae3a5204614c` to state the exact concurrency evidence boundary and correct the core test command to `npm run test:sqlite`; optional research tests/benchmarks are distinguished.
+- Result: **PARTIAL** — same-process two-connection atomic failure/recovery is demonstrated. Multi-process writer coordination, process-crash recovery under contention, and production deployment topology remain untested. Do not claim them.
+- Next: step 7 benchmark evidence; run #343 benchmark remains in progress. Multiple pushes have queued concurrent workflow runs; avoid unnecessary tracker commits and consolidate further tracker changes to reduce redundant benchmark execution. Inspect whether workflow can safely avoid running expensive optional benchmark jobs for documentation-only changes before changing it.
+
+## Execution cadence adjustment
+
+Tracker updates trigger the repository's push workflow, including the optional long-running benchmark. To avoid multiplying identical benchmark runs, batch non-urgent tracker edits into a single checkpoint commit where practical. Do not change workflow triggers or cancel running jobs without first checking their exact scope and effects.
