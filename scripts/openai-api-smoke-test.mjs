@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Minimal, one-request OpenAI Responses API smoke test.
+ * Minimal, one-request OpenAI Responses API smoke test. Re-run after Actions secret setup.
  *
  * Required: OPENAI_API_KEY
  * Optional: OPENAI_MODEL (defaults to the model shown in the OpenAI API quickstart)
