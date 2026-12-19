@@ -254,3 +254,18 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - Isolated-branch run #357 on `c8aaa3e7c06783cfdf161a0108fcc5b0d6347d8e`: SQLite core job `155867650174` passed; validation gate `155867769556` passed; optional research/benchmark jobs skipped as intended.
 - Latest tracker-bearing review HEAD `8e5cadf5940f332f179d5537fadbf15018cf2d82`, run #359: SQLite core job `155867752782` passed; validation gate `155867840000` passed; optional research/benchmark jobs skipped. The workflow run was still finalising when this checkpoint was written; recheck exact run conclusion.
 - Independent review has not yet been submitted. No reviewer identity or approval is assumed. Step 8 remains IN PROGRESS until genuine independent findings are recorded and any required corrections are validated.
+
+
+## Step 8.2 — current-main conflict reconciliation and fresh validation
+
+- Started: 2026-12-19 UTC.
+- Historical draft PR #302 was marked dirty because its historical review base predated E004.1G files now present on current `main`. This was a branch-base overlap, not by itself evidence of a source-code defect.
+- Created a clean integration branch `e004-1g-mainline-conflict-resolution` from current main SHA `c24787b9356ed671c3d3a00d8c4f67ce80133b1b`.
+- Preserved the complete current-main tree. Carried forward only 11 E004.1G package differences/missing acceptance files: workflow, SQLite acceptance plan/evidence, architecture decision, skill, README, package scripts, corrected summary-cache benchmark, SQLite foreign-key hardening, and SQLite acceptance tests. Other overlapping files were retained from current main.
+- Integration commit: `6e8f87e82d554d1aba53e10b408f3a264f258155`.
+- Draft PR #303: https://github.com/kjagan75/brain-os-cell-os1/pull/303. It reports `mergeable=true`, `mergeable_state=clean`, 11 changed files. No merge performed.
+- Fresh workflow run #50541965248 on exact integration commit `6e8f87e82d554d1aba53e10b408f3a264f258155`:
+  - SQLite core job `155951638791`: **20/20 passed**, 0 failures.
+  - Validation gate job `155951723454`: success.
+  - Optional adapter and benchmark jobs were skipped in this routine PR run; they are not yet revalidated on the integrated branch.
+- Next: trigger the optional adapter suite and corrected 15-trial benchmark on this exact integrated code, inspect raw artifacts, compare against run #354, then update this tracker. Independent review remains pending. Keep no-merge and no-E004.2 controls.
