@@ -49,6 +49,14 @@ Complete the acceptance evidence for the selected SQLite-backed knowledge graph 
 - Fresh CI is green and artifacts are tied to the exact tested commit.
 - Independent review finds no unresolved blocking issue.
 
+## Execution record
+
+- Added a SQLite-only CI suite and separated optional Neo4j research tests from the required core gate.
+- Added real SQLite close/reopen persistence and disposable-cache reconstruction coverage.
+- Added deterministic repeated-mutation testing proving bounded retries fail closed without publishing an inconsistent summary.
+- CI run #323, commit `9ca33d936fe0c4a7e80b6ec2faddf64b12b0aba6`: SQLite core job passed **17 tests, 0 failures**. This confirms the new SQLite-only path ran without a Neo4j service. Optional comparative jobs were still running at the time of this record; their outcomes do not determine the core gate.
+- Made `neo4j-driver` an optional dependency so the selected SQLite core path does not require the Neo4j driver at runtime.
+
 ## Explicit exclusions
 - Neo4j full contract parity is not required for E004.1G closure.
 - Do not reopen backend selection, add embeddings/LLM summaries, or introduce E004.2 activation logic.
