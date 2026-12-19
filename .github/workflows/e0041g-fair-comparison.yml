@@ -3,10 +3,10 @@ name: E004.1G fair comparison tests
 on:
   push:
     branches:
-      - e004-1g-fair-comparison
+      - e004-1g-independent-review
   pull_request:
     branches:
-      - e004-1g-ci-base
+      - main
   workflow_dispatch:
 
 jobs:
