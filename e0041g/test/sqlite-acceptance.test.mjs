@@ -157,3 +157,36 @@ test("SQLite invalid memberships and containment cycles roll back without revisi
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+
+test("SQLite writer contention fails atomically and recovers after the writer releases its lock", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "brainos-sqlite-contention-"));
+  const file = join(dir, "graph.sqlite");
+  const writerA = await new SqliteGraphBaseline(file).open();
+  const writerB = await new SqliteGraphBaseline(file).open();
+  try {
+    writerA.write([{ id: "lock-node", kind: "Fact", content: "before" }], []);
+    writerA.createGraph({ id: "lock-graph", name: "Lock graph" });
+    writerA.attachNodeToGraph("lock-graph", "lock-node");
+    writerB.db.pragma("busy_timeout = 0");
+
+    const revisionBefore = writerA.getGraph("lock-graph").revision;
+    writerA.db.exec("BEGIN IMMEDIATE");
+    assert.throws(() => writerB.updateNode({
+      id: "lock-node", kind: "Fact", content: "blocked", metadata: {}
+    }), /locked|busy/i);
+    assert.equal(writerA.getNode("lock-node").content, "before");
+    assert.equal(writerA.getGraph("lock-graph").revision, revisionBefore);
+    writerA.db.exec("ROLLBACK");
+
+    assert.equal(writerB.updateNode({
+      id: "lock-node", kind: "Fact", content: "after-release", metadata: {}
+    }), true);
+    assert.equal(writerA.getNode("lock-node").content, "after-release");
+    assert.ok(writerA.getGraph("lock-graph").revision > revisionBefore);
+  } finally {
+    writerA.close();
+    writerB.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
