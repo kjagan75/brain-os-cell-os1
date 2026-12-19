@@ -12,6 +12,7 @@ export class SqliteGraphBaseline {
     this.db = new Database(this.filePath);
     this.db.pragma("journal_mode = WAL");
     this.db.pragma("synchronous = FULL");
+    this.db.pragma("foreign_keys = ON");
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS nodes(
         id TEXT PRIMARY KEY, kind TEXT NOT NULL, content TEXT NOT NULL,
