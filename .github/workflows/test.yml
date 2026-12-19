@@ -237,3 +237,14 @@ jobs:
           path: key-lock-report.json
           if-no-files-found: error
           retention-days: 90
+      - name: Optional OpenAI API smoke test (PR #307 only)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'setup/openai-api-smoke-test'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: gpt-6.3-astra
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::warning::OPENAI_API_KEY is not configured as a GitHub Actions secret; live API test skipped."
+            exit 0
+          fi
+          node scripts/openai-api-smoke-test.mjs
