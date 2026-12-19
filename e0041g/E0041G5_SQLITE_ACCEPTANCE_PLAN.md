@@ -57,10 +57,10 @@ Complete the acceptance evidence for the selected SQLite-backed knowledge graph 
 | 2. SQLite contract matrix | **PASSED — fresh latest-commit CI** | Inspected summary, cache, SQLite adapter and contract tests; corrected no-op revision semantics and invalid-membership assertions; explicitly enabled SQLite foreign keys. | Run #343 on exact code commit `9b391b51122fba8871041d8dd100938ea7880334`: SQLite core job `155767398334` passed **20 tests, 0 failures**, including no-op revision semantics, foreign-key-backed invalid memberships, cycle rollback, writer contention, snapshot safety and transaction boundaries. |
 | 3. Snapshot safety | **PASSED — fresh latest-commit CI** | Tests cover successful retry and SQLite adapter mutation between read and revalidation. | Run #343 / job `155767398334` passed the deterministic mixed-revision retry test and bounded all-attempts-race fail-closed test on code commit `9b391b51122fba8871041d8dd100938ea7880334`. |
 | 4. Durability and reconstruction | **PASSED — fresh latest-commit CI** | Close/reopen test uses a real SQLite file and a newly constructed cache. | Run #343 / job `155767398334` passed test 15: SQLite graph survives close/reopen and reconstructs disposable summaries from durable state, on code commit `9b391b51122fba8871041d8dd100938ea7880334`. |
-| 5. Core integration boundary | **PARTIAL — E004.1G scope clarified** | Inspected E004.1G architecture decision and package boundaries. The E004.1G SQLiteGraphBaseline is the graph-adapter under evaluation; the separate E004.1P SqliteKnowledgeStore is not modified or silently replaced by this branch. | SQLite-only E004.1G CI job runs without a Neo4j service, and `neo4j-driver` is optional. Still need inspect package import graph / startup path and document that this experiment does not claim E004.1P production integration. |
+| 5. Core integration boundary | **PARTIAL — E004.1G/E004.1P boundary inspected and documented** | Inspected E004.1G package/source, E004.1P package and `SqliteKnowledgeStore`, plus E004.1 JSON snapshot store. | E004.1G core CI runs without Neo4j service; `neo4j-driver` is optional. E004.1G validates its own graph adapter/cache contract only. It does not prove E004.1P production selection/wiring, startup path, database path ownership, migration, backup or recovery. These remain outside E004.1G evidence and belong to separate integration acceptance. |
 | 6. Concurrency boundary | **PARTIAL — tested boundary documented; multi-process model unverified** | Added two-connection writer-lock test with busy_timeout=0. | Run #343 core job passed the two-connection lock/recovery test. README now documents WAL + synchronous=FULL + foreign keys and limits the claim to two connections in one process. Multi-process coordination, crash recovery under contention and production topology remain untested. |
-| 7. Benchmark evidence | **IN PROGRESS — run #343** | Increased measured repetitions to 15; inspect cold build, warm hit, mutation/invalidation and rebuild separately. | Run #343 (`50482500666`) benchmark job `155767398307` remains in progress. No artifact is available yet; log download returned a not-found response while the job was running. Do not reuse stale run #328 status as current evidence. Recheck job and artifacts after completion. |
-| 8. Fresh validation and review | **NOT STARTED** | — | Run full relevant suite against final commit, then obtain independent review. |
+| 7. Benchmark evidence | **PASSED — corrected 15-trial evidence, run #354** | Corrected both graph and summary-cache suites to use 15 measured repetitions, plus one warm-up for summary-cache. | Run #354 (`50483288123`) benchmark job `155769830573` succeeded on exact HEAD `82ddf0694a3da7354a8c0e12e952e92951fc4810`. Artifact `e0041g-fair-benchmark` (ID `17308721197`, SHA-256 `2069bfbcf56c2378b86e7ec81135caed60fb0209f3a18d6be28b45deb69e8d81`) inspected: graph benchmark has four workload sets (1k/10k × sparse/dense), 15 trials each, transactionParity=true; summary-cache has 15 trials, one warm-up, separate cold build/warm hit/mutation/rebuild/post-rebuild hit metrics, zero stale reads for both adapters. Runner: Node v20.20.2, Linux x64. These are comparative prototype results, not production SLAs. |
+| 8. Fresh validation and review | **IN PROGRESS — validation passed; independent review pending** | Started after corrected benchmark artifact and latest code/benchmark configuration were verified. | Run #354 on exact HEAD `82ddf0694a3da7354a8c0e12e952e92951fc4810`: SQLite core 20/20 passed (job `155769830247`), optional adapter 29/29 passed (job `155769830624`), benchmark succeeded (job `155769830573`), validation gate succeeded (job `155774070796`). Required remaining gate: genuine independent review of code, tests, tracker and raw evidence; do not self-certify. |
 
 ## Execution record
 
@@ -195,3 +195,31 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - Stepwise skill: `.github/skills/brainos-stepwise-execution/SKILL.md`.
 - Workflow research gate: optional adapter and benchmark jobs run only for manual dispatch or a commit message containing `[run-e0041g-research]`; routine SQLite core validation remains on push.
 - Next: trigger a fresh corrected 15-trial research run using the explicit commit tag, then capture its artifacts and validate raw sample counts.
+
+
+### Step 7 end checkpoint — corrected benchmark evidence
+
+- Ended: 2026-12-19 (UTC).
+- Branch: `e004-1g-fair-comparison`; exact tested HEAD: `82ddf0694a3da7354a8c0e12e952e92951fc4810`.
+- Workflow #354: `50483288123`, overall success.
+- SQLite core job `155769830247`: 20 tests, 20 passed, 0 failed.
+- Optional adapter job `155769830624`: 29 tests, 29 passed, 0 failed.
+- Benchmark job `155769830573`: success; validation gate `155774070796`: success.
+- Benchmark artifact `e0041g-fair-benchmark`, ID `17308721197`, 364,340 bytes, SHA-256 `2069bfbcf56c2378b86e7ec81135caed60fb0209f3a18d6be28b45deb69e8d81`, retained until 2027-03-19.
+- Raw artifact inspected locally. Graph benchmark: four workload sets (1k and 10k nodes × sparse and dense), 15 trials each, equal transaction counts and `transactionParity=true`; write/traversal/point-read raw samples and p50/p95 summaries retained.
+- Summary-cache benchmark: 15 trials plus one warm-up; distinct cold build, warm hit, mutation, rebuild-after-mutation and warm-after-mutation measures. Both adapters report zero stale reads. Raw per-trial samples retained.
+- Environment: Node v20.20.2, Linux x64, GitHub-hosted runner. Measurements are prototype comparisons, not production SLAs.
+- Result: **PASSED** for the benchmark evidence requirement. SQLite outperformed Neo4j in the measured workload sets, with the largest dense 6-hop traversal showing a narrower gap than other traversal cases. This supports the already-selected SQLite prototype choice but does not establish production performance.
+- Artifact reports note the summary-cache fixture contains 250 nodes, 249 typed input edges, one root graph and five child graphs; nested summary exposes 245 edges because four edges cross child-graph boundaries. This reconciles input-edge versus summary-visible-edge counts.
+- Run #343 is superseded for final repetition evidence because its summary-cache repetition configuration was 5; run #354 is the accepted corrected 15-trial artifact.
+
+### Step 8 start checkpoint — fresh validation and independent review
+
+- Started: 2026-12-19 (UTC).
+- Branch: `e004-1g-fair-comparison`.
+- Starting HEAD: `82ddf0694a3da7354a8c0e12e952e92951fc4810`.
+- Objective: consolidate all acceptance evidence on one exact commit and obtain a genuinely independent review.
+- Fresh validation on this exact HEAD is complete and green: run #354 core 20/20, adapter 29/29, benchmark successful, validation gate successful.
+- Scope now: assemble reviewer-ready evidence and identify a reviewer who is independent of the implementation. No merge, no milestone closure, no E004.2 transition.
+- State: `IN PROGRESS — independent review pending`.
+- Next action: prepare an isolated review package / draft PR targeting `main` only for review; do not merge. Reviewer identity/assignment must be independent and must not be fabricated.
