@@ -1,0 +1,37 @@
+name: E4-E7 Layered English Learning
+
+on:
+  push:
+    branches:
+      - experiment/e4-e7-layered-english-learning
+  pull_request:
+    paths:
+      - "e4-e7-english/**"
+      - "e0041p/**"
+      - "e0042b/**"
+      - ".github/workflows/e4-e7-layered-english-learning.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  layered-english:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned E004.1P SQLite dependency
+        run: npm install --prefix e0041p --no-audit --no-fund
+      - name: Run layered English training and held-out tests
+        run: node --test e4-e7-english/test/*.test.mjs
+      - name: Generate training and school essay evidence report
+        run: node e4-e7-english/run-demo.mjs > e4-e7-english-report.json
+      - name: Upload experiment report
+        uses: actions/upload-artifact@v4
+        with:
+          name: e4-e7-layered-english-report
+          path: e4-e7-english-report.json
+          retention-days: 90
