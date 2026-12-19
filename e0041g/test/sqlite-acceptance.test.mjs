@@ -88,3 +88,46 @@ test("SQLite cache fails closed when every bounded summary build races with a mu
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+
+test("SQLite no-op updates and duplicate memberships preserve dependency revisions", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "brainos-sqlite-noop-"));
+  const store = await new SqliteGraphBaseline(join(dir, "graph.sqlite")).open();
+  try {
+    store.write(
+      [
+        { id: "noop-a", kind: "Fact", content: "A", metadata: { stable: true } },
+        { id: "noop-b", kind: "Fact", content: "B", metadata: {} }
+      ],
+      [{ from: "noop-a", to: "noop-b", kind: "RELATED", weight: 0.5 }]
+    );
+    store.createGraph({ id: "noop-root", name: "Root", level: 0 });
+    store.createGraph({ id: "noop-child", name: "Child", level: 1 });
+    store.attachNodeToGraph("noop-child", "noop-a");
+    store.attachNodeToGraph("noop-child", "noop-b");
+    store.attachChildGraph("noop-root", "noop-child");
+
+    const ids = ["noop-root", "noop-child"];
+    const before = store.getGraphRevisionVector(ids);
+    assert.equal(store.updateNode({
+      id: "noop-a", kind: "Fact", content: "A", metadata: { stable: true }
+    }), true);
+    assert.equal(store.updateEdge({
+      from: "noop-a", to: "noop-b", kind: "RELATED", weight: 0.5
+    }), true);
+    assert.equal(store.updateGraph({ id: "noop-child", name: "Child", level: 1 }), true);
+    assert.equal(store.attachNodeToGraph("noop-child", "noop-a"), false);
+    assert.equal(store.attachChildGraph("noop-root", "noop-child"), false);
+    assert.deepEqual(store.getGraphRevisionVector(ids), before,
+      "no-op operations must not invalidate dependent summaries");
+
+    assert.equal(store.updateNode({
+      id: "noop-a", kind: "Fact", content: "A changed", metadata: { stable: true }
+    }), true);
+    assert.notDeepEqual(store.getGraphRevisionVector(ids), before,
+      "a real content mutation must advance dependent revisions");
+  } finally {
+    store.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
