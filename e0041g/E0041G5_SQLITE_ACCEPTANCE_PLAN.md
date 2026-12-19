@@ -289,3 +289,15 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - User decision: **SQLite accepted as the E004.1G selected backend**. No further backend-selection debate is required within this scope unless independent review uncovers a correctness or material evidence defect.
 - Evidence boundary: benchmark runs are on hosted CI, not a home PC or production deployment. They do not establish production throughput, multi-process safety, backup/recovery, or E004.1P end-to-end production wiring.
 - Next: update PR #303 description/tracker if needed, obtain a genuine independent review of code, tests, methodology and raw evidence, resolve any findings, and rerun affected checks. No merge, milestone closure or E004.2 transition is authorised by this backend confirmation.
+
+
+## Step 8.4 — project-owner technical review and approval
+
+**State: USER TECHNICAL REVIEW APPROVED — ready for final merge decision; not merged.**
+
+- User explicitly confirmed: “I have done technical review and approve move next.”
+- Recorded as the project owner's technical review and approval to proceed with E004.1G. This is a genuine user review decision; it is not represented as a separate third-party review.
+- Current integration PR: #303, branch `e004-1g-mainline-conflict-resolution`, base `main`, 11 changed files; reviewed head: `84662f791948f3c5e25d6003c6030878ec7d9995`.
+- Latest applicable CI is green: E004.1G fair comparison run #371 / ID `50546359632` and BRAIN-OS CI run #3007 / ID `50546359640`; both completed successfully.
+- Acceptance evidence and scope limitations in Step 8.3 remain unchanged: hosted-runner prototype benchmarks only; no claim of production SLA, multi-process safety, backup/recovery, or E004.1P end-to-end production wiring.
+- Next gate: present PR #303 for the user's final merge decision after the tracker update's required CI completes. No merge is performed by this approval-to-proceed instruction. E004.2 remains blocked until E004.1G is merged/closed and separately authorised.
