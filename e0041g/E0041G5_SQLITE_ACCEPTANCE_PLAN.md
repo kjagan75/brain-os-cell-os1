@@ -177,3 +177,21 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - The skill commit's workflow run #344 (ID `50483092646`) was still in progress at the last inspection; do not claim that commit is CI-validated yet.
 - Workflow research-job gating was introduced only after observing overlapping long-running benchmark jobs from routine tracker commits. Run #350 (ID `50483225096`) is queued on workflow commit `6f739432869940b78ca7331ca9f0b00a6b4a525e`; inspect its job conditions to confirm research jobs are skipped and core validation still runs.
 - Current branch head at step 7 start: `6f739432869940b78ca7331ca9f0b00a6b4a525e`. No local working-tree status is available through the connected GitHub API.
+
+### Step 7 corrective checkpoint — consistent repetition count
+
+- Audit found that `run-benchmark.mjs` accepts `BENCH_REPETITIONS=15`, but `run-summary-cache-benchmark.mjs` independently defaulted to 5 and rejected values above 10. Therefore earlier claims of 15 repetitions did not apply to both benchmark families.
+- Corrected `run-summary-cache-benchmark.mjs` to read `CACHE_BENCH_REPETITIONS`, falling back to `BENCH_REPETITIONS`, and accept 5–20 trials.
+- Corrected workflow environment to set both `BENCH_REPETITIONS=15` and `CACHE_BENCH_REPETITIONS=15`.
+- Commits: benchmark script `d47944af71e14292515d6ffb89373cbf67d1a696`; workflow `0919665e62c96c422ed4a7baf502db042925fd76`.
+- Run #343 was started before this correction. Its graph benchmark may use 15 trials, but its summary-cache benchmark used the prior default of 5; it is **not acceptable as the final 15-trial evidence for both benchmark families**.
+- A fresh tagged run is required after this correction. No corrected benchmark result is claimed yet.
+- State remains `IN PROGRESS`.
+
+## Current execution checkpoint
+
+- Branch: `e004-1g-fair-comparison`.
+- Latest code/workflow HEAD before the next tracker commit: `0919665e62c96c422ed4a7baf502db042925fd76`.
+- Stepwise skill: `.github/skills/brainos-stepwise-execution/SKILL.md`.
+- Workflow research gate: optional adapter and benchmark jobs run only for manual dispatch or a commit message containing `[run-e0041g-research]`; routine SQLite core validation remains on push.
+- Next: trigger a fresh corrected 15-trial research run using the explicit commit tag, then capture its artifacts and validate raw sample counts.
