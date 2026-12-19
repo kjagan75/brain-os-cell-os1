@@ -1,7 +1,7 @@
 # E004.1G.3 — Architecture decision and integration validation
 
 ## Status
-**Decision record drafted; integration validation remains OPEN.** This document records the evidence-based provisional architecture direction. It does not approve a merge, claim production readiness, or close E004.1G.
+**SQLite backend decision recorded; integration validation remains OPEN.** SQLite is the selected BRAIN-OS knowledge-store backend for the current embedded/local profile. This does not approve a merge, claim production readiness, or close E004.1G.
 
 - Branch: `e004-1g-fair-comparison`
 - Baseline commit reviewed: `db28628e798176dbac1ae3a6cf0f014cc7892410`
@@ -11,9 +11,9 @@
 
 ## 1. Decision
 
-Adopt **SQLite as the provisional default persistence implementation for the current embedded, single-process BRAIN-OS knowledge-store profile**. Keep the graph-store contract backend-neutral and retain Neo4j as a supported graph-native candidate.
+Adopt **SQLite as the selected persistence implementation for the current embedded/local BRAIN-OS knowledge-store profile**. Keep the public graph-store contract backend-neutral. Neo4j is retained as an optional comparative/research adapter only; it is not a core runtime dependency and does not have to pass parity tests for E004.1G closure.
 
-This is a scoped engineering decision, not a universal database ranking and not a final production sign-off.
+This is a scoped engineering decision, not a universal database ranking or final production sign-off. Reopening backend selection requires a separately authorised architecture decision.
 
 ### Evidence
 
@@ -30,7 +30,7 @@ Median measurements (ms):
 
 SQLite also had lower median point-read, 1-hop and 3-hop latency in all four measured workload conditions. Five measured trials are insufficient for a stable tail-latency claim; these results are specific to the GitHub-hosted Linux runner and the tested embedded-SQLite versus Bolt-service topology.
 
-## 2. Why this is provisional
+## 2. Validation status and remaining limitations
 
 The E004.1G.2 contract defines canonical nested summaries, dependency-aware cache invalidation, revision-vector snapshot validation, rollback safety, and concurrency requirements.
 
@@ -40,14 +40,14 @@ The current green E004.1G workflow proves:
 - machine-readable validation-gate job passed;
 - raw benchmark and validation artifacts were retained.
 
-However, code-level test inspection shows the explicit abstraction adapter/cache contract tests exercise SQLite directly and use a controlled mock for one concurrent mutation scenario. The committed test suite does **not yet demonstrate the full abstraction/cache mutation and snapshot-consistency matrix against the real Neo4j adapter**. The workflow's green status must not be interpreted as proof of that missing parity.
+The committed evidence still does **not** prove the complete SQLite acceptance matrix: restart/reopen durability, deterministic fail-closed behaviour under repeated mutation races, complete rollback/no-op revision semantics, supported writer/process boundaries, and core integration without Neo4j imports remain to be verified. The green workflow must not be treated as closure evidence.
 
 ## 3. Integration boundary
 
 For the current BRAIN-OS integration profile:
 - The public knowledge-graph interface must not expose Neo4j driver/session types or backend-specific query language.
-- The SQLite adapter remains the default implementation for embedded local persistence.
-- Neo4j remains an optional implementation behind the same contract; do not introduce a mandatory Neo4j service dependency into core BRAIN-OS.
+- SQLite is the only selected core persistence implementation for this milestone.
+- Neo4j comparison code and its optional service remain outside the core runtime path; core install, startup and tests must not import or require Neo4j driver/service modules.
 - Summary/cache state is derived and disposable. The durable graph store is authoritative.
 - Cache hits must validate the complete dependency revision vector. Mixed-revision summary builds must be discarded and retried a bounded number of times, then fail closed.
 - Do not use TTL as a substitute for dependency invalidation.
@@ -55,8 +55,8 @@ For the current BRAIN-OS integration profile:
 
 ## 4. Required validation before E004.1G closure
 
-### A. Real Neo4j contract parity
-Run the same abstraction/cache tests against both real adapters, including:
+### A. SQLite contract completeness
+Run the complete abstraction/cache contract against the selected real SQLite adapter, including:
 1. cold miss, warm hit and canonical equality;
 2. nested summaries, deterministic ordering, bounds and truncation;
 3. node update/delete and relationship create/update/delete;
@@ -67,23 +67,24 @@ Run the same abstraction/cache tests against both real adapters, including:
 8. concurrent mutation between content read and revision revalidation;
 9. zero stale reads and bounded retry/fail-closed behavior.
 
-### B. Benchmark integrity
+### B. Benchmark and evidence integrity
 - Preserve the existing source commits and artifacts as immutable historical evidence.
-- Add equivalent summary/cache benchmark workloads for both real backends.
+- Reconcile historical report numbers and fixture counts against their raw artifacts; label any irreconcilable source ambiguity instead of silently replacing data.
+- Extend SQLite benchmark repetitions and preserve raw per-trial samples.
 - Record raw per-trial samples, environment versions, exact fixture counts, transaction counts and memory metrics.
 - Keep cold build, warm hit, mutation/invalidation and post-invalidation rebuild separate.
-- Do not collapse correctness and performance into one aggregate score.
+- Do not collapse correctness and performance into one aggregate score. Neo4j comparison remains optional and non-blocking.
 
 ### C. Integration checks
-- Add contract-level tests proving the BRAIN-OS knowledge layer can use the SQLite adapter without importing Neo4j modules.
-- Verify restart/reopen persistence and cache reconstruction from durable graph state.
-- Verify transaction rollback, concurrent writer behaviour and documented single-process/multi-process limits.
+- Add contract-level tests proving the BRAIN-OS knowledge layer uses SQLite without importing or requiring Neo4j modules.
+- Verify restart/reopen persistence and cache reconstruction from durable SQLite state.
+- Verify transaction rollback, concurrent writer behaviour and explicitly documented single-process/multi-process limits.
 - Do not merge this experiment branch to `main`; no merge is authorised by this decision record.
 
 ## 5. Acceptance and next transition
 
 E004.1G.3 can be accepted only after:
-- real Neo4j and SQLite abstraction/cache parity tests pass;
+- the complete selected SQLite abstraction/cache contract passes;
 - canonical summaries and dependency sets match;
 - relevant mutations invalidate all dependent summaries and unrelated mutations preserve independent entries;
 - stale-read count is zero under deterministic concurrency tests;
@@ -91,8 +92,8 @@ E004.1G.3 can be accepted only after:
 - integration contract tests pass;
 - fresh CI artifacts contain raw benchmark evidence and machine-readable validation.
 
-After independent review of those results, record a final backend decision. Only then may E004.1G be considered for closure and E004.2A be proposed. No automatic transition is implied.
+After independent review of those results, E004.1G may be considered for closure. E004.2A must be proposed separately; no automatic transition is implied.
 
 ## Current conclusion
 
-**SQLite is the evidence-supported provisional default for the current embedded workload. Neo4j remains a viable graph-native alternative, but its full E004.1G.2 abstraction/cache parity is not yet demonstrated by the committed tests. E004.1G.3 remains OPEN pending the validation above.**
+**SQLite is the selected BRAIN-OS persistence backend for this milestone. Neo4j remains optional comparative research and its full abstraction/cache parity is not a closure gate. E004.1G remains OPEN pending the SQLite-specific validation above.**
