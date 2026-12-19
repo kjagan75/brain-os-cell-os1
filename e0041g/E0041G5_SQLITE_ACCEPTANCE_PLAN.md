@@ -271,3 +271,21 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - Workflow was temporarily broadened to run research jobs on every PR update. This checkpoint restores the intended control: optional adapter/benchmark jobs run only on manual dispatch or an explicitly tagged push. The integration branch remains in the push branch filter. This avoids repeated expensive 15-trial runs for tracker-only PR updates.
 - No merge, E004.1G closure, or E004.2 transition is authorised.
 - Next: finish run #365; retrieve and inspect the raw artifact and compare both benchmark families with accepted baseline run #354; record exact artifact hash, sample counts, environment and findings. Then obtain a genuine independent review of the isolated E004.1G scope and correct any findings. Do not self-certify independence.
+
+
+## Step 8.3 — user backend decision and fresh benchmark comparison
+
+**State: SQLite selected by explicit user confirmation; benchmark evidence recorded; independent review remains pending.**
+
+- User explicitly confirmed SQLite as the selected backend after reviewing the run #354/#365 comparison. Backend selection is therefore closed for this E004.1G acceptance scope; Neo4j remains a comparison/research adapter, not a competing production choice.
+- Fresh tagged push workflow run #365: ID `50542374179`, URL https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50542374179.
+- Exact tested HEAD: `0b14d15475a2d71868d53c11517a5bd3b8c9edee`.
+- SQLite core job `155952876765`: success; adapter job `155952876743`: success; benchmark job `155952876477`: success; validation gate `155956751326`: success.
+- Benchmark artifact `e0041g-fair-benchmark`, ID `17331992677`, size 356,213 bytes, SHA-256 `4598750cff2ce1bdc5a1ea2e5b4513eebc0af5ce864f8ec2a91169fd2efca83f`, expiry 2027-03-19.
+- Run #365 raw report and summary-cache report were retrieved and inspected. Four graph workload families (1k/10k × sparse/dense), 15 measured trials per workload, transaction parity; summary-cache 15 measured trials plus warm-up, separate cold build/warm hit/mutation/rebuild/post-rebuild hit metrics, zero stale reads on both adapters.
+- Environment: Node v20.20.2, Linux x64 GitHub-hosted runner. Treat results as prototype comparative evidence, not production SLAs.
+- Comparison with accepted baseline run #354: SQLite p50 improved across all graph workload/operation combinations in the fresh run; Neo4j timings also improved, so cross-run timing changes are not attributed solely to code. SQLite remained faster in every measured p50 comparison. Its relative advantage was narrowest for dense 6-hop traversal (approximately 1.5× at 1k and 1.8× at 10k); this remains a focused profiling/optimisation candidate, not a reason to reopen backend selection.
+- Summary-cache run #365: SQLite p50 was lower for cold build, warm hit, mutation, rebuild and post-rebuild hit; both adapters reported zero stale reads.
+- User decision: **SQLite accepted as the E004.1G selected backend**. No further backend-selection debate is required within this scope unless independent review uncovers a correctness or material evidence defect.
+- Evidence boundary: benchmark runs are on hosted CI, not a home PC or production deployment. They do not establish production throughput, multi-process safety, backup/recovery, or E004.1P end-to-end production wiring.
+- Next: update PR #303 description/tracker if needed, obtain a genuine independent review of code, tests, methodology and raw evidence, resolve any findings, and rerun affected checks. No merge, milestone closure or E004.2 transition is authorised by this backend confirmation.
