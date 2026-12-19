@@ -26,6 +26,8 @@ jobs:
         run: npm --prefix e0041g run test:sqlite
 
   adapter-tests:
+    # Optional Neo4j research tests run only on manual dispatch or an explicitly tagged research commit.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-e0041g-research]')
     continue-on-error: true
     runs-on: ubuntu-latest
     services:
@@ -56,6 +58,8 @@ jobs:
         run: npm --prefix e0041g test
 
   benchmark:
+    # The 15-trial benchmark is expensive; do not rerun it for routine tracker/documentation pushes.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-e0041g-research]')
     continue-on-error: true
     runs-on: ubuntu-latest
     services:
