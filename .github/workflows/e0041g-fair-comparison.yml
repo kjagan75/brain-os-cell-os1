@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - e004-1g-independent-review
+      - e004-1g-mainline-conflict-resolution
   pull_request:
     branches:
       - main
