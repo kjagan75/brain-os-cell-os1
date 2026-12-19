@@ -335,3 +335,19 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - E004.3 acceptance must distinguish digest consistency from source authenticity/truth, and must not promote knowledge status automatically.
 - E004.4 retrieval/updating and E004.5 memory validation remain separate later gates. No E005 or beyond is authorised by this instruction.
 
+
+
+### E004.3 read-only audit — initial source and CI checkpoint
+
+**State: IN PROGRESS — implementation slice and integrated tests exist; full acceptance/review not yet established.**
+
+- Current source is implemented under `e0041p/src/evidence-ledger.mjs` and `e0041p/src/evidence-reference-adoption.mjs`; E004.3 has a milestone plan at `e0043/E0043_PLAN.md`. This is a shared-database extension to E004.1P, not a separate SQLite database.
+- Evidence records store source type/reference, captured/recorded timestamps, media type, UTF-8 content (1 MiB maximum), metadata and computed SHA-256. Evidence and evidence-link rows have SQLite triggers preventing update/delete. Foreign keys bind evidence to existing knowledge records and semantic relations.
+- Verification recomputes SHA-256 against stored or caller-supplied content. This establishes byte consistency only, not source authenticity or truth.
+- Legacy E004.2 `evidenceRefs` adoption links only IDs resolving to registered evidence. Strict mode preflights unresolved references before writing; non-strict mode reports unresolved references; repeat execution is idempotent.
+- Exact post-merge BRAIN-OS CI run #3009 / ID `50547134038`, merge commit `ec50255b7622ccde3ab8247dce46ca08c8f8169c`, completed successfully. Its E004.4 integration job `155967738029` ran `node --test e0041p/test/*.test.mjs e0042b/test/*.test.mjs`: **77 tests passed, 0 failed, 0 skipped**. This includes the evidence-ledger, evidence-reference-adoption, E004.1P persistence and E004.2B classification/retrieval tests. Run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50547134038
+- Current workflow therefore exercises the E004.3 tests through the E004.4 SQLite-backed integration job; it does not label them as a separate E004.3 job. The 77/77 result is valid integrated regression evidence, not independent review.
+- Initial audit flags still requiring explicit disposition: full schema/migration lifecycle and failure recovery for evidence-table creation; append-only trigger/FK interaction when parent knowledge/relation rows are deleted; strict adoption atomicity under concurrent mutation; exact handling of malformed/normalised timestamps and Unicode byte limits; database backup/restore and multi-process writer boundaries; provenance completeness and source-ref semantics; actual resolution status of the CIV-001 legacy evidence references.
+- No code changes to E004.3 have been made during this read-only audit. No evidence is fabricated, no unresolved legacy reference is auto-created, and no knowledge status is promoted by evidence registration.
+- Next: inspect the remaining E004.1P schema/migration and CIV-001 references; map each E004.3 acceptance criterion to implementation and tests; run a dedicated exact-head E004.3 validation if the current workflow coverage is insufficient; obtain independent review; fix only demonstrated gaps and repeat exact-head CI.
+- E004.4 and E004.5 remain separate milestones. Do not mark E004.3 closed until its full acceptance gates and independent review pass.
