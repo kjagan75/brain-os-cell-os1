@@ -9,8 +9,10 @@ async function fixture(t) {
   const dir = await mkdtemp(join(tmpdir(), "brainos-en-e4-e7-"));
   const filePath = join(dir, "knowledge.sqlite");
   const opened = await openEnglishLearner(filePath);
-  t.after(async () => { await opened.close(); await rm(dir, { recursive: true, force: true }); });
-  return { ...opened, filePath };
+  let closed = false;
+  const close = async () => { if (!closed) { closed = true; await opened.close(); } };
+  t.after(async () => { await close(); await rm(dir, { recursive: true, force: true }); });
+  return { ...opened, close, filePath };
 }
 
 test("Level 1 learns letter categories and abstains on an unknown symbol", async t => {
@@ -71,12 +73,12 @@ test("Level 5 retrieves learned school propositions and creates an evidence-link
 });
 
 test("SQLite restart preserves learned levels and generated essay evidence", async t => {
-  const { learner, store, filePath } = await fixture(t);
+  const { learner, close, filePath } = await fixture(t);
   await learner.trainAlphabet([{ letter: "a", category: "vowel" }, { letter: "b", category: "consonant" }, { letter: "e", category: "vowel" }, { letter: "c", category: "consonant" }]);
   await learner.trainVocabulary([{ word: "teacher", category: "noun" }, { word: "learn", category: "verb" }, { word: "kind", category: "adjective" }, { word: "student", category: "noun" }]);
   await learner.trainSyntax([{ order: "SVO" }, { order: "SVO" }, { order: "SVO" }]);
   await learner.learnSchoolFacts(["My school welcomes students", "Teachers explain lessons", "Students read books", "Friends play games", "The library has books"]);
-  await store.close();
+  await close();
   const reopened = await openEnglishLearner(filePath);
   try {
     assert.equal(reopened.learner.classifyLetter("a").category, "vowel");
