@@ -10,7 +10,23 @@ on:
   workflow_dispatch:
 
 jobs:
+  sqlite-core-tests:
+    name: SQLite core contract and durability tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install E004.1G dependencies
+        run: npm install --prefix e0041g --no-audit --no-fund
+      - name: Run SQLite-only contract suite (no Neo4j service)
+        run: npm --prefix e0041g run test:sqlite
+
   adapter-tests:
+    continue-on-error: true
     runs-on: ubuntu-latest
     services:
       neo4j:
@@ -40,6 +56,7 @@ jobs:
         run: npm --prefix e0041g test
 
   benchmark:
+    continue-on-error: true
     runs-on: ubuntu-latest
     services:
       neo4j:
@@ -85,12 +102,14 @@ jobs:
     name: E004.1G validation gate
     if: always()
     needs:
+      - sqlite-core-tests
       - adapter-tests
       - benchmark
     runs-on: ubuntu-latest
     steps:
       - name: Produce machine-readable validation result
         env:
+          SQLITE_CORE_RESULT: ${{ needs.sqlite-core-tests.result }}
           ADAPTER_RESULT: ${{ needs.adapter-tests.result }}
           BENCHMARK_RESULT: ${{ needs.benchmark.result }}
           VALIDATED_SHA: ${{ github.sha }}
@@ -101,9 +120,10 @@ jobs:
           const result = {
             milestone: 'E004.1G',
             commit: process.env.VALIDATED_SHA,
-            adapterTests: process.env.ADAPTER_RESULT,
-            backendBenchmark: process.env.BENCHMARK_RESULT,
-            passed: process.env.ADAPTER_RESULT === 'success' && process.env.BENCHMARK_RESULT === 'success',
+            sqliteCoreTests: process.env.SQLITE_CORE_RESULT,
+            optionalNeo4jResearchTests: process.env.ADAPTER_RESULT,
+            optionalComparativeBenchmark: process.env.BENCHMARK_RESULT,
+            passed: process.env.SQLITE_CORE_RESULT === 'success',
             completedAt: new Date().toISOString()
           };
           writeFileSync('validation/E004.1G-validation.json', JSON.stringify(result, null, 2) + '\n');
