@@ -114,3 +114,12 @@ The reusable repository skill is now available at `.github/skills/brainos-stepwi
 3. Inspect the package import/startup boundary and document database path, migration, transaction and backup/recovery assumptions where evidence exists. Keep E004.1P production integration explicitly separate.
 4. Record the supported concurrency process model; do not infer multi-process guarantees from two-connection testing.
 5. Assemble final evidence and request a genuine independent review. Do not self-certify independence.
+
+### Step 5 start checkpoint — core integration boundary
+
+- Started: 2026-12-19 (UTC; exact minute not independently established).
+- Branch: `e004-1g-fair-comparison`.
+- Starting HEAD: `54624afd679dc53d59198e1821d8da0e5df4578a`.
+- Objective: inspect E004.1G package/runtime imports and compare the separate E004.1P knowledge-store implementation and documentation; establish exactly what SQLite-only CI proves and what remains unproven.
+- Scope: read-only inspection and documentation/tracker clarification only; no production wiring changes.
+- State: `IN PROGRESS`.
