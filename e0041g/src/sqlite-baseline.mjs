@@ -12,6 +12,7 @@ export class SqliteGraphBaseline {
     this.db = new Database(this.filePath);
     this.db.pragma("journal_mode = WAL");
     this.db.pragma("synchronous = FULL");
+    this.db.pragma("foreign_keys = ON");
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS nodes(
         id TEXT PRIMARY KEY, kind TEXT NOT NULL, content TEXT NOT NULL,
@@ -225,8 +226,12 @@ export class SqliteGraphBaseline {
         typeof content !== "string" || !content.trim() || !metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
       throw new Error("valid node id, kind, content and metadata are required");
     }
+    const metadataJson = JSON.stringify(cloneJson(metadata));
+    const current = this.db.prepare("SELECT kind,content,metadata_json FROM nodes WHERE id=?").get(id);
+    if (!current) return false;
+    if (current.kind === kind && current.content === content && current.metadata_json === metadataJson) return true;
     const result = this.db.prepare("UPDATE nodes SET kind=?,content=?,metadata_json=? WHERE id=?")
-      .run(kind,content,JSON.stringify(cloneJson(metadata)),id);
+      .run(kind,content,metadataJson,id);
     return result.changes === 1;
   }
   addEdge(edge) {
@@ -246,6 +251,9 @@ export class SqliteGraphBaseline {
   updateEdge({ from, to, kind, weight }) {
     if (!this.db) throw new Error("SQLite graph is not open");
     if (typeof weight !== "number" || !Number.isFinite(weight)) throw new Error("edge.weight must be finite");
+    const current = this.db.prepare("SELECT weight FROM edges WHERE from_id=? AND to_id=? AND kind=?").get(from,to,kind);
+    if (!current) return false;
+    if (current.weight === weight) return true;
     return this.db.prepare("UPDATE edges SET weight=? WHERE from_id=? AND to_id=? AND kind=?").run(weight,from,to,kind).changes === 1;
   }
   deleteEdge({ from, to, kind }) {
