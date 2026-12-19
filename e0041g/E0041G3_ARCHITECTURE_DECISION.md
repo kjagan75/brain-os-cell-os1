@@ -19,7 +19,7 @@ This is a scoped engineering decision, not a universal database ranking or final
 
 The controlled fair-comparison run used deterministic sparse/dense fixtures at 1k and 10k nodes, one warm-up and five measured repetitions, equivalent node/edge transaction counts, reusable Neo4j sessions, and canonical result checks.
 
-Median measurements (ms):
+Legacy median measurements (ms) — retained for audit only. These values do not match the later E004.1G.4 run #49775141955, and the linked earlier run #47812196616 does not reproduce this table either. Their precise source run/provenance is not established; treat these figures as unverified and superseded, not as decision evidence. The SQLite backend decision is now locked for this milestone.
 
 | Workload | SQLite write p50 | Neo4j write p50 | SQLite 6-hop p50 | Neo4j 6-hop p50 |
 |---|---:|---:|---:|---:|
