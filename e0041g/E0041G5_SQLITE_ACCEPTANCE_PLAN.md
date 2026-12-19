@@ -73,6 +73,7 @@ Complete the acceptance evidence for the selected SQLite-backed knowledge graph 
 - Made `neo4j-driver` an optional dependency so the selected SQLite core path does not require the Neo4j driver at runtime.
 - Added a real two-connection SQLite writer-contention/recovery test. Runs #333 and #334 failed on test-only error-message expectations; both assertions were corrected in commit `18502ee9e23ad3a6b1a363764bea540d88e85168`.
 - Run #337, commit `c72b51a2ab93fcc9d87458445c36e720ef82aa55`: SQLite core contract job passed **20 tests, 0 failures**, including no-op revision semantics, invalid membership/cycle rollback, persistence/reconstruction, bounded snapshot fail-closed behaviour and writer contention/recovery.
+- Run #338, commit `6d1bc7b7928cbce6c94153be883978b268742b7d`: SQLite core contract job passed and optional adapter tests passed. Its core run also preceded explicit foreign-key hardening.
 - Follow-up hardening: explicitly enabled SQLite foreign-key enforcement in `SqliteGraphBaseline.open()` and added an assertion that the pragma is active. Commits `87ce57f80d58ffbd9759985513d6acd8b13fc41e` and `81e61c432490e31be4d26631c71fb123932a41e8`; fresh CI is pending before retaining the step as final pass.
 - Scope clarification: E004.1G validates its SQLite graph adapter and cache contract. It does not replace E004.1P's separate `SqliteKnowledgeStore`, and it does not by itself prove end-to-end production knowledge-layer wiring.
 
