@@ -233,3 +233,15 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - No PR was created. No merge or base-branch change was made.
 - Recommended next action: identify the correct E004.1G parent/base commit, then prepare an isolated review branch containing only the E004.1G acceptance/code/test/workflow/skill changes and the exact run #354 artifact links. Request a reviewer who did not implement the changes. If a safe base cannot be established from repository history, ask the user to confirm the intended review base rather than guessing.
 - Tracker commit `439c5e95307dc2927f9e7c37e2c8eed70bbdecaf` triggered run #355 (`50505235772`): required SQLite core job `155837195843` was in progress at the last check; optional research jobs correctly skipped. Run #354 remains the exact-commit acceptance evidence for the code and benchmark configuration.
+
+
+## Step 8.1 — isolated independent-review package
+
+**State: COMPLETED — review package isolated; independent review still pending.**
+
+- Historical base established from Git ancestry: merge-base `419796990212bf819963b3f5561e65a20347d569` (2026-12-06 E003.5/E004 approval-gate handover). The E004.1G work begins after this baseline; it is an ancestor of current `main`.
+- Created review branch `e004-1g-independent-review` from that exact base. Initial isolated package commit: `e116e5439061ad6f9a59d19401f2486225c3762d`; workflow-adjusted HEAD: `c8aaa3e7c06783cfdf161a0108fcc5b0d6347d8e`.
+- Scope is limited to 28 files: the complete `e0041g/` milestone (design/evidence docs, package, source, tests and benchmarks), its GitHub Actions workflow, and the stepwise execution skill. No E004.1P files, unrelated E004.1 files, root handover, general architecture docs, or unrelated work were copied.
+- Compare against `main` confirms a 28-file review surface only; no unrelated paths are included. The branch is 2 commits ahead of its base and 563 commits behind current `main`, reflecting the historical base, not a 563-commit PR diff.
+- Adjusted the isolated workflow to run on pushes to `e004-1g-independent-review` and pull requests targeting `main`. Run #357 is queued on exact review HEAD `c8aaa3e7c06783cfdf161a0108fcc5b0d6347d8e`; its result must be checked before review acceptance.
+- No PR has been opened yet. No merge, E004.2 transition, or milestone closure is authorised. Next: finish exact-head CI, then open a draft PR for genuine independent review; do not self-certify the review.
