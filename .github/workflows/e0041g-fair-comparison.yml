@@ -73,7 +73,7 @@ jobs:
     env:
       NEO4J_PASSWORD: brainos-test-password
       NEO4J_URI: bolt://localhost:7687
-      BENCH_REPETITIONS: 5
+      BENCH_REPETITIONS: 15
       BENCH_SIZES: 1000,10000
     steps:
       - name: Check out repository
