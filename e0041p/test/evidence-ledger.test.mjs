@@ -83,3 +83,27 @@ test("evidence metadata is returned defensively and duplicate IDs or links are r
   await assert.rejects(ledger.linkEvidenceToKnowledge("k-observation","no-such-evidence"),/evidence not found/);
   assert.equal(ledger.listEvidence({sourceRef:"https://example.invalid/ref"}).length,1);
 });
+
+
+test("rejects impossible calendar dates, missing timezone and invalid time offsets", async t => {
+  const {ledger}=await fixture(t);
+  for (const capturedAt of [
+    "2026-02-30T12:00:00Z",
+    "2025-02-29T12:00:00Z",
+    "2026-13-01T12:00:00Z",
+    "2026-12-01T24:00:00Z",
+    "2026-12-01T12:60:00Z",
+    "2026-12-01T12:00:00",
+    "2026-12-01T12:00:00+25:00",
+    "2026-12-01T12:00:00+02:99"
+  ]) {
+    await assert.rejects(
+      ledger.addEvidence({sourceType:"experiment",sourceRef:"exp/invalid-time",capturedAt,content:"invalid timestamp"}),
+      /ISO-8601/
+    );
+  }
+  const leapDay=await ledger.addEvidence({
+    sourceType:"experiment",sourceRef:"exp/leap-day",capturedAt:"2024-02-29T12:00:00+01:00",content:"valid leap day"
+  });
+  assert.equal(leapDay.capturedAt,"2024-02-29T11:00:00.000Z");
+});
