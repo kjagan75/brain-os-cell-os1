@@ -48,7 +48,7 @@ try {
     .flatMap((item) => item.content ?? [])
     .filter((item) => item.type === "output_text")
     .map((item) => item.text)
-    .join("\\n");
+    .join("\n");
 
   console.log("PASS: OpenAI Responses API request succeeded.");
   console.log(`Model: ${payload.model ?? model}`);
