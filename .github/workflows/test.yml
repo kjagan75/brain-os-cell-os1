@@ -15,6 +15,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  openai-api-smoke-test:
+    name: Optional OpenAI API connection test
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'setup/openai-api-smoke-test') || (github.event_name == 'push' && github.ref_name == 'setup/openai-api-smoke-test')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check Actions secret and run one-request API test
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: gpt-6.3-astra
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::warning::OPENAI_API_KEY is not configured as a GitHub Actions secret; live API test skipped."
+            exit 0
+          fi
+          node scripts/openai-api-smoke-test.mjs
+
   core-validation:
     name: Shared-core and active-milestone validation
     runs-on: ubuntu-latest
@@ -237,14 +260,3 @@ jobs:
           path: key-lock-report.json
           if-no-files-found: error
           retention-days: 90
-      - name: Optional OpenAI API smoke test (PR #307 only)
-        if: (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'setup/openai-api-smoke-test') || (github.event_name == 'push' && github.ref_name == 'setup/openai-api-smoke-test')
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: gpt-6.3-astra
-        run: |
-          if [ -z "$OPENAI_API_KEY" ]; then
-            echo "::warning::OPENAI_API_KEY is not configured as a GitHub Actions secret; live API test skipped."
-            exit 0
-          fi
-          node scripts/openai-api-smoke-test.mjs
