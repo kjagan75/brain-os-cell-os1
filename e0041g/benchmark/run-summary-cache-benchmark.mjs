@@ -5,8 +5,8 @@ import { SqliteGraphBaseline } from "../src/sqlite-baseline.mjs";
 import { AbstractionSummaryCache } from "../src/abstraction-summary-cache.mjs";
 
 const password = process.env.NEO4J_PASSWORD ?? "brainos-test-password";
-const repetitions = Number(process.env.CACHE_BENCH_REPETITIONS ?? 5);
-if (!Number.isInteger(repetitions) || repetitions < 5 || repetitions > 10) throw new Error("CACHE_BENCH_REPETITIONS must be between 5 and 10");
+const repetitions = Number(process.env.CACHE_BENCH_REPETITIONS ?? process.env.BENCH_REPETITIONS ?? 5);
+if (!Number.isInteger(repetitions) || repetitions < 5 || repetitions > 20) throw new Error("CACHE_BENCH_REPETITIONS must be an integer between 5 and 20");
 const neo = await Neo4jKnowledgeGraph.connect({password});
 const now = () => performance.now();
 const results = [];
