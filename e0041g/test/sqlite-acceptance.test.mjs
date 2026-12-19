@@ -131,3 +131,29 @@ test("SQLite no-op updates and duplicate memberships preserve dependency revisio
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+
+test("SQLite invalid memberships and containment cycles roll back without revision changes", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "brainos-sqlite-invalid-"));
+  const store = await new SqliteGraphBaseline(join(dir, "graph.sqlite")).open();
+  try {
+    store.write([{ id: "invalid-a", kind: "Fact", content: "A" }], []);
+    store.createGraph({ id: "invalid-root", name: "Root" });
+    store.createGraph({ id: "invalid-child", name: "Child", level: 1 });
+    store.createGraph({ id: "invalid-grand", name: "Grand", level: 2 });
+    store.attachChildGraph("invalid-root", "invalid-child");
+    store.attachChildGraph("invalid-child", "invalid-grand");
+    const ids = ["invalid-root", "invalid-child", "invalid-grand"];
+    const before = store.getGraphRevisionVector(ids);
+
+    assert.throws(() => store.attachNodeToGraph("missing-graph", "invalid-a"), /not found/);
+    assert.throws(() => store.attachNodeToGraph("invalid-root", "missing-node"), /not found/);
+    assert.throws(() => store.attachChildGraph("invalid-grand", "invalid-root"), /cycle/);
+    assert.deepEqual(store.getGraphRevisionVector(ids), before,
+      "failed membership and cycle operations must roll back without revision changes");
+    assert.deepEqual(store.getGraphContents("invalid-grand").childGraphs, []);
+  } finally {
+    store.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
