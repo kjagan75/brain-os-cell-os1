@@ -55,7 +55,7 @@ export class LayeredEnglishLearner {
   }
 
   async trainAlphabet(examples) {
-    if (!Array.isArray(examples) || examples.length < 4) throw new Error("alphabet training needs at least four labelled examples");
+    if (!Array.isArray(examples)) throw new Error("alphabet examples must be an array");
     for (const item of examples) {
       const letter = clean(item.letter).toLowerCase();
       const category = clean(item.category).toLowerCase();
@@ -63,13 +63,14 @@ export class LayeredEnglishLearner {
       await this.#remember({ id: "en-letter-" + letter, content: letter + "|" + category, tags: ["english:letter", "level:1"] });
       this.model.alphabet.set(letter, category);
     }
+    if (examples.length < 4) throw new Error("alphabet training needs at least four labelled examples");
     const vowels = [...this.model.alphabet].filter(([, category]) => category === "vowel").map(([letter]) => letter).sort();
     await this.#remember({ id: "en-rule-alphabet-vowels", content: "Vowels observed in the training examples: " + vowels.join(","), kind: "rule", status: "inferred", confidence: 0.9, tags: ["english:rule", "level:1"] });
     return { learned: examples.length, knownLetters: this.model.alphabet.size, rule: "classify letters by the labelled vowel/consonant examples" };
   }
 
   async trainVocabulary(examples) {
-    if (!Array.isArray(examples) || examples.length < 4) throw new Error("vocabulary training needs at least four labelled examples");
+    if (!Array.isArray(examples)) throw new Error("vocabulary examples must be an array");
     for (const item of examples) {
       const word = clean(item.word).toLowerCase();
       const category = clean(item.category).toLowerCase();
@@ -77,6 +78,7 @@ export class LayeredEnglishLearner {
       await this.#remember({ id: "en-word-" + word, content: word + "|" + category, tags: ["english:word", "level:2"] });
       this.model.vocabulary.set(word, category);
     }
+    if (examples.length < 4) throw new Error("vocabulary training needs at least four labelled examples");
     await this.#remember({ id: "en-rule-vocabulary-category", content: "Words are classified using categories learned from labelled vocabulary examples.", kind: "rule", status: "inferred", confidence: 0.82, tags: ["english:rule", "level:2"] });
     return { learned: examples.length, knownWords: this.model.vocabulary.size };
   }
@@ -100,7 +102,9 @@ export class LayeredEnglishLearner {
     }
     const regular = examples.filter(x => clean(x.past).toLowerCase() === clean(x.base).toLowerCase() + "ed").length;
     if (regular >= 2) {
-      await this.#remember({ id: "en-rule-regular-past-ed", content: "For the observed regular verbs, form the past tense by adding ed.", kind: "rule", status: "inferred", confidence: 0.8, tags: ["english:rule", "level:4"] });
+      const rule = "For the observed regular verbs, form the past tense by adding ed.";
+      await this.#remember({ id: "en-rule-regular-past-ed", content: rule, kind: "rule", status: "inferred", confidence: 0.8, tags: ["english:rule", "level:4"] });
+      this.model.rules.push(rule);
     }
     return { learned: examples.length, storedPairs: this.model.tense.size, inferredRegularEd: regular >= 2 };
   }
@@ -156,26 +160,27 @@ export class LayeredEnglishLearner {
       fact => "One part of school life is that " + fact.charAt(0).toLowerCase() + fact.slice(1) + "."
     ];
     const output = [];
+    let count = 0;
     let index = 0;
-    while (words(output.join(" ")).length < targetWords) {
+    while (count < targetWords) {
       const fact = sentences[index % sentences.length];
-      output.push(frames[index % frames.length](fact));
+      const sentence = frames[index % frames.length](fact);
+      const sentenceWords = words(sentence);
+      const remaining = targetWords - count;
+      if (sentenceWords.length <= remaining) {
+        output.push(sentence);
+        count += sentenceWords.length;
+      } else {
+        const finalWords = sentenceWords.slice(0, remaining);
+        if (finalWords.length) {
+          output.push(finalWords.join(" ").replace(/[.!?]+$/, "") + ".");
+          count += finalWords.length;
+        }
+      }
       index += 1;
       if (index > targetWords * 3) break;
     }
-    let essay = output.join(" ");
-    const tokens = words(essay);
-    if (tokens.length > targetWords) {
-      let remaining = targetWords;
-      const clipped = [];
-      for (const sentence of output) {
-        const count = words(sentence).length;
-        if (count <= remaining) { clipped.push(sentence); remaining -= count; }
-        else break;
-      }
-      essay = clipped.join(" ");
-    }
-    const count = words(essay).length;
+    const essay = output.join(" ");
     if (count !== targetWords) return { essay, wordCount: count, abstained: true, reason: "stored propositions could not produce the requested exact length without unsupported padding", evidenceIds: facts.map(x => x.id) };
     return { essay, wordCount: count, abstained: false, evidenceIds: facts.map(x => x.id), generation: "rule-based composition from persisted propositions; no supplied essay or LLM" };
   }
