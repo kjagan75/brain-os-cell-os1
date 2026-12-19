@@ -144,6 +144,7 @@ test("SQLite invalid memberships and containment cycles roll back without revisi
     store.attachChildGraph("invalid-root", "invalid-child");
     store.attachChildGraph("invalid-child", "invalid-grand");
     const ids = ["invalid-root", "invalid-child", "invalid-grand"];
+    assert.equal(store.db.pragma("foreign_keys", { simple: true }), 1, "SQLite foreign-key enforcement must be explicit");
     const before = store.getGraphRevisionVector(ids);
 
     assert.throws(() => store.attachNodeToGraph("missing-graph", "invalid-a"), /not found|FOREIGN KEY constraint failed/i);
