@@ -351,3 +351,28 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - No code changes to E004.3 have been made during this read-only audit. No evidence is fabricated, no unresolved legacy reference is auto-created, and no knowledge status is promoted by evidence registration.
 - Next: inspect the remaining E004.1P schema/migration and CIV-001 references; map each E004.3 acceptance criterion to implementation and tests; run a dedicated exact-head E004.3 validation if the current workflow coverage is insufficient; obtain independent review; fix only demonstrated gaps and repeat exact-head CI.
 - E004.4 and E004.5 remain separate milestones. Do not mark E004.3 closed until its full acceptance gates and independent review pass.
+
+## Standing BRAIN-OS merge delegation — 2026-12-19
+
+**State: ACTIVE.** User instruction: “You take care of merge going forward don’t ask for approval.” The assistant owns routine PR merge execution for future work within the already-authorised BRAIN-OS roadmap; do not ask for per-PR merge approval. This does not authorise bypassing branch protection, required CI, genuine independent review, security/acceptance gates, or milestone boundaries. It does not retroactively alter historical approval decisions recorded above.
+
+### Standard end-to-end operating sequence
+1. Read roadmap/tracker and identify the next authorised step; verify prerequisites and exclusions.
+2. Inspect current main, code, tests, schema/migrations, prior evidence and open PRs; record start checkpoint and exact starting HEAD.
+3. Work on a milestone-specific branch based on current main; keep changes scoped and preserve unrelated work.
+4. Implement incrementally; add regression tests for demonstrated gaps; run focused, package, integration and regression suites; fix failures rather than weakening tests.
+5. Update the milestone plan and tracker with changed paths, commands/counts, exact tested SHA, workflow/job links, artifacts/hashes, limitations and next action.
+6. Open a PR to the intended base; keep it draft until implementation and validation are complete; document scope and exclusions.
+7. Require applicable mandatory CI/acceptance checks to pass on the exact PR head. Re-run after every change. Skipped jobs are not passes. Resolve conflicts safely and verify mergeability.
+8. Obtain genuine independent review where required; resolve blocking findings and rerun affected checks. Never self-certify or fabricate reviewer evidence. If unavailable, keep PR open and report the blocker.
+9. Once all gates pass, merge autonomously under this standing delegation using the repository-permitted method. Never bypass branch protection, required checks/reviews or merge incomplete/failing work. If permissions/policy block compliant merge, stop and report the blocker.
+10. Verify merged PR state, merge commit/method and required post-merge CI on that commit.
+11. Close only the milestone whose acceptance criteria are satisfied; update tracker and determine the next eligible authorised step.
+12. Report objective, branch/SHAs, files, tests, CI links, review outcome, merge/post-merge evidence, residual risks and next step in plain text.
+
+### Current E004.3 execution position
+- PR #304 remains the E004.3 acceptance-hardening PR; exact head observed: bcfefb87553c0b39aae80e61ac749664bd1fae1e.
+- Exact-head BRAIN-OS CI run #3013 / ID 50547687960: shared-core/active-milestone validation, E004.4-named retrieval integration regression job, and Key-Lock validation succeeded. The E004.1G workflow #374 / ID 50547687907 SQLite core and E004.1G validation gate succeeded. Conditional jobs marked skipped are not counted as passes.
+- PR #304 is still draft/open and has no independent review submissions or review threads at this checkpoint. Therefore it is not merge-ready and E004.3 is not closed.
+- Next: complete E004.3 migration/adoption/backup/restore/CIV-001 acceptance dispositions, update this tracker and e0043/E0043_PLAN.md, request genuine independent review, resolve findings, and rerun exact-head CI. Merge automatically only after every required gate passes; then verify post-merge CI.
+- The E004.4-named CI job is regression coverage only. Do not begin E004.4 implementation before E004.3 closes. E004.5 remains separate.
