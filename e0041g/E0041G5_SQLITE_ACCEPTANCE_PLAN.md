@@ -49,7 +49,28 @@ Complete the acceptance evidence for the selected SQLite-backed knowledge graph 
 - Fresh CI is green and artifacts are tied to the exact tested commit.
 - Independent review finds no unresolved blocking issue.
 
+## Live progress tracker
+
+| Step | State | Start evidence | End evidence / next action |
+|---|---|---|---|
+| 1. Evidence reconciliation | **PASSED** | Compared the historical E004.1G.3 decision record with retained workflow evidence and benchmark source. | 249 input edges vs 245 summary-visible edges is explained by child-graph boundaries. Old performance figures cannot be reproduced from the identified historical runs; they are marked unverified/superseded. |
+| 2. SQLite contract matrix | **IN PROGRESS — corrective changes made; fresh validation pending** | Inspected summary, cache, SQLite adapter and contract tests. Existing suite covers deterministic ordering, bounds, nested dependency invalidation, relationship/node mutations, metadata, rollback, cycle rejection and cache races. | Found a real gap: same-value node and edge updates still fired revision triggers and invalidated dependent summaries. Fixed both methods to return success without writing when values are unchanged. Added direct SQLite tests for no-op revision preservation, real mutation revision advance, invalid membership and cycle rollback. Run fresh CI before marking passed. |
+| 3. Snapshot safety | **PARTIAL — existing evidence passed; final suite rerun pending** | Existing tests cover one successful retry and SQLite adapter mutation between read and revalidation. | Bounded all-attempts-race fail-closed test was added and passed in the previous 17-test run. Re-run after the latest contract changes. |
+| 4. Durability and reconstruction | **PARTIAL — existing evidence passed; final suite rerun pending** | Close/reopen test added using a real SQLite file and a newly constructed cache. | Previous SQLite-only CI passed the durability test; repeat against latest commit. |
+| 5. Core integration boundary | **PARTIAL** | `neo4j-driver` moved to optionalDependencies; SQLite-only test job runs without a Neo4j service. | Need verify actual knowledge-layer default wiring and prove runtime import/startup path does not load Neo4j. |
+| 6. Concurrency boundary | **NOT STARTED** | — | Test writer contention, busy/timeout behaviour and supported process model. |
+| 7. Benchmark evidence | **IN PROGRESS** | Increased measured repetitions to 15. | Latest optional benchmark is still running in run #328; capture artifacts and inspect raw samples when complete. |
+| 8. Fresh validation and review | **NOT STARTED** | — | Run full relevant suite against final commit, then obtain independent review. |
+
 ## Execution record
+
+- Added a SQLite-only CI suite and separated optional Neo4j research tests from the required core gate.
+- Added real SQLite close/reopen persistence and disposable-cache reconstruction coverage.
+- Added deterministic repeated-mutation testing proving bounded retries fail closed without publishing an inconsistent summary.
+- CI run #323, commit `9ca33d936fe0c4a7e80b6ec2faddf64b12b0aba6`: SQLite core job passed **17 tests, 0 failures**. This confirms the new SQLite-only path ran without a Neo4j service.
+- CI run #328: SQLite core job passed and optional adapter tests passed; the 15-repetition benchmark was still running at last inspection. These jobs ran before the no-op revision correction and new invalid-membership tests.
+- Step 2 inspection found and corrected a no-op revision bug in `updateNode` and `updateEdge`. The two corrective changes and new tests are committed; a fresh run against the latest commit is still required.
+- Made `neo4j-driver` an optional dependency so the selected SQLite core path does not require the Neo4j driver at runtime.
 
 - Added a SQLite-only CI suite and separated optional Neo4j research tests from the required core gate.
 - Added real SQLite close/reopen persistence and disposable-cache reconstruction coverage.
