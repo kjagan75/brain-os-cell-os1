@@ -15,8 +15,20 @@ function required(value, label) {
 }
 function timestamp(value, label) {
   const input = required(value, label);
-  if (!Number.isFinite(Date.parse(input)) || !/^\d{4}-\d{2}-\d{2}T/.test(input)) {
-    throw new Error(label + " must be an ISO-8601 timestamp");
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|[+-](\d{2}):(\d{2}))$/.exec(input);
+  if (!match) throw new Error(label + " must be an ISO-8601 timestamp with an explicit timezone");
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText, , zone, offsetHourText, offsetMinuteText] = match;
+  const year = Number(yearText), month = Number(monthText), day = Number(dayText);
+  const hour = Number(hourText), minute = Number(minuteText), second = Number(secondText);
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  const offsetHour = offsetHourText === undefined ? 0 : Number(offsetHourText);
+  const offsetMinute = offsetMinuteText === undefined ? 0 : Number(offsetMinuteText);
+  if (month < 1 || month > 12 || day < 1 || day > (daysInMonth ?? 0) ||
+      hour > 23 || minute > 59 || second > 59 ||
+      (zone !== "Z" && (offsetHour > 23 || offsetMinute > 59)) ||
+      !Number.isFinite(Date.parse(input))) {
+    throw new Error(label + " must be a valid ISO-8601 calendar timestamp");
   }
   return new Date(input).toISOString();
 }
