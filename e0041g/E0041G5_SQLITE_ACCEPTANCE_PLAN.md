@@ -223,3 +223,13 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - Scope now: assemble reviewer-ready evidence and identify a reviewer who is independent of the implementation. No merge, no milestone closure, no E004.2 transition.
 - State: `IN PROGRESS — independent review pending`.
 - Next action: prepare an isolated review package / draft PR targeting `main` only for review; do not merge. Reviewer identity/assignment must be independent and must not be fabricated.
+
+
+### Step 8 review-packaging correction — avoid an over-broad main PR
+
+- Compared `main...e004-1g-fair-comparison` before opening any review PR.
+- GitHub compare reports the branch is diverged: 179 commits ahead, 563 behind, with 52 changed files. The changed-file set includes E004.1G plus other architecture, handover, workflow and E004.1P/E004.1 work.
+- Therefore, opening a PR from this entire branch directly to `main` would create an over-broad review surface and would not be a clean independent review of E004.1G alone.
+- No PR was created. No merge or base-branch change was made.
+- Recommended next action: identify the correct E004.1G parent/base commit, then prepare an isolated review branch containing only the E004.1G acceptance/code/test/workflow/skill changes and the exact run #354 artifact links. Request a reviewer who did not implement the changes. If a safe base cannot be established from repository history, ask the user to confirm the intended review base rather than guessing.
+- Tracker commit `439c5e95307dc2927f9e7c37e2c8eed70bbdecaf` triggered run #355 (`50505235772`): required SQLite core job `155837195843` was in progress at the last check; optional research jobs correctly skipped. Run #354 remains the exact-commit acceptance evidence for the code and benchmark configuration.
