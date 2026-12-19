@@ -15,8 +15,20 @@ function required(value, label) {
 }
 function timestamp(value, label) {
   const input = required(value, label);
-  if (!Number.isFinite(Date.parse(input)) || !/^\d{4}-\d{2}-\d{2}T/.test(input)) {
-    throw new Error(label + " must be an ISO-8601 timestamp");
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d+))?(Z|[+-](\\d{2}):(\\d{2}))$/.exec(input);
+  if (!match) throw new Error(label + " must be an ISO-8601 timestamp with an explicit timezone");
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText, , zone, offsetHourText, offsetMinuteText] = match;
+  const year = Number(yearText), month = Number(monthText), day = Number(dayText);
+  const hour = Number(hourText), minute = Number(minuteText), second = Number(secondText);
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  const offsetHour = offsetHourText === undefined ? 0 : Number(offsetHourText);
+  const offsetMinute = offsetMinuteText === undefined ? 0 : Number(offsetMinuteText);
+  if (month < 1 || month > 12 || day < 1 || day > (daysInMonth ?? 0) ||
+      hour > 23 || minute > 59 || second > 59 ||
+      (zone !== "Z" && (offsetHour > 23 || offsetMinute > 59)) ||
+      !Number.isFinite(Date.parse(input))) {
+    throw new Error(label + " must be a valid ISO-8601 calendar timestamp");
   }
   return new Date(input).toISOString();
 }
@@ -78,7 +90,7 @@ export class SqliteEvidenceLedger {
       if (!requiredTables.has("knowledge_records") || !requiredTables.has("knowledge_relations")) {
         throw new Error("E004.1P knowledge_records and knowledge_relations must exist before opening E004.3");
       }
-      db.exec(`
+      db.transaction(() => db.exec(`
         CREATE TABLE IF NOT EXISTS evidence_records(
           evidence_id TEXT PRIMARY KEY,
           source_type TEXT NOT NULL CHECK(source_type IN ('direct_observation','user_input','experiment','external_reference','system_inference','imported_knowledge')),
@@ -123,7 +135,13 @@ export class SqliteEvidenceLedger {
           BEFORE UPDATE ON knowledge_relation_evidence BEGIN SELECT RAISE(ABORT,'evidence links are immutable'); END;
         CREATE TRIGGER IF NOT EXISTS knowledge_relation_evidence_no_delete
           BEFORE DELETE ON knowledge_relation_evidence BEGIN SELECT RAISE(ABORT,'evidence links are immutable'); END;
-      `);
+      `))();
+      const schemaTables = new Set(db.prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('evidence_records','knowledge_record_evidence','knowledge_relation_evidence')"
+      ).all().map(row => row.name));
+      if (schemaTables.size !== 3) throw new Error("E004.3 schema validation failed after migration");
+      const foreignKeyViolations = db.pragma("foreign_key_check");
+      if (foreignKeyViolations.length) throw new Error("E004.3 schema contains foreign-key violations");
       this.#db = db;
       return this;
     } catch (error) {
