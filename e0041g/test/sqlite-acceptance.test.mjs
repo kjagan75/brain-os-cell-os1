@@ -26,6 +26,7 @@ test("SQLite graph survives close/reopen and reconstructs disposable summaries f
 
     const firstCache = new AbstractionSummaryCache();
     const beforeClose = await firstCache.get(store, "durable-root");
+    const rootRevisionBeforeClose = store.getGraph("durable-root").revision;
     assert.equal(firstCache.stats().entries, 1);
     store.close();
 
@@ -33,9 +34,7 @@ test("SQLite graph survives close/reopen and reconstructs disposable summaries f
     const rebuiltCache = new AbstractionSummaryCache();
     assert.equal(rebuiltCache.stats().entries, 0, "derived cache must start empty after process/database reopen");
     assert.deepEqual(store.getNode("durable-a").metadata, { source: "test" });
-    assert.equal(store.getGraph("durable-root").revision, beforeClose.dependencies.graphIds.length
-      ? store.getGraph("durable-root").revision
-      : -1);
+    assert.equal(store.getGraph("durable-root").revision, rootRevisionBeforeClose);
     const afterReopen = await rebuiltCache.get(store, "durable-root");
     assert.deepEqual(afterReopen, beforeClose);
     assert.equal(rebuiltCache.stats().rebuilds, 1);
