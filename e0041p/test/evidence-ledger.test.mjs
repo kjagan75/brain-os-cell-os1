@@ -83,3 +83,33 @@ test("evidence metadata is returned defensively and duplicate IDs or links are r
   await assert.rejects(ledger.linkEvidenceToKnowledge("k-observation","no-such-evidence"),/evidence not found/);
   assert.equal(ledger.listEvidence({sourceRef:"https://example.invalid/ref"}).length,1);
 });
+
+test("evidence-linked knowledge and relations cannot be deleted through cascading foreign keys", async t => {
+  const {filePath,store,ledger}=await fixture(t);
+  await ledger.addEvidence({id:"ev-retention",sourceType:"experiment",sourceRef:"exp/retention",capturedAt:"2026-12-18T00:00:00Z",content:"retention evidence"});
+  await ledger.linkEvidenceToKnowledge("k-observation","ev-retention");
+  await ledger.linkEvidenceToRelation("r-supports","ev-retention");
+  const db=new Database(filePath);
+  try {
+    assert.throws(
+      ()=>db.prepare("DELETE FROM knowledge_records WHERE id='k-observation'").run(),
+      /immutable/
+    );
+    assert.throws(
+      ()=>db.prepare("DELETE FROM knowledge_relations WHERE relation_id='r-supports'").run(),
+      /immutable/
+    );
+    assert.ok(store.get("k-observation"));
+    assert.ok(store.getRelation("r-supports"));
+    assert.equal(ledger.listEvidenceForKnowledge("k-observation").length,1);
+    assert.equal(ledger.listEvidenceForRelation("r-supports").length,1);
+  } finally { db.close(); }
+});
+
+test("rejects calendar-invalid ISO timestamps rather than normalising them", async t => {
+  const {ledger}=await fixture(t);
+  await assert.rejects(
+    ledger.addEvidence({sourceType:"experiment",sourceRef:"exp/date",capturedAt:"2026-02-30T12:00:00Z",content:"invalid date"}),
+    /ISO-8601/
+  );
+});
