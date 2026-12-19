@@ -1,11 +1,12 @@
 # E004.1G.5 — SQLite acceptance and evidence-integrity plan
 
 ## Status
-**IN PROGRESS — plan authorised by the user's instruction to update the solution plan and move on.**
+**CLOSED — E004.1G merged to main; post-merge BRAIN-OS CI passed.**
 - Branch: `e004-1g-fair-comparison`
 - Selected core backend: SQLite.
 - Neo4j: optional comparative/research adapter; no mandatory parity gate.
-- No merge to `main`; no E004.2 transition or milestone closure is implied.
+- E004.1G is merged to `main` by PR #303 (squash merge `ec50255b7622ccde3ab8247dce46ca08c8f8169c`).
+- E004.2 was explicitly authorised by the user after the merge report; its start is recorded below, subject to a scope/prerequisite audit.
 
 ## Objective
 Complete the acceptance evidence for the selected SQLite-backed knowledge graph and abstraction-summary cache. Correct historical evidence inconsistencies without rewriting or discarding immutable benchmark artifacts.
@@ -301,3 +302,34 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - Latest applicable CI is green: E004.1G fair comparison run #371 / ID `50546359632` and BRAIN-OS CI run #3007 / ID `50546359640`; both completed successfully.
 - Acceptance evidence and scope limitations in Step 8.3 remain unchanged: hosted-runner prototype benchmarks only; no claim of production SLA, multi-process safety, backup/recovery, or E004.1P end-to-end production wiring.
 - Next gate: present PR #303 for the user's final merge decision after the tracker update's required CI completes. No merge is performed by this approval-to-proceed instruction. E004.2 remains blocked until E004.1G is merged/closed and separately authorised.
+
+
+## Step 8.5 — merge and post-merge verification
+
+**State: COMPLETED — E004.1G integrated into main; post-merge CI passed.**
+
+- User explicitly authorised merging PR #303 using the validated head SHA.
+- PR #303: https://github.com/kjagan75/brain-os-cell-os1/pull/303
+- Validated PR head at merge: `f5c3dda3860e790b978a123777817d8931a624a3`.
+- Merge method: squash.
+- Merge commit: `ec50255b7622ccde3ab8247dce46ca08c8f8169c`.
+- GitHub verification: PR state `closed`, `merged=true`, merged_at `2026-12-19T22:20:20Z`; 11 changed files.
+- Post-merge BRAIN-OS CI run #3009 / ID `50547134038`: **completed success** on merge commit `ec50255b7622ccde3ab8247dce46ca08c8f8169c`.
+  - Shared-core and active-milestone validation job `155967737336`: success.
+  - Integrated Key-Lock MVP validation job `155967737561`: success, including M15.2.1 coverage-efficiency experiment and held-out Key-Lock benchmark.
+  - E004.4 SQLite-backed knowledge retrieval integration job `155967738029`: success.
+  - Durable approval ledger, execution authorization and interrupted-execution reconciliation jobs were skipped by workflow conditions; they are not reported as passed.
+- Exact run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50547134038
+- E004.1G integration/CI gate: **PASSED**. This closes the E004.1G mainline integration task. The known scope limits remain: hosted-CI prototype benchmarks, same-process two-connection contention evidence only, and no proof of production backup/recovery, multi-process safety or complete E004.1P production wiring.
+
+## Step 9 — E004.2 transition authorisation and start gate
+
+**State: AUTHORISED TO PROCEED — scope/prerequisite audit is the first action; implementation has not yet started.**
+
+- User instruction (2026-12-19): “I authorities update plan solution track and move forward.”
+- This is treated as separate authorisation to proceed beyond E004.1G, following the completed merge and successful post-merge CI.
+- First action: inspect the current `main` architecture, milestone definitions, existing E004.2/E004.2B implementation and tests, and dependencies on E004.1/E004.1P/E004.1G.
+- Establish a bounded E004.2 objective, entry criteria, non-goals, test matrix and evidence gates from the repository's actual design. Do not infer the E004.2 scope from the E004.1G work or duplicate functionality already present.
+- Preserve the accepted SQLite backend decision. Do not introduce Neo4j as a required runtime dependency, embeddings, LLM summarisation or unrelated architecture changes.
+- Start implementation only after the scope/prerequisite audit identifies a concrete incomplete E004.2 deliverable. Reuse existing E004.2B classification/retrieval work where present and distinguish already-integrated behaviour from remaining gaps.
+- No later milestone (E005 or beyond) is authorised by this instruction.
