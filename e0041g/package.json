@@ -1,0 +1,17 @@
+{
+  "name": "brain-os-e0041g-graph-evaluation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "benchmark": "node benchmark/run-benchmark.mjs && node benchmark/run-summary-cache-benchmark.mjs",
+    "test:sqlite": "node --test test/abstraction-summary.test.mjs test/abstraction-summary-cache.test.mjs test/graph-fixtures.test.mjs test/sqlite-transaction-batching.test.mjs test/sqlite-acceptance.test.mjs",
+    "test:research": "node --test test/abstraction-adapters.test.mjs test/graph-store.test.mjs test/neo4j-six-hop.test.mjs test/neo4j-transaction-batching.test.mjs test/session-reuse.test.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "11.10.0"
+  },
+  "optionalDependencies": {
+    "neo4j-driver": "5.28.1"
+  }
+}
