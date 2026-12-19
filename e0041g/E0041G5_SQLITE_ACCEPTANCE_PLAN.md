@@ -322,14 +322,16 @@ Tracker updates trigger the repository's push workflow, including the optional l
 - Exact run: https://github.com/kjagan75/brain-os-cell-os1/actions/runs/50547134038
 - E004.1G integration/CI gate: **PASSED**. This closes the E004.1G mainline integration task. The known scope limits remain: hosted-CI prototype benchmarks, same-process two-connection contention evidence only, and no proof of production backup/recovery, multi-process safety or complete E004.1P production wiring.
 
-## Step 9 — E004.2 transition authorisation and start gate
+## Step 9 — next canonical E004 milestone: E004.3 evidence and provenance
 
-**State: AUTHORISED TO PROCEED — scope/prerequisite audit is the first action; implementation has not yet started.**
+**State: STARTED — canonical roadmap reconciliation complete; E004.3 source/evidence audit next.**
 
-- User instruction (2026-12-19): “I authorities update plan solution track and move forward.”
-- This is treated as separate authorisation to proceed beyond E004.1G, following the completed merge and successful post-merge CI.
-- First action: inspect the current `main` architecture, milestone definitions, existing E004.2/E004.2B implementation and tests, and dependencies on E004.1/E004.1P/E004.1G.
-- Establish a bounded E004.2 objective, entry criteria, non-goals, test matrix and evidence gates from the repository's actual design. Do not infer the E004.2 scope from the E004.1G work or duplicate functionality already present.
-- Preserve the accepted SQLite backend decision. Do not introduce Neo4j as a required runtime dependency, embeddings, LLM summarisation or unrelated architecture changes.
-- Start implementation only after the scope/prerequisite audit identifies a concrete incomplete E004.2 deliverable. Reuse existing E004.2B classification/retrieval work where present and distinguish already-integrated behaviour from remaining gaps.
-- No later milestone (E005 or beyond) is authorised by this instruction.
+- User instruction (2026-12-19): “I authorities update plan solution track and move forward.” This authorises continuation beyond the merged E004.1G work.
+- Important roadmap correction from the checked-in plans and handover: **E004.2 is not an unstarted milestone.** E004.2A (deterministic activation substrate) and E004.2B (knowledge classification) already exist on `main`; the handover records their merge/CI evidence. Do not duplicate or restart them.
+- E004.2A and E004.2B remain distinct: activation state/synapses are not semantic classification/relations. E004.2B explicitly requires typed knowledge, epistemic status, confidence, provenance and evidence references; it does not infer classifications from natural language.
+- The canonical next formal milestone is E004.3 — Evidence and Provenance. Its initial SQLite evidence-ledger slice already exists, but its plan explicitly says it is **not closed** pending complete acceptance, migration/adoption checks and independent review.
+- E004.3 first action: read-only audit of current `main` source, tests, schema dependencies, migrations/adoption of legacy E004.2 evidenceRefs, append-only guarantees, evidence integrity semantics, and exact-head CI evidence. Establish what is already proven and what remains missing before editing code.
+- Preserve SQLite as the selected local persistence backend. Do not introduce a competing graph backend, LLM, embeddings, source-fetching/authenticity claims, or later E004.4/E004.5 scope into E004.3.
+- E004.3 acceptance must distinguish digest consistency from source authenticity/truth, and must not promote knowledge status automatically.
+- E004.4 retrieval/updating and E004.5 memory validation remain separate later gates. No E005 or beyond is authorised by this instruction.
+
