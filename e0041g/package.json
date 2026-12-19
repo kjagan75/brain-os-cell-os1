@@ -9,7 +9,9 @@
     "test:research": "node --test test/abstraction-adapters.test.mjs test/graph-store.test.mjs test/neo4j-six-hop.test.mjs test/neo4j-transaction-batching.test.mjs test/session-reuse.test.mjs"
   },
   "dependencies": {
-    "neo4j-driver": "5.28.1",
     "better-sqlite3": "11.10.0"
+  },
+  "optionalDependencies": {
+    "neo4j-driver": "5.28.1"
   }
 }
