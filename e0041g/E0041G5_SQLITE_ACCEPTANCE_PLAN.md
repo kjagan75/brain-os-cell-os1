@@ -54,12 +54,12 @@ Complete the acceptance evidence for the selected SQLite-backed knowledge graph 
 | Step | State | Start evidence | End evidence / next action |
 |---|---|---|---|
 | 1. Evidence reconciliation | **PASSED** | Compared the historical E004.1G.3 decision record with retained workflow evidence and benchmark source. | 249 input edges vs 245 summary-visible edges is explained by child-graph boundaries. Old performance figures cannot be reproduced from the identified historical runs; they are marked unverified/superseded. |
-| 2. SQLite contract matrix | **PASSED — latest CI evidence; explicit FK hardening added, rerun pending** | Inspected summary, cache, SQLite adapter and contract tests. Existing suite covers deterministic ordering, bounds, nested dependency invalidation, relationship/node mutations, metadata, rollback, cycle rejection and cache races. | Found a real gap: same-value node and edge updates still fired revision triggers and invalidated dependent summaries. Fixed both methods to return success without writing when values are unchanged. Added direct SQLite tests for no-op revision preservation, real mutation revision advance, invalid membership and cycle rollback. Run fresh CI before marking passed. |
-| 3. Snapshot safety | **PASSED — latest SQLite core CI** | Existing tests cover one successful retry and SQLite adapter mutation between read and revalidation. | Bounded all-attempts-race fail-closed test was added and passed in the previous 17-test run. Re-run after the latest contract changes. |
-| 4. Durability and reconstruction | **PASSED — latest SQLite core CI** | Close/reopen test added using a real SQLite file and a newly constructed cache. | Previous SQLite-only CI passed the durability test; repeat against latest commit. |
+| 2. SQLite contract matrix | **PASSED — fresh latest-commit CI** | Inspected summary, cache, SQLite adapter and contract tests; corrected no-op revision semantics and invalid-membership assertions; explicitly enabled SQLite foreign keys. | Run #343 on exact code commit `9b391b51122fba8871041d8dd100938ea7880334`: SQLite core job `155767398334` passed **20 tests, 0 failures**, including no-op revision semantics, foreign-key-backed invalid memberships, cycle rollback, writer contention, snapshot safety and transaction boundaries. |
+| 3. Snapshot safety | **PASSED — fresh latest-commit CI** | Tests cover successful retry and SQLite adapter mutation between read and revalidation. | Run #343 / job `155767398334` passed the deterministic mixed-revision retry test and bounded all-attempts-race fail-closed test on code commit `9b391b51122fba8871041d8dd100938ea7880334`. |
+| 4. Durability and reconstruction | **PASSED — fresh latest-commit CI** | Close/reopen test uses a real SQLite file and a newly constructed cache. | Run #343 / job `155767398334` passed test 15: SQLite graph survives close/reopen and reconstructs disposable summaries from durable state, on code commit `9b391b51122fba8871041d8dd100938ea7880334`. |
 | 5. Core integration boundary | **PARTIAL — E004.1G scope clarified** | Inspected E004.1G architecture decision and package boundaries. The E004.1G SQLiteGraphBaseline is the graph-adapter under evaluation; the separate E004.1P SqliteKnowledgeStore is not modified or silently replaced by this branch. | SQLite-only E004.1G CI job runs without a Neo4j service, and `neo4j-driver` is optional. Still need inspect package import graph / startup path and document that this experiment does not claim E004.1P production integration. |
 | 6. Concurrency boundary | **PARTIAL — two-connection lock/recovery test passed; broader process-model evidence pending** | Added two-connection writer-lock test with busy_timeout=0. | The test asserts a blocked write fails without changing content/revision and succeeds after lock release. Run #337 core job passed the two-connection lock/recovery test. This proves the tested same-process two-connection case only; multi-process deployment claims remain unmade. |
-| 7. Benchmark evidence | **IN PROGRESS** | Increased measured repetitions to 15. | Latest optional benchmark is still running in run #328; capture artifacts and inspect raw samples when complete. |
+| 7. Benchmark evidence | **IN PROGRESS — run #343** | Increased measured repetitions to 15; inspect cold build, warm hit, mutation/invalidation and rebuild separately. | Run #343 (`50482500666`) benchmark job `155767398307` remains in progress. No artifact is available yet; log download returned a not-found response while the job was running. Do not reuse stale run #328 status as current evidence. Recheck job and artifacts after completion. |
 | 8. Fresh validation and review | **NOT STARTED** | — | Run full relevant suite against final commit, then obtain independent review. |
 
 ## Execution record
@@ -87,3 +87,30 @@ Complete the acceptance evidence for the selected SQLite-backed knowledge graph 
 - Neo4j full contract parity is not required for E004.1G closure.
 - Do not reopen backend selection, add embeddings/LLM summaries, or introduce E004.2 activation logic.
 - Do not merge to `main`, close E004.1G, or start E004.2 without their separate governance gates.
+
+
+## Standard stepwise execution protocol
+
+The reusable repository skill is now available at `.github/skills/brainos-stepwise-execution/SKILL.md`. It requires a start checkpoint, scope/prerequisite inspection, autonomous execution within approved gates, exact evidence capture, an end checkpoint, tracker commit, and next-step eligibility assessment for every step. It also requires Git branch/HEAD, changed paths, workflow/job IDs, exact test counts, artifacts, evidence boundaries, and next action in each checkpoint.
+
+## Latest Git and evidence checkpoint — 2026-12-19
+
+- Working branch: `e004-1g-fair-comparison`.
+- Code commit validated by latest completed required jobs: `9b391b51122fba8871041d8dd100938ea7880334`.
+- Reusable execution skill commit: `97a1241665926628335a698bcd2c869360d4b853`.
+- Latest workflow: run #343, ID `50482500666`, on code commit `9b391b51122fba8871041d8dd100938ea7880334`.
+- SQLite core job `155767398334`: success, 20 tests passed, 0 failed.
+- Optional adapter job `155767398113`: success, 29 tests passed, 0 failed.
+- Benchmark job `155767398307`: in progress; no artifact currently returned.
+- The core and adapter logs were inspected. The benchmark log endpoint returned not-found while the job remained in progress; this is recorded as unavailable, not as a benchmark failure.
+- Latest skill commit will itself trigger validation; its workflow must be checked before claiming the skill commit is CI-validated.
+- GitHub branch metadata gives branch HEAD but does not expose a local working tree. Therefore no claim is made that a local working tree is clean.
+- Step 2, 3 and 4 are now marked passed on fresh exact-code-commit evidence. Steps 5 and 6 remain partial pending integration/process-model boundaries. Step 7 remains in progress. Step 8 remains pending independent review and final validation.
+
+## Next autonomous actions
+
+1. Recheck latest workflow runs after the skill commit; inspect the SQLite core job on the new HEAD.
+2. Poll run #343 benchmark until completion; fetch and inspect its artifacts and raw samples.
+3. Inspect the package import/startup boundary and document database path, migration, transaction and backup/recovery assumptions where evidence exists. Keep E004.1P production integration explicitly separate.
+4. Record the supported concurrency process model; do not infer multi-process guarantees from two-connection testing.
+5. Assemble final evidence and request a genuine independent review. Do not self-certify independence.
