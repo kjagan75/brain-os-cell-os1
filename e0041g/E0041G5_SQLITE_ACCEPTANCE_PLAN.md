@@ -123,3 +123,23 @@ The reusable repository skill is now available at `.github/skills/brainos-stepwi
 - Objective: inspect E004.1G package/runtime imports and compare the separate E004.1P knowledge-store implementation and documentation; establish exactly what SQLite-only CI proves and what remains unproven.
 - Scope: read-only inspection and documentation/tracker clarification only; no production wiring changes.
 - State: `IN PROGRESS`.
+
+### Step 5 end checkpoint — core integration boundary
+
+- Ended: 2026-12-19 (UTC; exact minute not independently established).
+- Branch: `e004-1g-fair-comparison`; starting HEAD was `54624afd679dc53d59198e1821d8da0e5df4578a`; step-start tracker commit: `20678bc8486e6de72ee92e8d42409310346c4583`.
+- Inspected `e0041g/package.json`, `e0041g/src/sqlite-baseline.mjs`, `e0041p/package.json`, `e0041p/src/sqlite-knowledge-store.mjs`, `e0041p/E0041P_PLAN.md`, and the separate `e0041/src/knowledge-store.mjs`.
+- Confirmed E004.1G is its own package using `better-sqlite3` as a required dependency and `neo4j-driver` as optional. E004.1P is a separate package with its own `SqliteKnowledgeStore`; E004.1 uses a separate JSON snapshot `PersistentKnowledgeStore`.
+- Run #343 optional adapter tests passed 29/29 and SQLite core passed 20/20, but these tests validate E004.1G's graph adapter/cache contract, not production selection/wiring of E004.1P's knowledge store.
+- Result: **PARTIAL** — package and implementation boundary is established; production integration/startup wiring, database path ownership, migration/backup and recovery assumptions are not proven by this experiment. Keep these as E004.1P / integration work, not an E004.1G claim.
+- Evidence limitation: inspection of package/source files does not establish a production runtime dependency graph; no end-to-end startup test was found in the inspected E004.1G scope.
+- Next: step 6 concurrency/process-model boundary inspection.
+
+### Step 6 start checkpoint — concurrency boundary
+
+- Started: 2026-12-19 (UTC; exact minute not independently established).
+- Branch: `e004-1g-fair-comparison`.
+- Starting HEAD: `20678bc8486e6de72ee92e8d42409310346c4583`.
+- Objective: inspect the two-connection lock/recovery test and SQLite PRAGMA configuration; document exactly what concurrency behaviour is demonstrated and whether multi-process safety is supported or remains untested.
+- Scope: inspect existing implementation/tests and document tested boundary; add no broader guarantee.
+- State: `IN PROGRESS`.
