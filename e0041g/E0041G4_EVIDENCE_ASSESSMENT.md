@@ -85,6 +85,6 @@ These are evidence/documentation integrity findings, not claims that the benchma
 
 ## 6. Next action
 
-**E004.1G.5 — Correct evidence records and close the real-backend contract-test gaps.** First reconcile the E004.1G.3 numbers and fixture count to the raw artifacts. Then parameterize the acceptance contract across both real adapters and add deterministic fail-closed, restart/reopen and integration-boundary tests. Run fresh CI and retain new machine-readable evidence. Obtain independent review after those results.
+**E004.1G.5 — SQLite acceptance and evidence-integrity closure work.** Keep SQLite as the selected core backend. Reconcile historical benchmark numbers and fixture counts against raw artifacts, then complete the SQLite contract matrix, deterministic fail-closed race tests, restart/reopen durability, cache reconstruction, core integration boundary and documented concurrency limits. Increase SQLite benchmark repetitions and retain machine-readable evidence. Neo4j parity is optional and non-blocking. Obtain independent review after fresh CI.
 
 Do not merge this branch, close E004.1G, or start E004.2 based on the current green workflow alone.
