@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Non-LLM Fuzzy Reasoning Engine</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 780px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
+    h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+    p.sub { color: #94a3b8; margin-top: 0; font-size: 0.9rem; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+    textarea { width: 100%; height: 110px; background: #0f172a; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 0.75rem; font-family: monospace; font-size: 0.9rem; box-sizing: border-box; }
+    button { background: #3b82f6; color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 6px; font-weight: 600; cursor: pointer; margin-top: 0.75rem; }
+    button:hover { background: #2563eb; }
+    .bar-wrap { background: #0f172a; border-radius: 4px; height: 12px; width: 100%; overflow: hidden; margin-top: 4px; }
+    .bar { height: 100%; background: #38bdf8; transition: width 0.2s; }
+    .bar.high { background: #f59e0b; }
+    .bar.danger { background: #ef4444; }
+    .row { margin: 0.7rem 0; }
+    .trace { font-family: monospace; font-size: 0.82rem; color: #cbd5e1; white-space: pre-wrap; background: #0f172a; padding: 0.75rem; border-radius: 6px; }
+    .warn { color: #fca5a5; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Non-LLM Fuzzy Reasoning Engine</h1>
+  <p class="sub">Zero APIs, zero models. Parses linguistic hedges (<code>very</code>, <code>somewhat</code>, <code>slightly</code>, <code>not</code>) and runs forward-chaining fuzzy rules.</p>
+
+  <div class="card">
+    <label for="input"><strong>Fuzzy Statements (one per line):</strong></label>
+    <textarea id="input">budget is very tight
+deadline is somewhat aggressive
+team is slightly experienced
+scope is very large</textarea>
+    <button onclick="run()">Run Reasoning Engine</button>
+  </div>
+
+  <div class="card">
+    <strong>Inferred Conclusions</strong>
+    <div id="output"></div>
+  </div>
+
+  <div class="card">
+    <strong>Reasoning Trace (Explainability)</strong>
+    <div id="trace" class="trace">Click "Run Reasoning Engine" to see the step-by-step trace.</div>
+  </div>
+
+  <script>
+    const HEDGES = {
+      "extremely": (x) => Math.pow(x, 3),
+      "very": (x) => Math.pow(x, 2),
+      "pretty": (x) => Math.pow(x, 1.3),
+      "somewhat": (x) => Math.sqrt(x),
+      "slightly": (x) => Math.min(x * 0.5, 0.45),
+      "not": (x) => 1 - x,
+    };
+
+    const BASE_VALUES = {
+      tight: 0.85,
+      aggressive: 0.85,
+      experienced: 0.8,
+      large: 0.85,
+      high: 0.85,
+      low: 0.2,
+      stable: 0.8,
+    };
+
+    const RULES = [
+      {
+        name: "Schedule Risk",
+        combine: "min",
+        conditions: [
+          { key: "deadline_aggressive", op: "pos", weight: 1.0 },
+          { key: "scope_large", op: "pos", weight: 0.9 },
+        ],
+        conclusion: "schedule_risk",
+      },
+      {
+        name: "Execution Risk",
+        combine: "min",
+        conditions: [
+          { key: "budget_tight", op: "pos", weight: 0.95 },
+          { key: "team_experienced", op: "neg", weight: 0.85 },
+        ],
+        conclusion: "execution_risk",
+      },
+      {
+        name: "Recommend Deferral / MVP Cut",
+        combine: "max",
+        conditions: [
+          { key: "schedule_risk", op: "pos", weight: 1.0 },
+          { key: "execution_risk", op: "pos", weight: 1.0 },
+        ],
+        conclusion: "recommend_defer_or_cut_scope",
+      },
+    ];
+
+    function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+    function parseLine(line) {
+      const m = line.trim().toLowerCase().match(/^([a-z_]+)\s+is\s+(.+)$/);
+      if (!m) return null;
+      const subject = m[1];
+      const tokens = m[2].split(/\s+/);
+      const concept = tokens[tokens.length - 1];
+      const modifiers = tokens.slice(0, -1);
+
+      let score = BASE_VALUES[concept] ?? 0.7;
+      for (let i = modifiers.length - 1; i >= 0; i--) {
+        if (HEDGES[modifiers[i]]) score = HEDGES[modifiers[i]](score);
+      }
+      return { key: `${subject}_${concept}`, score: clamp01(score), raw: line.trim() };
+    }
+
+    function run() {
+      const lines = document.getElementById("input").value.split("\n").filter(Boolean);
+      const state = {};
+      const log = ["--- 1. PARSED FACTS ---"];
+
+      for (const line of lines) {
+        const parsed = parseLine(line);
+        if (!parsed) {
+          log.push(`[SKIP] Could not parse: "${line}"`);
+          continue;
+        }
+        state[parsed.key] = parsed.score;
+        log.push(`FACT: ${parsed.key} = ${parsed.score.toFixed(2)}  (from "${parsed.raw}")`);
+      }
+
+      log.push("\n--- 2. RULE INFERENCE ---");
+      for (const rule of RULES) {
+        const parts = rule.conditions.map((c) => {
+          const val = state[c.key] ?? 0;
+          const eff = c.op === "pos" ? val : 1 - val;
+          return { key: c.key, op: c.op, score: clamp01(eff * c.weight) };
+        });
+        const strength = rule.combine === "min"
+          ? Math.min(...parts.map((p) => p.score))
+          : Math.max(...parts.map((p) => p.score));
+
+        const prev = state[rule.conclusion] ?? 0;
+        const conflict = prev > 0.5 && strength < 0.3;
+        state[rule.conclusion] = Math.max(prev, strength);
+
+        log.push(
+          `RULE "${rule.name}" (${rule.combine.toUpperCase()}) => ${rule.conclusion} = ${strength.toFixed(2)}` +
+          (conflict ? " [CONFLICT DETECTED]" : "")
+        );
+      }
+
+      const out = document.getElementById("output");
+      out.innerHTML = Object.entries(state)
+        .filter(([k]) => ["schedule_risk", "execution_risk", "recommend_defer_or_cut_scope"].includes(k))
+        .map(([k, v]) => {
+          const pct = Math.round(v * 100);
+          const cls = v > 0.7 ? "danger" : v > 0.45 ? "high" : "";
+          return `<div class="row">
+            <div><strong>${k}</strong>: ${v.toFixed(2)} (${pct}%)</div>
+            <div class="bar-wrap"><div class="bar ${cls}" style="width:${pct}%"></div></div>
+          </div>`;
+        })
+        .join("");
+
+      document.getElementById("trace").textContent = log.join("\n");
+    }
+
+    run();
+  </script>
+</body>
+</html>
